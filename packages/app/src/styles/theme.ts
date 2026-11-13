@@ -226,6 +226,7 @@ export interface LightThemeConfig {
   surfaceDiffEmpty: string;
   surfaceSidebar: string;
   foreground: string;
+  foregroundSecondary?: string;
   foregroundMuted: string;
   foregroundExtraMuted: string;
   border: string;
@@ -273,6 +274,7 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
     interactionHighlight: "rgba(0, 0, 0, 0.06)",
 
     foreground: tint.foreground,
+    foregroundSecondary: tint.foregroundSecondary ?? tint.foreground,
     foregroundMuted: tint.foregroundMuted,
     foregroundExtraMuted: tint.foregroundExtraMuted,
 
@@ -348,6 +350,8 @@ const lightSemanticColors = buildLightSemanticColors({
 // Dark theme variant builder
 // ---------------------------------------------------------------------------
 
+type StatusDotColors = typeof darkStatusDotColors;
+
 export interface DarkThemeConfig {
   surface0: string;
   surface1: string;
@@ -367,7 +371,9 @@ export interface DarkThemeConfig {
   terminalBlack: string;
   terminalBrightBlack: string;
   foreground?: string;
+  foregroundSecondary?: string;
   ring?: string;
+  statusDots?: StatusDotColors;
 }
 
 const darkTerminalAnsi = {
@@ -404,6 +410,7 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
     interactionHighlight: "rgba(255, 255, 255, 0.08)",
 
     foreground,
+    foregroundSecondary: tint.foregroundSecondary ?? foreground,
     foregroundMuted: tint.foregroundMuted,
     foregroundExtraMuted: tint.foregroundExtraMuted,
 
@@ -436,7 +443,7 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
     ...darkDiffColors,
     ...darkStatusColors,
     ...darkStatusTints,
-    ...darkStatusDotColors,
+    ...(tint.statusDots ?? darkStatusDotColors),
 
     terminal: {
       background: tint.surface0,
@@ -456,24 +463,34 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
 // Dark tint definitions
 // ---------------------------------------------------------------------------
 
-// Ganger — subtle teal-green tint (default)
+// Ganger: the Wild OS window palette from the canvas boards (section 19). Text steps are white at
+// 100%, 79% and 55% over the window surface, flattened to solid colours so Unistyles can hash them.
 const gangerDarkColors = buildDarkSemanticColors({
-  surface0: "#181B1A",
-  surface1: "#1E2120",
-  surface2: "#272A29",
-  surface3: "#434645",
-  surface4: "#595B5B",
-  surfaceDiffEmpty: "#252827",
-  surfaceSidebar: "#141716",
-  foregroundMuted: "#A1A5A4",
-  foregroundExtraMuted: "#717574",
-  border: "#252B2A",
-  borderAccent: "#2F3534",
-  accent: "#20744A",
-  accentBright: "#7ccba0",
-  destructive: "#c64f43", // warm red, hue ~7 — reads as red (not pink) against the green tint
-  terminalBlack: "#141716",
-  terminalBrightBlack: "#434645",
+  surface0: "#232529",
+  surface1: "#27292d",
+  surface2: "#2e3034",
+  surface3: "#37393d",
+  surface4: "#4b4d51",
+  surfaceDiffEmpty: "#2a2c30",
+  surfaceSidebar: "#27292d",
+  foreground: "#ffffff",
+  foregroundSecondary: "#d0d1d2",
+  foregroundMuted: "#9b9c9e",
+  foregroundExtraMuted: "#75777a",
+  border: "#37393d",
+  borderAccent: "#404246",
+  accent: "#8fb4ff",
+  accentBright: "#b3ccff",
+  accentForeground: "#0d1530",
+  destructive: "#d9604f",
+  terminalBlack: "#1d1f22",
+  terminalBrightBlack: "#4b4d51",
+  statusDots: {
+    statusDotSuccess: "#3dd68c",
+    statusDotDanger: "#ff8a7a",
+    statusDotWarning: "#ffc46a",
+    statusDotRunning: "#8fb4ff",
+  },
 });
 
 // Zinc — neutral gray, no tint
@@ -637,7 +654,7 @@ export const OPACITY = {
 export const DEFAULT_UI_FONT_STACK: string = Platform.select({
   ios: "system-ui",
   default: "normal",
-  web: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+  web: "'Albert Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
 });
 
 export const DEFAULT_MONO_FONT_STACK: string = Platform.select({
@@ -793,7 +810,7 @@ export const THEME_OPTIONS = [
     group: "primary",
     unistylesName: "dark",
     theme: darkTheme,
-    swatch: "#2D8B62",
+    swatch: "#8fb4ff",
   },
   { name: "auto", group: "primary" },
   {
