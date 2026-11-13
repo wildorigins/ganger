@@ -7,6 +7,7 @@ import type {
 } from "@/runtime/daemon-start-service";
 import type { Href } from "expo-router";
 import {
+  buildBoardRoute,
   buildHostRootRoute,
   buildHostWorkspaceRoute,
   buildOpenProjectRoute,
@@ -158,7 +159,12 @@ export function resolveHostIndexRoute(input: {
   serverId: string;
   workspaceSelection: ActiveWorkspaceSelection | null;
   workspaceSelectionStatus: WorkspaceSelectionStatus;
+  /** The desktop layout opens on the Board, where every job is; phones keep their last workspace. */
+  opensOnBoard?: boolean;
 }): Href {
+  if (input.opensOnBoard) {
+    return buildBoardRoute();
+  }
   if (
     input.workspaceSelection?.serverId === input.serverId &&
     shouldRestoreWorkspaceSelection(input)

@@ -47,11 +47,11 @@ describe("window-manager", () => {
     it("accepts partial runtime overlay updates", () => {
       expect(
         readWindowChromeUpdate({
-          backgroundColor: "#181B1A",
+          backgroundColor: "#232529",
           trafficLightOffsetY: -5,
         }),
       ).toEqual({
-        backgroundColor: "#181B1A",
+        backgroundColor: "#232529",
         trafficLightOffsetY: -5,
       });
     });

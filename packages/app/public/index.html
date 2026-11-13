@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="robots" content="noindex,nofollow" />
-    <meta name="theme-color" content="#181B1A" />
+    <meta name="theme-color" content="#232529" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Ganger" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,6 +16,16 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>%WEB_TITLE%</title>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style>
+      /* Albert Sans is the Wild OS interface face. It ships with the app so nothing loads remotely. */
+      @font-face {
+        font-family: "Albert Sans";
+        src: url("/fonts/AlbertSans-Variable.ttf") format("truetype");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: block;
+      }
+    </style>
     <style id="expo-reset">
       /* Keep the app shell fixed to the viewport. */
       html,
@@ -32,11 +42,15 @@
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
       }
-      /* Prevent white flash before React mounts */
+      /* Paint the Wild OS window colour before React mounts */
+      html,
+      body {
+        background-color: #f0f0f0;
+      }
       @media (prefers-color-scheme: dark) {
         html,
         body {
-          background-color: #181b1a;
+          background-color: #232529;
         }
       }
       /* These styles make the root element full-height */

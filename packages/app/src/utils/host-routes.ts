@@ -428,6 +428,25 @@ export function buildSchedulesRoute() {
   return "/schedules" as const;
 }
 
+export function buildBoardRoute(projectName?: string | null) {
+  if (projectName) {
+    return `/board?project=${encodeURIComponent(projectName)}` as const;
+  }
+  return "/board" as const;
+}
+
+export function buildConnectionsRoute() {
+  return "/connections" as const;
+}
+
+export function buildNetworkRoute() {
+  return "/network" as const;
+}
+
+export function buildHostJobRoute(serverId: string, agentId: string) {
+  return `/h/${encodeURIComponent(serverId)}/job/${encodeURIComponent(agentId)}` as const;
+}
+
 export function buildOpenProjectRoute() {
   return "/open-project" as const;
 }
