@@ -19,7 +19,8 @@ import { useWaitingJobRunner } from "@/board/start-job";
 import { useOpenAddProject } from "@/hooks/use-open-add-project";
 import { useProjects } from "@/hooks/use-projects";
 import { useSchedules } from "@/hooks/use-schedules";
-import { UsageSidebarRoot, useOpenSidebarUsage } from "@/usage";
+import { UsageSidebarRoot, useOpenSidebarUsage, useUsageSummary } from "@/usage";
+import { summarizePinnedUsage } from "@/usage/pinned";
 import {
   buildBoardRoute,
   buildConnectionsRoute,
@@ -165,6 +166,8 @@ function SidebarNav() {
   const openAddProjectFlow = useOpenAddProject();
   const openAddProject = useCallback(() => openAddProjectFlow(), [openAddProjectFlow]);
   const openUsage = useOpenSidebarUsage();
+  // Usage meters stay off until the user turns them on; with none on there is no figure to show.
+  const usage = summarizePinnedUsage(useUsageSummary());
   const selectedProject = useSelectedProjectName(board.agents);
   const scheduleCount = loadState.status === "loaded" ? loadState.data.length : null;
 
@@ -196,6 +199,7 @@ function SidebarNav() {
       <ShellNavRow
         icon={NavIcons.usage}
         label="Usage"
+        count={usage}
         onPress={openUsage}
         testID="shell-nav-usage"
       />

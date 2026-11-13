@@ -1,11 +1,13 @@
 import { router } from "expo-router";
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { Button } from "@/components/ui/button";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { formatElapsed, type BoardJob, type BoardTone } from "@/board/board-model";
-import { useHostRuntimeClient } from "@/runtime/host-runtime";
+import { describeJobActivity, type JobActivity } from "@/board/job-activity";
+import { canMergeJob } from "@/board/merge";
+import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtime";
 import { useSessionStore } from "@/stores/session-store";
 import { useWorkspace } from "@/stores/session-store-hooks";
 import { useToast } from "@/contexts/toast-api-context";
@@ -63,7 +65,7 @@ function MergeButton({ job }: { job: BoardJob }) {
     }
   }, [client, toast, workspace]);
   const handleMerge = useCallback(() => void merge(), [merge]);
-  if (workspace?.workspaceKind !== "worktree") return null;
+  if (!canMergeJob(workspace)) return null;
   return (
     <Button
       variant="outline"
@@ -77,10 +79,62 @@ function MergeButton({ job }: { job: BoardJob }) {
   );
 }
 
+const ACTIVITY_REFRESH_MS = 10_000;
+const ACTIVITY_TAIL = 12;
+
+/**
+ * Reads the end of a job's timeline from the local daemon to say what its agent is doing. It looks
+ * again when the agent reports activity, and every few seconds while it works.
+ */
+function useJobActivity(job: BoardJob): JobActivity | null {
+  const [activity, setActivity] = useState<JobActivity | null>(null);
+  const running = job.column === "working";
+  const wanted = job.kind === "agent" && (running || job.column === "review");
+  useEffect(() => {
+    if (!wanted || !job.agentId) {
+      setActivity(null);
+      return;
+    }
+    const agentId = job.agentId;
+    let cancelled = false;
+    const load = () => {
+      const client = getHostRuntimeStore().getClient(job.serverId);
+      if (!client) return;
+      void client
+        .fetchAgentTimeline(agentId, {
+          direction: "tail",
+          limit: ACTIVITY_TAIL,
+          projection: "projected",
+        })
+        .then((page) => {
+          if (cancelled) return null;
+          setActivity(
+            describeJobActivity(
+              page.entries.map((entry) => entry.item),
+              { running },
+            ),
+          );
+          return null;
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const timer = running ? setInterval(load, ACTIVITY_REFRESH_MS) : null;
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [job.activityAt, job.agentId, job.serverId, running, wanted]);
+  return activity;
+}
+
 export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; now: Date }) {
   const [hovered, setHovered] = useState(false);
   const question = useJobQuestion(job.serverId, job.agentId);
   const elapsed = job.kind === "agent" ? formatElapsed(job.since, now) : null;
+  const activity = useJobActivity(job);
+  const statusText = activity?.text ?? job.statusText;
+  const tone = activity?.tone ?? job.tone;
   const open = useCallback(() => {
     if (job.agentId) router.navigate(buildHostJobRoute(job.serverId, job.agentId));
   }, [job.agentId, job.serverId]);
@@ -107,12 +161,12 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
         <Text style={styles.cardQuestion}>{question}</Text>
       ) : null}
       <View style={styles.statusRow}>
-        {job.tone === "running" ? <WorkingRing /> : <ToneDot tone={job.tone} />}
+        {tone === "running" ? <WorkingRing /> : <ToneDot tone={tone} />}
         <Text
           numberOfLines={1}
           style={[styles.statusText, job.column === "needs-you" && styles.statusTextDanger]}
         >
-          {job.statusText}
+          {statusText}
         </Text>
         {elapsed ? <Text style={styles.elapsed}>{elapsed}</Text> : null}
       </View>

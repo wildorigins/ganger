@@ -47,6 +47,8 @@ export interface BoardJob {
   since: Date | null;
   /** The question a job is waiting on, shown on its card. */
   question: string | null;
+  /** Changes whenever the agent does something, so the card knows to look again. */
+  activityAt: number;
 }
 
 /** A planned job that waits for earlier parts before its agent starts. */
@@ -156,6 +158,7 @@ function jobFromAgent(agent: AggregatedAgent): BoardJob {
     tone: state.tone,
     since: state.since,
     question: null,
+    activityAt: agent.lastActivityAt.getTime(),
   };
 }
 
@@ -176,6 +179,7 @@ function jobFromPlanned(planned: PlannedJob): BoardJob {
     tone: "idle",
     since: null,
     question: null,
+    activityAt: 0,
   };
 }
 
