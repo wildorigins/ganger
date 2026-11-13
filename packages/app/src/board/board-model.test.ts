@@ -4,7 +4,6 @@ import {
   boardColumnForAgent,
   buildBoardModel,
   describeAfter,
-  describeBoardSummary,
   formatElapsed,
   PLAN_LABELS,
   readPart,
@@ -71,7 +70,10 @@ describe("boardColumnForAgent", () => {
       }),
     );
     expect(state.column).toBe("working");
-    expect(formatElapsed(state.since, now)).toBe("4 min");
+    expect(formatElapsed(state.since, now)).toEqual({
+      key: "board.elapsed.minutes",
+      values: { count: 4 },
+    });
   });
 
   it("puts a pending permission in Needs you even while the turn is open", () => {
@@ -83,7 +85,7 @@ describe("boardColumnForAgent", () => {
       }),
     );
     expect(state.column).toBe("needs-you");
-    expect(state.statusText).toBe("Waiting for your answer");
+    expect(state.status.key).toBe("board.status.waitingForAnswer");
   });
 
   it("puts errors in Needs you and finished jobs in Review", () => {
@@ -122,10 +124,14 @@ describe("buildBoardModel", () => {
     });
     expect(model.columns.working).toHaveLength(1);
     expect(model.columns.review).toHaveLength(1);
-    expect(model.columns["up-next"][0].statusText).toBe("Waits for part 1");
+    expect(model.columns["up-next"][0].status).toEqual({
+      key: "board.status.waitsForOne",
+      values: { part: 1 },
+    });
     expect(model.jobCount).toBe(3);
     expect(model.finishedTodayCount).toBe(1);
-    expect(describeBoardSummary(model)).toBe("2 projects, 1 agent running");
+    expect(model.projectCount).toBe(2);
+    expect(model.runningCount).toBe(1);
     expect(model.jobCountByProject.get("booking-app")).toBe(2);
   });
 
@@ -151,9 +157,10 @@ describe("plan labels", () => {
       total: 4,
     });
     expect(readPart({ [PLAN_LABELS.part]: "5", [PLAN_LABELS.parts]: "4" })).toBeNull();
-    expect(describeAfter([1])).toBe("part 1");
-    expect(describeAfter([3, 1, 2])).toBe("parts 1 to 3");
-    expect(describeAfter([1, 3])).toBe("parts 1 and 3");
+    expect(describeAfter([])).toBeNull();
+    expect(describeAfter([1])).toEqual({ form: "One", values: { part: 1 } });
+    expect(describeAfter([3, 1, 2])).toEqual({ form: "Range", values: { first: 1, last: 3 } });
+    expect(describeAfter([1, 2, 4])).toEqual({ form: "List", values: { list: "1, 2", last: 4 } });
   });
 
   it("starts a waiting job once the parts it waits for have finished", () => {

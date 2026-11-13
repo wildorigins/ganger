@@ -2,6 +2,7 @@ import type { AgentTimelineItem, ToolCallTimelineItem } from "@ganger/protocol/a
 import type { BoardTone } from "@/board/board-model";
 
 export interface JobActivity {
+  /** An i18n key under `board.activity`. */
   text: string;
   tone: BoardTone;
 }
@@ -15,35 +16,37 @@ export function isTestCommand(command: string): boolean {
 }
 
 function describeToolCall(item: ToolCallTimelineItem): string {
-  if (BROWSER_TOOL.test(item.name)) return "Testing in the browser";
+  if (BROWSER_TOOL.test(item.name)) return "board.activity.testingInBrowser";
   switch (item.detail.type) {
     case "shell":
-      return isTestCommand(item.detail.command) ? "Running tests" : "Running a command";
+      return isTestCommand(item.detail.command)
+        ? "board.activity.runningTests"
+        : "board.activity.runningCommand";
     case "read":
     case "search":
-      return "Reading files";
+      return "board.activity.readingFiles";
     case "edit":
     case "write":
-      return "Editing files";
+      return "board.activity.editingFiles";
     case "fetch":
-      return "Reading a web page";
+      return "board.activity.readingWebPage";
     case "sub_agent":
-      return "Handing work to a helper agent";
+      return "board.activity.delegating";
     case "plan":
-      return "Planning";
+      return "board.activity.planning";
     default:
-      return "Working";
+      return "board.activity.working";
   }
 }
 
 /** What a working agent is doing right now, from the end of its timeline. */
 function describeRunning(items: readonly AgentTimelineItem[]): JobActivity {
   const last = items.at(-1);
-  if (!last) return { text: "Working", tone: "running" };
+  if (!last) return { text: "board.activity.working", tone: "running" };
   if (last.type === "tool_call") return { text: describeToolCall(last), tone: "running" };
-  if (last.type === "assistant_message") return { text: "Writing", tone: "running" };
-  if (last.type === "reasoning") return { text: "Thinking", tone: "running" };
-  return { text: "Working", tone: "running" };
+  if (last.type === "assistant_message") return { text: "board.activity.writing", tone: "running" };
+  if (last.type === "reasoning") return { text: "board.activity.thinking", tone: "running" };
+  return { text: "board.activity.working", tone: "running" };
 }
 
 /**
@@ -58,8 +61,9 @@ function describeFinished(items: readonly AgentTimelineItem[]): JobActivity | nu
     if (detail.type === "edit" || detail.type === "write") return null;
     if (detail.type !== "shell" || !isTestCommand(detail.command)) continue;
     if (item.status !== "completed" && item.status !== "failed") return null;
-    if (detail.exitCode === 0) return { text: "Checks passed", tone: "success" };
-    if (typeof detail.exitCode === "number") return { text: "Tests failed", tone: "warning" };
+    if (detail.exitCode === 0) return { text: "board.activity.checksPassed", tone: "success" };
+    if (typeof detail.exitCode === "number")
+      return { text: "board.activity.testsFailed", tone: "warning" };
     return null;
   }
   return null;

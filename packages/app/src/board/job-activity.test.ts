@@ -43,25 +43,30 @@ describe("describeJobActivity while working", () => {
   const running = { running: true };
 
   it("names the current tool", () => {
-    expect(describeJobActivity([tool(shell("npm test"))], running)?.text).toBe("Running tests");
-    expect(describeJobActivity([tool(shell("npm install"))], running)?.text).toBe(
-      "Running a command",
+    expect(describeJobActivity([tool(shell("npm test"))], running)?.text).toBe(
+      "board.activity.runningTests",
     );
-    expect(describeJobActivity([tool(edit)], running)?.text).toBe("Editing files");
-    expect(describeJobActivity([tool(read)], running)?.text).toBe("Reading files");
+    expect(describeJobActivity([tool(shell("npm install"))], running)?.text).toBe(
+      "board.activity.runningCommand",
+    );
+    expect(describeJobActivity([tool(edit)], running)?.text).toBe("board.activity.editingFiles");
+    expect(describeJobActivity([tool(read)], running)?.text).toBe("board.activity.readingFiles");
     expect(
       describeJobActivity(
         [tool({ type: "unknown", input: null, output: null }, { name: "browser_navigate" })],
         running,
       )?.text,
-    ).toBe("Testing in the browser");
+    ).toBe("board.activity.testingInBrowser");
   });
 
   it("says Writing while text streams and Working with nothing to go on", () => {
     expect(describeJobActivity([{ type: "assistant_message", text: "Hi" }], running)?.text).toBe(
-      "Writing",
+      "board.activity.writing",
     );
-    expect(describeJobActivity([], running)).toEqual({ text: "Working", tone: "running" });
+    expect(describeJobActivity([], running)).toEqual({
+      text: "board.activity.working",
+      tone: "running",
+    });
   });
 });
 
@@ -75,12 +80,12 @@ describe("describeJobActivity once finished", () => {
         finished,
       ),
     ).toEqual({
-      text: "Checks passed",
+      text: "board.activity.checksPassed",
       tone: "success",
     });
     expect(
       describeJobActivity([tool(shell("npm test", 1), { status: "failed" })], finished)?.text,
-    ).toBe("Tests failed");
+    ).toBe("board.activity.testsFailed");
   });
 
   it("claims nothing when files changed after the tests or the exit status is unknown", () => {

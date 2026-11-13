@@ -1,6 +1,7 @@
 import { Check, CircleHelp, MoreHorizontal, Plus } from "lucide-react-native";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { AdaptiveModalSheet } from "@/components/adaptive-modal-sheet";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,6 @@ interface PlannerProject {
 }
 
 const REVIEWER_PROVIDER = "codex";
-const SHEET_HEADER = { title: "New jobs from a goal" };
 const REVIEW_NOTE =
   "\n\nWhen the work is done and the checks pass, use Ganger's tools to start a Codex agent that reviews your changes, then fix what it finds.";
 
@@ -134,6 +134,9 @@ const JobRow = memo(function JobRow({
   onChange: (index: number, job: PlanDraftJob) => void;
   onRemove: (index: number) => void;
 }) {
+  const { t } = useTranslation();
+  const number = index + 1;
+  const after = describeAfter(job.after);
   const setTitle = useCallback(
     (title: string) => onChange(index, { ...job, title }),
     [index, job, onChange],
@@ -161,14 +164,14 @@ const JobRow = memo(function JobRow({
           <ShellTextInput
             initialValue={job.title}
             onChangeText={setTitle}
-            accessibilityLabel={`Job ${index + 1} name`}
+            accessibilityLabel={t("board.planner.jobNameLabel", { number })}
             style={styles.jobTitle}
-            placeholder="Job name"
+            placeholder={t("board.planner.jobName")}
           />
-          {job.after.length > 0 ? (
+          {after ? (
             <View style={styles.afterChip}>
               <Text style={styles.afterChipText}>
-                {`After ${describeAfter(job.after).replace(/^parts? /, "")}`}
+                {t(`board.planner.after${after.form}`, after.values)}
               </Text>
             </View>
           ) : null}
@@ -176,30 +179,33 @@ const JobRow = memo(function JobRow({
         <ShellTextInput
           initialValue={job.description}
           onChangeText={setDescription}
-          accessibilityLabel={`Job ${index + 1} description`}
+          accessibilityLabel={t("board.planner.jobDescriptionLabel", { number })}
           style={styles.jobDescription}
-          placeholder="What this job does"
+          placeholder={t("board.planner.jobDescription")}
         />
       </View>
       <View style={styles.jobProvider}>
         <SelectField
-          label="Agent"
+          label={t("board.planner.agent")}
           field={false}
           size="sm"
           value={job.provider}
           selectedDisplay={providerDisplay}
           options={providerOptions}
           onChange={setProvider}
-          placeholder="Agent"
-          emptyText="No agents connected"
+          placeholder={t("board.planner.agent")}
+          emptyText={t("board.planner.noAgents")}
         />
       </View>
       <DropdownMenu>
-        <DropdownMenuTrigger accessibilityLabel={`More for job ${index + 1}`} style={styles.more}>
+        <DropdownMenuTrigger
+          accessibilityLabel={t("board.planner.more", { number })}
+          style={styles.more}
+        >
           <ThemedMore size={16} uniProps={secondaryMapping} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={remove}>Remove job</DropdownMenuItem>
+          <DropdownMenuItem onSelect={remove}>{t("board.planner.removeJob")}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </View>
@@ -225,21 +231,24 @@ function PlannerFooter({
   onPlan: () => void;
   onStart: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.footer}>
       <PressHighlight accessibilityRole="button" onPress={onHelp} style={styles.helpLink}>
         <ThemedHelp size={14} uniProps={accentMapping} />
-        <Text style={styles.helpLinkText}>How planning works</Text>
+        <Text style={styles.helpLinkText}>{t("board.planner.howItWorks")}</Text>
       </PressHighlight>
       <View style={styles.footerSpacer} />
       <Button variant="outline" onPress={onCancel}>
-        Cancel
+        {t("board.planner.cancel")}
       </Button>
       <Button variant="secondary" onPress={onPlan} disabled={planning || !canPlan}>
-        {planning ? "Planning..." : "Plan again"}
+        {t(planning ? "board.planner.planning" : "board.planner.planAgain")}
       </Button>
       <Button variant="default" onPress={onStart} disabled={!canStart} testID="planner-start">
-        {`Start ${jobCount} ${jobCount === 1 ? "job" : "jobs"}`}
+        {t(jobCount === 1 ? "board.planner.startOne" : "board.planner.startMany", {
+          count: jobCount,
+        })}
       </Button>
     </View>
   );
@@ -264,31 +273,23 @@ function PlanOptions({
   setIgnoreSlots: (value: boolean) => void;
   showHelp: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.options}>
       <Checkbox
         checked={ownWorkspace}
         onChange={setOwnWorkspace}
-        label="Give each job its own branch and folder, so agents never touch each other's work"
+        label={t("board.planner.ownWorkspace")}
       />
       {canReview ? (
-        <Checkbox
-          checked={review}
-          onChange={setReview}
-          label="Have Codex review every job before it reaches Review"
-        />
+        <Checkbox checked={review} onChange={setReview} label={t("board.planner.review")} />
       ) : null}
       <Checkbox
         checked={ignoreSlots}
         onChange={setIgnoreSlots}
-        label="Start jobs that don't wait on others straight away, even past the 3-slot limit"
+        label={t("board.planner.ignoreSlots")}
       />
-      {showHelp ? (
-        <Text style={styles.help}>
-          The agent you pick reads the project and splits the goal into jobs. Nothing starts until
-          you press Start. Jobs that wait on others start when those finish, three at a time.
-        </Text>
-      ) : null}
+      {showHelp ? <Text style={styles.help}>{t("board.planner.help")}</Text> : null}
     </View>
   );
 }
@@ -329,6 +330,7 @@ function buildWaitingJobs(input: {
 /** Runs the planner for a goal and keeps its latest answer, ignoring replies to older runs. */
 function usePlanRun(project: PlannerProject | null, plannedBy: string | null, goal: string) {
   const toast = useToast();
+  const { t } = useTranslation();
   const [plan, setPlan] = useState<PlanDraft | null>(null);
   const [planning, setPlanning] = useState(false);
   const runId = useRef(0);
@@ -346,14 +348,14 @@ function usePlanRun(project: PlannerProject | null, plannedBy: string | null, go
         provider: plannedBy,
         cwd: project.repoRoot,
       });
-      if (!draft) toast.error("The planner did not return a plan, so this is one job for now");
+      if (!draft) toast.error(t("board.planner.noPlan"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to plan");
+      toast.error(error instanceof Error ? error.message : t("board.planner.failed"));
     }
     if (run !== runId.current) return;
     setPlan(draft ?? singleJobPlan(trimmed, plannedBy));
     setPlanning(false);
-  }, [goal, plannedBy, project, toast]);
+  }, [goal, plannedBy, project, t, toast]);
 
   // Planning starts as soon as there is a goal, a project and an agent to plan with.
   const started = useRef(false);
@@ -375,6 +377,8 @@ export function PlannerSheet({
   projectName: string | null;
   onClose: (started: boolean) => void;
 }) {
+  const { t } = useTranslation();
+  const sheetHeader = useMemo(() => ({ title: t("board.planner.title") }), [t]);
   const projects = usePlannerProjects();
   const [goal, setGoal] = useState(initialGoal);
   const [projectKey, setProjectKey] = useState<string | null>(null);
@@ -465,13 +469,15 @@ export function PlannerSheet({
   );
   const heading =
     planning && !plan
-      ? "Planning..."
-      : `The plan: ${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`;
+      ? t("board.planner.planning")
+      : t(jobs.length === 1 ? "board.planner.planOne" : "board.planner.planMany", {
+          count: jobs.length,
+        });
 
   return (
     <AdaptiveModalSheet
       visible
-      header={SHEET_HEADER}
+      header={sheetHeader}
       onClose={cancel}
       desktopMaxWidth={760}
       footer={footer}
@@ -479,41 +485,41 @@ export function PlannerSheet({
     >
       <View style={styles.body}>
         <View style={styles.fieldRow}>
-          <Text style={styles.fieldLabel}>Goal</Text>
+          <Text style={styles.fieldLabel}>{t("board.planner.goal")}</Text>
           <ShellTextInput
             initialValue={initialGoal}
             onChangeText={setGoal}
             multiline
-            accessibilityLabel="Goal"
-            placeholder="Describe a goal"
+            accessibilityLabel={t("board.planner.goal")}
+            placeholder={t("board.planner.goalPlaceholder")}
             style={styles.goalInput}
           />
         </View>
         <View style={styles.fieldRow}>
-          <Text style={styles.fieldLabel}>Project</Text>
+          <Text style={styles.fieldLabel}>{t("board.planner.project")}</Text>
           <View style={styles.select}>
             <SelectField
-              label="Project"
+              label={t("board.planner.project")}
               field={false}
               value={project?.key ?? null}
               selectedDisplay={projectDisplay}
               options={projectOptions}
               onChange={setProjectKey}
-              placeholder="Choose a project"
-              emptyText="No projects yet"
+              placeholder={t("board.planner.projectPlaceholder")}
+              emptyText={t("board.planner.noProjects")}
             />
           </View>
-          <Text style={styles.inlineLabel}>Planned by</Text>
+          <Text style={styles.inlineLabel}>{t("board.planner.plannedBy")}</Text>
           <View style={styles.select}>
             <SelectField
-              label="Planned by"
+              label={t("board.planner.plannedBy")}
               field={false}
               value={plannedBy}
               selectedDisplay={plannedByDisplay}
               options={providerOptions}
               onChange={setPlannerProvider}
-              placeholder="Choose an agent"
-              emptyText="No agents connected"
+              placeholder={t("board.planner.agentPlaceholder")}
+              emptyText={t("board.planner.noAgents")}
             />
           </View>
         </View>
@@ -532,7 +538,7 @@ export function PlannerSheet({
         </View>
         <PressHighlight accessibilityRole="button" onPress={addJob} style={styles.addJob}>
           <ThemedPlus size={14} strokeWidth={2} uniProps={accentMapping} />
-          <Text style={styles.addJobText}>Add a job</Text>
+          <Text style={styles.addJobText}>{t("board.planner.addJob")}</Text>
         </PressHighlight>
         <PlanOptions
           ownWorkspace={ownWorkspace}

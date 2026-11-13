@@ -3,11 +3,17 @@ import { PLANNER_LABEL } from "@/board/planner";
 
 export type BoardColumnId = "up-next" | "working" | "needs-you" | "review";
 
-export const BOARD_COLUMNS: readonly { id: BoardColumnId; title: string }[] = [
-  { id: "up-next", title: "Up next" },
-  { id: "working", title: "Working" },
-  { id: "needs-you", title: "Needs you" },
-  { id: "review", title: "Review" },
+/** Copy the screens translate: an i18n key under `board` and the values it takes. */
+export interface BoardText {
+  key: string;
+  values?: Record<string, string | number>;
+}
+
+export const BOARD_COLUMNS: readonly { id: BoardColumnId; titleKey: string }[] = [
+  { id: "up-next", titleKey: "board.columns.upNext" },
+  { id: "working", titleKey: "board.columns.working" },
+  { id: "needs-you", titleKey: "board.columns.needsYou" },
+  { id: "review", titleKey: "board.columns.review" },
 ];
 
 export type BoardTone = "idle" | "running" | "danger" | "warning" | "success";
@@ -41,7 +47,7 @@ export interface BoardJob {
   part: BoardJobPart | null;
   planTitle: string | null;
   column: BoardColumnId;
-  statusText: string;
+  status: BoardText;
   tone: BoardTone;
   /** When the current state began, for the elapsed time on the card. */
   since: Date | null;
@@ -75,13 +81,18 @@ export function readPart(labels: Record<string, string> | undefined): BoardJobPa
   return { index, total };
 }
 
-export function describeAfter(after: readonly number[]): string {
-  if (after.length === 0) return "";
+/** How a list of parts reads: one part, a run like 1 to 3, or a list like 1, 2 and 4. */
+export function describeAfter(after: readonly number[]): {
+  form: "One" | "Range" | "List";
+  values: Record<string, number | string>;
+} | null {
+  if (after.length === 0) return null;
   const sorted = [...after].sort((a, b) => a - b);
+  const last = sorted[sorted.length - 1];
+  if (sorted.length === 1) return { form: "One", values: { part: last } };
   const contiguous = sorted.every((value, i) => i === 0 || value === sorted[i - 1] + 1);
-  if (sorted.length === 1) return `part ${sorted[0]}`;
-  if (contiguous) return `parts ${sorted[0]} to ${sorted[sorted.length - 1]}`;
-  return `parts ${sorted.slice(0, -1).join(", ")} and ${sorted[sorted.length - 1]}`;
+  if (contiguous) return { form: "Range", values: { first: sorted[0], last } };
+  return { form: "List", values: { list: sorted.slice(0, -1).join(", "), last } };
 }
 
 function isWaitingOnUser(agent: AggregatedAgent): boolean {
@@ -90,17 +101,22 @@ function isWaitingOnUser(agent: AggregatedAgent): boolean {
 
 export function boardColumnForAgent(agent: AggregatedAgent): {
   column: BoardColumnId;
-  statusText: string;
+  status: BoardText;
   tone: BoardTone;
   since: Date | null;
 } {
   if (agent.status === "initializing") {
-    return { column: "up-next", statusText: "Starting", tone: "running", since: agent.createdAt };
+    return {
+      column: "up-next",
+      status: { key: "board.status.starting" },
+      tone: "running",
+      since: agent.createdAt,
+    };
   }
   if (isWaitingOnUser(agent)) {
     return {
       column: "needs-you",
-      statusText: "Waiting for your answer",
+      status: { key: "board.status.waitingForAnswer" },
       tone: "danger",
       since: agent.attentionTimestamp ?? agent.lastActivityAt,
     };
@@ -108,7 +124,7 @@ export function boardColumnForAgent(agent: AggregatedAgent): {
   if (agent.status === "error" || agent.attentionReason === "error") {
     return {
       column: "needs-you",
-      statusText: "Stopped with an error",
+      status: { key: "board.status.stoppedWithError" },
       tone: "danger",
       since: agent.attentionTimestamp ?? agent.lastActivityAt,
     };
@@ -117,27 +133,27 @@ export function boardColumnForAgent(agent: AggregatedAgent): {
     const startedAt = agent.turn.phase === "open" ? agent.turn.startedAt : null;
     return {
       column: "working",
-      statusText: "Working",
+      status: { key: "board.status.working" },
       tone: "running",
       since: startedAt ?? agent.lastActivityAt,
     };
   }
   return {
     column: "review",
-    statusText: "Finished",
+    status: { key: "board.status.finished" },
     tone: "success",
     since: agent.attentionTimestamp ?? agent.lastActivityAt,
   };
 }
 
-export function formatElapsed(since: Date | null, now: Date): string | null {
+export function formatElapsed(since: Date | null, now: Date): BoardText | null {
   if (!since) return null;
   const minutes = Math.max(0, Math.floor((now.getTime() - since.getTime()) / 60_000));
-  if (minutes < 1) return "now";
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1) return { key: "board.elapsed.now" };
+  if (minutes < 60) return { key: "board.elapsed.minutes", values: { count: minutes } };
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h`;
-  return `${Math.floor(hours / 24)} d`;
+  if (hours < 24) return { key: "board.elapsed.hours", values: { count: hours } };
+  return { key: "board.elapsed.days", values: { count: Math.floor(hours / 24) } };
 }
 
 function jobFromAgent(agent: AggregatedAgent): BoardJob {
@@ -148,18 +164,24 @@ function jobFromAgent(agent: AggregatedAgent): BoardJob {
     serverId: agent.serverId,
     agentId: agent.id,
     workspaceId: agent.workspaceId ?? null,
-    title: agent.title?.trim() || "New job",
+    title: agent.title?.trim() ?? "",
     projectKey: agent.projectPlacement?.projectKey ?? null,
     projectName: agent.projectPlacement?.projectName ?? null,
     part: readPart(agent.labels),
     planTitle: agent.labels?.[PLAN_LABELS.planTitle] ?? null,
     column: state.column,
-    statusText: state.statusText,
+    status: state.status,
     tone: state.tone,
     since: state.since,
     question: null,
     activityAt: agent.lastActivityAt.getTime(),
   };
+}
+
+function waitingStatus(after: readonly number[]): BoardText {
+  const parts = describeAfter(after);
+  if (!parts) return { key: "board.status.starting" };
+  return { key: `board.status.waitsFor${parts.form}`, values: parts.values };
 }
 
 function jobFromPlanned(planned: PlannedJob): BoardJob {
@@ -175,7 +197,7 @@ function jobFromPlanned(planned: PlannedJob): BoardJob {
     part: { index: planned.part, total: planned.parts },
     planTitle: planned.planTitle,
     column: "up-next",
-    statusText: planned.after.length > 0 ? `Waits for ${describeAfter(planned.after)}` : "Starting",
+    status: waitingStatus(planned.after),
     tone: "idle",
     since: null,
     question: null,
@@ -265,10 +287,4 @@ export function buildBoardModel(input: {
     finishedTodayCount,
     jobCountByProject,
   };
-}
-
-export function describeBoardSummary(model: Pick<BoardModel, "projectCount" | "runningCount">) {
-  const projects = `${model.projectCount} ${model.projectCount === 1 ? "project" : "projects"}`;
-  const agents = `${model.runningCount} ${model.runningCount === 1 ? "agent" : "agents"} running`;
-  return `${projects}, ${agents}`;
 }

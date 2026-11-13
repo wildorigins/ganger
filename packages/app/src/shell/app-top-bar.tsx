@@ -2,6 +2,7 @@ import { router, usePathname } from "expo-router";
 import { Search, Settings } from "lucide-react-native";
 import { useCallback } from "react";
 import { Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { create } from "zustand";
 import { TitlebarDragRegion } from "@/components/desktop/titlebar-drag-region";
@@ -50,6 +51,7 @@ const ThemedSearch = withUnistyles(Search);
 const secondaryIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundSecondary });
 
 function AppTopBar() {
+  const { t } = useTranslation();
   const pathname = usePathname();
   const setQuery = useShellSearchStore((state) => state.setQuery);
 
@@ -81,8 +83,8 @@ function AppTopBar() {
           <ShellTextInput
             initialValue=""
             onChangeText={handleChangeText}
-            placeholder="Search jobs and projects"
-            accessibilityLabel="Search"
+            placeholder={t("board.shell.searchPlaceholder")}
+            accessibilityLabel={t("board.shell.search")}
             style={styles.searchInput}
             testID="app-top-bar-search"
           />
@@ -92,7 +94,7 @@ function AppTopBar() {
           variant="ghost"
           size="sm"
           leftIcon={Settings}
-          accessibilityLabel="Settings"
+          accessibilityLabel={t("board.shell.settings")}
           onPress={openSettings}
         />
       </WindowChromeSafeArea>

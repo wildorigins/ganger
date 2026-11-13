@@ -12,6 +12,7 @@ import {
 } from "lucide-react-native";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { useBoard } from "@/board/use-board";
@@ -119,6 +120,7 @@ function ShellNavRow({
 }
 
 function NetworkCard() {
+  const { t } = useTranslation();
   const beforeNavigate = useContext(BeforeNavigateContext);
   const handlePress = useCallback(
     () => navigateFromSidebar(buildNetworkRoute(), beforeNavigate),
@@ -133,10 +135,8 @@ function NetworkCard() {
     >
       <ThemedShieldCheck size={18} strokeWidth={2} uniProps={successIconMapping} />
       <View style={styles.networkCardText}>
-        <Text style={styles.networkCardTitle}>No calls from Ganger</Text>
-        <Text style={styles.networkCardBody}>
-          Only your agents go online, to the services they need.
-        </Text>
+        <Text style={styles.networkCardTitle}>{t("board.shell.networkTitle")}</Text>
+        <Text style={styles.networkCardBody}>{t("board.shell.networkBody")}</Text>
       </View>
     </PressHighlight>
   );
@@ -157,6 +157,7 @@ function useSelectedProjectName(agents: ReturnType<typeof useBoard>["agents"]): 
 }
 
 function SidebarNav() {
+  const { t } = useTranslation();
   const pathname = usePathname();
   const board = useBoard();
   // The sidebar stays mounted on every desktop screen, so planned jobs keep starting from here.
@@ -175,7 +176,7 @@ function SidebarNav() {
     <>
       <ShellNavRow
         icon={NavIcons.board}
-        label="Board"
+        label={t("board.title")}
         href={buildBoardRoute()}
         count={board.jobCount}
         active={pathname === "/board" && !selectedProject}
@@ -183,14 +184,14 @@ function SidebarNav() {
       />
       <ShellNavRow
         icon={NavIcons.connections}
-        label="Connections"
+        label={t("board.shell.connections")}
         href={buildConnectionsRoute()}
         active={pathname.startsWith("/connections")}
         testID="shell-nav-connections"
       />
       <ShellNavRow
         icon={NavIcons.schedules}
-        label="Schedules"
+        label={t("board.shell.schedules")}
         href={buildSchedulesRoute()}
         count={scheduleCount}
         active={pathname.startsWith("/schedules")}
@@ -198,19 +199,19 @@ function SidebarNav() {
       />
       <ShellNavRow
         icon={NavIcons.usage}
-        label="Usage"
+        label={t("board.shell.usage")}
         count={usage}
         onPress={openUsage}
         testID="shell-nav-usage"
       />
       <ShellNavRow
         icon={NavIcons.network}
-        label="Network"
+        label={t("board.shell.network")}
         href={buildNetworkRoute()}
         active={pathname.startsWith("/network")}
         testID="shell-nav-network"
       />
-      <Text style={styles.sectionLabel}>Projects</Text>
+      <Text style={styles.sectionLabel}>{t("board.shell.projects")}</Text>
       {projects.map((project) => (
         <ShellNavRow
           key={project.viewKey}
@@ -223,7 +224,7 @@ function SidebarNav() {
       ))}
       <ShellNavRow
         icon={NavIcons.add}
-        label="Add a project"
+        label={t("board.shell.addProject")}
         quiet
         onPress={openAddProject}
         testID="shell-add-project"

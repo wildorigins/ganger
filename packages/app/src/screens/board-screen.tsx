@@ -2,6 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { Network } from "lucide-react-native";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { Button } from "@/components/ui/button";
 import { CompactHeader } from "@/components/headers/compact-header";
@@ -10,7 +11,6 @@ import { useIsCompactFormFactor } from "@/constants/layout";
 import { BoardCard, ToneDot } from "@/board/board-card";
 import {
   BOARD_COLUMNS,
-  describeBoardSummary,
   type BoardColumnId,
   type BoardModel,
   type BoardTone,
@@ -33,6 +33,7 @@ const ThemedNetwork = withUnistyles(Network);
 const secondaryIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundSecondary });
 
 function WideColumns({ board, now }: { board: BoardModel; now: Date }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.columns}>
       {BOARD_COLUMNS.map((column) => {
@@ -41,7 +42,7 @@ function WideColumns({ board, now }: { board: BoardModel; now: Date }) {
           <View key={column.id} style={styles.column} testID={`board-column-${column.id}`}>
             <View style={styles.columnHeader}>
               <ToneDot tone={COLUMN_TONE[column.id]} />
-              <Text style={styles.columnTitle}>{column.title}</Text>
+              <Text style={styles.columnTitle}>{t(column.titleKey)}</Text>
               <Text style={styles.columnCount}>{jobs.length}</Text>
             </View>
             <ScrollView style={styles.columnScroll} contentContainerStyle={styles.columnBody}>
@@ -58,6 +59,7 @@ function WideColumns({ board, now }: { board: BoardModel; now: Date }) {
 
 /** Four columns do not fit a phone, so it shows one at a time, picked above the cards. */
 function CompactColumns({ board, now }: { board: BoardModel; now: Date }) {
+  const { t } = useTranslation();
   const [picked, setPicked] = useState<BoardColumnId | null>(null);
   const fallback: BoardColumnId = board.columns["needs-you"].length > 0 ? "needs-you" : "working";
   const column = picked ?? fallback;
@@ -65,10 +67,10 @@ function CompactColumns({ board, now }: { board: BoardModel; now: Date }) {
     () =>
       BOARD_COLUMNS.map((entry) => ({
         value: entry.id,
-        label: `${entry.title} ${board.columns[entry.id].length}`,
+        label: `${t(entry.titleKey)} ${board.columns[entry.id].length}`,
         testID: `board-column-${entry.id}`,
       })),
-    [board.columns],
+    [board.columns, t],
   );
   return (
     <View style={styles.compactColumns}>
@@ -102,7 +104,16 @@ export function BoardScreen() {
     }
   }, []);
 
-  const title = projectName ?? "Board";
+  const { t } = useTranslation();
+  const title = projectName ?? t("board.title");
+  const summary = t("board.summary", {
+    projects: t(board.projectCount === 1 ? "board.projectsOne" : "board.projectsMany", {
+      count: board.projectCount,
+    }),
+    agents: t(board.runningCount === 1 ? "board.agentsRunningOne" : "board.agentsRunningMany", {
+      count: board.runningCount,
+    }),
+  });
   return (
     <View style={styles.root}>
       {isCompact ? <CompactHeader navigation="menu" title={title} /> : null}
@@ -111,10 +122,12 @@ export function BoardScreen() {
           <View style={styles.header}>
             <View style={styles.headerTitle}>
               <Text style={styles.title}>{title}</Text>
-              <Text style={styles.summary}>{describeBoardSummary(board)}</Text>
+              <Text style={styles.summary}>{summary}</Text>
             </View>
             {board.finishedTodayCount > 0 ? (
-              <Text style={styles.finished}>{board.finishedTodayCount} finished today</Text>
+              <Text style={styles.finished}>
+                {t("board.finishedToday", { count: board.finishedTodayCount })}
+              </Text>
             ) : null}
           </View>
         )}
@@ -125,15 +138,13 @@ export function BoardScreen() {
             initialValue=""
             onChangeText={setGoal}
             onSubmitEditing={openPlanner}
-            placeholder={
-              isCompact ? "Describe a goal" : "Describe a goal. The planner splits it into jobs."
-            }
-            accessibilityLabel="Goal for the planner"
+            placeholder={isCompact ? t("board.goalPlaceholderShort") : t("board.goalPlaceholder")}
+            accessibilityLabel={t("board.goalLabel")}
             style={styles.goalInput}
             testID="board-goal-input"
           />
           <Button variant="default" onPress={openPlanner} testID="board-plan-it">
-            Plan it
+            {t("board.planIt")}
           </Button>
         </View>
         {isCompact ? (

@@ -21,6 +21,7 @@ import {
   type ReactNode,
 } from "react";
 import { Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { Button } from "@/components/ui/button";
 import { CompactHeader } from "@/components/headers/compact-header";
@@ -54,20 +55,21 @@ type JobTab = "chat" | "preview" | "changes" | "terminal" | "files";
 
 interface JobTabEntry {
   id: JobTab;
+  /** An i18n key. */
   label: string;
   icon: LucideIcon;
 }
 
 const JOB_TABS: readonly JobTabEntry[] = [
-  { id: "preview", label: "Preview", icon: Globe },
-  { id: "changes", label: "Changes", icon: GitCompare },
-  { id: "terminal", label: "Terminal", icon: SquareTerminal },
-  { id: "files", label: "Files", icon: FileText },
+  { id: "preview", label: "board.job.tabs.preview", icon: Globe },
+  { id: "changes", label: "board.job.tabs.changes", icon: GitCompare },
+  { id: "terminal", label: "board.job.tabs.terminal", icon: SquareTerminal },
+  { id: "files", label: "board.job.tabs.files", icon: FileText },
 ];
 
 // A phone shows the chat as one more tab, since there is no room beside it.
 const COMPACT_JOB_TABS: readonly JobTabEntry[] = [
-  { id: "chat", label: "Chat", icon: MessageSquare },
+  { id: "chat", label: "board.job.tabs.chat", icon: MessageSquare },
   ...JOB_TABS,
 ];
 
@@ -218,6 +220,7 @@ function JobTabButton({
   active: boolean;
   onSelect: (tab: JobTab) => void;
 }) {
+  const { t } = useTranslation();
   const Icon = TAB_ICONS.get(tab.id);
   const select = useCallback(() => onSelect(tab.id), [onSelect, tab.id]);
   return (
@@ -235,7 +238,7 @@ function JobTabButton({
           uniProps={active ? foregroundIconMapping : secondaryIconMapping}
         />
       ) : null}
-      <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{tab.label}</Text>
+      <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{t(tab.label)}</Text>
     </PressHighlight>
   );
 }
@@ -245,15 +248,16 @@ const UNSELECTED = { selected: false } as const;
 
 function useOpenFolder(path: string | null) {
   const toast = useToast();
+  const { t } = useTranslation();
   const isElectron = getIsElectron();
   const { targets } = useDesktopOpenTargets({ isLocalExecution: isElectron && Boolean(path) });
   const fileManager = targets.find((target) => target.kind === "file-manager");
   const open = useCallback(() => {
     if (!fileManager || !path) return;
     void openDesktopTarget({ editorId: fileManager.id, workspacePath: path }).catch(() =>
-      toast.error("Unable to open the folder"),
+      toast.error(t("board.job.openFolderFailed")),
     );
-  }, [fileManager, path, toast]);
+  }, [fileManager, path, t, toast]);
   return isElectron && fileManager && path ? open : null;
 }
 
@@ -282,14 +286,17 @@ function JobHeader({
   const part = readPart(agent.labels);
   const planTitle = agent.labels[PLAN_LABELS.planTitle];
   const branch = agent.projectPlacement?.checkout.currentBranch ?? null;
-  const meta = [
-    projectName,
-    part ? `Part ${part.index} of ${part.total}${planTitle ? ` of ${planTitle}` : ""}` : null,
-  ].filter(Boolean);
+  const { t } = useTranslation();
+  const partValues = part ? { index: part.index, total: part.total, plan: planTitle ?? "" } : null;
+  const partText = partValues
+    ? t(planTitle ? "board.job.partOfPlan" : "board.job.partOf", partValues)
+    : null;
+  const meta = [projectName, partText].filter(Boolean);
   const goBack = useCallback(() => router.navigate(buildBoardRoute()), []);
   const stop = useCallback(() => void client?.cancelAgent(agent.id), [agent.id, client]);
-  const title = agent.title?.trim() || "New job";
-  const statusLine = elapsed ? `${state.statusText} · ${elapsed}` : state.statusText;
+  const title = agent.title?.trim() || t("board.newJob");
+  const statusText = t(state.status.key, state.status.values);
+  const statusLine = elapsed ? `${statusText} · ${t(elapsed.key, elapsed.values)}` : statusText;
 
   if (compact) {
     return (
@@ -302,7 +309,7 @@ function JobHeader({
           </Text>
           {state.column === "working" ? (
             <Button variant="outline" size="sm" leftIcon={Square} onPress={stop}>
-              Stop
+              {t("board.job.stop")}
             </Button>
           ) : null}
         </View>
@@ -316,7 +323,7 @@ function JobHeader({
         variant="ghost"
         size="sm"
         leftIcon={ChevronLeft}
-        accessibilityLabel="Back to the board"
+        accessibilityLabel={t("board.job.back")}
         onPress={goBack}
       />
       <View style={styles.headerText}>
@@ -347,15 +354,15 @@ function JobHeader({
       <View style={styles.actions}>
         {openFolder ? (
           <Button variant="outline" size="sm" leftIcon={ExternalLink} onPress={openFolder}>
-            Open folder
+            {t("board.job.openFolder")}
           </Button>
         ) : null}
         <Button variant="outline" size="sm" leftIcon={SquareTerminal} onPress={onOpenTerminal}>
-          Open in Terminal
+          {t("board.job.openTerminal")}
         </Button>
         {state.column === "working" ? (
           <Button variant="outline" size="sm" leftIcon={Square} onPress={stop}>
-            Stop
+            {t("board.job.stop")}
           </Button>
         ) : null}
       </View>
@@ -483,6 +490,7 @@ function resolveJobTab(picked: JobTab | null, isCompact: boolean): JobTab {
 
 export function JobScreen({ serverId, agentId }: { serverId: string; agentId: string }) {
   ensurePanelsRegistered();
+  const { t } = useTranslation();
   const agent = useJobAgent(serverId, agentId);
   useViewedJobTimeline(serverId, agentId);
   const workspace = useWorkspace(serverId, agent?.workspaceId ?? null);
@@ -502,7 +510,9 @@ export function JobScreen({ serverId, agentId }: { serverId: string; agentId: st
   if (!agent || !agent.workspaceId) {
     return (
       <View style={styles.empty}>
-        <Text style={styles.emptyText}>{agent ? "This job has no workspace" : "Loading..."}</Text>
+        <Text style={styles.emptyText}>
+          {t(agent ? "board.job.noWorkspace" : "board.job.loading")}
+        </Text>
       </View>
     );
   }

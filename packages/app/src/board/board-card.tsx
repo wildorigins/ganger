@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import { memo, useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { StyleSheet } from "react-native-unistyles";
 import { Button } from "@/components/ui/button";
 import { PressHighlight } from "@/components/ui/press-highlight";
@@ -32,9 +34,9 @@ function useJobQuestion(serverId: string, agentId: string | null): string | null
   });
 }
 
-function describeMeta(job: BoardJob): string {
+function describeMeta(job: BoardJob, t: TFunction): string {
   const parts = [job.projectName ?? null];
-  if (job.part) parts.push(`part ${job.part.index} of ${job.part.total}`);
+  if (job.part) parts.push(t("board.part", { index: job.part.index, total: job.part.total }));
   return parts.filter(Boolean).join(" · ");
 }
 
@@ -42,13 +44,14 @@ function MergeButton({ job }: { job: BoardJob }) {
   const workspace = useWorkspace(job.serverId, job.workspaceId);
   const client = useHostRuntimeClient(job.serverId);
   const toast = useToast();
+  const { t } = useTranslation();
   const [merging, setMerging] = useState(false);
   const merge = useCallback(async () => {
     if (!client || !workspace) return;
     const confirmed = await confirmDialog({
-      title: "Merge this job?",
-      message: `The changes on this job's branch go into ${workspace.projectDisplayName}.`,
-      confirmLabel: "Merge",
+      title: t("board.merge.confirmTitle"),
+      message: t("board.merge.confirmMessage", { project: workspace.projectDisplayName }),
+      confirmLabel: t("board.merge.action"),
     });
     if (!confirmed) return;
     setMerging(true);
@@ -57,13 +60,13 @@ function MergeButton({ job }: { job: BoardJob }) {
         strategy: "merge",
       });
       if (result.error) throw new Error(result.error.message);
-      toast.show("Merged");
+      toast.show(t("board.merge.done"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to merge");
+      toast.error(error instanceof Error ? error.message : t("board.merge.failed"));
     } finally {
       setMerging(false);
     }
-  }, [client, toast, workspace]);
+  }, [client, t, toast, workspace]);
   const handleMerge = useCallback(() => void merge(), [merge]);
   if (!canMergeJob(workspace)) return null;
   return (
@@ -74,7 +77,7 @@ function MergeButton({ job }: { job: BoardJob }) {
       onPress={handleMerge}
       style={styles.cardButton}
     >
-      Merge
+      {t("board.merge.action")}
     </Button>
   );
 }
@@ -132,8 +135,10 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
   const [hovered, setHovered] = useState(false);
   const question = useJobQuestion(job.serverId, job.agentId);
   const elapsed = job.kind === "agent" ? formatElapsed(job.since, now) : null;
+  const { t } = useTranslation();
   const activity = useJobActivity(job);
-  const statusText = activity?.text ?? job.statusText;
+  const statusText = activity ? t(activity.text) : t(job.status.key, job.status.values);
+  const title = job.title || t("board.newJob");
   const tone = activity?.tone ?? job.tone;
   const open = useCallback(() => {
     if (job.agentId) router.navigate(buildHostJobRoute(job.serverId, job.agentId));
@@ -143,7 +148,7 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
   return (
     <PressHighlight
       accessibilityRole="link"
-      accessibilityLabel={job.title}
+      accessibilityLabel={title}
       disabled={!job.agentId}
       onPress={open}
       onHoverIn={handleHoverIn}
@@ -152,9 +157,9 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
       testID="board-card"
     >
       <View style={styles.cardHeading}>
-        <Text style={styles.cardTitle}>{job.title}</Text>
+        <Text style={styles.cardTitle}>{title}</Text>
         <Text numberOfLines={1} style={styles.cardMeta}>
-          {describeMeta(job)}
+          {describeMeta(job, t)}
         </Text>
       </View>
       {job.column === "needs-you" && question ? (
@@ -168,11 +173,11 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
         >
           {statusText}
         </Text>
-        {elapsed ? <Text style={styles.elapsed}>{elapsed}</Text> : null}
+        {elapsed ? <Text style={styles.elapsed}>{t(elapsed.key, elapsed.values)}</Text> : null}
       </View>
       {job.column === "needs-you" ? (
         <Button variant="default" size="sm" onPress={open} style={styles.cardButton}>
-          Answer
+          {t("board.answer")}
         </Button>
       ) : null}
       {job.column === "review" ? <MergeButton job={job} /> : null}
