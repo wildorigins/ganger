@@ -5,6 +5,7 @@ import {
   resolveWorkspaceSelectionStatus,
 } from "@/navigation/host-runtime-bootstrap";
 import { StartupSplashScreen } from "@/screens/startup-splash-screen";
+import { useIsCompactFormFactor } from "@/constants/layout";
 import { useHasHydratedWorkspaces, useWorkspaceExists } from "@/stores/session-store-hooks";
 import {
   useIsLastWorkspaceSelectionHydrated,
@@ -13,6 +14,7 @@ import {
 
 export default function HostIndexRoute() {
   const serverId = useHostRouteServerId();
+  const isCompact = useIsCompactFormFactor();
   const workspaceSelection = useLastWorkspaceSelection();
   const isWorkspaceSelectionLoaded = useIsLastWorkspaceSelectionHydrated();
   const workspaceSelectionWorkspaceId =
@@ -28,6 +30,7 @@ export default function HostIndexRoute() {
     <Redirect
       href={resolveHostIndexRoute({
         serverId,
+        opensOnBoard: !isCompact,
         workspaceSelection,
         workspaceSelectionStatus: resolveWorkspaceSelectionStatus({
           hasHydratedWorkspaces,

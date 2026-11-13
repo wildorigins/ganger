@@ -34,10 +34,11 @@ leaf.
 - Good: `/` -> `/h/[serverId]`
 - Bad: `/` -> `/h/[serverId]/workspace/[workspaceId]`
 
-`/h/[serverId]` is the host home route. The host index restores the last
-remembered workspace for that host after the remembered selection has hydrated
-and the workspace has not been proven missing. If there is no restorable
-workspace, it goes to global `/open-project`.
+`/h/[serverId]` is the host home route. On the desktop layout the host index
+goes to the global `/board`, the home of the Wild OS interface. On compact
+layouts it restores the last remembered workspace for that host after the
+remembered selection has hydrated and the workspace has not been proven
+missing. If there is no restorable workspace, it goes to global `/open-project`.
 
 This restore is based on the last navigated workspace, not current connection
 status. Do not redirect to another online host just because the remembered host
