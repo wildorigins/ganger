@@ -14,7 +14,8 @@ export const ptBR: TranslationResources = {
     modelsPicked_one: "{{count}} modelo escolhido",
     modelsPicked_other: "{{count}} modelos escolhidos",
     status: {
-      installing: "Instalando...",
+      inTerminal: "No terminal",
+      notSignedIn: "Não conectado",
       ready: "Pronto",
       checking: "Verificando...",
       problem: "Problema",
@@ -29,6 +30,8 @@ export const ptBR: TranslationResources = {
       installHint: "Instale neste PC e depois entre",
       installInTerminal: "Termine na janela do terminal e depois feche-a",
       installNoTerminal: "O Ganger não conseguiu abrir uma janela de terminal neste PC",
+      signIn: "Entrar",
+      signInHint: "Instalado. Entre para usar aqui",
       title: "Agentes de código",
       subtitle: "Conectados com seus próprios planos. O Ganger nunca vê sua senha.",
       ready: "Pronto neste PC",
@@ -42,6 +45,7 @@ export const ptBR: TranslationResources = {
       customSubtitle: "Seu próprio servidor ou outro provedor, por endereço e chave",
     },
     local: {
+      installHint: "Instale neste PC e depois baixe um modelo",
       title: "Modelos neste PC",
       subtitle: "Totalmente offline. Prompts e código ficam neste PC.",
       looking: "Procurando servidores de modelos neste PC...",

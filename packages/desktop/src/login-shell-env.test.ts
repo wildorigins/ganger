@@ -126,7 +126,7 @@ describe("login shell env user bin", () => {
     });
 
     expect(env.PATH).toBe(
-      `/usr/bin:/bin:${fakeHome}/.local/bin:${fakeHome}/.grok/bin:${fakeHome}/.opencode/bin`,
+      `/usr/bin:/bin:${fakeHome}/.local/bin:${fakeHome}/.grok/bin:${fakeHome}/.opencode/bin:${fakeHome}/.lmstudio/bin`,
     );
   });
 });

@@ -69,6 +69,10 @@ export interface DesktopAgentSetupBridge {
   installable?: () => Promise<string[]>;
   /** Resolves when the install window closes. */
   install?: (provider: string) => Promise<"finished" | "unsupported" | "failed">;
+  /** Opens a terminal running the agent's sign-in; resolves when it closes. */
+  signIn?: (provider: string) => Promise<"finished" | "unsupported" | "failed">;
+  /** Whether the agent's sign-in is on this PC, or null when Ganger can't tell. */
+  isSignedIn?: (provider: string) => Promise<boolean | null>;
 }
 
 export interface DesktopEditorTargetDescriptor {

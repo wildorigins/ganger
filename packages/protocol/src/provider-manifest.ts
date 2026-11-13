@@ -241,13 +241,6 @@ export const AGENT_PROVIDER_DEFINITIONS: AgentProviderDefinition[] = [
     },
   },
   {
-    id: "gemini",
-    label: "Gemini",
-    description: "Google's coding agent, signed in with your Google account",
-    defaultModeId: null,
-    modes: [],
-  },
-  {
     id: "grok",
     label: "Grok",
     description: "xAI's coding agent, signed in with your Grok account",

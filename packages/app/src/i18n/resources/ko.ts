@@ -14,7 +14,8 @@ export const ko: TranslationResources = {
     modelsPicked_one: "모델 {{count}}개 선택됨",
     modelsPicked_other: "모델 {{count}}개 선택됨",
     status: {
-      installing: "설치 중...",
+      inTerminal: "터미널에서 진행 중",
+      notSignedIn: "로그인 안 됨",
       ready: "준비됨",
       checking: "확인 중...",
       problem: "문제 있음",
@@ -29,6 +30,8 @@ export const ko: TranslationResources = {
       installHint: "이 PC에 설치한 다음 로그인하세요",
       installInTerminal: "터미널 창에서 마친 후 창을 닫으세요",
       installNoTerminal: "Ganger가 이 PC에서 터미널 창을 열지 못했습니다",
+      signIn: "로그인",
+      signInHint: "설치됨. 여기서 쓰려면 로그인하세요",
       title: "코딩 에이전트",
       subtitle: "내 요금제로 로그인되어 있습니다. Ganger는 비밀번호를 보지 않습니다.",
       ready: "이 PC에서 준비됨",
@@ -42,6 +45,7 @@ export const ko: TranslationResources = {
       customSubtitle: "내 서버나 다른 제공업체를 주소와 키로 연결",
     },
     local: {
+      installHint: "이 PC에 설치한 다음 모델을 다운로드하세요",
       title: "이 PC의 모델",
       subtitle: "완전히 오프라인으로 실행됩니다. 프롬프트와 코드는 이 PC에 남습니다.",
       looking: "이 PC에서 모델 서버를 찾는 중...",

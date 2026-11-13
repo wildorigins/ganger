@@ -14,7 +14,8 @@ export const ja: TranslationResources = {
     modelsPicked_one: "{{count}} 個のモデルを選択",
     modelsPicked_other: "{{count}} 個のモデルを選択",
     status: {
-      installing: "インストール中...",
+      inTerminal: "ターミナルで実行中",
+      notSignedIn: "未サインイン",
       ready: "準備完了",
       checking: "確認中...",
       problem: "問題あり",
@@ -29,6 +30,8 @@ export const ja: TranslationResources = {
       installHint: "この PC にインストールしてからサインインします",
       installInTerminal: "ターミナルウィンドウで完了したら閉じてください",
       installNoTerminal: "Ganger はこの PC でターミナルウィンドウを開けませんでした",
+      signIn: "サインイン",
+      signInHint: "インストール済み。ここで使うにはサインインしてください",
       title: "コーディングエージェント",
       subtitle: "ご自身のプランでサインイン済み。Ganger がパスワードを見ることはありません。",
       ready: "この PC で準備完了",
@@ -42,6 +45,7 @@ export const ja: TranslationResources = {
       customSubtitle: "自分のサーバーや別のプロバイダーを、アドレスとキーで",
     },
     local: {
+      installHint: "この PC にインストールしてからモデルをダウンロードします",
       title: "この PC のモデル",
       subtitle: "完全にオフラインで動作。プロンプトとコードはこの PC から出ません。",
       looking: "この PC のモデルサーバーを探しています...",

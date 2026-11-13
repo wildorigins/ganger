@@ -97,6 +97,8 @@ contextBridge.exposeInMainWorld("gangerDesktop", {
   agentSetup: {
     installable: () => ipcRenderer.invoke("ganger:agent-setup:installable"),
     install: (provider: string) => ipcRenderer.invoke("ganger:agent-setup:install", provider),
+    signIn: (provider: string) => ipcRenderer.invoke("ganger:agent-setup:sign-in", provider),
+    isSignedIn: (provider: string) => ipcRenderer.invoke("ganger:agent-setup:signed-in", provider),
   },
   editor: {
     listTargets: (input?: { workspacePath?: string }) =>

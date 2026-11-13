@@ -2,18 +2,16 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Agent plugins Ganger cannot install or sign in (Antigravity, Muse, fx, hoplite) are left out;
+// their folders stay so a user can still load one.
 export const builtinPlugins = [
-  "antigravity-provider",
   "claude-usage-source",
   "codex-usage-source",
   "copilot-usage-source",
   "cursor-usage-source",
-  "fx-provider",
   "grok-usage-source",
-  "hoplite-provider",
   "kimi-usage-source",
   "minimax-usage-source",
-  "muse-provider",
   "opencode-go-usage-source",
   "worktree-include",
   "zai-usage-source",

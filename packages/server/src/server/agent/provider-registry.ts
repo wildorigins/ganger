@@ -183,14 +183,6 @@ const PROVIDER_CLIENT_FACTORIES: Record<string, ProviderClientFactory> = {
       command: getCursorACPCommand(runtimeSettings),
       env: runtimeSettings?.env,
     }),
-  gemini: (logger, runtimeSettings) =>
-    new GenericACPAgentClient({
-      logger,
-      command: getACPCommand(runtimeSettings, ["gemini", "--acp"]),
-      env: runtimeSettings?.env,
-      providerId: "gemini",
-      label: "Gemini",
-    }),
   grok: (logger, runtimeSettings) =>
     new GenericACPAgentClient({
       logger,

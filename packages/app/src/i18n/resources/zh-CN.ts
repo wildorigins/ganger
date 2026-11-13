@@ -14,7 +14,8 @@ export const zhCN: TranslationResources = {
     modelsPicked_one: "已选 {{count}} 个模型",
     modelsPicked_other: "已选 {{count}} 个模型",
     status: {
-      installing: "正在安装...",
+      inTerminal: "在终端中",
+      notSignedIn: "未登录",
       ready: "就绪",
       checking: "正在检查...",
       problem: "有问题",
@@ -29,6 +30,8 @@ export const zhCN: TranslationResources = {
       installHint: "在这台电脑上安装，然后登录",
       installInTerminal: "在终端窗口中完成后关闭它",
       installNoTerminal: "Ganger 无法在这台电脑上打开终端窗口",
+      signIn: "登录",
+      signInHint: "已安装。登录后即可在这里使用",
       title: "编程智能体",
       subtitle: "使用你自己的套餐登录。Ganger 从不会看到你的密码。",
       ready: "已在这台电脑上就绪",
@@ -42,6 +45,7 @@ export const zhCN: TranslationResources = {
       customSubtitle: "你自己的服务器或其他提供商，按地址和密钥连接",
     },
     local: {
+      installHint: "在这台电脑上安装，然后下载一个模型",
       title: "这台电脑上的模型",
       subtitle: "完全离线运行。提示词和代码留在这台电脑上。",
       looking: "正在查找这台电脑上的模型服务器...",

@@ -14,7 +14,8 @@ export const ar: TranslationResources = {
     modelsPicked_one: "تم اختيار نموذج واحد ({{count}})",
     modelsPicked_other: "تم اختيار {{count}} نماذج",
     status: {
-      installing: "جارٍ التثبيت...",
+      inTerminal: "في الطرفية",
+      notSignedIn: "لم يُسجَّل الدخول",
       ready: "جاهز",
       checking: "جارٍ التحقق...",
       problem: "مشكلة",
@@ -29,6 +30,8 @@ export const ar: TranslationResources = {
       installHint: "ثبّته على هذا الحاسوب ثم سجّل الدخول",
       installInTerminal: "أكمل في نافذة الطرفية ثم أغلقها",
       installNoTerminal: "تعذّر على Ganger فتح نافذة طرفية على هذا الحاسوب",
+      signIn: "تسجيل الدخول",
+      signInHint: "مثبّت. سجّل الدخول لاستخدامه هنا",
       title: "وكلاء البرمجة",
       subtitle: "مسجَّل الدخول باشتراكاتك الخاصة. لا يرى Ganger كلمة مرورك أبدًا.",
       ready: "جاهز على هذا الحاسوب",
@@ -42,6 +45,7 @@ export const ar: TranslationResources = {
       customSubtitle: "خادمك الخاص أو مزود آخر، بالعنوان والمفتاح",
     },
     local: {
+      installHint: "ثبّته على هذا الحاسوب ثم نزّل نموذجًا",
       title: "النماذج على هذا الحاسوب",
       subtitle: "تعمل دون اتصال تمامًا. تبقى الطلبات والشيفرة على هذا الحاسوب.",
       looking: "جارٍ البحث عن خوادم نماذج على هذا الحاسوب...",

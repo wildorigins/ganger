@@ -514,10 +514,10 @@ import { FakeOmp } from "./providers/omp/test-utils/fake-omp.js";
 
 const logger = createTestLogger();
 
-// Gemini and Grok are built-in ACP agents, so the registry always constructs them too.
+// Grok is a built-in ACP agent, so the registry always constructs them too.
 function customGenericAcpArgs() {
   return mockState.constructorArgs.genericAcp.filter(
-    (args) => !["gemini", "grok"].includes(String((args as { providerId?: string }).providerId)),
+    (args) => !["grok"].includes(String((args as { providerId?: string }).providerId)),
   );
 }
 

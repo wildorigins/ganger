@@ -11,7 +11,8 @@ export const en = {
     modelsPicked_one: "{{count}} model picked",
     modelsPicked_other: "{{count}} models picked",
     status: {
-      installing: "Installing...",
+      inTerminal: "In terminal",
+      notSignedIn: "Not signed in",
       ready: "Ready",
       checking: "Checking...",
       problem: "Problem",
@@ -26,6 +27,8 @@ export const en = {
       installHint: "Install it on this PC, then sign in",
       installInTerminal: "Finish in the terminal window, then close it",
       installNoTerminal: "Ganger could not open a terminal window on this PC",
+      signIn: "Sign in",
+      signInHint: "Installed. Sign in to use it here",
       title: "Coding agents",
       subtitle: "Signed in with your own plans. Ganger never sees your password.",
       ready: "Ready on this PC",
@@ -39,6 +42,7 @@ export const en = {
       customSubtitle: "Your own server or another provider, by address and key",
     },
     local: {
+      installHint: "Install it on this PC, then download a model",
       title: "Models on this PC",
       subtitle: "Run fully offline. Prompts and code stay on this PC.",
       looking: "Looking for model servers on this PC...",

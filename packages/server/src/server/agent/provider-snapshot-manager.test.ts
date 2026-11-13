@@ -310,7 +310,6 @@ describe("ProviderSnapshotManager public surface", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
       extraClients: {
@@ -337,7 +336,6 @@ describe("ProviderSnapshotManager public surface", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
       extraClients: { codex: createExtraClient("codex", { isAvailable }) },
@@ -484,7 +482,6 @@ describe("ProviderSnapshotManager public surface", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
       extraClients: { codex: createExtraClient("codex", { isAvailable }) },
@@ -512,7 +509,6 @@ describe("ProviderSnapshotManager public surface", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
       extraClients: {
@@ -543,7 +539,6 @@ describe("ProviderSnapshotManager public surface", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
       extraClients: {
@@ -740,7 +735,6 @@ describe("ProviderSnapshotManager public surface", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
       extraClients: { codex: createExtraClient("codex", { isAvailable }) },
@@ -770,7 +764,6 @@ describe("ProviderSnapshotManager public surface", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
       extraClients: { codex: createExtraClient("codex", { isAvailable }) },
@@ -799,23 +792,13 @@ describe("ProviderSnapshotManager public surface", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
     });
     try {
       const entries = await manager.listProviders({ cwd: "/tmp/project", wait: true });
       const providers = entries.map((entry) => entry.provider).sort();
-      expect(providers).toEqual([
-        "claude",
-        "codex",
-        "copilot",
-        "gemini",
-        "grok",
-        "omp",
-        "opencode",
-        "pi",
-      ]);
+      expect(providers).toEqual(["claude", "codex", "copilot", "grok", "omp", "opencode", "pi"]);
       for (const entry of entries) {
         expect(entry.enabled).toBe(false);
         expect(entry.status).toBe("unavailable");
@@ -1208,7 +1191,6 @@ describe("ProviderSnapshotManager public surface", () => {
       providerOverrides: {
         opencode: { enabled: false },
         copilot: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
       extraClients: { codex: codexClient, claude: claudeClient },
@@ -1238,7 +1220,6 @@ describe("ProviderSnapshotManager public surface", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
       extraClients: {
@@ -1319,7 +1300,6 @@ describe("ProviderSnapshotManager public surface", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
       extraClients: {
@@ -1380,7 +1360,6 @@ describe("ProviderSnapshotManager public surface", () => {
         codex: { enabled: false },
         copilot: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
       extraClients: {
@@ -1452,7 +1431,6 @@ describe("ProviderSnapshotManager applyMutableProviderConfig", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
     });
@@ -1514,7 +1492,6 @@ describe("ProviderSnapshotManager applyMutableProviderConfig", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
     });
@@ -1542,7 +1519,6 @@ describe("ProviderSnapshotManager applyMutableProviderConfig", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
     });
@@ -1591,7 +1567,6 @@ describe("ProviderSnapshotManager applyMutableProviderConfig", () => {
       copilot: { enabled: false },
       opencode: { enabled: false },
       pi: { enabled: false },
-      gemini: { enabled: false },
       grok: { enabled: false },
       omp: { enabled: false },
     };
@@ -1644,7 +1619,6 @@ describe("ProviderSnapshotManager applyMutableProviderConfig", () => {
       copilot: { enabled: false },
       opencode: { enabled: false },
       pi: { enabled: false },
-      gemini: { enabled: false },
       grok: { enabled: false },
       omp: { enabled: false },
     };
@@ -1700,7 +1674,6 @@ describe("ProviderSnapshotManager applyMutableProviderConfig", () => {
       copilot: { enabled: false },
       opencode: { enabled: false },
       pi: { enabled: false },
-      gemini: { enabled: false },
       grok: { enabled: false },
       omp: { enabled: false },
     };
@@ -1845,7 +1818,6 @@ describe("ProviderSnapshotManager lifecycle", () => {
       omp: { enabled: false },
       opencode: { enabled: false },
       pi: { enabled: false },
-      gemini: { enabled: false },
       grok: { enabled: false },
     });
     const manager = new ProviderSnapshotManager({
@@ -1900,7 +1872,6 @@ describe("ProviderSnapshotManager lifecycle", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
     });
@@ -1929,7 +1900,6 @@ describe("ProviderSnapshotManager lifecycle", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
     });
@@ -2130,7 +2100,6 @@ describe("ProviderSnapshotManager cwd routing", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
     });
@@ -2159,7 +2128,6 @@ describe("ProviderSnapshotManager cwd routing", () => {
         copilot: { enabled: false },
         opencode: { enabled: false },
         pi: { enabled: false },
-        gemini: { enabled: false },
         grok: { enabled: false },
       },
     });
@@ -2242,7 +2210,6 @@ describe("ProviderSnapshotManager cwd routing", () => {
           copilot: { enabled: false },
           opencode: { enabled: false },
           pi: { enabled: false },
-          gemini: { enabled: false },
           grok: { enabled: false },
         },
       });
@@ -2380,7 +2347,6 @@ describe("provider-owned catalogue identity", () => {
     copilot: { enabled: false },
     opencode: { enabled: false },
     pi: { enabled: false },
-    gemini: { enabled: false },
     grok: { enabled: false },
   };
 
@@ -2923,7 +2889,6 @@ test("an unchanged provider publishes a pending key failure after an unrelated c
     copilot: { enabled: false },
     opencode: { enabled: false },
     pi: { enabled: false },
-    gemini: { enabled: false },
     grok: { enabled: false },
     omp: { enabled: false },
   };
@@ -3214,7 +3179,7 @@ test("result identity covers content, metadata and status while unchanged refres
 });
 
 const PUBLICATION_PROVIDERS = Object.fromEntries(
-  ["claude", "codex", "copilot", "opencode", "pi", "omp", "gemini", "grok"].map((provider) => [
+  ["claude", "codex", "copilot", "opencode", "pi", "omp", "grok"].map((provider) => [
     provider,
     { enabled: provider === "codex" },
   ]),

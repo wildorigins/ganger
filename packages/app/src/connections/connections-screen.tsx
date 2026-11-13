@@ -24,6 +24,7 @@ export function ConnectionsScreen({ serverId }: { serverId: string }) {
   const { entries } = useProvidersSnapshot(serverId);
   const { config } = useDaemonConfig(serverId);
   const localRuntimes = useLocalModelRuntimes(serverId);
+  const agentInstall = useAgentInstall(serverId);
   const [dialog, setDialog] = useState<AddConnectionTarget | null>(null);
 
   const connections = useMemo(() => listApiConnections(config), [config]);
@@ -67,13 +68,15 @@ export function ConnectionsScreen({ serverId }: { serverId: string }) {
       />
       <View style={isCompact ? styles.columnsCompact : styles.columns}>
         <View style={styles.mainColumn}>
-          <AgentsSection serverId={serverId} agents={agents} />
+          <AgentsSection serverId={serverId} agents={agents} agentInstall={agentInstall} />
           <ApiKeysSection connections={apiKeyConnections} onOpen={setDialog} />
           <LocalModelsSection
             runtimes={localRuntimes.runtimes}
             loading={localRuntimes.isLoading}
             connections={localConnections}
             onOpen={setDialog}
+            agentInstall={agentInstall}
+            onInstalled={localRuntimes.refresh}
           />
         </View>
         <View style={isCompact ? undefined : styles.sideColumn}>
@@ -95,7 +98,7 @@ export function ConnectionsScreen({ serverId }: { serverId: string }) {
 
 // The agents Ganger offers, in this order. Others the daemon knows (Copilot, Pi, Oh My Pi,
 // custom ones) are listed only once they are installed on this PC.
-const AGENT_ORDER = ["claude", "codex", "gemini", "grok", "opencode"];
+const AGENT_ORDER = ["claude", "codex", "grok", "opencode"];
 
 export function listedAgents(
   entries: ProviderSnapshotEntry[],
@@ -109,6 +112,18 @@ export function listedAgents(
     .filter((entry) => !connectionIds.has(entry.provider))
     .filter((entry) => AGENT_ORDER.includes(entry.provider) || entry.status !== "unavailable")
     .sort((a, b) => rank(a.provider) - rank(b.provider));
+}
+
+/** What the user still has to do before Ganger can use this agent, if anything. */
+function agentSetupStep(
+  entry: ProviderSnapshotEntry,
+  agentInstall: AgentInstall,
+): "install" | "sign-in" | null {
+  if (entry.enabled === false) return null;
+  if (entry.status === "unavailable") {
+    return agentInstall.canInstall(entry.provider) ? "install" : null;
+  }
+  return agentInstall.isSignedIn(entry.provider) === false ? "sign-in" : null;
 }
 
 function agentStatus(
@@ -139,12 +154,13 @@ function agentSubtitle(entry: ProviderSnapshotEntry, t: TFunction): string {
 function AgentsSection({
   serverId,
   agents,
+  agentInstall,
 }: {
   serverId: string;
   agents: ProviderSnapshotEntry[];
+  agentInstall: AgentInstall;
 }) {
   const { t } = useTranslation();
-  const agentInstall = useAgentInstall(serverId);
   return (
     <PageSection
       title={t("connections.agents.title")}
@@ -184,32 +200,29 @@ function AgentRow({
   const { refresh } = useProvidersSnapshot(serverId);
   const openProviderSettings = useProviderSettingsStore((state) => state.open);
   const label = entry.label ?? entry.provider;
-  const installing = agentInstall.installing === entry.provider;
-  const offerInstall =
-    entry.status === "unavailable" &&
-    entry.enabled !== false &&
-    agentInstall.canInstall(entry.provider);
-  const status = useMemo(
-    () =>
-      installing
-        ? { tone: "muted" as const, label: t("connections.status.installing") }
-        : agentStatus(entry, t),
-    [entry, installing, t],
-  );
-  const { install } = agentInstall;
+  const busy = agentInstall.busy === entry.provider;
+  const step = agentSetupStep(entry, agentInstall);
+  const status = useMemo(() => {
+    if (busy) return { tone: "muted" as const, label: t("connections.status.inTerminal") };
+    if (step === "sign-in")
+      return { tone: "warning" as const, label: t("connections.status.notSignedIn") };
+    return agentStatus(entry, t);
+  }, [busy, entry, step, t]);
+  const { install, signIn } = agentInstall;
   const action = useMemo(() => {
-    if (!offerInstall) {
+    if (busy) return null;
+    if (step === null) {
       return {
         label: t("connections.manage"),
         onPress: () => openProviderSettings({ serverId, provider: entry.provider }),
       };
     }
-    if (installing) return null;
+    const run = step === "install" ? install : signIn;
     return {
-      label: t("connections.agents.install"),
-      testID: `connections-agent-install-${entry.provider}`,
+      label: step === "install" ? t("connections.agents.install") : t("connections.agents.signIn"),
+      testID: `connections-agent-${step}-${entry.provider}`,
       onPress: () => {
-        void install(entry.provider).then((result) => {
+        void run(entry.provider).then((result) => {
           if (result === "failed") {
             toast.error(t("connections.agents.installNoTerminal"));
             return null;
@@ -219,19 +232,21 @@ function AgentRow({
       },
     };
   }, [
+    busy,
     entry.provider,
     install,
-    installing,
-    offerInstall,
     openProviderSettings,
     refresh,
     serverId,
+    signIn,
+    step,
     t,
     toast,
   ]);
   let subtitle = agentSubtitle(entry, t);
-  if (installing) subtitle = t("connections.agents.installInTerminal");
-  else if (offerInstall) subtitle = t("connections.agents.installHint");
+  if (busy) subtitle = t("connections.agents.installInTerminal");
+  else if (step === "install") subtitle = t("connections.agents.installHint");
+  else if (step === "sign-in") subtitle = t("connections.agents.signInHint");
   return (
     <ListRow
       first={first}
@@ -339,11 +354,15 @@ function LocalModelsSection({
   loading,
   connections,
   onOpen,
+  agentInstall,
+  onInstalled,
 }: {
   runtimes: LocalModelRuntimePayload[] | null;
   loading: boolean;
   connections: ApiConnection[];
   onOpen: (target: AddConnectionTarget) => void;
+  agentInstall: AgentInstall;
+  onInstalled: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -364,6 +383,8 @@ function LocalModelsSection({
             connection={connections.find((connection) => connection.baseUrl === runtime.baseUrl)}
             first={index === 0}
             onOpen={onOpen}
+            agentInstall={agentInstall}
+            onInstalled={onInstalled}
           />
         ))
       )}
@@ -376,39 +397,73 @@ function RuntimeRow({
   connection,
   first,
   onOpen,
+  agentInstall,
+  onInstalled,
 }: {
   runtime: LocalModelRuntimePayload;
   connection: ApiConnection | undefined;
   first: boolean;
   onOpen: (target: AddConnectionTarget) => void;
+  agentInstall: AgentInstall;
+  onInstalled: () => void;
 }) {
   const { t } = useTranslation();
-  const action = useMemo(
-    () =>
-      runtime.running
-        ? {
-            label: connection ? t("connections.local.models") : t("connections.addShort"),
-            onPress: () =>
-              onOpen(
-                connection
-                  ? { tab: "local", providerId: connection.providerId }
-                  : { tab: "local", runtimeId: runtime.id },
-              ),
-          }
-        : null,
-    [connection, onOpen, runtime.id, runtime.running, t],
-  );
+  const toast = useToast();
+  const busy = agentInstall.busy === runtime.id;
+  const offerInstall = !runtime.installed && agentInstall.canInstall(runtime.id);
+  const { install } = agentInstall;
+  const action = useMemo(() => {
+    if (busy) return null;
+    if (offerInstall) {
+      return {
+        label: t("connections.agents.install"),
+        testID: `connections-local-install-${runtime.id}`,
+        onPress: () => {
+          void install(runtime.id).then((result) => {
+            if (result === "failed") toast.error(t("connections.agents.installNoTerminal"));
+            else onInstalled();
+            return null;
+          });
+        },
+      };
+    }
+    if (!runtime.running) return null;
+    return {
+      label: connection ? t("connections.local.models") : t("connections.addShort"),
+      onPress: () =>
+        onOpen(
+          connection
+            ? { tab: "local", providerId: connection.providerId }
+            : { tab: "local", runtimeId: runtime.id },
+        ),
+    };
+  }, [
+    busy,
+    connection,
+    install,
+    offerInstall,
+    onInstalled,
+    onOpen,
+    runtime.id,
+    runtime.running,
+    t,
+    toast,
+  ]);
   let status: { tone: StatusTone; label: string };
-  if (runtime.running) status = { tone: "success", label: t("connections.status.running") };
+  if (busy) status = { tone: "muted", label: t("connections.status.inTerminal") };
+  else if (runtime.running) status = { tone: "success", label: t("connections.status.running") };
   else if (runtime.installed) status = { tone: "warning", label: t("connections.status.stopped") };
   else status = { tone: "muted", label: t("connections.status.notInstalled") };
+  let subtitle = runtimeSubtitle(runtime, t);
+  if (busy) subtitle = t("connections.agents.installInTerminal");
+  else if (offerInstall) subtitle = t("connections.local.installHint");
 
   return (
     <ListRow
       first={first}
       letter={runtime.label.charAt(0).toUpperCase()}
       title={runtime.label}
-      subtitle={runtimeSubtitle(runtime, t)}
+      subtitle={subtitle}
       status={status}
       action={action}
       testID={`connections-local-${runtime.id}`}

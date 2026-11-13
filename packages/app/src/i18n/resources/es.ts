@@ -14,7 +14,8 @@ export const es: TranslationResources = {
     modelsPicked_one: "{{count}} modelo elegido",
     modelsPicked_other: "{{count}} modelos elegidos",
     status: {
-      installing: "Instalando...",
+      inTerminal: "En la terminal",
+      notSignedIn: "Sin iniciar sesión",
       ready: "Listo",
       checking: "Comprobando...",
       problem: "Problema",
@@ -29,6 +30,8 @@ export const es: TranslationResources = {
       installHint: "Instálalo en este PC y luego inicia sesión",
       installInTerminal: "Termina en la ventana de terminal y luego ciérrala",
       installNoTerminal: "Ganger no pudo abrir una ventana de terminal en este PC",
+      signIn: "Iniciar sesión",
+      signInHint: "Instalado. Inicia sesión para usarlo aquí",
       title: "Agentes de código",
       subtitle: "Con sesión iniciada con tus propios planes. Ganger nunca ve tu contraseña.",
       ready: "Listo en este PC",
@@ -42,6 +45,7 @@ export const es: TranslationResources = {
       customSubtitle: "Tu propio servidor u otro proveedor, por dirección y clave",
     },
     local: {
+      installHint: "Instálalo en este PC y luego descarga un modelo",
       title: "Modelos en este PC",
       subtitle: "Totalmente sin conexión. Los prompts y el código se quedan en este PC.",
       looking: "Buscando servidores de modelos en este PC...",

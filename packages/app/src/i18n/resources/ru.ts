@@ -14,7 +14,8 @@ export const ru: TranslationResources = {
     modelsPicked_one: "Выбрана {{count}} модель",
     modelsPicked_other: "Выбрано моделей: {{count}}",
     status: {
-      installing: "Установка...",
+      inTerminal: "В терминале",
+      notSignedIn: "Вход не выполнен",
       ready: "Готов",
       checking: "Проверка...",
       problem: "Ошибка",
@@ -29,6 +30,8 @@ export const ru: TranslationResources = {
       installHint: "Установите на этот ПК, затем войдите",
       installInTerminal: "Завершите в окне терминала, затем закройте его",
       installNoTerminal: "Ganger не смог открыть окно терминала на этом ПК",
+      signIn: "Войти",
+      signInHint: "Установлено. Войдите, чтобы пользоваться здесь",
       title: "Агенты для кода",
       subtitle: "Вход выполнен через ваши собственные тарифы. Ganger никогда не видит ваш пароль.",
       ready: "Готов на этом ПК",
@@ -42,6 +45,7 @@ export const ru: TranslationResources = {
       customSubtitle: "Ваш сервер или другой провайдер, по адресу и ключу",
     },
     local: {
+      installHint: "Установите на этот ПК, затем скачайте модель",
       title: "Модели на этом ПК",
       subtitle: "Полностью офлайн. Запросы и код остаются на этом ПК.",
       looking: "Поиск серверов моделей на этом ПК...",

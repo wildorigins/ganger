@@ -27,7 +27,6 @@ const CONTROLLED_PROVIDERS = {
   omp: { enabled: false },
   opencode: { enabled: false },
   pi: { enabled: false },
-  gemini: { enabled: false },
   grok: { enabled: false },
 } as const;
 
