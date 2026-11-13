@@ -65,7 +65,7 @@ describe("serializeAgentStreamEvent", () => {
       provider: "claude",
       item: {
         type: "user_message",
-        text: "<paseo-instructions>\nX\n</paseo-instructions>\n\nHello",
+        text: "<ganger-instructions>\nX\n</ganger-instructions>\n\nHello",
         messageId: "m1",
       },
     };
@@ -112,7 +112,7 @@ describe("serializeAgentStreamEvent", () => {
       item: {
         type: "tool_call",
         callId: "call_unknown",
-        name: "paseo_voice.speak",
+        name: "ganger_voice.speak",
         status: "completed",
         detail: {
           type: "unknown",

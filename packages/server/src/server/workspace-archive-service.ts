@@ -7,8 +7,8 @@ import type { AgentStorage, StoredAgentRecord } from "./agent/agent-storage.js";
 import type { WorkspaceGitService } from "./workspace-git-service.js";
 import type { ForgeService } from "../services/forge-service.js";
 import {
-  deletePaseoWorktree,
-  isPaseoOwnedWorktreeCwd,
+  deleteGangerWorktree,
+  isGangerOwnedWorktreeCwd,
   runWorktreeTeardownCommands,
   WorktreeTeardownError,
 } from "../utils/worktree.js";
@@ -24,13 +24,13 @@ import { WorkspaceAutomationBlockedError } from "./workspace-automation-gate.js"
 
 export type ActiveWorkspaceRef = Pick<
   PersistedWorkspaceRecord,
-  "workspaceId" | "cwd" | "kind" | "worktreeRoot" | "isPaseoOwnedWorktree" | "mainRepoRoot"
+  "workspaceId" | "cwd" | "kind" | "worktreeRoot" | "isGangerOwnedWorktree" | "mainRepoRoot"
 >;
 
 export interface ArchiveDependencies {
-  paseoHome?: string;
+  gangerHome?: string;
   // Base directory that may hold worktrees across repositories.
-  paseoWorktreesBaseRoot?: string;
+  gangerWorktreesBaseRoot?: string;
   github: ForgeService;
   workspaceGitService: Pick<WorkspaceGitService, "getSnapshot" | "invalidateWorktrees">;
   agentManager: Pick<AgentManager, "listAgents" | "getAgent" | "archiveAgent" | "archiveSnapshot">;
@@ -106,18 +106,18 @@ export async function requireActiveWorkspaceForArchive(
 
 interface BackingDirectory {
   path: string;
-  isPaseoOwnedWorktree: boolean;
+  isGangerOwnedWorktree: boolean;
   // True when the directory backs a worktree workspace (or a worktree-scope
   // archive), so a failed ownership proof means a Ganger worktree directory
   // is being left behind rather than a user's local checkout being ignored.
-  expectsPaseoOwnership: boolean;
+  expectsGangerOwnership: boolean;
   // True only when this backing came from a workspace registry record
   // matched to this path (the record is itself an ownership proof, passed
-  // through to deletePaseoWorktree). Disk-derived backings stay false:
+  // through to deleteGangerWorktree). Disk-derived backings stay false:
   // they must prove ownership on disk.
   registryProven: boolean;
   mainRepoRoot: string | null;
-  paseoWorktreesRoot: string | null;
+  gangerWorktreesRoot: string | null;
 }
 
 interface ArchiveTarget {
@@ -310,36 +310,36 @@ async function stopWorkspaceSetups(
 
 async function resolveWorkspaceBackingDirectory(
   workspace: ActiveWorkspaceRef,
-  dependencies: Pick<ArchiveDependencies, "paseoHome" | "paseoWorktreesBaseRoot">,
+  dependencies: Pick<ArchiveDependencies, "gangerHome" | "gangerWorktreesBaseRoot">,
 ): Promise<BackingDirectory> {
-  if (workspace.isPaseoOwnedWorktree === false) {
+  if (workspace.isGangerOwnedWorktree === false) {
     return {
       path: resolve(workspace.worktreeRoot ?? workspace.cwd),
-      isPaseoOwnedWorktree: false,
-      expectsPaseoOwnership: false,
+      isGangerOwnedWorktree: false,
+      expectsGangerOwnership: false,
       registryProven: false,
       mainRepoRoot: workspace.mainRepoRoot ?? null,
-      paseoWorktreesRoot: null,
+      gangerWorktreesRoot: null,
     };
   }
-  if (workspace.isPaseoOwnedWorktree && workspace.worktreeRoot && workspace.mainRepoRoot) {
+  if (workspace.isGangerOwnedWorktree && workspace.worktreeRoot && workspace.mainRepoRoot) {
     return {
       path: resolve(workspace.worktreeRoot),
-      isPaseoOwnedWorktree: true,
-      expectsPaseoOwnership: true,
+      isGangerOwnedWorktree: true,
+      expectsGangerOwnership: true,
       registryProven: true,
       mainRepoRoot: workspace.mainRepoRoot,
-      paseoWorktreesRoot: null,
+      gangerWorktreesRoot: null,
     };
   }
   if (workspace.kind !== "worktree") {
     return {
       path: resolve(workspace.cwd),
-      isPaseoOwnedWorktree: false,
-      expectsPaseoOwnership: false,
+      isGangerOwnedWorktree: false,
+      expectsGangerOwnership: false,
       registryProven: false,
       mainRepoRoot: workspace.mainRepoRoot ?? null,
-      paseoWorktreesRoot: null,
+      gangerWorktreesRoot: null,
     };
   }
 
@@ -354,20 +354,20 @@ async function resolveWorkspaceBackingDirectory(
 
 async function resolveBackingDirectory(
   cwd: string,
-  dependencies: Pick<ArchiveDependencies, "paseoHome" | "paseoWorktreesBaseRoot">,
+  dependencies: Pick<ArchiveDependencies, "gangerHome" | "gangerWorktreesBaseRoot">,
 ): Promise<BackingDirectory> {
   const options = {
-    paseoHome: dependencies.paseoHome,
-    worktreesRoot: dependencies.paseoWorktreesBaseRoot,
+    gangerHome: dependencies.gangerHome,
+    worktreesRoot: dependencies.gangerWorktreesBaseRoot,
   };
-  const ownership = await isPaseoOwnedWorktreeCwd(cwd, options);
+  const ownership = await isGangerOwnedWorktreeCwd(cwd, options);
   return {
     path: resolve(ownership.allowed && ownership.worktreePath ? ownership.worktreePath : cwd),
-    isPaseoOwnedWorktree: ownership.allowed,
-    expectsPaseoOwnership: true,
+    isGangerOwnedWorktree: ownership.allowed,
+    expectsGangerOwnership: true,
     registryProven: false,
     mainRepoRoot: ownership.repoRoot ?? null,
-    paseoWorktreesRoot: ownership.worktreeRoot ?? null,
+    gangerWorktreesRoot: ownership.worktreeRoot ?? null,
   };
 }
 
@@ -427,13 +427,13 @@ async function maybeRemoveDirectory(
   directoryLeftBehind?: { path: string; reason: string };
 }> {
   const backing = target.backing;
-  if (!backing?.isPaseoOwnedWorktree) {
+  if (!backing?.isGangerOwnedWorktree) {
     // Missing ownership proof for a worktree-backed directory: the record
     // still archives, but the directory is left in place and surfaced.
     // Never delete an unproven directory.
-    if (backing?.expectsPaseoOwnership) {
+    if (backing?.expectsGangerOwnership) {
       const reason =
-        "no ownership proof (not under the Ganger worktrees root, no paseo/worktree.json marker, no registry record)";
+        "no ownership proof (not under the Ganger worktrees root, no ganger/worktree.json marker, no registry record)";
       dependencies.sessionLogger?.warn(
         { targetPath: backing.path, requestId: request.requestId },
         `Worktree directory left in place during archive: ${reason}`,
@@ -492,13 +492,13 @@ async function maybeRemoveDirectory(
   // a workspace whose teardown hooks fired; that beats deleting what the user asked to keep.
   request.checkpoint();
   try {
-    await deletePaseoWorktree({
+    await deleteGangerWorktree({
       cwd: backing.mainRepoRoot,
       worktreePath: backing.path,
       teardownCwds: [],
-      worktreesRoot: backing.paseoWorktreesRoot ?? undefined,
-      paseoHome: dependencies.paseoHome,
-      worktreesBaseRoot: dependencies.paseoWorktreesBaseRoot,
+      worktreesRoot: backing.gangerWorktreesRoot ?? undefined,
+      gangerHome: dependencies.gangerHome,
+      worktreesBaseRoot: dependencies.gangerWorktreesBaseRoot,
       registryProven: backing.registryProven,
     });
     dependencies.workspaceGitService.invalidateWorktrees();
@@ -624,7 +624,7 @@ async function isDirectoryUnreferenced(
   activeWorkspaces: ActiveWorkspaceRef[],
   targetDir: string,
   archivedWorkspaceIds: ReadonlySet<string>,
-  dependencies: Pick<ArchiveDependencies, "paseoHome" | "paseoWorktreesBaseRoot">,
+  dependencies: Pick<ArchiveDependencies, "gangerHome" | "gangerWorktreesBaseRoot">,
 ): Promise<boolean> {
   const target = resolve(targetDir);
   const matchesTarget = createRealpathAwarePathMatcher(target);

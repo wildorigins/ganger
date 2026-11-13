@@ -74,7 +74,7 @@ async function captureWideAndCompact(
 /** Turns on vim keybindings without discarding settings the test writes later. */
 async function enableVimKeybindings(page: Page) {
   await page.addInitScript(() => {
-    const key = "@paseo:app-settings";
+    const key = "@ganger:app-settings";
     const settings = JSON.parse(localStorage.getItem(key) ?? "{}");
     localStorage.setItem(key, JSON.stringify({ ...settings, vimKeybindings: true }));
   });

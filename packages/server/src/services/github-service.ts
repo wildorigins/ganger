@@ -3,7 +3,7 @@ import {
   isGitHubHost,
   parseGitHubRemoteUrl,
   parseGitRemoteLocation,
-} from "@getpaseo/protocol/git-remote";
+} from "@ganger/protocol/git-remote";
 import { findExecutable } from "../executable-resolution/executable-resolution.js";
 import { runGitCommand } from "../utils/run-git-command.js";
 import {
@@ -737,7 +737,7 @@ type BatchPollPrNode = z.infer<typeof BatchPollPrNodeSchema>;
 type BatchPollRepository = z.infer<typeof BatchPollRepositorySchema>;
 
 const BATCH_PR_STATUS_FRAGMENT = `
-fragment PaseoPollPullRequest on PullRequest {
+fragment GangerPollPullRequest on PullRequest {
   number
   url
   title
@@ -804,12 +804,12 @@ function buildBatchPullRequestStatusQuery(
       entry.headRef,
     )}, first: ${BATCH_PR_CANDIDATE_LIMIT}, orderBy: {field: CREATED_AT, direction: DESC}) {
       nodes {
-        ...PaseoPollPullRequest
+        ...GangerPollPullRequest
       }
     }
   }`,
   );
-  return `query PaseoBatchPullRequestStatus {
+  return `query GangerBatchPullRequestStatus {
   rateLimit {
     limit
     remaining
@@ -866,7 +866,7 @@ function buildBatchPullRequestChecksQuery(
     }
   }`,
   );
-  return `query PaseoBatchPullRequestChecks {
+  return `query GangerBatchPullRequestChecks {
   rateLimit {
     limit
     remaining

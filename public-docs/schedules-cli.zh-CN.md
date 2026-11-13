@@ -1,21 +1,21 @@
 ---
 title: 在 CLI 中使用定时任务
-description: 用 paseo schedule 创建和管理 Paseo 定时任务。
+description: 用 ganger schedule 创建和管理 Ganger 定时任务。
 nav: CLI
 ---
 
 # 在 CLI 中使用定时任务 {#schedules-from-the-cli}
 
-`paseo schedule` 在终端中创建和管理新建 Agent 的[定时任务](/docs/schedules)，适用于无界面的机器和脚本。每次运行都会启动一个新的 Agent。
+`ganger schedule` 在终端中创建和管理新建 Agent 的[定时任务](schedules.zh-CN.md)，适用于无界面的机器和脚本。每次运行都会启动一个新的 Agent。
 
-默认情况下，每次运行结束时都会归档其工作区。CLI 没有 **Archive on finish** 参数；要让之后的运行工作区保持活跃，请[在应用中修改该选项](/docs/schedules#keep-run-workspaces)。
+默认情况下，每次运行结束时都会归档其工作区。CLI 没有 **Archive on finish** 参数；要让之后的运行工作区保持活跃，请[在应用中修改该选项](schedules.zh-CN.md#keep-run-workspaces)。
 
 ## 创建 {#create}
 
 在 Codex 上通宵重构：
 
 ```bash
-paseo schedule create \
+ganger schedule create \
   --every 30m \
   --name overnight-refactor \
   --provider codex/gpt-5.5 \
@@ -28,7 +28,7 @@ paseo schedule create \
 在 Claude 上看护耗时较长的构建：
 
 ```bash
-paseo schedule create \
+ganger schedule create \
   --every 5m \
   --name build-watch \
   --provider claude/opus-4.7 \
@@ -40,7 +40,7 @@ paseo schedule create \
 通过 OpenCode 使用 GLM 每天分拣 GitHub：
 
 ```bash
-paseo schedule create \
+ganger schedule create \
   --cron "0 14 * * 1-5" \
   --timezone UTC \
   --run-now \
@@ -53,7 +53,7 @@ paseo schedule create \
 纽约时间早上 9 点进行晨间分拣，并跟随夏令时变化：
 
 ```bash
-paseo schedule create \
+ganger schedule create \
   --cron "0 9 * * 1-5" \
   --timezone America/New_York \
   --name morning-triage \
@@ -64,10 +64,10 @@ paseo schedule create \
 
 ## heartbeat {#heartbeats}
 
-在一个正在运行的 Paseo Agent 中，为同一段对话创建 heartbeat：
+在一个正在运行的 Ganger Agent 中，为同一段对话创建 heartbeat：
 
 ```bash
-paseo heartbeat create \
+ganger heartbeat create \
   --cron "*/20 * * * *" \
   --name heartbeat \
   "Check the current task state and continue with the next useful step."
@@ -76,25 +76,25 @@ paseo heartbeat create \
 heartbeat 的接口有意保持精简：
 
 ```bash
-paseo heartbeat update <id> --cron "*/10 * * * *"
-paseo heartbeat delete <id>
+ganger heartbeat update <id> --cron "*/10 * * * *"
+ganger heartbeat delete <id>
 ```
 
-更新 heartbeat 只会改变它的 cron 节奏和可选的时区。它的目标和提示词保持不变。heartbeat 命令需要 `PASEO_AGENT_ID`，Paseo 会在 Agent 会话中设置它。
+更新 heartbeat 只会改变它的 cron 节奏和可选的时区。它的目标和提示词保持不变。heartbeat 命令需要 `GANGER_AGENT_ID`，Ganger 会在 Agent 会话中设置它。
 
 heartbeat 需要原始的 `--cron` 表达式。下文的 `--every` 预设只适用于新建 Agent 的定时任务。
 
 ## 管理 {#manage}
 
 ```bash
-paseo schedule ls
-paseo schedule inspect <id>
-paseo schedule logs <id>
-paseo schedule pause <id>
-paseo schedule resume <id>
-paseo schedule run-once <id>
-paseo schedule update <id> --every 10m --max-runs 6
-paseo schedule delete <id>
+ganger schedule ls
+ganger schedule inspect <id>
+ganger schedule logs <id>
+ganger schedule pause <id>
+ganger schedule resume <id>
+ganger schedule run-once <id>
+ganger schedule update <id> --every 10m --max-runs 6
+ganger schedule delete <id>
 ```
 
 ## 节奏 {#cadence}
@@ -105,4 +105,4 @@ paseo schedule delete <id>
 
 定时任务默认等待下一个匹配的 cron 时间。传入 `--run-now` 可以在创建时立即运行一次。
 
-以远程 daemon 为目标时，用 `paseo --host <target> schedule create ...` 开始命令。请传入 `--cwd`；你本地的工作目录在远程机器上可能不存在。
+以远程 daemon 为目标时，用 `ganger --host <target> schedule create ...` 开始命令。请传入 `--cwd`；你本地的工作目录在远程机器上可能不存在。

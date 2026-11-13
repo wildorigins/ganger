@@ -15,7 +15,7 @@ const supervisor = spawn(process.execPath, supervisorArgs, {
   stdio: "inherit",
   env: {
     ...process.env,
-    PASEO_LOG_FORMAT: process.env.PASEO_LOG_FORMAT ?? "pretty",
+    GANGER_LOG_FORMAT: process.env.GANGER_LOG_FORMAT ?? "pretty",
   },
 });
 

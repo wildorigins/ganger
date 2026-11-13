@@ -1,8 +1,8 @@
-appId: sh.paseo
+appId: io.wildos.ganger
 ---
 - runFlow:
     when:
-      visible: "Open in.*Paseo.*\\?"
+      visible: "Open in.*Ganger.*\\?"
     commands:
       - tapOn: "Open"
 

@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { PluginRegistriesSchema } from "@getpaseo/protocol/plugin-registry";
+import { PluginRegistriesSchema } from "@ganger/protocol/plugin-registry";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -16,10 +16,10 @@ import {
   writePrivateFileAtomic,
   writePrivateFileAtomicSync,
 } from "./private-files.js";
-import { AgentProfileSchema, AgentSkillSelectionSchema } from "@getpaseo/protocol/agent-profile";
-import { PluginIdSchema, PluginSourceSchema } from "@getpaseo/protocol/plugin-config";
-import { TerminalProfileSchema } from "@getpaseo/protocol/terminal-profile";
-import { PaseoServicePortAllocationSchema } from "@getpaseo/protocol/paseo-config-schema";
+import { AgentProfileSchema, AgentSkillSelectionSchema } from "@ganger/protocol/agent-profile";
+import { PluginIdSchema, PluginSourceSchema } from "@ganger/protocol/plugin-config";
+import { TerminalProfileSchema } from "@ganger/protocol/terminal-profile";
+import { GangerServicePortAllocationSchema } from "@ganger/protocol/ganger-config-schema";
 
 export const LogLevelSchema = z.enum(["trace", "debug", "info", "warn", "error", "fatal"]);
 export const LogFormatSchema = z.enum(["pretty", "json"]);
@@ -70,7 +70,7 @@ const ProvidersSchema = z
 const WorktreesConfigSchema = z
   .object({
     root: z.string().min(1).optional(),
-    servicePorts: PaseoServicePortAllocationSchema.optional(),
+    servicePorts: GangerServicePortAllocationSchema.optional(),
   })
   .strict();
 
@@ -372,8 +372,8 @@ interface LoggerLike {
   warn?(...args: unknown[]): void;
 }
 
-function getConfigPath(paseoHome: string): string {
-  return path.join(paseoHome, CONFIG_FILENAME);
+function getConfigPath(gangerHome: string): string {
+  return path.join(gangerHome, CONFIG_FILENAME);
 }
 
 function getLogger(logger: LoggerLike | undefined): LoggerLike | undefined {
@@ -470,9 +470,9 @@ function warnDiscardedSpeechKeys(
   }
 }
 
-export function loadPersistedConfig(paseoHome: string, logger?: LoggerLike): PersistedConfig {
+export function loadPersistedConfig(gangerHome: string, logger?: LoggerLike): PersistedConfig {
   const log = getLogger(logger);
-  const configPath = getConfigPath(paseoHome);
+  const configPath = getConfigPath(gangerHome);
 
   if (!existsSync(configPath)) {
     try {
@@ -505,11 +505,11 @@ export function loadPersistedConfig(paseoHome: string, logger?: LoggerLike): Per
 
 /** Runtime config IO. Startup and offline CLI consumers retain their synchronous entry points. */
 export async function loadPersistedConfigAsync(
-  paseoHome: string,
+  gangerHome: string,
   logger?: LoggerLike,
 ): Promise<PersistedConfig> {
   const log = getLogger(logger);
-  const configPath = getConfigPath(paseoHome);
+  const configPath = getConfigPath(gangerHome);
   let raw: string;
   await ensurePrivateFileAsync(configPath);
   try {
@@ -539,10 +539,10 @@ export async function loadPersistedConfigAsync(
 
 /** Observe the file without initializing a home, identity, or default configuration. */
 export function readPersistedConfig(
-  paseoHome: string,
+  gangerHome: string,
   options: { defaultsIfMissing?: boolean } = {},
 ): PersistedConfig {
-  const configPath = getConfigPath(paseoHome);
+  const configPath = getConfigPath(gangerHome);
   let raw: string;
   try {
     raw = readFileSync(configPath, "utf8");
@@ -618,7 +618,7 @@ export function getPersistedConfigValue(config: PersistedConfig, field: string):
 }
 
 export function editPersistedConfig(
-  paseoHome: string,
+  gangerHome: string,
   field: string,
   edit: { value: unknown } | { unset: true },
 ): PersistedConfig {
@@ -626,7 +626,7 @@ export function editPersistedConfig(
   if (field === "daemon.auth" || field.startsWith("daemon.auth.")) {
     throw new Error("Use daemon set-password to change the daemon password.");
   }
-  const config = readPersistedConfig(paseoHome, { defaultsIfMissing: true });
+  const config = readPersistedConfig(gangerHome, { defaultsIfMissing: true });
   let object = config as Record<string, unknown>;
   for (const part of parts.slice(0, -1)) {
     object[part] ??= {};
@@ -644,17 +644,17 @@ export function editPersistedConfig(
   }
   if ("unset" in edit) delete object[key];
   else object[key] = edit.value;
-  savePersistedConfig(paseoHome, config);
+  savePersistedConfig(gangerHome, config);
   return config;
 }
 
 export function savePersistedConfig(
-  paseoHome: string,
+  gangerHome: string,
   config: PersistedConfig,
   logger?: LoggerLike,
 ): void {
   const log = getLogger(logger);
-  const configPath = getConfigPath(paseoHome);
+  const configPath = getConfigPath(gangerHome);
 
   const data = serializePersistedConfig(config);
 
@@ -682,11 +682,11 @@ function serializePersistedConfig(config: PersistedConfig): string {
 }
 
 export async function savePersistedConfigAsync(
-  paseoHome: string,
+  gangerHome: string,
   config: PersistedConfig,
   logger?: LoggerLike,
 ): Promise<void> {
-  const configPath = getConfigPath(paseoHome);
+  const configPath = getConfigPath(gangerHome);
   const data = serializePersistedConfig(config);
   try {
     await writePrivateFileAtomic(configPath, data);

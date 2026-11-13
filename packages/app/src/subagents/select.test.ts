@@ -1,4 +1,4 @@
-import type { DaemonClient } from "@getpaseo/client/internal/daemon-client";
+import type { DaemonClient } from "@ganger/client/internal/daemon-client";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   createSubagentsForParentSelector,
@@ -56,7 +56,7 @@ function makeAgent(input: Partial<Agent> & Pick<Agent, "id">): Agent {
     ...AGENT_DEFAULTS,
     ...input,
     labels: {
-      ...(input.parentAgentId ? { "paseo.parent-agent-id": input.parentAgentId } : {}),
+      ...(input.parentAgentId ? { "ganger.parent-agent-id": input.parentAgentId } : {}),
       ...input.labels,
     },
   };
@@ -85,13 +85,13 @@ describe("selectSubagentsForParent", () => {
     const local = makeAgent({
       id: childId,
       parentAgentId: parentId,
-      labels: { "paseo.parent-agent-id": parentId, "paseo.parent-server-id": SERVER_ID },
+      labels: { "ganger.parent-agent-id": parentId, "ganger.parent-server-id": SERVER_ID },
     });
     const remote = makeAgent({
       id: childId,
       serverId: "server-2",
       parentAgentId: null,
-      labels: { "paseo.parent-agent-id": parentId, "paseo.parent-server-id": SERVER_ID },
+      labels: { "ganger.parent-agent-id": parentId, "ganger.parent-server-id": SERVER_ID },
     });
     setAgents([local]);
     useSessionStore.getState().initializeSession("server-2", null as unknown as DaemonClient);
@@ -372,7 +372,7 @@ describe("selectSubagentsForParent", () => {
 
     expect(rows).toEqual([
       {
-        kind: "paseo",
+        kind: "ganger",
         address: { serverId: SERVER_ID, agentId: "child" },
         id: "child",
         provider: "claude",
@@ -433,7 +433,7 @@ describe("selectSubagentsForParent", () => {
     setAgents([
       makeAgent({ id: "parent-a" }),
       makeAgent({ id: "parent-b" }),
-      { ...child, parentAgentId: "parent-b", labels: { "paseo.parent-agent-id": "parent-b" } },
+      { ...child, parentAgentId: "parent-b", labels: { "ganger.parent-agent-id": "parent-b" } },
     ]);
 
     expect(

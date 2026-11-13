@@ -1,4 +1,4 @@
-import { MAX_SECURE_CHANNEL_MESSAGE_BYTES } from "@getpaseo/protocol/websocket-message-limit";
+import { MAX_SECURE_CHANNEL_MESSAGE_BYTES } from "@ganger/protocol/websocket-message-limit";
 import { resolve, dirname, basename } from "path";
 import {
   open as openFile,
@@ -13,9 +13,9 @@ import {
 import { tmpdir } from "node:os";
 import { setImmediate } from "node:timers/promises";
 import { TTLCache } from "@isaacs/ttlcache";
-import type { CheckoutCommit, CheckoutCommitFile } from "@getpaseo/protocol/messages";
-import { parseGitHubRemoteIdentity, parseGitRemoteLocation } from "@getpaseo/protocol/git-remote";
-import { maxSecuredPlaintextByteLength } from "@getpaseo/secure-channel";
+import type { CheckoutCommit, CheckoutCommitFile } from "@ganger/protocol/messages";
+import { parseGitHubRemoteIdentity, parseGitRemoteLocation } from "@ganger/protocol/git-remote";
+import { maxSecuredPlaintextByteLength } from "@ganger/secure-channel";
 import type { Logger } from "pino";
 import type { ParsedDiffFile } from "../server/utils/diff-highlighter.js";
 import {
@@ -42,16 +42,16 @@ import { parseGitRevParsePath, resolveGitRevParsePath } from "./git-rev-parse-pa
 import { runGitCommand, type RunGitCommand } from "./run-git-command.js";
 import { readGitFileContents, readGitFileContentAtRef } from "./git-file-contents.js";
 import { unquoteGitPath } from "./git-quoted-path.js";
-import { isPaseoOwnedWorktreeCwd, resolvePaseoWorktreesBaseRoot } from "./worktree.js";
+import { isGangerOwnedWorktreeCwd, resolveGangerWorktreesBaseRoot } from "./worktree.js";
 import {
   branchNameFromRef,
-  findPaseoWorktreeRootForCwd,
-  hasPaseoWorktreeMetadata,
-  getPaseoWorktreeChangeRequestHintForBranch,
-  type PaseoWorktreeMetadata,
-  readPaseoWorktreeMetadata,
-  rebindPaseoWorktreeChangeRequestHint,
-  setPaseoWorktreeBaseRef,
+  findGangerWorktreeRootForCwd,
+  hasGangerWorktreeMetadata,
+  getGangerWorktreeChangeRequestHintForBranch,
+  type GangerWorktreeMetadata,
+  readGangerWorktreeMetadata,
+  rebindGangerWorktreeChangeRequestHint,
+  setGangerWorktreeBaseRef,
 } from "./worktree-metadata.js";
 const READ_ONLY_GIT_ENV = {
   GIT_OPTIONAL_LOCKS: "0",
@@ -887,7 +887,7 @@ export interface CheckoutStatus {
   isGit: false;
 }
 
-export interface CheckoutStatusGitNonPaseo {
+export interface CheckoutStatusGitNonGanger {
   isGit: true;
   repoRoot: string;
   mainRepoRoot: string | null;
@@ -905,10 +905,10 @@ export interface CheckoutStatusGitNonPaseo {
   behindOfOrigin: number | null;
   hasRemote: boolean;
   remoteUrl: string | null;
-  isPaseoOwnedWorktree: false;
+  isGangerOwnedWorktree: false;
 }
 
-export interface CheckoutStatusGitPaseo {
+export interface CheckoutStatusGitGanger {
   isGit: true;
   repoRoot: string;
   mainRepoRoot: string;
@@ -923,10 +923,10 @@ export interface CheckoutStatusGitPaseo {
   behindOfOrigin: number | null;
   hasRemote: boolean;
   remoteUrl: string | null;
-  isPaseoOwnedWorktree: true;
+  isGangerOwnedWorktree: true;
 }
 
-export type CheckoutStatusGit = CheckoutStatusGitNonPaseo | CheckoutStatusGitPaseo;
+export type CheckoutStatusGit = CheckoutStatusGitNonGanger | CheckoutStatusGitGanger;
 
 export type CheckoutStatusResult = CheckoutStatus | CheckoutStatusGit;
 
@@ -953,7 +953,7 @@ export interface MergeFromBaseOptions {
 }
 
 export interface CheckoutContext {
-  paseoHome?: string;
+  gangerHome?: string;
   worktreesRoot?: string;
   logger?: Pick<Logger, "trace" | "warn">;
   facts?: CheckoutSnapshotFacts | null;
@@ -971,7 +971,7 @@ export type CheckoutSnapshotFacts =
       remoteUrl: string | null;
       absoluteGitDir: string | null;
       gitCommonDir: string | null;
-      paseoWorktree: PaseoWorktreeForCwd;
+      gangerWorktree: GangerWorktreeForCwd;
       storedBaseRef: string | null;
       resolvedBaseRef: string | null;
       mainRepoRoot: string | null;
@@ -1142,25 +1142,25 @@ async function getMainRepoRootFromCommonDir(
     },
   );
   const worktrees = parseWorktreeList(worktreeOut);
-  const paseoPaths = new Set(
+  const gangerPaths = new Set(
     (
       await Promise.all(
-        worktrees.map(async (wt) => ((await hasPaseoWorktreeMetadata(wt.path)) ? wt.path : null)),
+        worktrees.map(async (wt) => ((await hasGangerWorktreeMetadata(wt.path)) ? wt.path : null)),
       )
     ).filter((p) => p !== null),
   );
-  const nonBareNonPaseo = worktrees.filter(
+  const nonBareNonGanger = worktrees.filter(
     (wt) =>
       !wt.isBare &&
-      !paseoPaths.has(wt.path) &&
-      !isPaseoWorktreePath(wt.path, {
-        paseoHome: context?.paseoHome,
+      !gangerPaths.has(wt.path) &&
+      !isGangerWorktreePath(wt.path, {
+        gangerHome: context?.gangerHome,
         worktreesRoot: context?.worktreesRoot,
       }),
   );
-  const childrenOfBareRepo = nonBareNonPaseo.filter((wt) => isDescendantPath(wt.path, normalized));
+  const childrenOfBareRepo = nonBareNonGanger.filter((wt) => isDescendantPath(wt.path, normalized));
   const mainChild = childrenOfBareRepo.find((wt) => basename(wt.path) === "main");
-  return mainChild?.path ?? childrenOfBareRepo[0]?.path ?? nonBareNonPaseo[0]?.path ?? normalized;
+  return mainChild?.path ?? childrenOfBareRepo[0]?.path ?? nonBareNonGanger[0]?.path ?? normalized;
 }
 
 export interface GitWorktreeEntry {
@@ -1170,14 +1170,14 @@ export interface GitWorktreeEntry {
 }
 
 /** Check whether a path is under Ganger's worktree root. */
-export function isPaseoWorktreePath(
+export function isGangerWorktreePath(
   p: string,
-  options?: { paseoHome?: string; worktreesRoot?: string },
+  options?: { gangerHome?: string; worktreesRoot?: string },
 ): boolean {
-  if (options?.worktreesRoot || options?.paseoHome) {
-    return isDescendantPath(p, resolvePaseoWorktreesBaseRoot(options));
+  if (options?.worktreesRoot || options?.gangerHome) {
+    return isDescendantPath(p, resolveGangerWorktreesBaseRoot(options));
   }
-  return /[/\\]\.paseo[/\\]worktrees[/\\]/.test(p);
+  return /[/\\]\.ganger[/\\]worktrees[/\\]/.test(p);
 }
 
 /** True when `child` is strictly inside `parent` (handles both `/` and `\`). */
@@ -1261,53 +1261,53 @@ export async function renameCurrentBranch(
 
   const currentBranch = await getCurrentBranch(cwd);
   if (currentBranch) {
-    await rebindPaseoWorktreeChangeRequestHint(worktreeRoot, previousBranch, currentBranch);
+    await rebindGangerWorktreeChangeRequestHint(worktreeRoot, previousBranch, currentBranch);
   }
   return { previousBranch, currentBranch };
 }
 
-type PaseoWorktreeForCwd =
-  | { isPaseoOwnedWorktree: false }
-  | { isPaseoOwnedWorktree: true; worktreeRoot: string };
+type GangerWorktreeForCwd =
+  | { isGangerOwnedWorktree: false }
+  | { isGangerOwnedWorktree: true; worktreeRoot: string };
 
-interface PaseoWorktreeLookupOptions {
+interface GangerWorktreeLookupOptions {
   context?: CheckoutContext;
   knownWorktreeRoot?: string | null;
   knownGitCommonDir?: string | null;
 }
 
-async function getPaseoWorktreeForCwd(
+async function getGangerWorktreeForCwd(
   cwd: string,
-  options: PaseoWorktreeLookupOptions = {},
-): Promise<PaseoWorktreeForCwd> {
+  options: GangerWorktreeLookupOptions = {},
+): Promise<GangerWorktreeForCwd> {
   // Fast-path reject: non-worktree paths do not need expensive ownership checks.
-  if (!/[\\/]worktrees[\\/]/.test(cwd) && (await findPaseoWorktreeRootForCwd(cwd)) === null) {
-    return { isPaseoOwnedWorktree: false };
+  if (!/[\\/]worktrees[\\/]/.test(cwd) && (await findGangerWorktreeRootForCwd(cwd)) === null) {
+    return { isGangerOwnedWorktree: false };
   }
 
-  const ownership = await isPaseoOwnedWorktreeCwd(cwd, {
-    paseoHome: options.context?.paseoHome,
+  const ownership = await isGangerOwnedWorktreeCwd(cwd, {
+    gangerHome: options.context?.gangerHome,
     worktreesRoot: options.context?.worktreesRoot,
     knownGitCommonDir: options.knownGitCommonDir,
   });
   if (!ownership.allowed) {
-    return { isPaseoOwnedWorktree: false };
+    return { isGangerOwnedWorktree: false };
   }
 
   return {
-    isPaseoOwnedWorktree: true,
+    isGangerOwnedWorktree: true,
     worktreeRoot: options.knownWorktreeRoot ?? (await getWorktreeRoot(cwd, options.context)) ?? cwd,
   };
 }
 
 // Worktrees created before baseRef existed only stored the stripped name; it resolves
 // local-first, which is the base they were actually cut from.
-function storedBaseRefFromMetadata(metadata: PaseoWorktreeMetadata | null): string | null {
+function storedBaseRefFromMetadata(metadata: GangerWorktreeMetadata | null): string | null {
   return metadata?.baseRef ?? metadata?.baseRefName ?? null;
 }
 
-async function readPaseoWorktreeBaseRef(worktreeRoot: string): Promise<string | null> {
-  return storedBaseRefFromMetadata(await readPaseoWorktreeMetadata(worktreeRoot));
+async function readGangerWorktreeBaseRef(worktreeRoot: string): Promise<string | null> {
+  return storedBaseRefFromMetadata(await readGangerWorktreeMetadata(worktreeRoot));
 }
 
 async function getStoredBaseRefForCwd(
@@ -1317,8 +1317,8 @@ async function getStoredBaseRefForCwd(
   if (context?.facts?.isGit) {
     return context.facts.storedBaseRef;
   }
-  const ownership = await getPaseoWorktreeForCwd(cwd, { context });
-  return ownership.isPaseoOwnedWorktree ? readPaseoWorktreeBaseRef(ownership.worktreeRoot) : null;
+  const ownership = await getGangerWorktreeForCwd(cwd, { context });
+  return ownership.isGangerOwnedWorktree ? readGangerWorktreeBaseRef(ownership.worktreeRoot) : null;
 }
 
 export async function setCheckoutBaseBranch(input: {
@@ -1327,8 +1327,8 @@ export async function setCheckoutBaseBranch(input: {
   context?: CheckoutContext;
 }): Promise<string> {
   await requireGitRepo(input.cwd);
-  const ownership = await getPaseoWorktreeForCwd(input.cwd, { context: input.context });
-  if (!ownership.isPaseoOwnedWorktree) throw new Error("Workspace is not a Ganger worktree");
+  const ownership = await getGangerWorktreeForCwd(input.cwd, { context: input.context });
+  if (!ownership.isGangerOwnedWorktree) throw new Error("Workspace is not a Ganger worktree");
   const requested = input.baseRef.trim();
   const qualified = requested.startsWith("refs/");
   const candidates = qualified
@@ -1343,7 +1343,7 @@ export async function setCheckoutBaseBranch(input: {
     if (valid.exitCode !== 0 || !(await doesGitRefExist(input.cwd, candidate))) continue;
     const worktreeRoot = await getWorktreeRoot(input.cwd);
     if (!worktreeRoot) throw new NotGitRepoError(input.cwd);
-    await setPaseoWorktreeBaseRef({ worktreeRoot, baseRef: candidate });
+    await setGangerWorktreeBaseRef({ worktreeRoot, baseRef: candidate });
     return candidate;
   }
   throw new Error(`Base branch not found: ${requested}`);
@@ -1916,7 +1916,7 @@ interface CheckoutInspectionContext {
   remoteUrl: string | null;
   absoluteGitDir: string | null;
   gitCommonDir: string | null;
-  paseoWorktree: PaseoWorktreeForCwd;
+  gangerWorktree: GangerWorktreeForCwd;
 }
 
 async function inspectCheckoutContext(
@@ -1934,7 +1934,7 @@ async function inspectCheckoutContext(
     resolveAbsoluteGitDir(cwd, context),
     resolveGitCommonDir(cwd, context),
   ]);
-  const paseoWorktree = await getPaseoWorktreeForCwd(cwd, {
+  const gangerWorktree = await getGangerWorktreeForCwd(cwd, {
     context,
     knownWorktreeRoot: root,
     knownGitCommonDir: gitCommonDir,
@@ -1946,7 +1946,7 @@ async function inspectCheckoutContext(
     remoteUrl,
     absoluteGitDir,
     gitCommonDir,
-    paseoWorktree,
+    gangerWorktree,
   };
 }
 
@@ -2038,10 +2038,10 @@ function buildPullRequestLookupTargetFromPushConfig(
 }
 
 function buildPullRequestLookupTargetFromMetadata(
-  metadata: PaseoWorktreeMetadata | null,
+  metadata: GangerWorktreeMetadata | null,
   currentBranch: string,
 ): PullRequestStatusLookupTarget | null {
-  const target = getPaseoWorktreeChangeRequestHintForBranch(metadata, currentBranch);
+  const target = getGangerWorktreeChangeRequestHintForBranch(metadata, currentBranch);
   if (!target) {
     return null;
   }
@@ -2122,7 +2122,7 @@ async function resolvePullRequestLookupTargetFromPushConfig(
 async function resolveFactsPullRequestLookupTarget(input: {
   cwd: string;
   inspected: CheckoutInspectionContext;
-  metadata: PaseoWorktreeMetadata | null;
+  metadata: GangerWorktreeMetadata | null;
   branchRemoteName: string | null;
   branchMergeRef: string | null;
   branchRemoteUrl: string | null;
@@ -2175,10 +2175,10 @@ export async function getCheckoutSnapshotFacts(
     return { isGit: false };
   }
 
-  const paseoWorktreeMetadata = inspected.paseoWorktree.isPaseoOwnedWorktree
-    ? await readPaseoWorktreeMetadata(inspected.paseoWorktree.worktreeRoot)
+  const gangerWorktreeMetadata = inspected.gangerWorktree.isGangerOwnedWorktree
+    ? await readGangerWorktreeMetadata(inspected.gangerWorktree.worktreeRoot)
     : null;
-  const storedBaseRef = storedBaseRefFromMetadata(paseoWorktreeMetadata);
+  const storedBaseRef = storedBaseRefFromMetadata(gangerWorktreeMetadata);
   const resolvedBaseRef = storedBaseRef ?? (await resolveBaseRef(cwd, context));
   const mainRepoRoot = await getMainRepoRootFromCommonDir(
     cwd,
@@ -2221,7 +2221,7 @@ export async function getCheckoutSnapshotFacts(
   let pullRequestLookupTarget = await resolveFactsPullRequestLookupTarget({
     cwd,
     inspected,
-    metadata: paseoWorktreeMetadata,
+    metadata: gangerWorktreeMetadata,
     branchRemoteName,
     branchMergeRef,
     branchRemoteUrl,
@@ -2242,7 +2242,7 @@ export async function getCheckoutSnapshotFacts(
     remoteUrl: inspected.remoteUrl,
     absoluteGitDir: inspected.absoluteGitDir,
     gitCommonDir: inspected.gitCommonDir,
-    paseoWorktree: inspected.paseoWorktree,
+    gangerWorktree: inspected.gangerWorktree,
     storedBaseRef,
     resolvedBaseRef,
     mainRepoRoot,
@@ -2408,7 +2408,7 @@ export async function getCheckoutStatus(
   const worktreeRoot = facts.worktreeRoot;
   const currentBranch = facts.currentBranch;
   const remoteUrl = facts.remoteUrl;
-  const paseoWorktree = facts.paseoWorktree;
+  const gangerWorktree = facts.gangerWorktree;
   const isDirty = await isWorkingTreeDirty(cwd, context);
   const hasRemote = remoteUrl !== null;
   const baseRef = facts.resolvedBaseRef;
@@ -2431,7 +2431,7 @@ export async function getCheckoutStatus(
   const aheadOfOrigin = upstreamStatus?.aheadBehind.ahead ?? null;
   const behindOfOrigin = upstreamStatus?.aheadBehind.behind ?? null;
 
-  if (paseoWorktree.isPaseoOwnedWorktree && baseRef) {
+  if (gangerWorktree.isGangerOwnedWorktree && baseRef) {
     return {
       isGit: true,
       repoRoot: worktreeRoot,
@@ -2447,7 +2447,7 @@ export async function getCheckoutStatus(
       behindOfOrigin,
       hasRemote,
       remoteUrl,
-      isPaseoOwnedWorktree: true,
+      isGangerOwnedWorktree: true,
     };
   }
 
@@ -2467,7 +2467,7 @@ export async function getCheckoutStatus(
     behindOfOrigin,
     hasRemote,
     remoteUrl,
-    isPaseoOwnedWorktree: false,
+    isGangerOwnedWorktree: false,
   };
 }
 
@@ -3661,7 +3661,7 @@ export async function prepareAllChangesIndex(cwd: string, baseRef: string) {
 // write-tree rewrites its index. A private snapshot prevents an index read from
 // invalidating the observation that requested it.
 export async function snapshotComparisonIndex(cwd: string) {
-  const directory = await mkdtemp(resolve(tmpdir(), "paseo-comparison-index-"));
+  const directory = await mkdtemp(resolve(tmpdir(), "ganger-comparison-index-"));
   const indexFile = resolve(directory, "index");
   try {
     const index = await runGitCommand(["rev-parse", "--git-path", "index"], {
@@ -4520,7 +4520,7 @@ function getUnavailablePullRequestStatus(
   }
   if (
     facts?.isGit === true &&
-    facts.paseoWorktree.isPaseoOwnedWorktree &&
+    facts.gangerWorktree.isGangerOwnedWorktree &&
     facts.pullRequestLookupTarget === null
   ) {
     return buildPullRequestStatusResult(null, "authenticated");

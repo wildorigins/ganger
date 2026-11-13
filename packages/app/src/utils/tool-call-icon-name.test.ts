@@ -61,6 +61,6 @@ describe("resolveToolCallIconName", () => {
       { event: "finished", sender: { id: "agt_1" }, text: "Done." },
     );
 
-    expect(icon).toBe("paseo");
+    expect(icon).toBe("ganger");
   });
 });

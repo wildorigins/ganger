@@ -136,7 +136,7 @@ function startMetro(port: number, buffer: ReturnType<typeof createLineBuffer>): 
       BROWSER: "none",
       // Automation never opens native DevTools or installs its desktop shell.
       EXPO_UNSTABLE_HEADLESS: "1",
-      ...(process.env.E2E_DESKTOP_RUNTIME === "1" ? { PASEO_WEB_PLATFORM: "electron" } : {}),
+      ...(process.env.E2E_DESKTOP_RUNTIME === "1" ? { GANGER_WEB_PLATFORM: "electron" } : {}),
     },
     stdio: ["ignore", "pipe", "pipe"],
     detached: false,
@@ -158,9 +158,9 @@ async function loadHarnessEnvironment(repoRoot: string): Promise<void> {
 }
 
 export default async function globalSetup() {
-  if (process.env.PASEO_REPLICA_CACHE_MEASUREMENT === "1") {
-    if (!process.env.PASEO_REPLICA_CACHE_MEASUREMENT_URL) {
-      throw new Error("PASEO_REPLICA_CACHE_MEASUREMENT_URL must be set for live measurement");
+  if (process.env.GANGER_REPLICA_CACHE_MEASUREMENT === "1") {
+    if (!process.env.GANGER_REPLICA_CACHE_MEASUREMENT_URL) {
+      throw new Error("GANGER_REPLICA_CACHE_MEASUREMENT_URL must be set for live measurement");
     }
     return;
   }

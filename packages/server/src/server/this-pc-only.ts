@@ -2,7 +2,7 @@ import type { IncomingMessage } from "node:http";
 import {
   SECURE_CHANNEL_SEARCH_PARAM,
   SECURE_CHANNEL_SEARCH_VALUE,
-} from "@getpaseo/protocol/daemon-endpoints";
+} from "@ganger/protocol/daemon-endpoints";
 
 /**
  * Ganger's rule for anything that is not on this PC: it may only open the

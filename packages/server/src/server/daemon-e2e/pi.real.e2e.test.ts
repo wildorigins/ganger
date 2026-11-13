@@ -11,7 +11,7 @@ import type {
   AgentTimelineItem,
 } from "../agent/agent-sdk-types.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
-import { createTestPaseoDaemon, type TestPaseoDaemon } from "../test-utils/paseo-daemon.js";
+import { createTestGangerDaemon, type TestGangerDaemon } from "../test-utils/ganger-daemon.js";
 import {
   canRunRealProvider,
   createRealProviderClient,
@@ -19,7 +19,7 @@ import {
   getRealProviderConfig,
 } from "./real-provider-test-config.js";
 
-process.env.PASEO_SUPERVISED = "0";
+process.env.GANGER_SUPERVISED = "0";
 
 const PI_TEST_TIMEOUT_MS = 240_000;
 const PI_REAL_TEST_MODEL = getRealProviderConfig("pi").model;
@@ -53,7 +53,7 @@ function createPiClient(): AgentClient {
 
 function createPiToolDaemon() {
   const logger = pino({ level: "silent" });
-  return createTestPaseoDaemon({
+  return createTestGangerDaemon({
     agentClients: createRealProviderClients(["pi"], logger),
     logger,
   });
@@ -106,7 +106,7 @@ async function waitForTimelineItem(
 }
 
 async function withConnectedPiDaemon(
-  run: (context: { client: DaemonClient; daemon: TestPaseoDaemon }) => Promise<void>,
+  run: (context: { client: DaemonClient; daemon: TestGangerDaemon }) => Promise<void>,
 ): Promise<void> {
   const daemon = await createPiToolDaemon();
   const client = new DaemonClient({
@@ -148,9 +148,9 @@ test(
       writeFileSync(
         path.join(cwd, ".pi", "APPEND_SYSTEM.md"),
         [
-          "When the user says PASEO_SYSTEM_PROMPT_PROBE, reply with exactly two tokens:",
-          "PROJECT_PROMPT followed by the value of PASEO_PROMPT_TOKEN from later system instructions.",
-          "If no PASEO_PROMPT_TOKEN exists, use MISSING as the second token.",
+          "When the user says GANGER_SYSTEM_PROMPT_PROBE, reply with exactly two tokens:",
+          "PROJECT_PROMPT followed by the value of GANGER_PROMPT_TOKEN from later system instructions.",
+          "If no GANGER_PROMPT_TOKEN exists, use MISSING as the second token.",
         ].join("\n"),
       );
 
@@ -161,10 +161,10 @@ test(
           provider: "pi",
           model: PI_REAL_TEST_MODEL,
           systemPrompt:
-            "PASEO_PROMPT_TOKEN is PASEO_PROMPT. Follow the project instruction for PASEO_SYSTEM_PROMPT_PROBE.",
+            "GANGER_PROMPT_TOKEN is GANGER_PROMPT. Follow the project instruction for GANGER_SYSTEM_PROMPT_PROBE.",
         });
 
-        await client.sendMessage(agent.id, "PASEO_SYSTEM_PROMPT_PROBE");
+        await client.sendMessage(agent.id, "GANGER_SYSTEM_PROMPT_PROBE");
         const finish = await client.waitForFinish(agent.id, PI_TEST_TIMEOUT_MS);
         expect(finish.status).toBe("idle");
 
@@ -174,7 +174,7 @@ test(
           .map((item) => item.text)
           .join("")
           .trim();
-        expect(response).toBe("PROJECT_PROMPT PASEO_PROMPT");
+        expect(response).toBe("PROJECT_PROMPT GANGER_PROMPT");
       });
     } finally {
       rmSync(cwd, { recursive: true, force: true });
@@ -655,8 +655,8 @@ test(
   "resumed Pi prompts retain their exact native entry ids after explicit runtime close",
   async () => {
     const cwd = tmpCwd("pi-resumed-entry-id-");
-    const firstPrompt = "PASEO_PI_ENTRY_ID_FIRST. Reply exactly: first-ok";
-    const secondPrompt = "PASEO_PI_ENTRY_ID_SECOND. Reply exactly: second-ok";
+    const firstPrompt = "GANGER_PI_ENTRY_ID_FIRST. Reply exactly: first-ok";
+    const secondPrompt = "GANGER_PI_ENTRY_ID_SECOND. Reply exactly: second-ok";
 
     try {
       await withConnectedPiDaemon(async ({ client, daemon }) => {

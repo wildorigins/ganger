@@ -5,12 +5,12 @@ import type {
   AgentTimelineItem,
   AgentSessionConfig,
   JsonValue,
-} from "@getpaseo/protocol/agent-types";
-import type { PaseoApi } from "@getpaseo/client";
-import type { WorkspaceCreateRequest } from "@getpaseo/protocol/messages";
+} from "@ganger/protocol/agent-types";
+import type { GangerApi } from "@ganger/client";
+import type { WorkspaceCreateRequest } from "@ganger/protocol/messages";
 
 export interface PluginHookContext {
-  paseo: PaseoApi;
+  ganger: GangerApi;
   signal: AbortSignal;
 }
 
@@ -107,7 +107,7 @@ export interface PluginHookEvents {
     outcome: PluginTurnOutcome;
     /**
      * @deprecated Always empty. Fetch history on demand with
-     * context.paseo.agents.ref(agent.id).timeline.refetch({ direction: "tail", limit: 20 }).
+     * context.ganger.agents.ref(agent.id).timeline.refetch({ direction: "tail", limit: 20 }).
      */
     timeline: readonly AgentTimelineItem[];
   };

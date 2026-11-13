@@ -1,10 +1,10 @@
-import type { PaseoApi } from "@getpaseo/client";
+import type { GangerApi } from "@ganger/client";
 import type { z } from "zod";
 import type { PluginHookAgent } from "./lifecycle.js";
 
 export interface AgentToolContext {
   agent: PluginHookAgent;
-  paseo: PaseoApi;
+  ganger: GangerApi;
   signal: AbortSignal;
 }
 

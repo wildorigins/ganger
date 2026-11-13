@@ -1,7 +1,7 @@
 import type { z } from "zod";
-import type { ProviderPaseoToolsPolicy } from "@getpaseo/protocol/provider-config";
+import type { ProviderGangerToolsPolicy } from "@ganger/protocol/provider-config";
 
-export class PaseoToolInputError extends Error {
+export class GangerToolInputError extends Error {
   readonly status = 400;
 
   constructor(
@@ -9,51 +9,51 @@ export class PaseoToolInputError extends Error {
     readonly issues?: z.ZodError["issues"],
   ) {
     super(message);
-    this.name = "PaseoToolInputError";
+    this.name = "GangerToolInputError";
   }
 }
 
-export interface PaseoToolExecutionContext {
+export interface GangerToolExecutionContext {
   signal?: AbortSignal;
-  sendUpdate?: (update: PaseoToolResult) => void;
+  sendUpdate?: (update: GangerToolResult) => void;
 }
 
-export interface PaseoToolResult {
+export interface GangerToolResult {
   content: Array<{ type: string; text?: string; [key: string]: unknown }>;
   structuredContent?: unknown;
   isError?: boolean;
 }
 
-export interface PaseoToolConfig {
+export interface GangerToolConfig {
   title?: string;
   description?: string;
   inputSchema?: z.ZodRawShape | z.ZodType;
   outputSchema?: z.ZodRawShape;
 }
 
-export interface PaseoToolDefinition extends PaseoToolConfig {
+export interface GangerToolDefinition extends GangerToolConfig {
   name: string;
   description: string;
-  handler: (input: unknown, context: PaseoToolExecutionContext) => Promise<PaseoToolResult>;
+  handler: (input: unknown, context: GangerToolExecutionContext) => Promise<GangerToolResult>;
 }
 
-export interface PaseoToolCatalog {
-  tools: ReadonlyMap<string, PaseoToolDefinition>;
-  getTool(name: string): PaseoToolDefinition | undefined;
+export interface GangerToolCatalog {
+  tools: ReadonlyMap<string, GangerToolDefinition>;
+  getTool(name: string): GangerToolDefinition | undefined;
   executeTool(
     name: string,
     input: unknown,
-    context?: PaseoToolExecutionContext,
-  ): Promise<PaseoToolResult>;
+    context?: GangerToolExecutionContext,
+  ): Promise<GangerToolResult>;
 }
 
-export interface PaseoToolRuntimeContext {
+export interface GangerToolRuntimeContext {
   callerAgentId?: string;
-  paseoToolPolicy?: ProviderPaseoToolsPolicy;
+  gangerToolPolicy?: ProviderGangerToolsPolicy;
   enableVoiceTools?: boolean;
   voiceOnly?: boolean;
 }
 
-export type PaseoToolCatalogFactory = (
-  context: PaseoToolRuntimeContext,
-) => PaseoToolCatalog | Promise<PaseoToolCatalog>;
+export type GangerToolCatalogFactory = (
+  context: GangerToolRuntimeContext,
+) => GangerToolCatalog | Promise<GangerToolCatalog>;

@@ -1,11 +1,11 @@
-import type { AgentMessage } from "@getpaseo/protocol/agent-message";
-import type { ToolCallDetail } from "@getpaseo/protocol/agent-types";
+import type { AgentMessage } from "@ganger/protocol/agent-message";
+import type { ToolCallDetail } from "@ganger/protocol/agent-types";
 import { describe, expect, it } from "vitest";
 
 import { buildToolCallPresentation, type ToolCallPresentationIcon } from "./presentation";
 
 const fakeIcons = {
-  paseo: (() => null) as ToolCallPresentationIcon,
+  ganger: (() => null) as ToolCallPresentationIcon,
   brain: (() => null) as ToolCallPresentationIcon,
   eye: (() => null) as ToolCallPresentationIcon,
   wrench: (() => null) as ToolCallPresentationIcon,
@@ -17,7 +17,7 @@ function fakeResolveIcon(
   agentMessage: AgentMessage | undefined,
 ): ToolCallPresentationIcon {
   if (agentMessage) {
-    return fakeIcons.paseo;
+    return fakeIcons.ganger;
   }
   if (detail?.type === "plan") {
     return fakeIcons.brain;
@@ -140,7 +140,7 @@ it.each([
     });
     expect(presentation.displayName).toBe(heading);
     expect(presentation.summary).toBe("QA messenger");
-    expect(presentation.icon).toBe(fakeIcons.paseo);
+    expect(presentation.icon).toBe(fakeIcons.ganger);
     expect(presentation.detail).toEqual({
       type: "plain_text",
       text: "From agent: server::sender\n\nThe delivered message.",
@@ -162,7 +162,7 @@ it("uses an opaque sender ID when no title is available", () => {
 
 it("shows the target agent title as context for Ganger agent tools", () => {
   const presentation = buildToolCallPresentation({
-    toolName: "mcp__paseo__kill_agent",
+    toolName: "mcp__ganger__kill_agent",
     status: "completed",
     error: null,
     detail: { type: "unknown", input: { agentId: "agt_1" }, output: null },

@@ -23,7 +23,7 @@ export function waitForLocationReady(input: ReadinessInput): Promise<void> {
   return waitForPlugins({ ...input, requireBridge: false });
 }
 
-export function awaitPaseoPlugin(input: ReadinessInput): Promise<void> {
+export function awaitGangerPlugin(input: ReadinessInput): Promise<void> {
   return waitForPlugins({ ...input, requireBridge: true });
 }
 
@@ -47,7 +47,7 @@ async function waitForPlugins(input: PluginReadinessInput): Promise<void> {
           client.plugin.list({ location }, { signal: requestSignal }),
         );
         if (!requireBridge && plugins.data.length > 0) return;
-        const bridge = plugins.data.find((plugin) => plugin.id === "paseo");
+        const bridge = plugins.data.find((plugin) => plugin.id === "ganger");
         if (requireBridge && bridge?.state.status === "active") return;
         if (requireBridge && bridge?.state.status === "failed")
           throw new Error(`OpenCode Ganger tool bridge plugin failed: ${bridge.state.error}`);

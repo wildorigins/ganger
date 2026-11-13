@@ -68,10 +68,10 @@ afterEach(async () => {
 githubTest(
   "shows but does not archive an already-merged PR checked out in another workspace",
   async () => {
-    const repository = realpathSync(mkdtempSync(path.join(tmpdir(), "paseo-github-merge-")));
+    const repository = realpathSync(mkdtempSync(path.join(tmpdir(), "ganger-github-merge-")));
     cleanupPaths.add(repository);
     run(repository, "git", ["init", "-b", "main"]);
-    run(repository, "git", ["config", "user.email", "paseo-test@example.com"]);
+    run(repository, "git", ["config", "user.email", "ganger-test@example.com"]);
     run(repository, "git", ["config", "user.name", "Ganger Test"]);
     writeFileSync(path.join(repository, "README.md"), "producer repro\n");
     run(repository, "git", ["add", "README.md"]);
@@ -107,14 +107,14 @@ githubTest(
       worktreeSlug: "merged-feature",
       source: { kind: "branch-off", baseBranch: "main", branchName: "merged-feature" },
 
-      paseoHome: context.daemon.paseoHome,
+      gangerHome: context.daemon.gangerHome,
     });
     const unrelated = await createWorktree({
       cwd: repository,
       worktreeSlug: "never-pushed-unrelated",
       source: { kind: "branch-off", baseBranch: "main", branchName: "never-pushed-unrelated" },
 
-      paseoHome: context.daemon.paseoHome,
+      gangerHome: context.daemon.gangerHome,
     });
     const mergedWorkspace = await context.client.createWorkspace({
       source: { kind: "directory", path: merged.worktreePath },

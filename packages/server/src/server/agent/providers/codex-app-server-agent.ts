@@ -1,4 +1,4 @@
-import type { ProviderOptions } from "@getpaseo/protocol/agent-types";
+import type { ProviderOptions } from "@ganger/protocol/agent-types";
 import { applyProviderOptionsPatch } from "../option-controls.js";
 import { assertChangesAreLive, validateProviderOptions } from "../provider-options.js";
 import { CodexBackgroundInventory } from "./codex/background-inventory.js";
@@ -3550,7 +3550,7 @@ function buildCodexCustomProviderConfig(
   // Namespace Ganger ids so they cannot override Codex's built-ins. A colon is
   // forbidden in Ganger ids, keeping these keys distinct from every legacy id
   // when both generations are listed together.
-  const providerKey = `paseo:${customProvider.id}`;
+  const providerKey = `ganger:${customProvider.id}`;
   return {
     model_provider: providerKey,
     model_providers: {

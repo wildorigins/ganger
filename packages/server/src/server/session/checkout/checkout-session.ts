@@ -1,9 +1,9 @@
 import type pino from "pino";
 import type { SessionDelivery } from "../owned-subscriptions/index.js";
 import { isAbsolute } from "node:path";
-import { getErrorMessage } from "@getpaseo/protocol/error-utils";
-import { getForgeDefinitionOrNeutral } from "@getpaseo/protocol/forge-manifest";
-import { validateBranchSlug } from "@getpaseo/protocol/branch-slug";
+import { getErrorMessage } from "@ganger/protocol/error-utils";
+import { getForgeDefinitionOrNeutral } from "@ganger/protocol/forge-manifest";
+import { validateBranchSlug } from "@ganger/protocol/branch-slug";
 import type {
   BranchSuggestionsRequest,
   CheckoutCommitsListRequest,
@@ -126,7 +126,7 @@ export interface CheckoutSessionOptions {
   github: ForgeService;
   checkoutDiffManager: CheckoutDiffSubscriber;
   gitMetadataGenerator: GitMetadataGenerator;
-  paseoHome: string;
+  gangerHome: string;
   worktreesRoot: string | undefined;
   logger: pino.Logger;
 }
@@ -142,7 +142,7 @@ export interface CheckoutSessionOptions {
  * workspace git observer streams branch changes through emitStatusUpdate().
  */
 export class CheckoutSession {
-  private static readonly PASEO_STASH_PREFIX = "paseo-auto-stash:";
+  private static readonly GANGER_STASH_PREFIX = "ganger-auto-stash:";
 
   private readonly host: CheckoutSessionHost;
   private readonly gitMutation: Pick<
@@ -153,7 +153,7 @@ export class CheckoutSession {
   private readonly github: ForgeService;
   private readonly checkoutDiffManager: CheckoutDiffSubscriber;
   private readonly gitMetadataGenerator: GitMetadataGenerator;
-  private readonly paseoHome: string;
+  private readonly gangerHome: string;
   private readonly worktreesRoot: string | undefined;
   private readonly logger: pino.Logger;
   private readonly statusUpdateFingerprints = new Map<string, string>();
@@ -165,7 +165,7 @@ export class CheckoutSession {
     this.github = options.github;
     this.checkoutDiffManager = options.checkoutDiffManager;
     this.gitMetadataGenerator = options.gitMetadataGenerator;
-    this.paseoHome = options.paseoHome;
+    this.gangerHome = options.gangerHome;
     this.worktreesRoot = options.worktreesRoot;
     this.logger = options.logger;
   }
@@ -262,7 +262,7 @@ export class CheckoutSession {
           behindOfOrigin: null,
           hasRemote: false,
           remoteUrl: null,
-          isPaseoOwnedWorktree: false,
+          isGangerOwnedWorktree: false,
           error: toCheckoutError(error),
           requestId,
         },
@@ -276,7 +276,7 @@ export class CheckoutSession {
     try {
       const { baseRef, commits } = await listCheckoutCommits({
         cwd: expandTilde(cwd),
-        context: { paseoHome: this.paseoHome, worktreesRoot: this.worktreesRoot },
+        context: { gangerHome: this.gangerHome, worktreesRoot: this.worktreesRoot },
       });
       this.host.emit({
         type: "checkout.commits.list.response",
@@ -685,8 +685,8 @@ export class CheckoutSession {
     try {
       const branchLabel = msg.branch?.trim() ?? "";
       const message = branchLabel
-        ? `${CheckoutSession.PASEO_STASH_PREFIX} ${branchLabel}`
-        : `${CheckoutSession.PASEO_STASH_PREFIX} unnamed`;
+        ? `${CheckoutSession.GANGER_STASH_PREFIX} ${branchLabel}`
+        : `${CheckoutSession.GANGER_STASH_PREFIX} unnamed`;
       await runGitCommand(["stash", "push", "--include-untracked", "-m", message], {
         cwd,
         timeout: 120_000,
@@ -732,9 +732,9 @@ export class CheckoutSession {
     msg: Extract<SessionInboundMessage, { type: "stash_list_request" }>,
   ): Promise<void> {
     const { cwd, requestId } = msg;
-    const paseoOnly = msg.paseoOnly !== false;
+    const gangerOnly = msg.gangerOnly !== false;
     try {
-      const entries = await this.workspaceGitService.listStashes(cwd, { paseoOnly });
+      const entries = await this.workspaceGitService.listStashes(cwd, { gangerOnly });
 
       this.host.emit({
         type: "stash_list_response",
@@ -822,7 +822,7 @@ export class CheckoutSession {
           baseRef,
           mode: msg.strategy === "squash" ? "squash" : "merge",
         },
-        { paseoHome: this.paseoHome, worktreesRoot: this.worktreesRoot },
+        { gangerHome: this.gangerHome, worktreesRoot: this.worktreesRoot },
       );
       await Promise.all([
         this.gitMutation.notifyGitMutation(mutatedCwd, "merge-to-base", { invalidateForge: true }),
@@ -871,7 +871,7 @@ export class CheckoutSession {
           baseRef: msg.baseRef,
           requireCleanTarget: msg.requireCleanTarget ?? true,
         },
-        { paseoHome: this.paseoHome, worktreesRoot: this.worktreesRoot },
+        { gangerHome: this.gangerHome, worktreesRoot: this.worktreesRoot },
       );
       await this.gitMutation.notifyGitMutation(cwd, "merge-from-base", { invalidateForge: true });
       await this.scheduleDiffRefresh(cwd);
@@ -984,7 +984,7 @@ export class CheckoutSession {
           base: msg.baseRef,
         },
         service,
-        { paseoHome: this.paseoHome, worktreesRoot: this.worktreesRoot },
+        { gangerHome: this.gangerHome, worktreesRoot: this.worktreesRoot },
       );
       await this.gitMutation.notifyGitMutation(cwd, "create-pr", { invalidateForge: true });
 

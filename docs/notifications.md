@@ -12,8 +12,9 @@ uses the current store record or the agent route to resolve the workspace from
 the host. Terminal payloads name their workspace and use `navigateToWorkspace`.
 
 See [agent targets and deferred opens](expo-router.md#agent-targets) for route
-ownership and workspace recovery. Notification generation, presence, and push
-eligibility remain daemon concerns.
+ownership and workspace recovery. Notification generation and presence remain
+daemon concerns. Notifications are local: the app raises them while it is open,
+and nothing reaches a closed phone app.
 
 ## Native delivery
 
@@ -32,26 +33,7 @@ JS reload creates another context and can replay a cold-launch response; do not
 add persisted handled IDs to compensate. Recheck this limitation when upgrading
 expo-notifications.
 
-iOS drains pending responses when its delegate first handles them. Push data
-read by Expo arrives under `userInfo.body`; simulator payloads must match:
-
-```json
-{
-  "aps": { "alert": { "title": "Agent finished", "body": "Open the agent" }, "sound": "default" },
-  "body": {
-    "serverId": "host",
-    "workspaceId": "workspace",
-    "agentId": "agent",
-    "reason": "finished"
-  }
-}
-```
-
-An Android FCM launch intent needs `google.message_id` and a JSON `body` extra.
-An arbitrary Activity launch with data extras does not exercise Expo's FCM path.
-
-Foreground pushes remain in Notification Center without a banner or sound.
-This preserves notifications sent with stale presence information.
+iOS drains pending responses when its delegate first handles them.
 
 ## Startup and verification
 
@@ -64,8 +46,3 @@ and Android Back followed by launcher reopen or a different notification tap. Ch
 workspace's saved layout, since a foreign pinned tab survives navigation.
 Use the daemon's payload shape on both iOS and Android; a browser event alone
 does not test native replay or acknowledgement.
-
-Existing foreign pins belong to the reconciliation fix in
-[#6900](https://github.com/getpaseo/paseo/issues/6900). Desktop main-process window
-selection is tracked separately in
-[#6875](https://github.com/getpaseo/paseo/issues/6875).

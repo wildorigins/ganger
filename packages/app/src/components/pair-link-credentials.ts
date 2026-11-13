@@ -1,4 +1,4 @@
-import { parseConnectionOfferFromUrl } from "@getpaseo/protocol/connection-offer";
+import { parseConnectionOfferFromUrl } from "@ganger/protocol/connection-offer";
 
 function pairingTarget(url: string): string | null {
   try {

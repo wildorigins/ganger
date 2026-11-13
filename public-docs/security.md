@@ -1,6 +1,6 @@
 ---
 title: Security
-description: "Security model for Paseo: architecture overview, connection methods, relay encryption, and best practices."
+description: "Security model for Ganger: architecture overview, connection methods, the encrypted channel, and best practices."
 nav: Security
 order: 5
 category: Getting started
@@ -8,73 +8,61 @@ category: Getting started
 
 # Security
 
-Paseo follows a client-server architecture, similar to Docker. The daemon runs on your machine and manages your coding agents. Clients (the mobile app, CLI, or web interface) connect to the daemon to monitor and control those agents.
+Ganger follows a client-server architecture, similar to Docker. The daemon runs on your machine and manages your coding agents. Clients (the mobile app, CLI, or web interface) connect to the daemon to monitor and control those agents.
 
-Your code never leaves your machine. Paseo is a local-first tool that connects directly to your development environment.
+Your code never leaves your machine. Ganger makes no network calls of its own: the only traffic is what your agents need, and devices reach the daemon directly, never through a Ganger server.
 
 ## Architecture
 
-The Paseo daemon can run anywhere you want to execute agents: your laptop, a Mac Mini, a VPS, or a Docker container. The daemon listens for connections and manages agent lifecycles.
+The Ganger daemon can run anywhere you want to execute agents: your laptop, a Mac Mini, a VPS, or a Docker container. The daemon listens for connections and manages agent lifecycles.
 
-Clients connect to the daemon over WebSocket. There are two ways to establish this connection:
+Clients connect to the daemon over WebSocket in one of two ways:
 
-- **Relay connection (recommended)**, The daemon connects outbound to our relay server, and clients meet it there. No open ports required.
-- **Direct connection**, The daemon listens on a network address and clients connect directly.
+- **This PC**, The CLI, Ganger Desktop and the web UI on the same machine connect over loopback, a Unix socket, or a named pipe.
+- **Paired devices**, Phones and other PCs connect directly over your home network or your own VPN, always through the encrypted channel.
 
-## Relay connections (recommended)
+Plain WebSocket sessions, the HTTP API, MCP and service previews answer this PC only. A request from another address gets a 403 unless it opens the encrypted channel.
 
-The relay is the simplest way to connect from your phone. It requires no VPN setup, no port forwarding, and no firewall configuration. The daemon can stay bound to localhost or a socket file, it connects _outbound_ to the relay, and your phone meets it there. The official relay server is the open-source Elixir service at [getpaseo/paseo-relay](https://github.com/getpaseo/paseo-relay).
+## The encrypted channel
 
-Relay is off on new installations. When you pair a device from `paseo`, `paseo daemon pair`, or Paseo Desktop, Paseo asks before enabling it. Choosing not to enable relay leaves the daemon available for direct TCP, Tailscale, or other VPN connections and does not create a pairing QR code. Use `--relay` with the CLI pairing or startup command to opt in without an interactive prompt.
-
-> **The relay is designed to be untrusted.** All traffic between your phone and daemon is end-to-end encrypted. The relay server cannot read your messages, see your code, or modify traffic without detection. Even if the relay is compromised, your data remains protected.
+Phones and other PCs pair with the daemon and then connect to `/ws?channel=secure`. The daemon accepts nothing else from them.
 
 ### How it works
 
-1. The daemon generates a persistent ECDH keypair and stores it in `$PASEO_HOME/daemon-keypair.json`
-2. When you scan the QR code or click the pairing link, your phone receives the daemon's public key
-3. Your phone sends a handshake message with its own public key. The daemon will not accept any commands until this handshake completes.
-4. Each side combines its Curve25519 key with the peer public key, then uses the resulting NaCl
-   `box` channel for XSalsa20-Poly1305 protected payloads.
+1. The daemon generates a persistent keypair and stores it in `$GANGER_HOME/daemon-keypair.json`
+2. When you scan the QR code or open the pairing link (`http://<this PC>:<port>/#offer=...`), your device receives the daemon's public key and its addresses
+3. The device opens a Noise `NK` handshake pinned to that key. The daemon will not accept any commands until the handshake completes
+4. Every record after the handshake is encrypted and authenticated with per-record counters. Only protected mode is accepted
 
-The relay sees only: IP addresses, timing, message sizes, and session IDs. It cannot read message contents, forge messages, or derive encryption keys from observing the handshake.
-
-### Why the relay can't attack you
-
-The daemon requires a valid cryptographic handshake before processing any commands. A compromised relay cannot:
-
-- **Send commands**, Without your phone's private key, it cannot complete the handshake
-- **Read your traffic**, Only the paired endpoints can open the NaCl `box` payloads
-- **Forge messages**, The authenticated cipher rejects modified payloads
-- **Replay old messages**, Each session derives fresh encryption keys
+Anyone between your device and the daemon sees only IP addresses, timing and message sizes. Without the daemon's private key they cannot read the traffic, forge or modify messages, or replay old ones, and a device cannot be tricked into talking to a daemon whose key differs from the one in the pairing link.
 
 ### Trust model
 
 The QR code or pairing link is the trust anchor. It contains the daemon's public key, which is required to establish the encrypted connection. Treat it like a password, don't share it publicly.
 
-## Direct connections
+## Listening addresses
 
-By default, the daemon listens on `127.0.0.1:6767` (localhost only). This is safe for local CLI usage but not reachable from your phone or other devices.
+By default, the daemon listens on `127.0.0.1:6767` (this PC only). Nothing else can reach it, and there is nothing to pair with.
 
-For relay and Tailscale setup instructions, see [Connectivity](/docs/connectivity).
+For home network and VPN setup instructions, see [Connectivity](connectivity.md).
 
 ### Socket file (CLI only)
 
 For maximum isolation, you can configure the daemon to listen on a Unix socket file instead of a TCP port. This prevents any network access entirely, only processes on the same machine can connect. The CLI supports this mode, but the mobile app and web interface require a network connection.
 
+### Home network
+
+`ganger daemon pair --home-network` sets `daemon.listen` to `0.0.0.0:<port>` so devices on your network can pair. Restart the daemon to apply it. Other devices still get only the encrypted channel, but the port is reachable on every network this PC joins, including public Wi-Fi. Review your firewall rules and `hostnames` configuration, and consider binding to one address instead.
+
 ### VPN access
 
-Use a VPN such as [Tailscale](https://tailscale.com) when you want a direct connection outside your local network. The VPN encrypts the traffic and keeps the daemon off the public internet. Bind the daemon to its VPN address, set a Paseo password, then add that address as a direct connection in the client.
-
-### Binding to 0.0.0.0
-
-> **Warning:** Binding to `0.0.0.0` makes the daemon reachable on all network interfaces, including public Wi-Fi and local networks. This can expose your daemon to unauthorized access. If you must bind to all interfaces, ensure you have proper firewall rules and review your `hostnames` configuration.
+Use a VPN you run yourself, such as [Tailscale](https://tailscale.com) or WireGuard, when you want to reach the daemon outside your home network. Set `daemon.listen` to the VPN address, restart the daemon, and pair the device with the pairing link.
 
 ## DNS rebinding protection
 
 **CORS is not a complete security boundary.** It controls which browser origins can make requests, but does not prevent a malicious website from resolving its domain to your local machine (DNS rebinding).
 
-Paseo uses a host allowlist to validate the `Host` header on incoming requests. Requests with unrecognized hosts are rejected.
+Ganger uses a host allowlist to validate the `Host` header on incoming requests. Requests with unrecognized hosts are rejected.
 
 Configure via `daemon.hostnames` in `config.json`:
 
@@ -86,16 +74,16 @@ Configure via `daemon.hostnames` in `config.json`:
 
 By default, anyone who can reach the daemon's listening address can connect. On localhost this is fine, only local processes have access. But if you bind to a network interface (e.g. your LAN IP or `0.0.0.0`), or if you don't fully trust your local network, you can require a password.
 
-When a password is configured, all HTTP requests must include an `Authorization: Bearer <password>` header, and every WebSocket client, including relay clients, must send the password when it connects. Relay clients send it inside the end-to-end encrypted channel, so the relay never sees it. Unauthenticated HTTP requests receive a `401 Unauthorized` response. Only the `/api/health` liveness endpoint is exempt, so that process supervisors and load balancers can probe without credentials.
+When a password is configured, all HTTP requests must include an `Authorization: Bearer <password>` header, and every WebSocket client must send the password when it connects. Paired devices send it inside the encrypted channel. Unauthenticated HTTP requests receive a `401 Unauthorized` response. Only the `/api/health` liveness endpoint is exempt, so that process supervisors and load balancers can probe without credentials.
 
-If you enable the [bundled web UI](/docs/web-ui), its static files are also served without the password so the login screen can render. This is by design, the API and WebSocket still require authentication before any agent data is returned or any command runs. Set a password before binding the daemon to a network so the data behind the page stays protected.
+If you enable the [bundled web UI](web-ui.md), its static files are also served without the password so the login screen can render. This is by design, the API and WebSocket still require authentication before any agent data is returned or any command runs. The web UI and its API answer this PC only.
 
-The password is stored as a bcrypt hash in `config.json`, the daemon never stores it in plaintext. See [Configuration](/docs/configuration#password-authentication) for setup instructions.
+The password is stored as a bcrypt hash in `config.json`, the daemon never stores it in plaintext. See [Configuration](configuration.md#password-authentication) for setup instructions.
 
 ### What password auth does and does not do
 
 - **Does:** Prevents unauthorized clients from controlling your agents, even if they can reach the daemon over the network.
-- **Does not:** Encrypt traffic. Password auth protects access, not confidentiality. If you need encrypted connections over an untrusted network, use the relay (which provides end-to-end encryption) or a VPN like Tailscale.
+- **Does not:** Encrypt traffic. Password auth protects access, not confidentiality. Paired devices already get end-to-end encryption from the encrypted channel.
 
 ### When to use it
 
@@ -103,58 +91,45 @@ The password is stored as a bcrypt hash in `config.json`, the daemon never store
 - You don't fully trust your local network (shared office, public Wi-Fi with a VPN, etc.).
 - You're exposing the daemon via a reverse proxy and want an additional authentication layer.
 
-We still recommend the relay for mobile access, it combines authentication with end-to-end encryption out of the box. Password auth is primarily useful for direct LAN or VPN connections where you want access control without the relay.
-
 ## Docker self-hosting
 
-The official Docker image runs the daemon and bundled web UI in one container. It binds to `0.0.0.0:6767` inside the container so Docker port publishing and reverse proxies work normally.
+The Docker image runs the daemon and bundled web UI in one container. It binds to `0.0.0.0:6767` inside the container. Requests through a published port arrive from Docker's network rather than loopback, so the daemon treats them as another device: only the encrypted channel answers them.
 
 For Docker deployments:
 
-- Set `PASEO_PASSWORD` before publishing the port to a LAN, VPN, or public address.
+- Set `GANGER_PASSWORD` before publishing the port to a LAN, VPN, or public address.
 - Use HTTPS at your reverse proxy for browser access outside localhost.
-- Set `PASEO_HOSTNAMES` for any DNS names you use to reach the container.
+- Set `GANGER_HOSTNAMES` for any DNS names you use to reach the container.
 - Keep `/workspace` mounts scoped to repositories the agents should be able to read and write.
-- Treat `/home/paseo` as sensitive, it can contain daemon state and provider credentials.
+- Treat `/home/ganger` as sensitive, it can contain daemon state and provider credentials.
 
-The image runs the daemon and launched agents as the non-root `paseo` user, but container user isolation is not a substitute for careful mounts. Agents can still access whatever code and credentials you mount into the container.
+The image runs the daemon and launched agents as the non-root `ganger` user, but container user isolation is not a substitute for careful mounts. Agents can still access whatever code and credentials you mount into the container.
 
-See [Docker](/docs/docker) for Compose and reverse proxy examples.
+See [Docker](docker.md) for Compose and reverse proxy examples.
 
 ## Linux desktop sandbox
 
-Paseo checks Chromium sandbox availability each time the desktop app launches on Linux. It keeps sandboxing enabled when user namespaces work or an installed sandbox helper is usable. The `.deb` and `.rpm` installers configure that helper.
+Ganger checks Chromium sandbox availability each time the desktop app launches on Linux. It keeps sandboxing enabled when user namespaces work or an installed sandbox helper is usable. The `.deb` and `.rpm` installers configure that helper.
 
 AppImage and extracted tar archives launch with Chromium's sandbox disabled when neither is available. Use the `.deb` or `.rpm` package if you require Chromium process isolation. Passing `--no-sandbox` explicitly disables it.
 
-Open **Settings → Diagnostics → App Diagnostics** to check the sandbox state and reason. The [desktop log](/docs/troubleshooting#reading-the-logs) records the same decision.
+Open **Settings → Diagnostics → App Diagnostics** to check the sandbox state and reason. The [desktop log](troubleshooting.md#reading-the-logs) records the same decision.
 
 ## Agent authentication
 
-Paseo wraps agent CLIs (Claude Code, Codex, OpenCode, Muse Code) but does not manage their authentication. Each agent provider handles its own credentials:
+Ganger wraps agent CLIs (Claude Code, Codex, OpenCode, Muse Code) but does not manage their authentication. Each agent provider handles its own credentials:
 
 - **Claude Code**, authenticates via Anthropic's OAuth flow, stored in `~/.claude/`
 - **Codex**, uses your OpenAI API key or OAuth session
 - **OpenCode**, configured via provider-specific API keys
 
-Paseo never stores or transmits provider API keys. Agents run in your user context with your existing credentials.
-
-## Hub identities and credentials
-
-Hub CLI login and daemon enrollment are separate identities. `paseo hub login [origin]` stores a durable organization-scoped human credential in a private file under `PASEO_HOME`, keyed by the normalized Hub origin. A stored credential is never sent to another origin. Protect `PASEO_HOME` as sensitive local state.
-
-Hub CLI credentials are bearer secrets. Remote Hub origins must use HTTPS; cleartext HTTP is accepted only for loopback development origins (`localhost`, `127.0.0.1`, and `[::1]`).
-
-`paseo hub connect [origin]` uses that credential, or an explicit API key, only to request a short-lived one-time enrollment token. The daemon exchanges the token and retains its own independently generated relationship credential. Logging out of the CLI does not silently remove daemon authority. Interactive logout completes any accepted same-origin daemon disconnection before deleting the login. In JSON and noninteractive use, `logout` never prompts or disconnects; pass `--disconnect-daemon` only when automation intends to remove both identities.
-
-`--api-key` and `PASEO_HUB_API_KEY` override stored login without being persisted. Prefer environment or secret-manager injection for automation, and avoid command-line flags when local process listings or shell history are visible to other users.
+Ganger never stores or transmits provider API keys. Agents run in your user context with your existing credentials.
 
 ## Recommendations
 
-- **Use the relay** for mobile access, it's the simplest option and all traffic is end-to-end encrypted
+- **Pair devices** instead of exposing plain connections, the encrypted channel is end-to-end encrypted and pinned to your daemon's key
 - **Treat the QR code like a password**, anyone with the pairing offer can connect to your daemon unless you also set a password
 - **Set a password** if you bind to a network address, it prevents unauthorized clients from controlling your agents
-- **Never bind to 0.0.0.0 without a password**, without one, any device on your network can connect
+- **Bind to one address when you can**, `0.0.0.0` makes the daemon's port reachable on every network this PC joins
 - **Scope Docker mounts tightly**, agents can access mounted workspaces and provider credentials
 - **Keep your daemon updated**, security improvements are released regularly
-- **Protect the Hub configuration branch**, push access to the `.paseo` bundle controls what that project can reach, see [How Hub works](/docs/hub/concepts)

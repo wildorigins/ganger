@@ -371,11 +371,11 @@ describe("parseAssistantFileLink", () => {
       lineEnd: undefined,
     });
     expect(
-      parseAssistantFileLink("~\\.paseo\\plans\\file-preview.md", {
+      parseAssistantFileLink("~\\.ganger\\plans\\file-preview.md", {
         workspaceRoot: "/Users/test/project",
       }),
     ).toEqual({
-      raw: "~\\.paseo\\plans\\file-preview.md",
+      raw: "~\\.ganger\\plans\\file-preview.md",
       path: "~/.ganger/plans/file-preview.md",
       lineStart: undefined,
       lineEnd: undefined,

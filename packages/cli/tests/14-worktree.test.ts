@@ -24,7 +24,7 @@ import { $ } from "zx";
 import { mkdtemp, rm, mkdir } from "fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { runPaseoCli, startTestDaemon } from "./helpers/test-daemon.ts";
+import { runGangerCli, startTestDaemon } from "./helpers/test-daemon.ts";
 import { tmpdir } from "os";
 import { join } from "path";
 
@@ -34,7 +34,7 @@ console.log("=== Worktree Command Tests ===\n");
 
 // Allocate an unused endpoint for connection-error and argument-validation checks.
 const port = await getAvailablePort();
-const paseoHome = await mkdtemp(join(tmpdir(), "paseo-test-home-"));
+const gangerHome = await mkdtemp(join(tmpdir(), "ganger-test-home-"));
 
 try {
   // Test 1: worktree --help shows subcommands
@@ -61,7 +61,7 @@ try {
   {
     console.log("Test 3: worktree ls handles daemon not running");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} worktree ls`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} worktree ls`.nothrow();
     // Should fail because daemon not running
     assert.notStrictEqual(result.exitCode, 0, "should fail when daemon not running");
     const output = result.stdout + result.stderr;
@@ -77,7 +77,7 @@ try {
   {
     console.log("Test 4: worktree ls with --host flag is accepted");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} worktree ls --host localhost:${port}`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} worktree ls --host localhost:${port}`.nothrow();
     const output = result.stdout + result.stderr;
     assert(!output.includes("unknown option"), "should accept --host flag");
     assert(!output.includes("error: option"), "should not have option parsing error");
@@ -99,7 +99,7 @@ try {
   {
     console.log("Test 6: worktree archive requires name argument");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} worktree archive`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} worktree archive`.nothrow();
     assert.notStrictEqual(result.exitCode, 0, "should fail without name");
     const output = result.stdout + result.stderr;
     const hasError =
@@ -114,7 +114,7 @@ try {
   {
     console.log("Test 7: worktree archive handles daemon not running");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} worktree archive test-worktree`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} worktree archive test-worktree`.nothrow();
     // Should fail because daemon not running
     assert.notStrictEqual(result.exitCode, 0, "should fail when daemon not running");
     const output = result.stdout + result.stderr;
@@ -130,7 +130,7 @@ try {
   {
     console.log("Test 8: worktree archive with name and --host flag is accepted");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} worktree archive test-worktree --host localhost:${port}`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} worktree archive test-worktree --host localhost:${port}`.nothrow();
     const output = result.stdout + result.stderr;
     assert(!output.includes("unknown option"), "should accept --host flag");
     assert(!output.includes("error: option"), "should not have option parsing error");
@@ -141,7 +141,7 @@ try {
   {
     console.log("Test 9: -q (quiet) flag is accepted with worktree ls");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} -q worktree ls`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} -q worktree ls`.nothrow();
     const output = result.stdout + result.stderr;
     assert(!output.includes("unknown option"), "should accept -q flag");
     assert(!output.includes("error: option"), "should not have option parsing error");
@@ -152,7 +152,7 @@ try {
   {
     console.log("Test 10: --json flag is accepted with worktree ls");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} worktree ls --json`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} worktree ls --json`.nothrow();
     const output = result.stdout + result.stderr;
     assert(!output.includes("unknown option"), "should accept --json flag");
     assert(!output.includes("error: option"), "should not have option parsing error");
@@ -169,7 +169,7 @@ try {
   }
 } finally {
   // Clean up temp directory
-  await rm(paseoHome, { recursive: true, force: true });
+  await rm(gangerHome, { recursive: true, force: true });
 }
 
 // Exercise repository selection through the real CLI and daemon. An empty
@@ -200,7 +200,7 @@ try {
     ["worktree", "ls", "--host", `127.0.0.1:${daemon.port}`, "--cwd", ".", "--json"],
   ]) {
     const explicit = args.includes("--cwd");
-    const result = await runPaseoCli(daemon, args, {
+    const result = await runGangerCli(daemon, args, {
       cwd: explicit ? daemon.workDir : repo,
       env: { FORCE_COLOR: undefined },
     });
@@ -223,7 +223,7 @@ try {
       "--json",
     ],
   ]) {
-    const result = await runPaseoCli(daemon, args, {
+    const result = await runGangerCli(daemon, args, {
       cwd: args.includes("--cwd") ? daemon.workDir : repo,
       env: { FORCE_COLOR: undefined },
     });

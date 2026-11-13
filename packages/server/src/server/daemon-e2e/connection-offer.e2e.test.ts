@@ -4,7 +4,7 @@ import os from "node:os";
 import { mkdtemp, rm } from "node:fs/promises";
 
 import { generateLocalPairingOffer } from "../pairing-offer.js";
-import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
+import { createTestGangerDaemon } from "../test-utils/ganger-daemon.js";
 
 function decodeOfferFromFragmentUrl(url: string): {
   v: number;
@@ -21,8 +21,8 @@ function decodeOfferFromFragmentUrl(url: string): {
   return JSON.parse(json);
 }
 
-async function offerUrlFor(paseoHome: string, listen: string): Promise<string> {
-  const pairing = await generateLocalPairingOffer({ paseoHome, listen, includeQr: false });
+async function offerUrlFor(gangerHome: string, listen: string): Promise<string> {
+  const pairing = await generateLocalPairingOffer({ gangerHome, listen, includeQr: false });
   if (!pairing.url) throw new Error("Expected a pairing URL");
   return pairing.url;
 }
@@ -35,11 +35,11 @@ describe("pairing offer (daemon E2E)", () => {
   });
 
   test("points the link at this PC's home network address", async () => {
-    process.env.PASEO_PRIMARY_LAN_IP = "192.168.1.12";
-    const daemon = await createTestPaseoDaemon({ listen: "0.0.0.0" });
+    process.env.GANGER_PRIMARY_LAN_IP = "192.168.1.12";
+    const daemon = await createTestGangerDaemon({ listen: "0.0.0.0" });
     try {
       const listen = `0.0.0.0:${daemon.port}`;
-      const url = await offerUrlFor(daemon.paseoHome, listen);
+      const url = await offerUrlFor(daemon.gangerHome, listen);
       expect(url.startsWith(`http://192.168.1.12:${daemon.port}/#offer=`)).toBe(true);
 
       const offer = decodeOfferFromFragmentUrl(url);
@@ -54,10 +54,10 @@ describe("pairing offer (daemon E2E)", () => {
   });
 
   test("offers nothing while only this PC can connect", async () => {
-    const daemon = await createTestPaseoDaemon();
+    const daemon = await createTestGangerDaemon();
     try {
       const pairing = await generateLocalPairingOffer({
-        paseoHome: daemon.paseoHome,
+        gangerHome: daemon.gangerHome,
         listen: `127.0.0.1:${daemon.port}`,
         includeQr: false,
       });
@@ -68,30 +68,30 @@ describe("pairing offer (daemon E2E)", () => {
   });
 
   test("keeps serverId and daemon key across daemon restarts", async () => {
-    process.env.PASEO_PRIMARY_LAN_IP = "192.168.1.12";
-    const tempHomeRoot = await mkdtemp(path.join(os.tmpdir(), "paseo-offer-home-"));
+    process.env.GANGER_PRIMARY_LAN_IP = "192.168.1.12";
+    const tempHomeRoot = await mkdtemp(path.join(os.tmpdir(), "ganger-offer-home-"));
     const staticDirs: string[] = [];
     try {
-      const daemon1 = await createTestPaseoDaemon({
+      const daemon1 = await createTestGangerDaemon({
         listen: "0.0.0.0",
-        paseoHomeRoot: tempHomeRoot,
+        gangerHomeRoot: tempHomeRoot,
         cleanup: false,
       });
       staticDirs.push(daemon1.staticDir);
       const offer1 = decodeOfferFromFragmentUrl(
-        await offerUrlFor(daemon1.paseoHome, `0.0.0.0:${daemon1.port}`),
+        await offerUrlFor(daemon1.gangerHome, `0.0.0.0:${daemon1.port}`),
       );
       await daemon1.close();
 
-      const daemon2 = await createTestPaseoDaemon({
+      const daemon2 = await createTestGangerDaemon({
         listen: "0.0.0.0",
-        paseoHomeRoot: tempHomeRoot,
+        gangerHomeRoot: tempHomeRoot,
         cleanup: false,
       });
       staticDirs.push(daemon2.staticDir);
       try {
         const offer2 = decodeOfferFromFragmentUrl(
-          await offerUrlFor(daemon2.paseoHome, `0.0.0.0:${daemon2.port}`),
+          await offerUrlFor(daemon2.gangerHome, `0.0.0.0:${daemon2.port}`),
         );
         expect(offer2.serverId).toBe(offer1.serverId);
         expect(offer2.daemonPublicKeyB64).toBe(offer1.daemonPublicKeyB64);

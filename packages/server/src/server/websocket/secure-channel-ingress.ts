@@ -15,7 +15,7 @@ import {
   type KeyPair,
   type SecurityMode,
   type Transport as RelayTransport,
-} from "@getpaseo/secure-channel/e2ee";
+} from "@ganger/secure-channel/e2ee";
 import { createEncryptedSocket, type EncryptedSocket } from "./encrypted-socket.js";
 
 const HANDSHAKE_TIMEOUT_MS = 15_000;

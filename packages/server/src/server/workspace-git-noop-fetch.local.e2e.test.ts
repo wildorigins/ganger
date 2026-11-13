@@ -97,18 +97,18 @@ async function waitForCondition(
 
 function seedFetchFixture(): {
   originRoot: string;
-  paseoHome: string;
+  gangerHome: string;
   repoRoot: string;
   worktrees: string[];
 } {
-  const fixtureRoot = mkdtempSync(join(tmpdir(), "paseo-noop-fetch-"));
+  const fixtureRoot = mkdtempSync(join(tmpdir(), "ganger-noop-fetch-"));
   cleanupPaths.push(fixtureRoot);
   const repoRoot = join(fixtureRoot, "repo");
   const originRoot = join(fixtureRoot, "origin.git");
-  const paseoHome = join(fixtureRoot, "paseo-home");
+  const gangerHome = join(fixtureRoot, "ganger-home");
   const worktreesRoot = join(fixtureRoot, "worktrees");
   mkdirSync(repoRoot, { recursive: true });
-  mkdirSync(paseoHome, { recursive: true });
+  mkdirSync(gangerHome, { recursive: true });
   mkdirSync(worktreesRoot, { recursive: true });
 
   git(repoRoot, ["init", "-b", "main"]);
@@ -145,7 +145,7 @@ function seedFetchFixture(): {
     return cwd;
   });
 
-  return { originRoot, paseoHome, repoRoot, worktrees };
+  return { originRoot, gangerHome, repoRoot, worktrees };
 }
 
 function advanceOriginRef(originRoot: string, ref: string): void {
@@ -180,7 +180,7 @@ async function measureFetchScenario(
 
   const service = new WorkspaceGitServiceImpl({
     logger: pino({ level: "silent" }),
-    paseoHome: fixture.paseoHome,
+    gangerHome: fixture.gangerHome,
     deps: {
       runGitFetch: async (cwd, observer) => {
         fetchStarted.resolve();
@@ -270,7 +270,7 @@ async function measureExternalFetchScenario(
 }> {
   const service = new WorkspaceGitServiceImpl({
     logger: pino({ level: "silent" }),
-    paseoHome: fixture.paseoHome,
+    gangerHome: fixture.gangerHome,
   });
   const snapshotCounts = new Map(fixture.worktrees.map((cwd) => [cwd, 0]));
   const subscriptions = fixture.worktrees.map((cwd) =>

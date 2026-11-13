@@ -6,10 +6,10 @@ import pino from "pino";
 import { expect, test } from "vitest";
 import { CodexAppServerAgentClient } from "../agent/providers/codex-app-server-agent.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
-import { createTestPaseoDaemon, type TestPaseoDaemon } from "../test-utils/paseo-daemon.js";
+import { createTestGangerDaemon, type TestGangerDaemon } from "../test-utils/ganger-daemon.js";
 
 async function expectContextAfterWorkspaceRestore(legacyNativeArchive: boolean): Promise<void> {
-  const root = mkdtempSync(path.join(tmpdir(), "paseo-archive-codex-"));
+  const root = mkdtempSync(path.join(tmpdir(), "ganger-archive-codex-"));
   const cwd = path.join(root, "repo");
   mkdirSync(cwd);
   execFileSync("git", ["init", "-b", "main", cwd]);
@@ -31,10 +31,10 @@ async function expectContextAfterWorkspaceRestore(legacyNativeArchive: boolean):
   );
   const logger = pino({ level: "warn" });
   const provider = new CodexAppServerAgentClient(logger);
-  let daemon: TestPaseoDaemon | undefined;
+  let daemon: TestGangerDaemon | undefined;
   let client: DaemonClient | undefined;
   try {
-    daemon = await createTestPaseoDaemon({
+    daemon = await createTestGangerDaemon({
       agentClients: { codex: provider },
       logger,
       pluginsEnabled: false,
@@ -101,7 +101,7 @@ async function expectContextAfterWorkspaceRestore(legacyNativeArchive: boolean):
 }
 
 // Opt in: real Codex requests using local authentication.
-test.runIf(process.env.PASEO_NATIVE_ARCHIVE_QA === "1").each([false, true])(
+test.runIf(process.env.GANGER_NATIVE_ARCHIVE_QA === "1").each([false, true])(
   "Codex recalls context after workspace restore (legacy native archive: %s)",
   async (legacyNativeArchive) => {
     await expectContextAfterWorkspaceRestore(legacyNativeArchive);

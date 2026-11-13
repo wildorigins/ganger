@@ -49,11 +49,11 @@ function makeSubsystem(overrides: {
     emit: (msg) => emitted.push(msg),
     emitLifecycleIntent: (intent) => restartIntents.push(intent),
   };
-  const paseoHome = makeHome();
+  const gangerHome = makeHome();
   const subsystem = new DaemonSession({
     host,
     clientId: "client-1",
-    paseoHome,
+    gangerHome,
     serverId: overrides.serverId,
     daemonVersion: overrides.daemonVersion,
     daemonRuntimeConfig: overrides.daemonRuntimeConfig,
@@ -71,7 +71,7 @@ function makeSubsystem(overrides: {
       })),
     logger: pino({ level: "silent" }),
   });
-  return { subsystem, emitted, paseoHome, restartIntents };
+  return { subsystem, emitted, gangerHome, restartIntents };
 }
 
 describe("DaemonSession", () => {
@@ -209,8 +209,8 @@ describe("DaemonSession", () => {
   });
 
   test("pairing offer points at this PC on the home network", async () => {
-    const previousLanIp = process.env.PASEO_PRIMARY_LAN_IP;
-    process.env.PASEO_PRIMARY_LAN_IP = "192.168.1.12";
+    const previousLanIp = process.env.GANGER_PRIMARY_LAN_IP;
+    process.env.GANGER_PRIMARY_LAN_IP = "192.168.1.12";
     try {
       const { subsystem, emitted } = makeSubsystem({
         daemonRuntimeConfig: { listen: "0.0.0.0:6767" },
@@ -233,20 +233,20 @@ describe("DaemonSession", () => {
       expect(offer).toMatchObject({ v: 3, endpoints: ["192.168.1.12:6767"] });
       expect(typeof message.payload.qr).toBe("string");
     } finally {
-      if (previousLanIp === undefined) delete process.env.PASEO_PRIMARY_LAN_IP;
-      else process.env.PASEO_PRIMARY_LAN_IP = previousLanIp;
+      if (previousLanIp === undefined) delete process.env.GANGER_PRIMARY_LAN_IP;
+      else process.env.GANGER_PRIMARY_LAN_IP = previousLanIp;
     }
   });
 
   test("diagnostics includes a log tail and redacts connection secrets", async () => {
-    const { subsystem, emitted, paseoHome } = makeSubsystem({
+    const { subsystem, emitted, gangerHome } = makeSubsystem({
       serverId: "srv-1",
       daemonVersion: "1.2.3",
       daemonRuntimeConfig: { listen: "192.168.9.9:6767" },
     });
     writeFileSync(
-      join(paseoHome, "daemon.log"),
-      "first line\n192.168.9.9:6767 token=super-secret paseo://pairing-secret\n",
+      join(gangerHome, "daemon.log"),
+      "first line\n192.168.9.9:6767 token=super-secret ganger://pairing-secret\n",
     );
 
     await subsystem.handleDiagnosticsRequest({ type: "diagnostics.request", requestId: "d-1" });
@@ -271,8 +271,8 @@ describe("DaemonSession", () => {
     const originalComSpec = process.env.ComSpec;
     const originalCOMSPEC = process.env.COMSPEC;
     try {
-      process.env.PATH = "/opt/paseo-test/bin:/usr/bin";
-      process.env.SHELL = "/bin/paseo-test-shell";
+      process.env.PATH = "/opt/ganger-test/bin:/usr/bin";
+      process.env.SHELL = "/bin/ganger-test-shell";
       delete process.env.ComSpec;
       delete process.env.COMSPEC;
 
@@ -286,8 +286,8 @@ describe("DaemonSession", () => {
       if (message.type !== "diagnostics.response") {
         throw new Error("expected diagnostics response");
       }
-      expect(message.payload.diagnostic).toContain("PATH: /opt/paseo-test/bin:/usr/bin");
-      expect(message.payload.diagnostic).toContain("Shell: SHELL=/bin/paseo-test-shell");
+      expect(message.payload.diagnostic).toContain("PATH: /opt/ganger-test/bin:/usr/bin");
+      expect(message.payload.diagnostic).toContain("Shell: SHELL=/bin/ganger-test-shell");
     } finally {
       restoreEnv("PATH", originalPath);
       restoreEnv("SHELL", originalShell);

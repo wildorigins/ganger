@@ -432,7 +432,7 @@ class AcpRuntime {
           runtime.connection.initialize({
             protocolVersion: PROTOCOL_VERSION,
             clientCapabilities: {},
-            clientInfo: { name: "paseo", version: "1" },
+            clientInfo: { name: "ganger", version: "1" },
           }),
         ),
         options.options.acpOptions?.startupTimeoutMs ?? 10_000,
@@ -498,7 +498,7 @@ class AcpRuntime {
     const mcpServers = toAcpMcpServers(input.config);
     const nativeSessionId = readNativeSessionId(input.persistence);
     const metadata = {
-      _paseo: {
+      _ganger: {
         systemPrompt: input.config.systemPrompt,
         providerOptions: input.config.providerOptions,
         toolPolicy: input.config.toolPolicy,

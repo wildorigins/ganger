@@ -11,7 +11,7 @@ interface NativeRecorder {
 
 const native =
   Constants.expoConfig?.extra?.watchdogBuild === true
-    ? requireOptionalNativeModule<NativeRecorder>("PaseoNativeTrace")
+    ? requireOptionalNativeModule<NativeRecorder>("GangerNativeTrace")
     : null;
 export const watchdog = native
   ? createRecorder(

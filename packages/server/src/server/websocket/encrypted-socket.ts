@@ -1,5 +1,5 @@
-import { maxSecuredPlaintextByteLength } from "@getpaseo/secure-channel";
-import { MAX_SECURE_CHANNEL_MESSAGE_BYTES } from "@getpaseo/protocol/websocket-message-limit";
+import { maxSecuredPlaintextByteLength } from "@ganger/secure-channel";
+import { MAX_SECURE_CHANNEL_MESSAGE_BYTES } from "@ganger/protocol/websocket-message-limit";
 import { EventEmitter } from "node:events";
 import { MAX_PHYSICAL_SOCKET_BUFFERED_BYTES } from "./physical-socket.js";
 

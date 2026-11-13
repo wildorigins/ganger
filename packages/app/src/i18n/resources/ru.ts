@@ -812,7 +812,7 @@ export const ru: TranslationResources = {
       },
       routes: {
         public: "Обратный прокси",
-        paseo: "Запоминающийся адрес",
+        ganger: "Запоминающийся адрес",
         direct: "Прямой адрес",
       },
       states: {
@@ -2124,7 +2124,7 @@ export const ru: TranslationResources = {
       one: "использован {{count}} другой инструмент",
       other: "использованы другие инструменты ({{count}})",
     },
-    paseoCalls: {
+    gangerCalls: {
       one: "выполнен {{count}} вызов Ganger",
       other: "выполнены вызовы Ganger ({{count}})",
     },
@@ -3096,7 +3096,7 @@ export const ru: TranslationResources = {
         newScript: "Новый скрипт",
         editScript: "Изменить {{name}}",
         runAsService: "Запускать как сервис",
-        serviceHint: "Ganger управляет процессом и назначает порт через переменную $PASEO_PORT.",
+        serviceHint: "Ganger управляет процессом и назначает порт через переменную $GANGER_PORT.",
         actions: {
           add: "Добавить скрипт",
           edit: "Редактировать",

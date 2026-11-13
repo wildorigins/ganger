@@ -44,7 +44,7 @@ const agent = await client.agents.create({
 | `mcpServers`       | 会话级的 MCP 服务器。                         |
 | `toolPolicy`       | MCP 工具的精确预批准规则。                    |
 
-[Provider 选项](/docs/sdk/provider-options)列出了可接受的沙箱和权限设置。
+[Provider 选项](provider-options.zh-CN.md)列出了可接受的沙箱和权限设置。
 
 ## 发现已安装的 Provider 和模型 {#discover-installed-providers-and-models}
 
@@ -109,4 +109,4 @@ const result = await client.providers.diagnostic("codex");
 console.error(result.diagnostic);
 ```
 
-主机级的配置、二进制文件、凭据和自定义 Provider 属于[自定义 Provider](/docs/custom-providers)的内容。
+主机级的配置、二进制文件、凭据和自定义 Provider 属于[自定义 Provider](../custom-providers.zh-CN.md)的内容。

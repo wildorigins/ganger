@@ -46,7 +46,7 @@ const agent = await client.agents.create({
 | `mcpServers`       | Session-scoped MCP servers.                                    |
 | `toolPolicy`       | Exact preapproval rules for MCP tools.                         |
 
-[Provider options](/docs/sdk/provider-options) lists the accepted sandbox and permission settings.
+[Provider options](provider-options.md) lists the accepted sandbox and permission settings.
 
 ## Discover installed providers and models
 
@@ -111,4 +111,4 @@ const result = await client.providers.diagnostic("codex");
 console.error(result.diagnostic);
 ```
 
-Host-level profiles, binaries, credentials, and custom providers belong in [Custom providers](/docs/custom-providers).
+Host-level profiles, binaries, credentials, and custom providers belong in [Custom providers](../custom-providers.md).

@@ -133,7 +133,7 @@ test("Settings > Files offers Source in place of a panel no host has, and forget
 }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
-      "@paseo:app-settings",
+      "@ganger:app-settings",
       JSON.stringify({ filePanelAssociations: { "ext:pdf": "plugin:none/none" } }),
     );
   });

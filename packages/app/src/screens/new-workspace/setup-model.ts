@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { JsonValue } from "@getpaseo/protocol/agent-types";
+import type { JsonValue } from "@ganger/protocol/agent-types";
 import { applyMetadataPatch } from "@/composer/draft/metadata";
 import { branchNameFromRef, type PickerItem } from "../new-workspace-picker-item";
 import {

@@ -43,7 +43,7 @@ describe("checkout discard", () => {
       try {
         git(["init", "-b", "main"]);
         git(["config", "user.name", "Ganger Test"]);
-        git(["config", "user.email", "test@getpaseo.local"]);
+        git(["config", "user.email", "test@ganger.local"]);
         git(["config", "core.autocrlf", "false"]);
         const nested = path.join(cwd, "apps", "web");
         mkdirSync(nested, { recursive: true });

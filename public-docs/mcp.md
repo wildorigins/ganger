@@ -1,6 +1,6 @@
 ---
 title: MCP reference
-description: Reference for the Paseo tools agents use to manage agents, workspaces, scripts, terminals, and schedules.
+description: Reference for the Ganger tools agents use to manage agents, workspaces, scripts, terminals, and schedules.
 nav: MCP reference
 order: 34
 category: Orchestration
@@ -8,25 +8,24 @@ category: Orchestration
 
 # MCP reference
 
-[Enable Paseo tools](/docs/orchestration#get-started) to give agents this catalog. Ask for an outcome in natural language, or use the tool interfaces below.
+[Enable Ganger tools](orchestration.md#get-started) to give agents this catalog. Ask for an outcome in natural language, or use the tool interfaces below.
 
 ## Configuration
 
 | Setting                       | Default | Purpose                                            |
 | ----------------------------- | ------- | -------------------------------------------------- |
 | `daemon.mcp.enabled`          | `true`  | Run the MCP server.                                |
-| `daemon.mcp.injectIntoAgents` | `false` | Give agents launched by Paseo access to its tools. |
+| `daemon.mcp.injectIntoAgents` | `false` | Give agents launched by Ganger access to its tools. |
 
-Depending on the provider, Paseo delivers tools through its native tool interface or MCP. The capabilities are the same. Start a new agent or reload an existing one after changing injection settings.
+Depending on the provider, Ganger delivers tools through its native tool interface or MCP. The capabilities are the same. Start a new agent or reload an existing one after changing injection settings.
 
-## Limit Paseo tools by provider
+## Limit Ganger tools by provider
 
-Use provider policies when different agent profiles should receive different Paseo tools. Enable
-tool injection globally, then add `paseoTools` to the exact provider IDs you launch:
+Use provider policies when different agent profiles should receive different Ganger tools. Enable
+tool injection globally, then add `gangerTools` to the exact provider IDs you launch:
 
 ```json
 {
-  "$schema": "https://paseo.sh/schemas/paseo.config.v1.json",
   "version": 1,
   "daemon": {
     "mcp": {
@@ -43,14 +42,14 @@ tool injection globally, then add `paseoTools` to the exact provider IDs you lau
       "codex-worker": {
         "extends": "codex",
         "label": "Codex Worker",
-        "paseoTools": {
+        "gangerTools": {
           "disabledTools": ["create_agent", "send_agent_prompt", "kill_agent"]
         }
       },
       "codex-isolated": {
         "extends": "codex",
         "label": "Codex Isolated",
-        "paseoTools": {
+        "gangerTools": {
           "enabled": false
         }
       }
@@ -59,10 +58,10 @@ tool injection globally, then add `paseoTools` to the exact provider IDs you lau
 }
 ```
 
-Run `paseo reload` after editing `~/.paseo/config.json`, then start a new agent or reload an
+Run `ganger reload` after editing `~/.ganger/config.json`, then start a new agent or reload an
 existing one. A running session keeps the catalog it received at launch.
 
-Omitting `paseoTools` enables the complete catalog. Set `enabled` to `false` to remove the catalog,
+Omitting `gangerTools` enables the complete catalog. Set `enabled` to `false` to remove the catalog,
 or list exact tool IDs in `disabledTools` to remove selected tools. Custom profiles do not inherit
 this policy from `extends`; configure each custom provider ID separately.
 
@@ -100,7 +99,7 @@ MCP does not expose an agent-detach tool. Detaching is a manual user action in t
 | `get_agent_activity` | Return recent agent timeline entries as a curated summary.                                                                                                                                                                                                                                                                           |
 | `set_agent_mode`     | Switch an agent's session mode.                                                                                                                                                                                                                                                                                                      |
 
-Paseo agents receive finish, error, and permission notifications by default; set `notifyOnFinish: false` to disable them. External MCP clients use `get_agent_status` and `get_agent_activity` to check results.
+Ganger agents receive finish, error, and permission notifications by default; set `notifyOnFinish: false` to disable them. External MCP clients use `get_agent_status` and `get_agent_activity` to check results.
 
 ### Workspaces
 
@@ -115,15 +114,15 @@ For worktree isolation, `create_workspace` accepts the same useful choices as th
 
 ### Workspace scripts
 
-These tools manage scripts configured in a workspace's `paseo.json`. Each requires an explicit `workspaceId`; start and stop also require the configured `scriptName`.
+These tools manage scripts configured in a workspace's `ganger.json`. Each requires an explicit `workspaceId`; start and stop also require the configured `scriptName`.
 
 | Tool                     | Function                                                                                |
 | ------------------------ | --------------------------------------------------------------------------------------- |
 | `list_workspace_scripts` | List configured scripts with lifecycle, terminal, port, proxy URL, and health metadata. |
-| `start_workspace_script` | Start a configured script through Paseo's managed launcher.                             |
+| `start_workspace_script` | Start a configured script through Ganger's managed launcher.                             |
 | `stop_workspace_script`  | Stop a running script through its supervised terminal.                                  |
 
-See [Git worktrees](/docs/worktrees#scripts-and-services) for `paseo.json` configuration.
+See [Git worktrees](worktrees/index.md#scripts-and-services) for `ganger.json` configuration.
 
 ### Terminals
 
@@ -155,7 +154,7 @@ Both use the same cron engine, but they have deliberately different interfaces.
 
 MCP heartbeats are ephemeral: create or delete them. To change one, delete it and create a replacement. Pause, resume, update, inspect, logs, and run-once apply to new-agent schedules only.
 
-New-agent run workspaces are archived when each run ends by default. `create_schedule` and `update_schedule` do not expose **Archive on finish** (`archiveOnFinish`); [change the option in the app](/docs/schedules#keep-run-workspaces) to keep subsequent run workspaces active.
+New-agent run workspaces are archived when each run ends by default. `create_schedule` and `update_schedule` do not expose **Archive on finish** (`archiveOnFinish`); [change the option in the app](schedules.md#keep-run-workspaces) to keep subsequent run workspaces active.
 
 ### Agent profiles
 
@@ -163,7 +162,7 @@ New-agent run workspaces are archived when each run ends by default. `create_sch
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `list_profiles` | Return the host's saved agent profiles, including their notes and launch settings. Returns an empty list when none are configured. |
 
-Before delegating, read each profile's `notes` and choose the profile the user named or the one that fits the task. See [Agent profiles](/docs/agent-profiles) for setup and example notes.
+Before delegating, read each profile's `notes` and choose the profile the user named or the one that fits the task. See [Agent profiles](agent-profiles.md) for setup and example notes.
 
 `create_agent` has no profile parameter and requires a `provider/model` pair. If the profile has no model, call `list_models` for its provider and choose an available model for the task before launching. Apply the chosen profile's values to the launch request:
 
@@ -194,7 +193,7 @@ Omit absent optional settings. If no profile fits, use provider discovery to cho
 
 ### Browser
 
-Browser automation is opt-in and adds tools for opening tabs, reading pages, clicking, typing, and taking screenshots. See the [Browser tools reference](/docs/browser-tools).
+Browser automation is opt-in and adds tools for opening tabs, reading pages, clicking, typing, and taking screenshots. See the [Browser tools reference](browser-tools.md).
 
 ### Voice
 

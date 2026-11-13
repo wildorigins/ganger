@@ -6,8 +6,8 @@ import {
   readPersistedConfig as loadPersistedConfig,
   savePersistedConfig,
   type PersistedConfig,
-} from "@getpaseo/server/configuration";
-import { readDaemonInstance, waitForDaemonReady } from "@getpaseo/server/daemon-control";
+} from "@ganger/server/configuration";
+import { readDaemonInstance, waitForDaemonReady } from "@ganger/server/daemon-control";
 import { withGlobalOptions } from "../utils/command-options.js";
 import type { CommandOptions } from "../output/index.js";
 import { launchLocalDaemon, parseTimeoutMs } from "./daemon/local-daemon.js";
@@ -107,19 +107,19 @@ async function resolveVoiceSelection(mode: OnboardOptions["voice"]): Promise<boo
   return answer;
 }
 
-function printNextSteps(pairingUrl: string | null, paseoHome: string, richUi: boolean): void {
-  const daemonLogPath = path.join(paseoHome, "daemon.log");
+function printNextSteps(pairingUrl: string | null, gangerHome: string, richUi: boolean): void {
+  const daemonLogPath = path.join(gangerHome, "daemon.log");
   const nextStepsLines = [
     pairingUrl
       ? "1. Open Ganger and scan the QR code above, or paste the pairing link."
       : "1. Open Ganger and connect to your daemon.",
-    `2. Example: ganger run --home ${JSON.stringify(paseoHome)} --output-schema schema.json "extract fields"`,
+    `2. Example: ganger run --home ${JSON.stringify(gangerHome)} --output-schema schema.json "extract fields"`,
   ];
   const quickReferenceLines = [
     "1. ganger --help",
-    `2. ganger ls --home ${JSON.stringify(paseoHome)}`,
-    `3. ganger run --home ${JSON.stringify(paseoHome)} "your prompt"`,
-    `4. ganger status --home ${JSON.stringify(paseoHome)}`,
+    `2. ganger ls --home ${JSON.stringify(gangerHome)}`,
+    `3. ganger run --home ${JSON.stringify(gangerHome)} "your prompt"`,
+    `4. ganger status --home ${JSON.stringify(gangerHome)}`,
     `5. Daemon logs: ${daemonLogPath}`,
   ];
 
@@ -170,10 +170,10 @@ export function onboardCommand(): Command {
 }
 
 async function resolveAndPersistVoice(
-  paseoHome: string,
+  gangerHome: string,
   options: OnboardOptions,
 ): Promise<boolean> {
-  let persisted = loadPersistedConfig(paseoHome) as OnboardPersistedConfig;
+  let persisted = loadPersistedConfig(gangerHome) as OnboardPersistedConfig;
   const persistedVoiceSelection = resolvePersistedVoiceSelection(persisted);
   const shouldPrompt = options.voice === "ask" || options.voice === undefined;
   let voiceEnabled: boolean;
@@ -195,12 +195,12 @@ async function resolveAndPersistVoice(
   }
 
   persisted = applyVoiceSelection(persisted, voiceEnabled);
-  savePersistedConfig(paseoHome, persisted);
+  savePersistedConfig(gangerHome, persisted);
   return voiceEnabled;
 }
 
-function persistSetupChoices(paseoHome: string, options: OnboardOptions): void {
-  const persisted = loadPersistedConfig(paseoHome, { defaultsIfMissing: true });
+function persistSetupChoices(gangerHome: string, options: OnboardOptions): void {
+  const persisted = loadPersistedConfig(gangerHome, { defaultsIfMissing: true });
   const host = options.homeNetwork ? "0.0.0.0" : "127.0.0.1";
   if (options.listen || options.port) {
     persisted.daemon = {
@@ -221,7 +221,7 @@ function persistSetupChoices(paseoHome: string, options: OnboardOptions): void {
       ...persisted.daemon,
       hostnames: options.hostnames === "true" ? true : options.hostnames.split(","),
     };
-  savePersistedConfig(paseoHome, persisted);
+  savePersistedConfig(gangerHome, persisted);
 }
 
 export async function runOnboard(options: OnboardOptions): Promise<void> {
@@ -238,14 +238,14 @@ export async function runOnboard(options: OnboardOptions): Promise<void> {
   const timeoutMs = parseTimeoutMs(options.timeout);
 
   if (options.daemonTarget.kind !== "instance") throw new Error("Onboarding requires a local home");
-  const paseoHome = options.daemonTarget.home;
-  const alreadyRunning = await readDaemonInstance(paseoHome);
-  persistSetupChoices(paseoHome, options);
+  const gangerHome = options.daemonTarget.home;
+  const alreadyRunning = await readDaemonInstance(gangerHome);
+  persistSetupChoices(gangerHome, options);
   if (richUi) {
-    renderNote(paseoHome, "Ganger home");
+    renderNote(gangerHome, "Ganger home");
   }
 
-  const voiceEnabled = await resolveAndPersistVoice(paseoHome, options);
+  const voiceEnabled = await resolveAndPersistVoice(gangerHome, options);
   log.message(
     voiceEnabled
       ? "Voice features enabled. Local speech models will be downloaded automatically if missing."
@@ -261,16 +261,16 @@ export async function runOnboard(options: OnboardOptions): Promise<void> {
       await client.close();
     }
   } else {
-    await launchLocalDaemon({ home: paseoHome, timeoutMs });
+    await launchLocalDaemon({ home: gangerHome, timeoutMs });
   }
-  const ready = await waitForDaemonReady(paseoHome, { timeoutMs });
+  const ready = await waitForDaemonReady(gangerHome, { timeoutMs });
   log.message(`Daemon ready on ${ready.listen}`);
 
-  const pairing = await resolveLocalPairingOffer({ paseoHome });
+  const pairing = await resolveLocalPairingOffer({ gangerHome });
 
   if (!pairing.available || !pairing.url) {
     printThisPcOnlyGuidance();
-    printNextSteps(null, paseoHome, richUi);
+    printNextSteps(null, gangerHome, richUi);
     if (richUi) outro("Daemon is running.");
     return;
   }
@@ -282,7 +282,7 @@ export async function runOnboard(options: OnboardOptions): Promise<void> {
       columns: process.stdout.columns,
     }),
   );
-  printNextSteps(pairing.url, paseoHome, richUi);
+  printNextSteps(pairing.url, gangerHome, richUi);
   if (richUi) {
     outro("Ganger is ready!");
   }

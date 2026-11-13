@@ -1,15 +1,15 @@
-import { workspaceLabelKey } from "@getpaseo/protocol/workspace-labels";
+import { workspaceLabelKey } from "@ganger/protocol/workspace-labels";
 export type { TerminalReplayEvent, TerminalStreamEvent } from "./terminal-stream-router.js";
-import type { AgentAddress } from "@getpaseo/protocol/addresses";
-import { parentAddressLabels } from "@getpaseo/protocol/agent-labels";
-export type { AgentAddress } from "@getpaseo/protocol/addresses";
-import { createHostActions, type PaseoHostActions } from "./hosts/index.js";
-export type { PaseoHostActions } from "./hosts/index.js";
-export type { HostAdd, HostUpdate, HostSummary, HostDirectory } from "@getpaseo/protocol/hosts";
+import type { AgentAddress } from "@ganger/protocol/addresses";
+import { parentAddressLabels } from "@ganger/protocol/agent-labels";
+export type { AgentAddress } from "@ganger/protocol/addresses";
+import { createHostActions, type GangerHostActions } from "./hosts/index.js";
+export type { GangerHostActions } from "./hosts/index.js";
+export type { HostAdd, HostUpdate, HostSummary, HostDirectory } from "@ganger/protocol/hosts";
 import type { OwnedSubscription } from "./connection/index.js";
 export type { OwnedSubscription, SubscriptionObserver } from "./connection/index.js";
 import type { DaemonClientConfig } from "./daemon-client.js";
-import type { AgentPermissionResponse, JsonValue } from "@getpaseo/protocol/agent-types";
+import type { AgentPermissionResponse, JsonValue } from "@ganger/protocol/agent-types";
 import type {
   AgentSnapshotPayload,
   CreationSnapshot,
@@ -37,25 +37,25 @@ import type {
   SessionOutboundMessage,
   WorkspaceDescriptorPayload,
   WorkspaceCreateRequest,
-} from "@getpaseo/protocol/messages";
+} from "@ganger/protocol/messages";
 import { DaemonClient, type CreateAgentRequestOptions } from "./daemon-client.js";
 import {
   createTerminalActions,
-  type PaseoTerminalActions,
-  type PaseoWorkspaceTerminalActions,
+  type GangerTerminalActions,
+  type GangerWorkspaceTerminalActions,
 } from "./terminals/index.js";
 export type {
-  PaseoTerminal,
-  PaseoTerminalActions,
-  PaseoTerminalHandle,
-  PaseoTerminalCreateOptions,
-  PaseoTerminalListOptions,
-  PaseoTerminalListResult,
-  PaseoTerminalCaptureOptions,
-  PaseoTerminalCaptureResult,
-  PaseoWorkspaceTerminalActions,
+  GangerTerminal,
+  GangerTerminalActions,
+  GangerTerminalHandle,
+  GangerTerminalCreateOptions,
+  GangerTerminalListOptions,
+  GangerTerminalListResult,
+  GangerTerminalCaptureOptions,
+  GangerTerminalCaptureResult,
+  GangerWorkspaceTerminalActions,
 } from "./terminals/index.js";
-import type { PluginTimelineItem } from "@getpaseo/protocol/agent-types";
+import type { PluginTimelineItem } from "@ganger/protocol/agent-types";
 import type {
   AgentBackgroundWorkItem,
   FetchAgentsEntry,
@@ -82,14 +82,14 @@ export type ConnectionState =
   | { status: "disconnected"; reason?: string }
   | { status: "disposed" };
 
-export interface PaseoLogger {
+export interface GangerLogger {
   debug(obj: object, msg?: string): void;
   info(obj: object, msg?: string): void;
   warn(obj: object, msg?: string): void;
   error(obj: object, msg?: string): void;
 }
 
-export interface PaseoClientConfig {
+export interface GangerClientConfig {
   capabilities?: DaemonClientConfig["capabilities"];
   url: string;
   clientId?: string;
@@ -98,7 +98,7 @@ export interface PaseoClientConfig {
   password?: string;
   authHeader?: string;
   suppressSendErrors?: boolean;
-  logger?: PaseoLogger;
+  logger?: GangerLogger;
   connectTimeoutMs?: number;
   e2ee?: {
     enabled?: boolean;
@@ -113,87 +113,87 @@ export interface PaseoClientConfig {
   runtimeMetricsWindowMs?: number;
 }
 
-export type PaseoWorkspace = WorkspaceDescriptorPayload;
-export type PaseoAgent = AgentSnapshotPayload;
-export type PaseoAgentListOptions = FetchAgentsOptions;
-export type PaseoProject = WorkspaceProjectDescriptorPayload;
-export type PaseoProjectListOptions = Omit<ProjectListRequestMessage, "type" | "requestId"> & {
+export type GangerWorkspace = WorkspaceDescriptorPayload;
+export type GangerAgent = AgentSnapshotPayload;
+export type GangerAgentListOptions = FetchAgentsOptions;
+export type GangerProject = WorkspaceProjectDescriptorPayload;
+export type GangerProjectListOptions = Omit<ProjectListRequestMessage, "type" | "requestId"> & {
   requestId?: string;
 };
-export type PaseoProjectListResult = ProjectListResponseMessage["payload"];
-export type PaseoProjectUpdate = Extract<
+export type GangerProjectListResult = ProjectListResponseMessage["payload"];
+export type GangerProjectUpdate = Extract<
   SessionOutboundMessage,
   { type: "project.update" }
 >["payload"];
-export type PaseoProjectUpdateHandler = (update: PaseoProjectUpdate) => void;
+export type GangerProjectUpdateHandler = (update: GangerProjectUpdate) => void;
 
-export interface PaseoAgentListResult {
-  subscription?: OwnedSubscription<PaseoAgentListResult>;
+export interface GangerAgentListResult {
+  subscription?: OwnedSubscription<GangerAgentListResult>;
   requestId: string;
   subscriptionId?: string | null;
   entries: FetchAgentsEntry[];
   pageInfo: FetchAgentsPageInfo;
 }
-export type PaseoWorkspaceListOptions = Omit<
+export type GangerWorkspaceListOptions = Omit<
   FetchWorkspacesRequestMessage,
   "type" | "requestId"
 > & {
   requestId?: string;
 };
 
-export interface PaseoWorkspaceListResult {
-  subscription?: OwnedSubscription<PaseoWorkspaceListResult>;
+export interface GangerWorkspaceListResult {
+  subscription?: OwnedSubscription<GangerWorkspaceListResult>;
   requestId: string;
   subscriptionId?: string | null;
-  entries: PaseoWorkspace[];
+  entries: GangerWorkspace[];
   pageInfo: FetchWorkspacesResponseMessage["payload"]["pageInfo"];
 }
 
-export interface PaseoWorkspaceOpenOptions {
+export interface GangerWorkspaceOpenOptions {
   cwd: string;
   requestId?: string;
 }
 
-export type PaseoWorkspaceCreateOptions = Omit<
+export type GangerWorkspaceCreateOptions = Omit<
   WorkspaceCreateRequest,
   "type" | "requestId" | "agent" | "subscribe"
 > & {
   requestId?: string;
   agent?: Omit<
-    PaseoAgentCreateOptions,
+    GangerAgentCreateOptions,
     "worktree" | "git" | "onEvent" | "idempotencyKey" | "requestId"
   >;
   onEvent?: (snapshot: CreationSnapshot) => void;
 };
 
-export interface PaseoWorkspaceArchiveResult {
+export interface GangerWorkspaceArchiveResult {
   requestId: string;
   workspaceId: string;
   archivedAt: string | null;
   error: string | null;
 }
 
-export type PaseoWorkspaceUpdate = Extract<
+export type GangerWorkspaceUpdate = Extract<
   SessionOutboundMessage,
   { type: "workspace_update" }
 >["payload"];
 
-export type PaseoWorkspaceUpdateHandler = (update: PaseoWorkspaceUpdate) => void;
+export type GangerWorkspaceUpdateHandler = (update: GangerWorkspaceUpdate) => void;
 
-export interface PaseoWorkspaceHandle {
+export interface GangerWorkspaceHandle {
   readonly id: string;
   readonly projectId: string | null;
   readonly directory: string | null;
   readonly name: string | null;
-  readonly status: PaseoWorkspace["status"] | null;
+  readonly status: GangerWorkspace["status"] | null;
   /** Data plugins stored on the workspace. Ganger never reads a key. */
-  readonly metadata: NonNullable<PaseoWorkspace["metadata"]> | null;
+  readonly metadata: NonNullable<GangerWorkspace["metadata"]> | null;
   readonly agents: {
-    create(options: PaseoWorkspaceAgentCreateOptions): Promise<PaseoAgentHandle>;
+    create(options: GangerWorkspaceAgentCreateOptions): Promise<GangerAgentHandle>;
   };
-  readonly terminals: PaseoWorkspaceTerminalActions;
-  current(): PaseoWorkspace | null;
-  refresh(options?: { requestId?: string }): Promise<PaseoWorkspace | null>;
+  readonly terminals: GangerWorkspaceTerminalActions;
+  current(): GangerWorkspace | null;
+  refresh(options?: { requestId?: string }): Promise<GangerWorkspace | null>;
   setTitle(title: string | null, requestId?: string): Promise<{ title: string | null }>;
   /** Top-level keys replace; `null` removes the key. Needs a host with `entityMetadata`. */
   setMetadata(patch: Record<string, JsonValue>): Promise<void>;
@@ -203,76 +203,76 @@ export interface PaseoWorkspaceHandle {
     baseRef: string;
     requestId?: string;
   }): Promise<{ baseRef: string | null }>;
-  archive(requestId?: string): Promise<PaseoWorkspaceArchiveResult>;
+  archive(requestId?: string): Promise<GangerWorkspaceArchiveResult>;
   /**
    * Subscribes to already-emitted daemon workspace_update events for this id.
    * This returns a local unsubscribe function; it does not own app cache state or
    * send a daemon unsubscribe RPC. Call `workspaces.list({ subscribe: {} })` when
    * the daemon should start streaming workspace directory updates.
    */
-  subscribe(handler: (update: PaseoWorkspaceUpdate) => void): () => void;
+  subscribe(handler: (update: GangerWorkspaceUpdate) => void): () => void;
 }
 
-export interface PaseoProjectActions {
-  list(options?: PaseoProjectListOptions): Promise<PaseoProjectListResult>;
-  subscribe(handler: PaseoProjectUpdateHandler): () => void;
+export interface GangerProjectActions {
+  list(options?: GangerProjectListOptions): Promise<GangerProjectListResult>;
+  subscribe(handler: GangerProjectUpdateHandler): () => void;
 }
 
-export interface PaseoWorkspaceActions {
-  list(options: PaseoWorkspaceListOptions & { subscribe: {} }): Promise<
-    PaseoWorkspaceListResult & {
+export interface GangerWorkspaceActions {
+  list(options: GangerWorkspaceListOptions & { subscribe: {} }): Promise<
+    GangerWorkspaceListResult & {
       subscriptionId: string;
-      subscription: OwnedSubscription<PaseoWorkspaceListResult>;
+      subscription: OwnedSubscription<GangerWorkspaceListResult>;
     }
   >;
-  list(options?: PaseoWorkspaceListOptions): Promise<PaseoWorkspaceListResult>;
-  ref(workspace: string | PaseoWorkspace): PaseoWorkspaceHandle;
+  list(options?: GangerWorkspaceListOptions): Promise<GangerWorkspaceListResult>;
+  ref(workspace: string | GangerWorkspace): GangerWorkspaceHandle;
   open(
-    input: string | PaseoWorkspaceOpenOptions,
+    input: string | GangerWorkspaceOpenOptions,
     requestId?: string,
-  ): Promise<PaseoWorkspaceHandle>;
-  create(options: PaseoWorkspaceCreateOptions): Promise<PaseoWorkspaceHandle>;
+  ): Promise<GangerWorkspaceHandle>;
+  create(options: GangerWorkspaceCreateOptions): Promise<GangerWorkspaceHandle>;
   archive(
-    workspace: string | PaseoWorkspaceHandle,
+    workspace: string | GangerWorkspaceHandle,
     requestId?: string,
-  ): Promise<PaseoWorkspaceArchiveResult>;
+  ): Promise<GangerWorkspaceArchiveResult>;
   /**
    * Local event subscription over the low-level driver's workspace_update stream.
    * The returned function only removes this SDK listener.
    */
-  subscribe(handler: PaseoWorkspaceUpdateHandler): () => void;
+  subscribe(handler: GangerWorkspaceUpdateHandler): () => void;
 }
 
-type PaseoAgentSessionConfig = CreateAgentRequestMessage["config"];
-export type PaseoAgentProvider = PaseoAgentSessionConfig["provider"];
+type GangerAgentSessionConfig = CreateAgentRequestMessage["config"];
+export type GangerAgentProvider = GangerAgentSessionConfig["provider"];
 
-export type PaseoProviderFeatureValues = Record<string, unknown>;
+export type GangerProviderFeatureValues = Record<string, unknown>;
 
-export interface PaseoAgentConfig {
+export interface GangerAgentConfig {
   /** Provider and model in `provider/model` format. */
   provider: string;
-  modeId?: PaseoAgentSessionConfig["modeId"];
-  thinkingOptionId?: PaseoAgentSessionConfig["thinkingOptionId"];
+  modeId?: GangerAgentSessionConfig["modeId"];
+  thinkingOptionId?: GangerAgentSessionConfig["thinkingOptionId"];
   /** @deprecated Put these in `options`; they are folded into it on send. */
-  featureValues?: PaseoProviderFeatureValues;
+  featureValues?: GangerProviderFeatureValues;
   /**
    * JSON-safe provider settings, validated by the selected provider. They include the settings the
    * provider offers a composer control for, such as `service_tier` or `fast_mode`.
    */
-  options?: PaseoAgentSessionConfig["providerOptions"];
-  systemPrompt?: PaseoAgentSessionConfig["systemPrompt"];
-  toolPolicy?: PaseoAgentSessionConfig["toolPolicy"];
-  mcpServers?: PaseoAgentSessionConfig["mcpServers"];
+  options?: GangerAgentSessionConfig["providerOptions"];
+  systemPrompt?: GangerAgentSessionConfig["systemPrompt"];
+  toolPolicy?: GangerAgentSessionConfig["toolPolicy"];
+  mcpServers?: GangerAgentSessionConfig["mcpServers"];
 }
 
-export interface PaseoAgentCreateOptions {
+export interface GangerAgentCreateOptions {
   idempotencyKey?: string;
   agentId?: string;
   onEvent?: (snapshot: CreationSnapshot) => void;
-  config: PaseoAgentConfig;
+  config: GangerAgentConfig;
   cwd: string;
-  parent?: string | AgentAddress | PaseoAgentHandle;
-  title?: PaseoAgentSessionConfig["title"];
+  parent?: string | AgentAddress | GangerAgentHandle;
+  title?: GangerAgentSessionConfig["title"];
   env?: CreateAgentRequestMessage["env"];
   prompt?: string;
   clientMessageId?: string;
@@ -294,14 +294,14 @@ export interface PaseoAgentCreateOptions {
   metadata?: CreateAgentRequestMessage["metadata"];
 }
 
-export type PaseoWorkspaceAgentCreateOptions = Omit<PaseoAgentCreateOptions, "cwd">;
+export type GangerWorkspaceAgentCreateOptions = Omit<GangerAgentCreateOptions, "cwd">;
 
-export interface PaseoAgentRefetchResult {
-  agent: PaseoAgent;
+export interface GangerAgentRefetchResult {
+  agent: GangerAgent;
   project: ProjectPlacementPayload | null;
 }
 
-export interface PaseoAgentTimelineRefetchOptions {
+export interface GangerAgentTimelineRefetchOptions {
   direction?: FetchAgentTimelineDirection;
   cursor?: FetchAgentTimelineCursor;
   limit?: number;
@@ -309,34 +309,34 @@ export interface PaseoAgentTimelineRefetchOptions {
   requestId?: string;
 }
 
-export type PaseoAgentSendOptions = SendMessageOptions;
+export type GangerAgentSendOptions = SendMessageOptions;
 
-export interface PaseoAgentRunOptions extends PaseoAgentSendOptions {
+export interface GangerAgentRunOptions extends GangerAgentSendOptions {
   timeoutMs?: number;
 }
 
-export type PaseoAgentRunResult = WaitForFinishResult;
-export type PaseoAgentPermissionResponse = AgentPermissionResponse;
+export type GangerAgentRunResult = WaitForFinishResult;
+export type GangerAgentPermissionResponse = AgentPermissionResponse;
 
-export interface PaseoAgentRespondToPermissionOptions {
+export interface GangerAgentRespondToPermissionOptions {
   requestId: string;
-  response: PaseoAgentPermissionResponse;
+  response: GangerAgentPermissionResponse;
 }
 
-export interface PaseoAgentCommandsOptions {
+export interface GangerAgentCommandsOptions {
   requestId?: string;
 }
 
-export type PaseoAgentCommandsResult = ListCommandsResponse["payload"];
+export type GangerAgentCommandsResult = ListCommandsResponse["payload"];
 
-export type PaseoAgentUpdate = Extract<SessionOutboundMessage, { type: "agent_update" }>["payload"];
+export type GangerAgentUpdate = Extract<SessionOutboundMessage, { type: "agent_update" }>["payload"];
 
-export type PaseoAgentStream = Extract<SessionOutboundMessage, { type: "agent_stream" }>["payload"];
+export type GangerAgentStream = Extract<SessionOutboundMessage, { type: "agent_stream" }>["payload"];
 
-export type PaseoAgentUpdateHandler = (update: PaseoAgentUpdate) => void;
+export type GangerAgentUpdateHandler = (update: GangerAgentUpdate) => void;
 
-export type PaseoAgentTimelineEvent =
-  | PaseoAgentStream
+export type GangerAgentTimelineEvent =
+  | GangerAgentStream
   | {
       agentId: string;
       event: { type: "replacement"; epoch: string };
@@ -348,16 +348,16 @@ export type PaseoAgentTimelineEvent =
     }
   | { agentId: string; event: { type: "error"; error: string } };
 
-export type PaseoAgentTimelineSubscription = ReturnType<DaemonClient["subscribeAgentTimeline"]>;
+export type GangerAgentTimelineSubscription = ReturnType<DaemonClient["subscribeAgentTimeline"]>;
 
-export interface PaseoAgentTimelineHandle {
+export interface GangerAgentTimelineHandle {
   append(item: Omit<PluginTimelineItem, "pluginId">): Promise<{ seq: number; epoch: string }>;
   /**
    * Fetches a fresh timeline page through the existing daemon RPC. If the daemon
    * includes an agent snapshot in the response, the parent handle is updated to
    * that value.
    */
-  refetch(options?: PaseoAgentTimelineRefetchOptions): Promise<FetchAgentTimelinePayload>;
+  refetch(options?: GangerAgentTimelineRefetchOptions): Promise<FetchAgentTimelinePayload>;
   /**
    * Delivers live events only. After reconnect, subscription_restored precedes
    * subsequent updates. History may have been missed; use refetch() to request
@@ -366,19 +366,19 @@ export interface PaseoAgentTimelineHandle {
    * Await the returned unsubscribe function's `ready` promise before starting
    * work that must be observed. It rejects if establishment fails.
    */
-  subscribe(handler: (event: PaseoAgentTimelineEvent) => void): PaseoAgentTimelineSubscription;
+  subscribe(handler: (event: GangerAgentTimelineEvent) => void): GangerAgentTimelineSubscription;
 }
 
-export type PaseoAgentBackgroundWorkItem = AgentBackgroundWorkItem;
+export type GangerAgentBackgroundWorkItem = AgentBackgroundWorkItem;
 
-export interface PaseoAgentBackgroundWorkHandle {
+export interface GangerAgentBackgroundWorkHandle {
   /** Stop one item and wait for provider confirmation. */
   stop(
-    item: PaseoAgentBackgroundWorkItem,
+    item: GangerAgentBackgroundWorkItem,
     options?: { requestId?: string; timeout?: number },
   ): Promise<void>;
   /** Reads the agent's current background work once. */
-  list(options?: { requestId?: string; timeout?: number }): Promise<PaseoAgentBackgroundWorkItem[]>;
+  list(options?: { requestId?: string; timeout?: number }): Promise<GangerAgentBackgroundWorkItem[]>;
   /**
    * Calls `listener` with the agent's current list once the subscription is established, again
    * after each reconnect, then with the full list each time it changes. Returns the unsubscribe
@@ -389,17 +389,17 @@ export interface PaseoAgentBackgroundWorkHandle {
    * reconnect reads the list again.
    */
   subscribe(
-    listener: (items: PaseoAgentBackgroundWorkItem[]) => void,
-    options?: PaseoAgentBackgroundWorkSubscribeOptions,
+    listener: (items: GangerAgentBackgroundWorkItem[]) => void,
+    options?: GangerAgentBackgroundWorkSubscribeOptions,
   ): () => void;
 }
 
-export interface PaseoAgentBackgroundWorkSubscribeOptions {
+export interface GangerAgentBackgroundWorkSubscribeOptions {
   /** Receives the error when reading the agent's current list fails. */
   onError?: (error: unknown) => void;
 }
 
-export interface PaseoAgentHandle {
+export interface GangerAgentHandle {
   readonly id: string;
   readonly address: AgentAddress;
   /**
@@ -411,34 +411,34 @@ export interface PaseoAgentHandle {
    */
   readonly workspaceId: string | null;
   readonly cwd: string | null;
-  readonly status: PaseoAgent["status"] | null;
-  readonly capabilities: PaseoAgent["capabilities"] | null;
-  readonly availableModes: PaseoAgent["availableModes"] | null;
-  readonly pendingPermissions: PaseoAgent["pendingPermissions"] | null;
-  readonly activeTurn: NonNullable<PaseoAgent["activeTurn"]> | null;
-  readonly lastUsage: NonNullable<PaseoAgent["lastUsage"]> | null;
-  readonly lastError: NonNullable<PaseoAgent["lastError"]> | null;
+  readonly status: GangerAgent["status"] | null;
+  readonly capabilities: GangerAgent["capabilities"] | null;
+  readonly availableModes: GangerAgent["availableModes"] | null;
+  readonly pendingPermissions: GangerAgent["pendingPermissions"] | null;
+  readonly activeTurn: NonNullable<GangerAgent["activeTurn"]> | null;
+  readonly lastUsage: NonNullable<GangerAgent["lastUsage"]> | null;
+  readonly lastError: NonNullable<GangerAgent["lastError"]> | null;
   /** @deprecated Use `controls` and `options`. */
-  readonly features: NonNullable<PaseoAgent["features"]> | null;
+  readonly features: NonNullable<GangerAgent["features"]> | null;
   /** The provider options the agent runs with: `config.json` defaults merged with its own. */
-  readonly options: NonNullable<PaseoAgent["options"]> | null;
+  readonly options: NonNullable<GangerAgent["options"]> | null;
   /** How the provider wants its options drawn. Controls hold no value; read `options`. */
-  readonly controls: NonNullable<PaseoAgent["controls"]> | null;
+  readonly controls: NonNullable<GangerAgent["controls"]> | null;
   /** Data plugins stored on the agent. Ganger never reads a key. */
-  readonly metadata: NonNullable<PaseoAgent["metadata"]> | null;
-  readonly runtimeInfo: NonNullable<PaseoAgent["runtimeInfo"]> | null;
-  readonly archivedAt: NonNullable<PaseoAgent["archivedAt"]> | null;
-  readonly timeline: PaseoAgentTimelineHandle;
-  readonly backgroundWork: PaseoAgentBackgroundWorkHandle;
-  current(): PaseoAgent | null;
-  refresh(requestId?: string): Promise<PaseoAgentRefetchResult | null>;
+  readonly metadata: NonNullable<GangerAgent["metadata"]> | null;
+  readonly runtimeInfo: NonNullable<GangerAgent["runtimeInfo"]> | null;
+  readonly archivedAt: NonNullable<GangerAgent["archivedAt"]> | null;
+  readonly timeline: GangerAgentTimelineHandle;
+  readonly backgroundWork: GangerAgentBackgroundWorkHandle;
+  current(): GangerAgent | null;
+  refresh(requestId?: string): Promise<GangerAgentRefetchResult | null>;
   /**
    * Reopens the provider session with current configuration, rerunning session-open hooks.
    * Interrupts a running turn and returns the refreshed snapshot.
    */
-  reload(options?: { requestId?: string }): Promise<PaseoAgentRefetchResult | null>;
-  send(text: string, options?: PaseoAgentSendOptions): Promise<void>;
-  respondToPermission(options: PaseoAgentRespondToPermissionOptions): Promise<void>;
+  reload(options?: { requestId?: string }): Promise<GangerAgentRefetchResult | null>;
+  send(text: string, options?: GangerAgentSendOptions): Promise<void>;
+  respondToPermission(options: GangerAgentRespondToPermissionOptions): Promise<void>;
   /**
    * Changes the agent's own options: top-level keys replace, `null` removes the key so the
    * `config.json` default (or the provider's own default) applies again. Resolves once the
@@ -448,9 +448,9 @@ export interface PaseoAgentHandle {
   /** Top-level keys replace; `null` removes the key. Needs a host with `entityMetadata`. */
   setMetadata(patch: Record<string, JsonValue>): Promise<void>;
   /** Sends a prompt and resolves when that turn finishes or needs attention. */
-  run(text: string, options?: PaseoAgentRunOptions): Promise<PaseoAgentRunResult>;
+  run(text: string, options?: GangerAgentRunOptions): Promise<GangerAgentRunResult>;
   /** Waits for the current turn, including one started with `prompt`. */
-  waitForFinish(timeoutMs?: number): Promise<PaseoAgentRunResult>;
+  waitForFinish(timeoutMs?: number): Promise<GangerAgentRunResult>;
   /**
    * Asks the running session for the slash commands and skills it actually
    * loaded. Providers answer from the live session, so this sees built-in and
@@ -458,111 +458,111 @@ export interface PaseoAgentHandle {
    * `error` string; a provider that cannot answer reports it there rather than
    * rejecting.
    */
-  commands(options?: PaseoAgentCommandsOptions): Promise<PaseoAgentCommandsResult>;
+  commands(options?: GangerAgentCommandsOptions): Promise<GangerAgentCommandsResult>;
   archive(): Promise<{ archivedAt: string }>;
   detach(): Promise<void>;
-  subscribe(handler: (update: PaseoAgentUpdate) => void): () => void;
+  subscribe(handler: (update: GangerAgentUpdate) => void): () => void;
 }
 
-export interface PaseoAgentActions {
-  list(options: PaseoAgentListOptions & { subscribe: {} }): Promise<
-    PaseoAgentListResult & {
+export interface GangerAgentActions {
+  list(options: GangerAgentListOptions & { subscribe: {} }): Promise<
+    GangerAgentListResult & {
       subscriptionId: string;
-      subscription: OwnedSubscription<PaseoAgentListResult>;
+      subscription: OwnedSubscription<GangerAgentListResult>;
     }
   >;
-  list(options?: PaseoAgentListOptions): Promise<PaseoAgentListResult>;
-  ref(agent: string | PaseoAgent): PaseoAgentHandle;
-  create(options: PaseoAgentCreateOptions): Promise<PaseoAgentHandle>;
+  list(options?: GangerAgentListOptions): Promise<GangerAgentListResult>;
+  ref(agent: string | GangerAgent): GangerAgentHandle;
+  create(options: GangerAgentCreateOptions): Promise<GangerAgentHandle>;
   /**
    * Local event subscription over the low-level driver's agent_update stream.
    * The returned function only removes this SDK listener.
    */
-  subscribe(handler: PaseoAgentUpdateHandler): () => void;
+  subscribe(handler: GangerAgentUpdateHandler): () => void;
 }
 
-export type PaseoProviderModelsResult = ListProviderModelsResponseMessage["payload"];
-export type PaseoProviderModesResult = ListProviderModesResponseMessage["payload"];
-type PaseoProviderControlsDraft = ProviderControlsListRequestMessage["draftConfig"];
-export interface PaseoProviderControlsInput extends Omit<
-  PaseoProviderControlsDraft,
+export type GangerProviderModelsResult = ListProviderModelsResponseMessage["payload"];
+export type GangerProviderModesResult = ListProviderModesResponseMessage["payload"];
+type GangerProviderControlsDraft = ProviderControlsListRequestMessage["draftConfig"];
+export interface GangerProviderControlsInput extends Omit<
+  GangerProviderControlsDraft,
   "provider" | "model"
 > {
   /** Provider and model in `provider/model` format. */
   provider: string;
 }
-export type PaseoProviderControlsResult = ProviderControlsListResponseMessage["payload"];
-/** @deprecated Use `PaseoProviderControlsInput`. */
-export type PaseoProviderFeaturesInput = Omit<
+export type GangerProviderControlsResult = ProviderControlsListResponseMessage["payload"];
+/** @deprecated Use `GangerProviderControlsInput`. */
+export type GangerProviderFeaturesInput = Omit<
   ListProviderFeaturesRequestMessage["draftConfig"],
   "provider" | "model"
 > & { provider: string };
-/** @deprecated Use `PaseoProviderControlsResult`. */
-export type PaseoProviderFeaturesResult = ListProviderFeaturesResponseMessage["payload"];
-export type PaseoProviderAvailabilityResult = ListAvailableProvidersResponse["payload"];
-export type PaseoProviderSnapshotResult = GetProvidersSnapshotResponseMessage["payload"];
-export type PaseoProviderSnapshotUpdate = Extract<
+/** @deprecated Use `GangerProviderControlsResult`. */
+export type GangerProviderFeaturesResult = ListProviderFeaturesResponseMessage["payload"];
+export type GangerProviderAvailabilityResult = ListAvailableProvidersResponse["payload"];
+export type GangerProviderSnapshotResult = GetProvidersSnapshotResponseMessage["payload"];
+export type GangerProviderSnapshotUpdate = Extract<
   SessionOutboundMessage,
   { type: "providers_snapshot_update" }
 >["payload"];
-export type PaseoProviderRefreshResult = RefreshProvidersSnapshotResponseMessage["payload"];
-export type PaseoProviderDiagnosticResult = ProviderDiagnosticResponseMessage["payload"];
-export type PaseoProviderUsageResult = ProviderUsageListResponseMessage["payload"];
-export interface PaseoProviderUsageOptions {
+export type GangerProviderRefreshResult = RefreshProvidersSnapshotResponseMessage["payload"];
+export type GangerProviderDiagnosticResult = ProviderDiagnosticResponseMessage["payload"];
+export type GangerProviderUsageResult = ProviderUsageListResponseMessage["payload"];
+export interface GangerProviderUsageOptions {
   requestId?: string;
 }
 
-export interface PaseoProviderListOptions {
+export interface GangerProviderListOptions {
   cwd?: string;
   requestId?: string;
 }
 
-export interface PaseoProviderRefreshOptions {
+export interface GangerProviderRefreshOptions {
   cwd?: string;
-  providers?: PaseoAgentProvider[];
+  providers?: GangerAgentProvider[];
   requestId?: string;
 }
 
-export interface PaseoProviderWaitOptions extends PaseoProviderListOptions {
+export interface GangerProviderWaitOptions extends GangerProviderListOptions {
   timeoutMs?: number;
 }
 
-export interface PaseoProviderActions {
+export interface GangerProviderActions {
   listModels(
-    provider: PaseoAgentProvider,
-    options?: PaseoProviderListOptions,
-  ): Promise<PaseoProviderModelsResult>;
+    provider: GangerAgentProvider,
+    options?: GangerProviderListOptions,
+  ): Promise<GangerProviderModelsResult>;
   listModes(
-    provider: PaseoAgentProvider,
-    options?: PaseoProviderListOptions,
-  ): Promise<PaseoProviderModesResult>;
+    provider: GangerAgentProvider,
+    options?: GangerProviderListOptions,
+  ): Promise<GangerProviderModesResult>;
   /**
    * The controls a draft agent would show and the options it would run with, resolved by the
    * daemon from `config.json` defaults and the draft's own `providerOptions`.
    */
   listControls(
-    draftConfig: PaseoProviderControlsInput,
+    draftConfig: GangerProviderControlsInput,
     options?: { requestId?: string },
-  ): Promise<PaseoProviderControlsResult>;
+  ): Promise<GangerProviderControlsResult>;
   /** @deprecated Use `listControls`. */
   listFeatures(
-    draftConfig: PaseoProviderFeaturesInput,
+    draftConfig: GangerProviderFeaturesInput,
     options?: { requestId?: string },
-  ): Promise<PaseoProviderFeaturesResult>;
-  listAvailable(options?: { requestId?: string }): Promise<PaseoProviderAvailabilityResult>;
-  snapshot(options?: PaseoProviderListOptions): Promise<PaseoProviderSnapshotResult>;
+  ): Promise<GangerProviderFeaturesResult>;
+  listAvailable(options?: { requestId?: string }): Promise<GangerProviderAvailabilityResult>;
+  snapshot(options?: GangerProviderListOptions): Promise<GangerProviderSnapshotResult>;
   /** Resolves after the daemon's lazy provider discovery has finished. */
-  waitForReady(options?: PaseoProviderWaitOptions): Promise<PaseoProviderSnapshotResult>;
-  refresh(options?: PaseoProviderRefreshOptions): Promise<PaseoProviderRefreshResult>;
+  waitForReady(options?: GangerProviderWaitOptions): Promise<GangerProviderSnapshotResult>;
+  refresh(options?: GangerProviderRefreshOptions): Promise<GangerProviderRefreshResult>;
   diagnostic(
-    provider: PaseoAgentProvider,
+    provider: GangerAgentProvider,
     options?: { requestId?: string },
-  ): Promise<PaseoProviderDiagnosticResult>;
-  listUsage(options?: PaseoProviderUsageOptions): Promise<PaseoProviderUsageResult>;
-  subscribe(handler: (update: PaseoProviderSnapshotUpdate) => void): () => void;
+  ): Promise<GangerProviderDiagnosticResult>;
+  listUsage(options?: GangerProviderUsageOptions): Promise<GangerProviderUsageResult>;
+  subscribe(handler: (update: GangerProviderSnapshotUpdate) => void): () => void;
 }
 
-export interface PaseoConfigActions {
+export interface GangerConfigActions {
   /**
    * Reads daemon config through the existing config RPC. Provider profiles,
    * custom provider entries, keys/env, custom binaries, and provider enablement
@@ -582,32 +582,32 @@ export interface PaseoConfigActions {
   ): Promise<{ requestId: string; config: MutableDaemonConfig }>;
 }
 
-export interface PaseoApi {
-  readonly hosts: PaseoHostActions;
+export interface GangerApi {
+  readonly hosts: GangerHostActions;
   dispose(): Promise<void>;
   observeEvents: DaemonClient["observeEvents"];
-  readonly terminals: PaseoTerminalActions;
-  readonly workspaces: PaseoWorkspaceActions;
-  readonly projects: PaseoProjectActions;
-  readonly agents: PaseoAgentActions;
-  readonly providers: PaseoProviderActions;
-  readonly config: PaseoConfigActions;
+  readonly terminals: GangerTerminalActions;
+  readonly workspaces: GangerWorkspaceActions;
+  readonly projects: GangerProjectActions;
+  readonly agents: GangerAgentActions;
+  readonly providers: GangerProviderActions;
+  readonly config: GangerConfigActions;
 }
 
-export interface PaseoClient extends PaseoApi {
+export interface GangerClient extends GangerApi {
   connect(): Promise<void>;
   close(): Promise<void>;
   ensureConnected(): void;
   getConnectionState(): ConnectionState;
 }
 
-export function createPaseoClient(config: PaseoClientConfig): PaseoClient {
+export function createGangerClient(config: GangerClientConfig): GangerClient {
   const daemonClient = new DaemonClient({
     ...config,
     clientId: config.clientId ?? createGeneratedClientId(),
     clientType: "cli",
   });
-  const api = createPaseoApi(daemonClient);
+  const api = createGangerApi(daemonClient);
   return {
     ...api,
     connect: () => daemonClient.connect(),
@@ -624,7 +624,7 @@ export function createPaseoClient(config: PaseoClientConfig): PaseoClient {
 }
 
 function toDaemonAgentCreateOptions(
-  options: PaseoAgentCreateOptions,
+  options: GangerAgentCreateOptions,
   placement?: { workspaceId: string; cwd: string },
   serverId?: string,
 ): CreateAgentRequestOptions {
@@ -660,13 +660,13 @@ function toDaemonAgentCreateOptions(
   };
 }
 
-export function createPaseoApi(
+export function createGangerApi(
   daemonClient: DaemonClient,
   scopeOptions?: { signal?: AbortSignal },
-): PaseoApi {
+): GangerApi {
   const handles = new Set<{ release(): Promise<void> }>();
-  const agentListeners = new Set<PaseoAgentUpdateHandler>();
-  const workspaceListeners = new Set<PaseoWorkspaceUpdateHandler>();
+  const agentListeners = new Set<GangerAgentUpdateHandler>();
+  const workspaceListeners = new Set<GangerWorkspaceUpdateHandler>();
   const lifetime = new AbortController();
   const own = <T extends { release(): Promise<void> }>(create: () => T): T => {
     if (lifetime.signal.aborted) throw new Error("Ganger API is disposed");
@@ -679,14 +679,14 @@ export function createPaseoApi(
     };
     return handle;
   };
-  const listenAgents = (handler: PaseoAgentUpdateHandler) => {
+  const listenAgents = (handler: GangerAgentUpdateHandler) => {
     if (lifetime.signal.aborted) throw new Error("Ganger API is disposed");
     agentListeners.add(handler);
     return () => {
       agentListeners.delete(handler);
     };
   };
-  const listenWorkspaces = (handler: PaseoWorkspaceUpdateHandler) => {
+  const listenWorkspaces = (handler: GangerWorkspaceUpdateHandler) => {
     if (lifetime.signal.aborted) throw new Error("Ganger API is disposed");
     workspaceListeners.add(handler);
     return () => {
@@ -700,7 +700,7 @@ export function createPaseoApi(
     () => own(() => daemonClient.observeAgentBackgroundWork()),
   );
   const createAgent = async (
-    options: PaseoAgentCreateOptions,
+    options: GangerAgentCreateOptions,
     placement?: { workspaceId: string; cwd: string },
   ) => {
     const serverId = daemonClient.getLastServerInfoMessage()?.serverId;
@@ -770,16 +770,16 @@ export function createPaseoApi(
     };
   };
 
-  function listWorkspaces(options: PaseoWorkspaceListOptions & { subscribe: {} }): Promise<
-    PaseoWorkspaceListResult & {
+  function listWorkspaces(options: GangerWorkspaceListOptions & { subscribe: {} }): Promise<
+    GangerWorkspaceListResult & {
       subscriptionId: string;
-      subscription: OwnedSubscription<PaseoWorkspaceListResult>;
+      subscription: OwnedSubscription<GangerWorkspaceListResult>;
     }
   >;
-  function listWorkspaces(options?: PaseoWorkspaceListOptions): Promise<PaseoWorkspaceListResult>;
+  function listWorkspaces(options?: GangerWorkspaceListOptions): Promise<GangerWorkspaceListResult>;
   async function listWorkspaces(
-    options?: PaseoWorkspaceListOptions,
-  ): Promise<PaseoWorkspaceListResult> {
+    options?: GangerWorkspaceListOptions,
+  ): Promise<GangerWorkspaceListResult> {
     if (!options?.subscribe) return daemonClient.fetchWorkspaces(options);
     if (options.subscribe.subscriptionId !== undefined)
       throw new Error("Subscription IDs are assigned by the host");
@@ -794,14 +794,14 @@ export function createPaseoApi(
     return { ...(await subscription.ready), subscription };
   }
 
-  function listAgents(options: PaseoAgentListOptions & { subscribe: {} }): Promise<
-    PaseoAgentListResult & {
+  function listAgents(options: GangerAgentListOptions & { subscribe: {} }): Promise<
+    GangerAgentListResult & {
       subscriptionId: string;
-      subscription: OwnedSubscription<PaseoAgentListResult>;
+      subscription: OwnedSubscription<GangerAgentListResult>;
     }
   >;
-  function listAgents(options?: PaseoAgentListOptions): Promise<PaseoAgentListResult>;
-  async function listAgents(options?: PaseoAgentListOptions): Promise<PaseoAgentListResult> {
+  function listAgents(options?: GangerAgentListOptions): Promise<GangerAgentListResult>;
+  async function listAgents(options?: GangerAgentListOptions): Promise<GangerAgentListResult> {
     if (!options?.subscribe) return daemonClient.fetchAgents(options);
     if (options.subscribe.subscriptionId !== undefined)
       throw new Error("Subscription IDs are assigned by the host");
@@ -818,7 +818,7 @@ export function createPaseoApi(
 
   return {
     dispose,
-    hosts: createHostActions(daemonClient, { own, signal: lifetime.signal, api: createPaseoApi }),
+    hosts: createHostActions(daemonClient, { own, signal: lifetime.signal, api: createGangerApi }),
     observeEvents,
     terminals,
     projects: {
@@ -901,18 +901,18 @@ export function createPaseoApi(
   };
 }
 
-type WorkspaceHandleFactory = (workspace: string | PaseoWorkspace) => PaseoWorkspaceHandle;
-type AgentHandleFactory = (agent: string | PaseoAgent) => PaseoAgentHandle;
+type WorkspaceHandleFactory = (workspace: string | GangerWorkspace) => GangerWorkspaceHandle;
+type AgentHandleFactory = (agent: string | GangerAgent) => GangerAgentHandle;
 type CreateAgent = (
-  options: PaseoAgentCreateOptions,
+  options: GangerAgentCreateOptions,
   placement?: { workspaceId: string; cwd: string },
-) => Promise<PaseoAgentHandle>;
+) => Promise<GangerAgentHandle>;
 
 function createWorkspaceHandleFactory(
   daemonClient: DaemonClient,
   createAgent: CreateAgent,
-  terminals: PaseoTerminalActions,
-  listen: (handler: PaseoWorkspaceUpdateHandler) => () => void,
+  terminals: GangerTerminalActions,
+  listen: (handler: GangerWorkspaceUpdateHandler) => () => void,
 ): WorkspaceHandleFactory {
   return (workspace) => {
     const id = typeof workspace === "string" ? workspace : workspace.id;
@@ -996,7 +996,7 @@ function createWorkspaceHandleFactory(
 
 function createAgentHandleFactory(
   daemonClient: DaemonClient,
-  listen: (handler: PaseoAgentUpdateHandler) => () => void,
+  listen: (handler: GangerAgentUpdateHandler) => () => void,
   subscribeTimeline: DaemonClient["subscribeAgentTimeline"],
   observeBackgroundWork: () => ReturnType<DaemonClient["observeAgentBackgroundWork"]>,
 ): AgentHandleFactory {
@@ -1005,7 +1005,7 @@ function createAgentHandleFactory(
     let current = typeof agent === "string" ? null : agent;
 
     let serverId = daemonClient.getLastServerInfoMessage()?.serverId;
-    const handle: PaseoAgentHandle = {
+    const handle: GangerAgentHandle = {
       id,
       get address() {
         serverId ??= daemonClient.getLastServerInfoMessage()?.serverId;
@@ -1209,9 +1209,9 @@ function createAgentHandleFactory(
 async function openWorkspace(
   daemonClient: DaemonClient,
   createWorkspaceHandle: WorkspaceHandleFactory,
-  input: string | PaseoWorkspaceOpenOptions,
+  input: string | GangerWorkspaceOpenOptions,
   requestId?: string,
-): Promise<PaseoWorkspaceHandle> {
+): Promise<GangerWorkspaceHandle> {
   const options = typeof input === "string" ? { cwd: input, requestId } : input;
   const result = await daemonClient.openProject(options.cwd, options.requestId);
   if (result.error || !result.workspace) {
@@ -1220,14 +1220,14 @@ async function openWorkspace(
   return createWorkspaceHandle(result.workspace);
 }
 
-function resolveWorkspaceId(workspace: string | PaseoWorkspaceHandle): string {
+function resolveWorkspaceId(workspace: string | GangerWorkspaceHandle): string {
   return typeof workspace === "string" ? workspace : workspace.id;
 }
 
 function foreignParentHandle(
-  parent: PaseoAgentCreateOptions["parent"],
+  parent: GangerAgentCreateOptions["parent"],
   serverId: string | undefined,
-): PaseoAgentHandle | null {
+): GangerAgentHandle | null {
   if (!parent || typeof parent === "string" || !("address" in parent)) return null;
   return parent.address.serverId === serverId ? null : parent;
 }
@@ -1235,15 +1235,15 @@ function foreignParentHandle(
 // A host inherits background from a caller it can see. A parent on another host is invisible to
 // it, so a handle passes its own value on. A bare foreign address can't; pass background then.
 async function inheritParentBackground(
-  options: PaseoAgentCreateOptions,
-  parent: PaseoAgentHandle,
-): Promise<PaseoAgentCreateOptions> {
+  options: GangerAgentCreateOptions,
+  parent: GangerAgentHandle,
+): Promise<GangerAgentCreateOptions> {
   const snapshot = parent.current() ?? (await parent.refresh())?.agent;
   return snapshot?.background ? { ...options, background: true } : options;
 }
 
 function encodeParent(
-  parent: string | AgentAddress | PaseoAgentHandle,
+  parent: string | AgentAddress | GangerAgentHandle,
   serverId?: string,
 ): Pick<CreateAgentRequestOptions, "callerAgentId" | "labels"> {
   if (typeof parent === "string") return { callerAgentId: parent };
@@ -1267,8 +1267,8 @@ function parseProviderModel(selection: string): { provider: string; model: strin
 
 function listProviderUsage(
   daemonClient: DaemonClient,
-  options?: PaseoProviderUsageOptions,
-): Promise<PaseoProviderUsageResult> {
+  options?: GangerProviderUsageOptions,
+): Promise<GangerProviderUsageResult> {
   daemonClient.ensureConnected();
   // COMPAT(providerUsageList): added in v0.1.98, remove after 2027-02-28 once daemon floor >= v0.1.98.
   if (daemonClient.getLastServerInfoMessage()?.features?.providerUsageList !== true) {
@@ -1281,26 +1281,26 @@ async function waitForProvidersReady(
   daemonClient: DaemonClient,
   observation: ReturnType<DaemonClient["observeEvents"]>,
   signal: AbortSignal,
-  options: PaseoProviderWaitOptions = {},
-): Promise<PaseoProviderSnapshotResult> {
+  options: GangerProviderWaitOptions = {},
+): Promise<GangerProviderSnapshotResult> {
   const { timeoutMs = 60_000, ...snapshotOptions } = options;
 
   try {
     await observation.ready;
     if (signal.aborted) throw new Error("Ganger API is disposed");
-    return await new Promise<PaseoProviderSnapshotResult>((resolve, reject) => {
+    return await new Promise<GangerProviderSnapshotResult>((resolve, reject) => {
       let settled = false;
       let requestId: string | null = null;
       let snapshotCwd: string | undefined;
-      const pendingUpdates = new Map<string | undefined, PaseoProviderSnapshotUpdate>();
-      let latestEntries: PaseoProviderSnapshotResult["entries"] = [];
+      const pendingUpdates = new Map<string | undefined, GangerProviderSnapshotUpdate>();
+      let latestEntries: GangerProviderSnapshotResult["entries"] = [];
 
       const cleanup = () => {
         clearTimeout(timeout);
         unsubscribe();
         signal.removeEventListener("abort", abort);
       };
-      const finish = (snapshot: PaseoProviderSnapshotResult) => {
+      const finish = (snapshot: GangerProviderSnapshotResult) => {
         if (settled) return;
         settled = true;
         cleanup();
@@ -1312,7 +1312,7 @@ async function waitForProvidersReady(
         cleanup();
         reject(error instanceof Error ? error : new Error(String(error)));
       };
-      const updateMatches = (update: PaseoProviderSnapshotUpdate) => update.cwd === snapshotCwd;
+      const updateMatches = (update: GangerProviderSnapshotUpdate) => update.cwd === snapshotCwd;
 
       const unsubscribe = observation.subscribe({
         snapshot: () => {},
@@ -1374,7 +1374,7 @@ function createGeneratedClientId(): string {
     typeof globalThis.crypto?.randomUUID === "function"
       ? globalThis.crypto.randomUUID()
       : Math.random().toString(36).slice(2);
-  return `paseo-sdk-${randomId}`;
+  return `ganger-sdk-${randomId}`;
 }
 
 export type { DiffCompare, DiffState, DiffEntry, ResolvedShas } from "./diff/index.js";

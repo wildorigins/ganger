@@ -7,10 +7,10 @@ import type {
   JsonValue,
   ProviderOptions,
   ToolPolicy,
-} from "@getpaseo/protocol/agent-types";
-import type { AgentMessage } from "@getpaseo/protocol/agent-message";
-import type { AgentAttachment } from "@getpaseo/protocol/messages";
-import type { PaseoToolCatalog } from "./tools/types.js";
+} from "@ganger/protocol/agent-types";
+import type { AgentMessage } from "@ganger/protocol/agent-message";
+import type { AgentAttachment } from "@ganger/protocol/messages";
+import type { GangerToolCatalog } from "./tools/types.js";
 
 export type {
   AgentOptionControl,
@@ -173,7 +173,7 @@ export interface AgentCapabilityFlags {
   supportsSessionListing?: boolean;
   supportsDynamicModes: boolean;
   supportsMcpServers: boolean;
-  supportsNativePaseoTools?: boolean;
+  supportsNativeGangerTools?: boolean;
   supportsReasoningStream: boolean;
   supportsToolInvocations: boolean;
   supportsRewindConversation?: boolean;
@@ -645,7 +645,7 @@ export interface AgentLaunchContext {
    * Runtime-only internal Ganger tools. This must never be persisted into
    * AgentSessionConfig; providers may adapt it to their native tool surface.
    */
-  paseoTools?: PaseoToolCatalog;
+  gangerTools?: GangerToolCatalog;
 }
 
 export interface AgentCreateSessionOptions {

@@ -1,5 +1,5 @@
-import type { ToolCallDetail } from "@getpaseo/protocol/agent-types";
-import { getPaseoToolTargetAgentId } from "@getpaseo/protocol/paseo-tool-presentation/index";
+import type { ToolCallDetail } from "@ganger/protocol/agent-types";
+import { getGangerToolTargetAgentId } from "@ganger/protocol/ganger-tool-presentation/index";
 import { useSessionStore } from "@/stores/session-store";
 
 /** Title of the agent a Ganger tool call acts on, when this host knows it. */
@@ -8,7 +8,7 @@ export function useTargetAgentTitle(input: {
   toolName: string;
   detail: ToolCallDetail | undefined;
 }): string | undefined {
-  const agentId = getPaseoToolTargetAgentId(input.toolName, input.detail);
+  const agentId = getGangerToolTargetAgentId(input.toolName, input.detail);
   const { serverId } = input;
   return useSessionStore((state) => {
     if (!serverId || !agentId) return undefined;

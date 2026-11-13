@@ -80,7 +80,7 @@ test("compact git actions menu lists a promoted Pull once", async ({ page }) => 
     execFileSync("rm", ["-rf", other]);
   });
   execFileSync("git", ["clone", path.join(repoPath, "remote.git"), other], { stdio: "ignore" });
-  execFileSync("git", ["config", "user.email", "e2e@paseo.test"], { cwd: other, stdio: "ignore" });
+  execFileSync("git", ["config", "user.email", "e2e@ganger.test"], { cwd: other, stdio: "ignore" });
   execFileSync("git", ["config", "user.name", "Ganger E2E"], { cwd: other, stdio: "ignore" });
   await writeFile(path.join(other, "src/incoming.ts"), "export const incoming = 1;\n");
   execFileSync("git", ["add", "--all"], { cwd: other, stdio: "ignore" });

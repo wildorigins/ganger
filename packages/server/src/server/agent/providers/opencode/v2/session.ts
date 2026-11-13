@@ -1,4 +1,4 @@
-import type { ProviderOptions } from "@getpaseo/protocol/agent-types";
+import type { ProviderOptions } from "@ganger/protocol/agent-types";
 import { applyProviderOptionsPatch } from "../../../option-controls.js";
 import { assertChangesAreLive, validateProviderOptions } from "../../../provider-options.js";
 import { OpenCodeProviderOptionsSchema } from "../options.js";
@@ -6,7 +6,7 @@ import { OpenCodeBackgroundInventory } from "./background-inventory.js";
 import { SessionChildren } from "./children.js";
 import { SessionTurns } from "./turns.js";
 import { V2Timeline } from "./timeline.js";
-import { waitForLocationReady, awaitPaseoPlugin } from "./readiness.js";
+import { waitForLocationReady, awaitGangerPlugin } from "./readiness.js";
 
 import type { SessionInfo, SessionMessageInfo } from "@opencode/client";
 
@@ -70,7 +70,7 @@ export class OpenCodeV2Session implements AgentSession {
     private readonly config: AgentSessionConfig,
     private readonly logger: Logger,
     private readonly persist: boolean,
-    private readonly requiresPaseoPlugin: boolean,
+    private readonly requiresGangerPlugin: boolean,
     private readonly unbind?: () => void,
     bindChild?: (id: string) => void,
     private readonly acquire?: () => Promise<V2Connection>,
@@ -169,8 +169,8 @@ export class OpenCodeV2Session implements AgentSession {
     const location = { directory: this.config.cwd };
     await this.connection.bindSession(this.id, this.config.cwd);
     await waitForLocationReady({ client: this.client, location, signal: this.abort.signal });
-    if (this.requiresPaseoPlugin)
-      await awaitPaseoPlugin({ client: this.client, location, signal: this.abort.signal });
+    if (this.requiresGangerPlugin)
+      await awaitGangerPlugin({ client: this.client, location, signal: this.abort.signal });
     for (const [server, config] of Object.entries(this.config.mcpServers ?? {})) {
       await this.client.mcp.add({
         server,
@@ -200,7 +200,7 @@ export class OpenCodeV2Session implements AgentSession {
     if (system)
       await this.client.session.instructions.entry.put({
         sessionID: this.id,
-        key: "paseo",
+        key: "ganger",
         value: system,
       });
   }

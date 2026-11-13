@@ -1,15 +1,15 @@
 import os from "node:os";
 import { WebSocket } from "ws";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { exportPublicKey, generateKeyPair } from "@getpaseo/secure-channel/e2ee";
+import { exportPublicKey, generateKeyPair } from "@ganger/secure-channel/e2ee";
 import {
   buildDaemonWebSocketUrl,
   buildSecureDaemonWebSocketUrl,
-} from "@getpaseo/protocol/daemon-endpoints";
+} from "@ganger/protocol/daemon-endpoints";
 
 import { loadOrCreateDaemonKeyPair } from "../daemon-keypair.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
-import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
+import { createTestGangerDaemon } from "../test-utils/ganger-daemon.js";
 
 // Another device is simulated by reaching the daemon through this PC's own LAN
 // address: the daemon then sees a non-loopback peer, exactly as it would a phone.
@@ -25,14 +25,14 @@ function findLanAddress(): string | null {
 const lanAddress = findLanAddress();
 
 describe.skipIf(!lanAddress)("another device on the home network", () => {
-  let daemon: Awaited<ReturnType<typeof createTestPaseoDaemon>>;
+  let daemon: Awaited<ReturnType<typeof createTestGangerDaemon>>;
   let endpoint: string;
   let daemonPublicKeyB64: string;
 
   beforeAll(async () => {
-    daemon = await createTestPaseoDaemon({ listen: "0.0.0.0" });
+    daemon = await createTestGangerDaemon({ listen: "0.0.0.0" });
     endpoint = `${lanAddress}:${daemon.port}`;
-    daemonPublicKeyB64 = (await loadOrCreateDaemonKeyPair(daemon.paseoHome)).publicKeyB64;
+    daemonPublicKeyB64 = (await loadOrCreateDaemonKeyPair(daemon.gangerHome)).publicKeyB64;
   }, 60_000);
 
   afterAll(async () => {

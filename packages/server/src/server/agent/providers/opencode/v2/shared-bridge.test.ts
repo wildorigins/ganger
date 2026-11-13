@@ -23,15 +23,15 @@ interface TestContext {
 }
 
 test("a shared plugin binds Ganger sessions without involving unrelated sessions", async () => {
-  const home = await mkdtemp(path.join(tmpdir(), "paseo-shared-bridge-"));
-  const bridge = new OpenCodeBridge({ paseoHome: home, logger: createTestLogger() });
+  const home = await mkdtemp(path.join(tmpdir(), "ganger-shared-bridge-"));
+  const bridge = new OpenCodeBridge({ gangerHome: home, logger: createTestLogger() });
   const tool = { name: "echo", description: "echo", inputSchema: { value: z.string() } };
   const tools = new Map([[tool.name, tool]]);
   // Session-only tools must survive plugin reload without a global definition.
   bridge.setManifestCatalog({ tools: new Map() });
   await bridge.start();
   const unbind = bridge.bindSession({
-    sessionId: "paseo",
+    sessionId: "ganger",
     env: {},
     tools: {
       tools,
@@ -41,7 +41,7 @@ test("a shared plugin binds Ganger sessions without involving unrelated sessions
       }),
     },
   });
-  expect(() => bridge.bindSession({ sessionId: "paseo", env: {} })).toThrow("already bound");
+  expect(() => bridge.bindSession({ sessionId: "ganger", env: {} })).toThrow("already bound");
   try {
     const plugin = {
       package: await bridge.materializeV2Plugin(),
@@ -97,7 +97,7 @@ test("a shared plugin binds Ganger sessions without involving unrelated sessions
       },
       session: {
         context: async () =>
-          structured ? [{ type: "user", metadata: { paseoOutputSchema: { type: "string" } } }] : [],
+          structured ? [{ type: "user", metadata: { gangerOutputSchema: { type: "string" } } }] : [],
         get: async () => ({ parentID: "" }),
         hook: async (_name: string, fn: (input: TestContext) => Promise<void>) => {
           hooks.push(fn);
@@ -106,55 +106,55 @@ test("a shared plugin binds Ganger sessions without involving unrelated sessions
       },
     };
     let dispose = await module.default.setup(context);
-    await rpc.bind({ sessionID: "paseo", ...plugin.options });
-    await rpc.refresh({ sessionID: "paseo", ...plugin.options });
+    await rpc.bind({ sessionID: "ganger", ...plugin.options });
+    await rpc.refresh({ sessionID: "ganger", ...plugin.options });
     expect(refreshed).toEqual(["provider", "model", "agent", "command", "skill"]);
     await expect(
-      rpc.bind({ sessionID: "paseo", ...plugin.options, token: "another-daemon" }),
+      rpc.bind({ sessionID: "ganger", ...plugin.options, token: "another-daemon" }),
     ).resolves.toEqual({ error: "OpenCode session is already bound to another Ganger bridge" });
-    const own = { sessionID: "paseo", tools: { paseo_echo: {}, native: {} }, system: [] };
+    const own = { sessionID: "ganger", tools: { ganger_echo: {}, native: {} }, system: [] };
     for (const hook of hooks) await hook(own);
-    expect(Object.keys(own.tools)).toEqual(["paseo_echo", "native"]);
+    expect(Object.keys(own.tools)).toEqual(["ganger_echo", "native"]);
     expect(
-      await installed.get("paseo_echo")!.execute({ value: "ok" }, { sessionID: "paseo" }),
+      await installed.get("ganger_echo")!.execute({ value: "ok" }, { sessionID: "ganger" }),
     ).toMatchObject({ content: [{ type: "text", text: "ok" }] });
     await dispose();
     hooks.length = 0;
     installed.clear();
     dispose = await module.default.setup(context);
-    const afterReload = { sessionID: "paseo", tools: { paseo_echo: {}, native: {} }, system: [] };
+    const afterReload = { sessionID: "ganger", tools: { ganger_echo: {}, native: {} }, system: [] };
     for (const hook of hooks) await hook(afterReload);
-    expect(Object.keys(afterReload.tools)).toEqual(["paseo_echo", "native"]);
+    expect(Object.keys(afterReload.tools)).toEqual(["ganger_echo", "native"]);
     expect(
-      await installed.get("paseo_echo")!.execute({ value: "reloaded" }, { sessionID: "paseo" }),
+      await installed.get("ganger_echo")!.execute({ value: "reloaded" }, { sessionID: "ganger" }),
     ).toMatchObject({ content: [{ type: "text", text: "reloaded" }] });
     await bridge.close();
     await dispose();
     hooks.length = 0;
     installed.clear();
     dispose = await module.default.setup(context);
-    const unrelated = { sessionID: "other", tools: { paseo_echo: {}, native: {} }, system: [] };
+    const unrelated = { sessionID: "other", tools: { ganger_echo: {}, native: {} }, system: [] };
     for (const hook of hooks) await hook(unrelated);
     expect(Object.keys(unrelated.tools)).toEqual(["native"]);
     structured = true;
     const structuredOnly = {
       sessionID: "other",
-      tools: { paseo_structured_output: {} },
+      tools: { ganger_structured_output: {} },
       system: [],
     };
     for (const hook of hooks) await hook(structuredOnly);
-    expect(Object.keys(structuredOnly.tools)).toEqual(["paseo_structured_output"]);
+    expect(Object.keys(structuredOnly.tools)).toEqual(["ganger_structured_output"]);
     const restarted = new OpenCodeBridge({
-      paseoHome: home,
+      gangerHome: home,
       logger: createTestLogger(),
       port: Number(new URL(plugin.options.baseUrl).port),
     });
     restarted.setManifestCatalog({ tools });
     await restarted.start();
-    const releaseRestarted = restarted.bindSession({ sessionId: "paseo", env: {} });
+    const releaseRestarted = restarted.bindSession({ sessionId: "ganger", env: {} });
     try {
       await expect(
-        rpc.bind({ sessionID: "paseo", ...restarted.sharedV2Connection() }),
+        rpc.bind({ sessionID: "ganger", ...restarted.sharedV2Connection() }),
       ).resolves.toEqual({});
     } finally {
       releaseRestarted();

@@ -1,6 +1,6 @@
 ---
 title: SDK API reference
-description: Public configuration, methods, handles, results, defaults, and lifecycle behavior for @getpaseo/client.
+description: Public configuration, methods, handles, results, defaults, and lifecycle behavior for @ganger/client.
 nav: API reference
 order: 58
 category: TypeScript SDK
@@ -8,9 +8,9 @@ category: TypeScript SDK
 
 # SDK API reference
 
-Import every supported runtime value and TypeScript type from `@getpaseo/client`.
+Import every supported runtime value and TypeScript type from `@ganger/client`.
 
-## `createPaseoClient(config)`
+## `createGangerClient(config)`
 
 Creates a client without opening the connection.
 
@@ -31,9 +31,9 @@ Common optional configuration:
 | `reconnect.enabled`     | `boolean`     | Client default | Reconnect after an unexpected disconnect.        |
 | `reconnect.baseDelayMs` | `number`      | Client default | Initial reconnect delay.                         |
 | `reconnect.maxDelayMs`  | `number`      | Client default | Maximum reconnect delay.                         |
-| `logger`                | `PaseoLogger` | Unset          | Debug, info, warning, and error sink.            |
+| `logger`                | `GangerLogger` | Unset          | Debug, info, warning, and error sink.            |
 
-Relay E2EE clients can also pass `e2ee.enabled` and `e2ee.daemonPublicKeyB64`. `appVersion`, `runtimeGeneration`, and runtime-metrics options exist for Paseo client surfaces; ordinary integrations can omit them.
+Clients on the encrypted channel also pass `e2ee.enabled` and `e2ee.daemonPublicKeyB64`, the daemon key from the pairing link. `appVersion`, `runtimeGeneration`, and runtime-metrics options exist for Ganger client surfaces; ordinary integrations can omit them.
 
 ## Client lifecycle
 
@@ -50,9 +50,9 @@ Create a new client after `close()`.
 
 | Method               | Result                 | Behavior                                                                                                     |
 | -------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `list(options?)`     | `PaseoAgentListResult` | Lists a page of agents. `scope`, `filter`, `sort`, `page`, and `subscribe` match the daemon directory query. |
-| `create(options)`    | `PaseoAgentHandle`     | Creates an agent and a fresh workspace for `cwd`. Requires `config`.                                         |
-| `ref(agentOrId)`     | `PaseoAgentHandle`     | Creates a local handle without fetching.                                                                     |
+| `list(options?)`     | `GangerAgentListResult` | Lists a page of agents. `scope`, `filter`, `sort`, `page`, and `subscribe` match the daemon directory query. |
+| `create(options)`    | `GangerAgentHandle`     | Creates an agent and a fresh workspace for `cwd`. Requires `config`.                                         |
+| `ref(agentOrId)`     | `GangerAgentHandle`     | Creates a local handle without fetching.                                                                     |
 | `subscribe(handler)` | Unsubscribe function   | Local listener for this API instance. Requires an owned `list({ subscribe: {} })` observation.               |
 
 `list({ subscribe: {} })` also returns a `subscriptionId` and an owned `subscription`. Its `subscribe({ snapshot, update, error? })` callbacks receive the snapshot before scoped wire updates; `release()` ends that observation. Capable daemons assign the ID and keep observations independent. Older daemons use local IDs and their established shared delivery behavior. Plain lists create no observation. The same contract applies to workspace lists. See [events](./events.md).
@@ -73,7 +73,7 @@ workspace the call creates is background too. With a `parent` and no value, the 
 | `modeId`           | `string`                  | Provider operating or permission mode.                                                            |
 | `thinkingOptionId` | `string`                  | Provider reasoning level.                                                                         |
 | `featureValues`    | `Record<string, unknown>` | Values for features discovered through `providers.listFeatures`.                                  |
-| `options`          | JSON object               | Provider-native settings, strictly validated. See [Provider options](/docs/sdk/provider-options). |
+| `options`          | JSON object               | Provider-native settings, strictly validated. See [Provider options](provider-options.md). |
 | `systemPrompt`     | `string`                  | Additional system or developer instructions.                                                      |
 | `mcpServers`       | MCP server map            | Session-scoped MCP servers.                                                                       |
 | `toolPolicy`       | MCP tool policy           | Exact preapproval rules for MCP tools.                                                            |
@@ -96,25 +96,25 @@ workspace the call creates is background too. With a `parent` and no value, the 
 | `features`                                     | Agent features or `null`                  | Provider feature toggles and selects with their current values.                                                                                                                                                                |
 | `runtimeInfo`                                  | Runtime info or `null`                    | Live provider, session ID, model, thinking option, and mode.                                                                                                                                                                   |
 | `archivedAt`                                   | `string \| null`                          | Archive timestamp; `null` while the agent is active.                                                                                                                                                                           |
-| `current()`                                    | `PaseoAgent \| null`                      | Current detailed value observed by this handle; never fetches.                                                                                                                                                                 |
-| `refresh(requestId?)`                          | `PaseoAgentRefetchResult \| null`         | Fetches the current agent and project placement.                                                                                                                                                                               |
+| `current()`                                    | `GangerAgent \| null`                      | Current detailed value observed by this handle; never fetches.                                                                                                                                                                 |
+| `refresh(requestId?)`                          | `GangerAgentRefetchResult \| null`         | Fetches the current agent and project placement.                                                                                                                                                                               |
 | `send(text, options?)`                         | `Promise<void>`                           | Resolves when the daemon accepts the prompt.                                                                                                                                                                                   |
 | `respondToPermission(options)`                 | `Promise<void>`                           | Answers a pending permission by `requestId` with an allow or deny `response`.                                                                                                                                                  |
-| `run(text, options?)`                          | `PaseoAgentRunResult`                     | Sends a prompt and waits for that turn. `timeoutMs` controls the wait; it defaults to 10 minutes.                                                                                                                              |
-| `waitForFinish(timeoutMs?)`                    | `PaseoAgentRunResult`                     | Waits for the active turn, including an initial prompt. Default timeout: 10 minutes.                                                                                                                                           |
-| `commands(options?)`                           | `PaseoAgentCommandsResult`                | Asks the live session for its slash commands and skills, including built-in ones. Options: `requestId`.                                                                                                                        |
+| `run(text, options?)`                          | `GangerAgentRunResult`                     | Sends a prompt and waits for that turn. `timeoutMs` controls the wait; it defaults to 10 minutes.                                                                                                                              |
+| `waitForFinish(timeoutMs?)`                    | `GangerAgentRunResult`                     | Waits for the active turn, including an initial prompt. Default timeout: 10 minutes.                                                                                                                                           |
+| `commands(options?)`                           | `GangerAgentCommandsResult`                | Asks the live session for its slash commands and skills, including built-in ones. Options: `requestId`.                                                                                                                        |
 | `subscribe(handler)`                           | Unsubscribe function                      | Filters agent-directory updates to this ID and refreshes the handle properties.                                                                                                                                                |
 | `archive()`                                    | `{ archivedAt }`                          | Soft-deletes the agent and closes its runtime.                                                                                                                                                                                 |
 | `detach()`                                     | `Promise<void>`                           | Removes the parent relationship without stopping the agent.                                                                                                                                                                    |
-| `backgroundWork.list(options?)`                | `Promise<PaseoAgentBackgroundWorkItem[]>` | Reads the agent's current background work once. Requires `features.agentBackgroundWork`. Options: `requestId`, `timeout`.                                                                                                      |
+| `backgroundWork.list(options?)`                | `Promise<GangerAgentBackgroundWorkItem[]>` | Reads the agent's current background work once. Requires `features.agentBackgroundWork`. Options: `requestId`, `timeout`.                                                                                                      |
 | `backgroundWork.stop(item, options?)`          | `Promise<void>`                           | Stops a stoppable item and waits for provider confirmation. Pass the item returned by `list` or `subscribe`. Requires `features.agentBackgroundWorkStop`.                                                                      |
 | `backgroundWork.subscribe(listener, options?)` | `() => void`                              | Calls `listener` with the current list, again after each reconnect, then with the full list on every change. `onError` receives a failed list read. Requires `features.agentBackgroundWork`. Returns the unsubscribe function. |
 
 `workspaceId` through `archivedAt` mirror the last snapshot the handle observed. A handle from `ref()` reads `null` for all of them until `refresh()`, `run()`, `waitForFinish()`, a timeline refetch, or `subscribe()` delivers a snapshot. Optional values in an observed snapshot also read as `null`. Call `current()` when you need the whole snapshot or need to distinguish those states.
 
-`PaseoAgentRunResult` contains `status`, `final`, `error`, and `lastMessage`. `final` refreshes the handle when present.
+`GangerAgentRunResult` contains `status`, `final`, `error`, and `lastMessage`. `final` refreshes the handle when present.
 
-`PaseoAgentCommandsResult` contains `agentId`, `commands`, and `error`. Each command has `name`, `description`, `argumentHint`, and an optional `kind` of `"command"` or `"skill"`. A provider that cannot answer reports it in `error` rather than rejecting; providers that expose no command list at all return an empty array.
+`GangerAgentCommandsResult` contains `agentId`, `commands`, and `error`. Each command has `name`, `description`, `argumentHint`, and an optional `kind` of `"command"` or `"skill"`. A provider that cannot answer reports it in `error` rather than rejecting; providers that expose no command list at all return an empty array.
 
 ### Timeline handle
 
@@ -126,7 +126,7 @@ workspace the call creates is background too. With a `parent` and no value, the 
 
 | Method               | Result                   | Behavior                                                                                       |
 | -------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
-| `list(options?)`     | `PaseoProjectListResult` | Lists every registered project, including projects with no active workspaces.                  |
+| `list(options?)`     | `GangerProjectListResult` | Lists every registered project, including projects with no active workspaces.                  |
 | `subscribe(handler)` | Unsubscribe function     | Requests future project updates; unsubscribe releases demand. `list()` supplies initial state. |
 
 See [events](./events.md#follow-provider-catalog-changes) for explicit event observation and cleanup.
@@ -135,11 +135,11 @@ See [events](./events.md#follow-provider-catalog-changes) for explicit event obs
 
 | Method                   | Result                        | Behavior                                                                                                                 |
 | ------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `list(options?)`         | `PaseoWorkspaceListResult`    | Lists, filters, pages, or subscribes to the workspace directory.                                                         |
-| `open(cwd)`              | `PaseoWorkspaceHandle`        | Reuses the active workspace for a directory or creates one.                                                              |
-| `create(options)`        | `PaseoWorkspaceHandle`        | Always creates a fresh directory-backed or Paseo-worktree workspace. `background: true` hides it from default discovery. |
-| `ref(workspaceOrId)`     | `PaseoWorkspaceHandle`        | Creates a local handle.                                                                                                  |
-| `archive(workspaceOrId)` | `PaseoWorkspaceArchiveResult` | Archives without first creating a handle.                                                                                |
+| `list(options?)`         | `GangerWorkspaceListResult`    | Lists, filters, pages, or subscribes to the workspace directory.                                                         |
+| `open(cwd)`              | `GangerWorkspaceHandle`        | Reuses the active workspace for a directory or creates one.                                                              |
+| `create(options)`        | `GangerWorkspaceHandle`        | Always creates a fresh directory-backed or Ganger-worktree workspace. `background: true` hides it from default discovery. |
+| `ref(workspaceOrId)`     | `GangerWorkspaceHandle`        | Creates a local handle.                                                                                                  |
+| `archive(workspaceOrId)` | `GangerWorkspaceArchiveResult` | Archives without first creating a handle.                                                                                |
 | `subscribe(handler)`     | Unsubscribe function          | Local listener for this API instance. Requires an owned `list({ subscribe: {} })` observation.                           |
 
 `create({ source, agent, background })` creates a workspace and its initial agent together.
@@ -155,9 +155,9 @@ Terminal operations require a host that supports workspace terminals. An older h
 
 | Method              | Result                             | Behavior                                                                           |
 | ------------------- | ---------------------------------- | ---------------------------------------------------------------------------------- |
-| `create(options)`   | `Promise<PaseoTerminalHandle>`     | Creates a terminal owned by the required `workspaceId`.                            |
-| `list(options?)`    | `Promise<PaseoTerminalListResult>` | Returns `{ entries, requestId }`. Omit filters to list all terminals on this host. |
-| `ref(terminalOrId)` | `PaseoTerminalHandle`              | Creates a local handle without fetching or attaching a terminal stream.            |
+| `create(options)`   | `Promise<GangerTerminalHandle>`     | Creates a terminal owned by the required `workspaceId`.                            |
+| `list(options?)`    | `Promise<GangerTerminalListResult>` | Returns `{ entries, requestId }`. Omit filters to list all terminals on this host. |
+| `ref(terminalOrId)` | `GangerTerminalHandle`              | Creates a local handle without fetching or attaching a terminal stream.            |
 
 Creation options:
 
@@ -176,32 +176,32 @@ Terminal handles expose:
 
 | Method              | Result                                | Behavior                                                                                         |
 | ------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `current()`         | `PaseoTerminal \| null`               | Last snapshot from creation, `ref(snapshot)`, or refresh. A handle made from an ID starts empty. |
-| `refresh(options?)` | `Promise<PaseoTerminal \| null>`      | Fetches the terminal snapshot, or `null` when it no longer exists. Accepts `requestId`.          |
+| `current()`         | `GangerTerminal \| null`               | Last snapshot from creation, `ref(snapshot)`, or refresh. A handle made from an ID starts empty. |
+| `refresh(options?)` | `Promise<GangerTerminal \| null>`      | Fetches the terminal snapshot, or `null` when it no longer exists. Accepts `requestId`.          |
 | `write(data)`       | `number`                              | Sends literal text without interpreting key names. Returns the input's UTF-16 length.            |
 | `sendKeys(keys)`    | `number`                              | Expands key tokens and sends the combined input. Returns its UTF-16 length.                      |
-| `capture(options?)` | `Promise<PaseoTerminalCaptureResult>` | Returns `{ terminalId, lines, totalLines, requestId }`.                                          |
+| `capture(options?)` | `Promise<GangerTerminalCaptureResult>` | Returns `{ terminalId, lines, totalLines, requestId }`.                                          |
 | `kill(requestId?)`  | `Promise<void>`                       | Waits for terminal teardown. Killing an already-removed terminal succeeds.                       |
 
 `sendKeys()` recognizes `Enter`, `Tab`, `Escape`, `Space`, `BSpace`, `C-c`, `C-d`, `C-z`, `C-l`, `C-a`, and `C-e`. Other strings pass through literally. Input methods send without waiting for command execution or acknowledging that the terminal consumed the input.
 
 Capture accepts optional `start`, `end`, `stripAnsi`, and `requestId`. Line bounds are zero-based and inclusive across scrollback and the viewport. Negative bounds count from the end; omitted bounds capture all lines. `stripAnsi` defaults to `true`. A missing terminal returns empty lines.
 
-Use `workspace.terminals.create(options?)` and `workspace.terminals.list(options?)` to supply the workspace ID from a handle. Creation accepts the same options except `workspaceId`; listing accepts only `requestId`. Plugins get these methods through `usePaseo()` and the handler's `paseo` context.
+Use `workspace.terminals.create(options?)` and `workspace.terminals.list(options?)` to supply the workspace ID from a handle. Creation accepts the same options except `workspaceId`; listing accepts only `requestId`. Plugins get these methods through `useGanger()` and the handler's `ganger` context.
 
 ## `client.providers`
 
 | Method                           | Result                        | Behavior                                                                                                                                                 |
 | -------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `waitForReady(options?)`         | `PaseoProviderSnapshotResult` | Waits until no provider is loading. Default timeout: 60 seconds. Rejects with an update-host error when the daemon cannot correlate workspace snapshots. |
-| `snapshot(options?)`             | `PaseoProviderSnapshotResult` | Returns the current catalog immediately.                                                                                                                 |
+| `waitForReady(options?)`         | `GangerProviderSnapshotResult` | Waits until no provider is loading. Default timeout: 60 seconds. Rejects with an update-host error when the daemon cannot correlate workspace snapshots. |
+| `snapshot(options?)`             | `GangerProviderSnapshotResult` | Returns the current catalog immediately.                                                                                                                 |
 | `refresh(options?)`              | Acknowledgement               | Forces catalog refresh for all or selected providers.                                                                                                    |
 | `listAvailable()`                | Availability result           | Reports installed provider availability.                                                                                                                 |
 | `listModels(provider, options?)` | Models result                 | Discovers models for one provider and directory.                                                                                                         |
 | `listModes(provider, options?)`  | Modes result                  | Discovers permission or operating modes.                                                                                                                 |
 | `listFeatures(draftConfig)`      | Features result               | Discovers features for the current draft provider configuration.                                                                                         |
 | `diagnostic(provider)`           | Diagnostic result             | Returns human-readable setup diagnostics.                                                                                                                |
-| `listUsage(options?)`            | `PaseoProviderUsageResult`    | Returns normalized subscription windows, balances, and provider details. Rejects with an update-host error when unsupported. Options: `requestId`.       |
+| `listUsage(options?)`            | `GangerProviderUsageResult`    | Returns normalized subscription windows, balances, and provider details. Rejects with an update-host error when unsupported. Options: `requestId`.       |
 | `subscribe(handler)`             | Unsubscribe function          | Requests future catalog updates; unsubscribe releases demand.                                                                                            |
 
 ## `client.config`
@@ -249,7 +249,7 @@ try {
 }
 ```
 
-`client(serverId)` returns a caller-owned `PaseoApi` bound to that destination through the selected
+`client(serverId)` returns a caller-owned `GangerApi` bound to that destination through the selected
 daemon. The ordinary APIs keep their signatures. Paths and IDs belong to the destination. Selecting
 the local server ID returns a local scope. Routing supports one hop.
 
@@ -269,6 +269,6 @@ Discovery does not grant execution authority.
 
 ## Errors and cleanup
 
-Connection, validation, rejection, and timeout failures reject their promise. Turn outcomes are returned through `PaseoAgentRunResult.status` because permission and provider errors are expected agent states.
+Connection, validation, rejection, and timeout failures reject their promise. Turn outcomes are returned through `GangerAgentRunResult.status` because permission and provider errors are expected agent states.
 
 Always close the client in `finally`. Closing a client removes its local listeners and network connection; it does not stop agents or archive workspaces.

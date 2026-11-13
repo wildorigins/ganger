@@ -10,7 +10,7 @@ const project = {
   projectId: "project-1",
   projectDisplayName: "Ganger",
   projectCustomName: null,
-  projectRootPath: "/tmp/paseo",
+  projectRootPath: "/tmp/ganger",
   projectKind: "git" as const,
 };
 const addProject = vi.fn(async () => ({ project, error: null }));
@@ -58,7 +58,7 @@ describe("project commands", () => {
       projectId: "project-1",
       name: "Ganger",
       kind: "git",
-      path: "/tmp/paseo",
+      path: "/tmp/ganger",
     });
     expect(close).toHaveBeenCalled();
   });

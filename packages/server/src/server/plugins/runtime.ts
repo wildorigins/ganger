@@ -1,14 +1,14 @@
 import { validateWorktreePath } from "../../utils/worktree-path.js";
-import type { PluginHookPayload } from "@getpaseo/plugin/server";
+import type { PluginHookPayload } from "@ganger/plugin/server";
 import type { PluginWireBeforeRequests, PluginBeforeResults } from "./lifecycle/index.js";
 import type { SessionOpenWireRequest, AttachedAgentTool } from "./agent-tools.js";
-import type { UsageScope } from "@getpaseo/plugin/server/usage";
+import type { UsageScope } from "@ganger/plugin/server/usage";
 import {
   ProviderStatusSchema,
   type ProviderStatus,
   type ProviderStatusRequest,
-} from "@getpaseo/plugin/server/provider";
-import type { PluginHookEvents, PluginHookAgent, AgentToolResult } from "@getpaseo/plugin/server";
+} from "@ganger/plugin/server/provider";
+import type { PluginHookEvents, PluginHookAgent, AgentToolResult } from "@ganger/plugin/server";
 import { validateBeforeRequest, validateBeforeResult } from "./lifecycle/index.js";
 import { fork } from "node:child_process";
 import path from "node:path";
@@ -23,10 +23,10 @@ import {
   type ProviderConnection,
   type ProviderEvent,
   type ProviderInput,
-} from "@getpaseo/plugin/server/provider";
-import type { PluginLogEntry } from "@getpaseo/protocol/messages";
+} from "@ganger/plugin/server/provider";
+import type { PluginLogEntry } from "@ganger/protocol/messages";
 import { compileDirectoryPlugin } from "./compiler.js";
-import type { PluginRequirements } from "@getpaseo/protocol/messages";
+import type { PluginRequirements } from "@ganger/protocol/messages";
 import type {
   PluginProcessMessage,
   PluginProcessRequest,
@@ -104,7 +104,7 @@ interface PluginFrameInput {
   session: PluginSessionBinding;
   pluginId: string;
   child: PluginChild;
-  sessionHost: PluginPaseoSessionHost;
+  sessionHost: PluginGangerSessionHost;
   frame: string | Uint8Array;
   isBinary: boolean;
 }
@@ -134,7 +134,7 @@ interface PluginRuntimeDependencies {
   settingsDirectory?: string;
   onSettingsChanged?: (pluginId: string, settingsId: string) => void;
   spawnChild?: () => PluginChild;
-  sessionHost?: PluginPaseoSessionHost;
+  sessionHost?: PluginGangerSessionHost;
 }
 
 interface PluginLogTail {
@@ -210,7 +210,7 @@ class PluginOutputCapture {
   }
 }
 
-export interface PluginPaseoSessionHost {
+export interface PluginGangerSessionHost {
   attachPluginSocket(
     pluginId: string,
     socket: PluginSessionSocket,
@@ -285,7 +285,7 @@ export class PluginRuntime {
   private readonly logTails = new Map<string, PluginLogTail>();
   private readonly logger: pino.Logger;
   private readonly spawnChild: () => PluginChild;
-  private sessionHost: PluginPaseoSessionHost | null;
+  private sessionHost: PluginGangerSessionHost | null;
   private readonly listeners = new Set<(pluginId: string, error?: string) => void>();
   private readonly sessionOpenListeners = new Set<() => void>();
 
@@ -299,7 +299,7 @@ export class PluginRuntime {
     this.sessionHost = dependencies.sessionHost ?? null;
   }
 
-  bindPaseoSessionHost(sessionHost: PluginPaseoSessionHost): void {
+  bindGangerSessionHost(sessionHost: PluginGangerSessionHost): void {
     if (this.plugins.size > 0)
       throw new Error("Cannot replace the plugin session host while running");
     this.sessionHost = sessionHost;
@@ -326,13 +326,13 @@ export class PluginRuntime {
     canPublish: () => boolean = () => true,
   ): Promise<void> {
     if (this.plugins.has(pluginId)) throw new Error(`Plugin is already running: ${pluginId}`);
-    this.appendLog(pluginId, "stdout", "[paseo] Loading plugin");
+    this.appendLog(pluginId, "stdout", "[ganger] Loading plugin");
     const loaded = await this.loadDirectoryPlugin(pluginId, configuredPath, canPublish).catch(
       (error) => {
         this.appendLog(
           pluginId,
           "stderr",
-          `[paseo] Plugin failed to load: ${describeError(error)}`,
+          `[ganger] Plugin failed to load: ${describeError(error)}`,
         );
         throw error;
       },
@@ -343,12 +343,12 @@ export class PluginRuntime {
     }
     this.plugins.set(pluginId, loaded);
     this.notifySessionOpenChange(loaded);
-    this.appendLog(pluginId, "stdout", "[paseo] Plugin ready");
+    this.appendLog(pluginId, "stdout", "[ganger] Plugin ready");
   }
 
   async startBuiltinPlugin(input: { id: string; directory: string }): Promise<void> {
     if (this.plugins.has(input.id)) throw new Error(`Plugin is already running: ${input.id}`);
-    this.appendLog(input.id, "stdout", "[paseo] Loading plugin");
+    this.appendLog(input.id, "stdout", "[ganger] Loading plugin");
     const directory = path.resolve(input.directory);
     const bundles = await compileDirectoryPlugin(directory, this.daemonVersion, input.id);
     const { manifest } = bundles;
@@ -363,7 +363,7 @@ export class PluginRuntime {
     });
     this.plugins.set(input.id, loaded);
     this.notifySessionOpenChange(loaded);
-    this.appendLog(input.id, "stdout", "[paseo] Plugin ready");
+    this.appendLog(input.id, "stdout", "[ganger] Plugin ready");
   }
 
   async validatePlugin(configuredPath: string): Promise<void> {
@@ -904,7 +904,7 @@ export class PluginRuntime {
               return;
             }
             const message = parsed.data;
-            if (message.type === "paseo_frame") {
+            if (message.type === "ganger_frame") {
               this.routePluginFrame({
                 session,
                 pluginId,
@@ -913,7 +913,7 @@ export class PluginRuntime {
                 frame: message.data,
                 isBinary: message.isBinary,
               });
-            } else if (message.type === "paseo_close") {
+            } else if (message.type === "ganger_close") {
               session.socket.peerClosed();
             } else if (message.type === "ready") {
               if (settled) return;
@@ -1015,10 +1015,10 @@ export class PluginRuntime {
         session.plugin.sessionClosed = attachment.closed;
       }
       replacement.receive(frame, isBinary);
-      this.appendLog(pluginId, "stdout", "[paseo] Re-attached plugin session");
+      this.appendLog(pluginId, "stdout", "[ganger] Re-attached plugin session");
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      this.appendLog(pluginId, "stderr", `[paseo] Failed to re-attach plugin session: ${reason}`);
+      this.appendLog(pluginId, "stderr", `[ganger] Failed to re-attach plugin session: ${reason}`);
       this.logger.warn({ pluginId, err: error }, "Failed to re-attach a plugin session");
       this.notify(pluginId, `Plugin session could not be re-attached: ${pluginId}`);
     }
@@ -1339,7 +1339,7 @@ export class PluginRuntime {
     const connectionId = readConnectionId(rawMessage);
     const state = connectionId ? loaded.providerConnections.get(connectionId) : undefined;
     if (!connectionId || !state) {
-      this.appendLog(loaded.id, "stderr", `[paseo] ${error.message}`);
+      this.appendLog(loaded.id, "stderr", `[ganger] ${error.message}`);
       terminatePluginChild(loaded.child!);
       return;
     }
@@ -1384,7 +1384,7 @@ export class PluginRuntime {
   }
 
   private async stopPlugin(loaded: LoadedPlugin): Promise<void> {
-    this.appendLog(loaded.id, "stdout", "[paseo] Stopping plugin");
+    this.appendLog(loaded.id, "stdout", "[ganger] Stopping plugin");
     for (const [connectionId, state] of loaded.providerConnections) {
       if (state.connected) continue;
       this.abandonProviderConnect(
@@ -1396,13 +1396,13 @@ export class PluginRuntime {
     }
     const { child, sessionSocket, sessionClosed } = loaded;
     if (!child || !sessionSocket || !sessionClosed) {
-      this.appendLog(loaded.id, "stdout", "[paseo] Plugin stopped");
+      this.appendLog(loaded.id, "stdout", "[ganger] Plugin stopped");
       return;
     }
     if (child.killed) {
       sessionSocket.peerClosed();
       await sessionClosed;
-      this.appendLog(loaded.id, "stdout", "[paseo] Plugin stopped");
+      this.appendLog(loaded.id, "stdout", "[ganger] Plugin stopped");
       return;
     }
     const closed = new Promise<void>((resolve) =>
@@ -1424,7 +1424,7 @@ export class PluginRuntime {
     });
     sessionSocket.peerClosed();
     await sessionClosed;
-    this.appendLog(loaded.id, "stdout", "[paseo] Plugin stopped");
+    this.appendLog(loaded.id, "stdout", "[ganger] Plugin stopped");
   }
 
   /** Rejects in-flight requests and closes open subscriptions with the reason. */

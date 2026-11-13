@@ -1,5 +1,5 @@
 export const meta = {
-  name: "paseo-project-inspection",
+  name: "ganger-project-inspection",
   description: "Inspect Ganger and explain what the project does",
   whenToUse: "Ganger real-provider workflow detail QA",
   phases: [{ title: "Inspect", detail: "Read the product and architecture sources" }],

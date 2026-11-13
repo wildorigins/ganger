@@ -5,10 +5,10 @@ import {
   useHosts,
   useTerminals,
   useTerminal,
-  usePaseo,
+  useGanger,
   type TerminalRef,
   type PluginSidebarViewProps,
-} from "@getpaseo/plugin/client";
+} from "@ganger/plugin/client";
 import { Heading } from "./rows";
 
 class TerminalError extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -28,9 +28,9 @@ function TerminalRow({
   view: PluginSidebarViewProps;
 }) {
   const terminal = useTerminal(reference);
-  const paseo = usePaseo();
-  const focus = useCallback(() => paseo.terminals.ref(reference).focus(), [paseo, reference]);
-  const close = useMutation({ mutationFn: () => paseo.terminals.ref(reference).kill() });
+  const ganger = useGanger();
+  const focus = useCallback(() => ganger.terminals.ref(reference).focus(), [ganger, reference]);
+  const close = useMutation({ mutationFn: () => ganger.terminals.ref(reference).kill() });
   const kill = useCallback(() => close.mutate(), [close]);
   const style = useMemo(
     () => ({ color: view.theme.colors.foreground, fontSize: 12, padding: 12 }),

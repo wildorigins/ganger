@@ -1,0 +1,4 @@
+{
+  "id": "new-workspace-issues-example",
+  "requirements": { "ganger": ">=0.8.0" }
+}

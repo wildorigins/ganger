@@ -1,6 +1,6 @@
-# Adding a Git Forge to Paseo
+# Adding a Git Forge to Ganger
 
-Paseo's forge layer is a registry/manifest system. A forge is a runtime concern:
+Ganger's forge layer is a registry/manifest system. A forge is a runtime concern:
 shared protocol messages carry neutral/open facts, the server adapter owns
 behavior, and the app owns bundled presentation/runtime interpretation.
 
@@ -108,7 +108,7 @@ Keep checkout HEAD in adapter cache and poll identities so checkout changes
 refresh the facts used by archive eligibility.
 
 Cloud hosts in the manifest are a bounded public-host list, not a self-host
-allowlist. Self-hosted detection is a trust gate: Paseo only talks to a forge
+allowlist. Self-hosted detection is a trust gate: Ganger only talks to a forge
 host that is either a known cloud host or one the CLI is already authenticated
 to. Adapter probes must not make anonymous HTTP requests to remote-derived
 hosts, and adapters must not route credentials to an unauthenticated host.
@@ -221,6 +221,9 @@ are stale, run `npm run build:server`.
   (`manual`) from blocking jobs (`manual` plus `action_required`). A failed
   allowed-failure job carries the `warning` trait, and `canceling` remains active
   until GitLab reports a terminal status.
+- Background forge polling runs only while `autoArchiveAfterMerge` is on
+  (`isBackgroundForgePollingEnabled` in `bootstrap.ts`); otherwise forge data
+  is read when the user asks for it. Do not add another background poll.
 - GitHub PR polling owns one account-wide GraphQL budget. Coordinate retained
   targets per host, batch their reads, and stop until GitHub's reset time when
   the reserve is exhausted. Never add a per-target GitHub request to the poll

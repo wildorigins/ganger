@@ -31,7 +31,7 @@ function expectHandbackAsReport(items: AgentTimelineItem[]): void {
 }
 
 test("an auto-mode Claude subagent's handback report shows as its final message", async () => {
-  const cwd = mkdtempSync(path.join(tmpdir(), "paseo-claude-subagent-handback-"));
+  const cwd = mkdtempSync(path.join(tmpdir(), "ganger-claude-subagent-handback-"));
   const client = new ClaudeAgentClient({ logger: pino({ level: "warn" }) });
   const session = await client.createSession({ provider: "claude", cwd, modeId: "auto" });
   try {

@@ -1,7 +1,7 @@
 {
-  "name": "@getpaseo/client",
+  "name": "@ganger/client",
   "version": "0.16.0-beta.2",
-  "description": "Paseo client SDK package",
+  "description": "Ganger client SDK package",
   "license": "Apache-2.0",
   "files": [
     "dist",
@@ -40,7 +40,7 @@
   },
   "scripts": {
     "clean": "node ../../scripts/clean-package-dist.mjs",
-    "build": "npm run build --workspace=@getpaseo/protocol && npm run build --workspace=@getpaseo/secure-channel && tsc -p tsconfig.json --incremental false",
+    "build": "npm run build --workspace=@ganger/protocol && npm run build --workspace=@ganger/secure-channel && tsc -p tsconfig.json --incremental false",
     "build:clean": "npm run clean && npm run build",
     "prepack": "npm run build:clean",
     "typecheck": "tsgo --noEmit",
@@ -49,8 +49,8 @@
     "measure:diff-materialization": "tsx scripts/measure-diff-materialization.ts"
   },
   "dependencies": {
-    "@getpaseo/protocol": "0.16.0-beta.2",
-    "@getpaseo/secure-channel": "0.16.0-beta.2",
+    "@ganger/protocol": "0.16.0-beta.2",
+    "@ganger/secure-channel": "0.16.0-beta.2",
     "ws": "^8.20.0",
     "zod": "^4.4.3"
   },

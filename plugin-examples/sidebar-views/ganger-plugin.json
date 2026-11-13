@@ -1,0 +1,4 @@
+{
+  "id": "sidebar-views",
+  "requirements": { "ganger": ">=0.16.0" }
+}

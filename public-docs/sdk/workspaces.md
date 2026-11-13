@@ -1,6 +1,6 @@
 ---
 title: Workspaces with the SDK
-description: Open directories as Paseo workspaces, place agents in them, follow changes, and archive them.
+description: Open directories as Ganger workspaces, place agents in them, follow changes, and archive them.
 nav: Workspaces
 order: 53
 category: TypeScript SDK
@@ -8,7 +8,7 @@ category: TypeScript SDK
 
 # Workspaces with the SDK
 
-Use a workspace when an integration needs a durable place in the Paseo app for agents, terminals, browsers, and files related to one task.
+Use a workspace when an integration needs a durable place in the Ganger app for agents, terminals, browsers, and files related to one task.
 
 ## Open a directory
 
@@ -35,7 +35,7 @@ const workspace = await client.workspaces.create({
 });
 ```
 
-Create a Paseo-owned worktree when concurrent work needs an isolated checkout:
+Create a Ganger-owned worktree when concurrent work needs an isolated checkout:
 
 ```ts
 const workspace = await client.workspaces.create({
@@ -112,7 +112,7 @@ await terminal.kill();
 
 Two workspaces may share a directory. The workspace handle supplies the ID that keeps their terminals separate. To use an ID you already have, call `client.workspaces.ref(workspaceId).terminals.create()`.
 
-See the [terminal API reference](/docs/sdk/reference#clientterminals) for command arguments, working-directory overrides, input, and capture options.
+See the [terminal API reference](reference.md#clientterminals) for command arguments, working-directory overrides, input, and capture options.
 
 ## List workspaces
 

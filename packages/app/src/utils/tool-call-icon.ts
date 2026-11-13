@@ -10,8 +10,8 @@ import {
   SquareTerminal,
   Wrench,
 } from "lucide-react-native";
-import type { AgentMessage } from "@getpaseo/protocol/agent-message";
-import type { ToolCallDetail } from "@getpaseo/protocol/agent-types";
+import type { AgentMessage } from "@ganger/protocol/agent-message";
+import type { ToolCallDetail } from "@ganger/protocol/agent-types";
 import { GangerLogo } from "@/components/icons/ganger-logo";
 import { resolveToolCallIconName, type ToolCallIcon } from "./tool-call-icon-name";
 
@@ -27,7 +27,7 @@ const ICON_COMPONENTS: Record<ToolCallIcon, ToolCallIconComponent> = {
   sparkles: Sparkles,
   brain: Brain,
   mic_vocal: MicVocal,
-  paseo: GangerLogo,
+  ganger: GangerLogo,
 };
 
 export function componentForToolCallIcon(name: ToolCallIcon): ToolCallIconComponent {

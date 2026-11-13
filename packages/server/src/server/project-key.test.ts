@@ -10,15 +10,15 @@ describe("deriveProjectKey", () => {
     deriveProjectKey({ rootPath, remoteUrl, worktreeRoot: rootPath, mainRepoRoot: null });
 
   test.each([
-    "https://github.com/getpaseo/paseo.git",
-    "ssh://git@github.com/getpaseo/paseo.git",
-    "git@github.com:getpaseo/paseo.git",
+    "https://github.com/wildorigins/ganger.git",
+    "ssh://git@github.com/ganger/ganger.git",
+    "git@github.com:ganger/ganger.git",
   ])("normalizes common remote form %s", (remoteUrl) => {
-    expect(derive(remoteUrl)).toBe("remote:github.com/getpaseo/paseo");
+    expect(derive(remoteUrl)).toBe("remote:github.com/ganger/ganger");
   });
 
   test("normalizes GitHub casing", () => {
-    expect(derive("git@github.com:GetPaseo/Ganger.git")).toBe("remote:github.com/getpaseo/paseo");
+    expect(derive("git@github.com:GetGanger/Ganger.git")).toBe("remote:github.com/ganger/ganger");
   });
 
   test("preserves self-hosted paths and explicit ports", () => {
@@ -28,8 +28,8 @@ describe("deriveProjectKey", () => {
   });
 
   test("groups an SSH remote whether or not its default port is spelled out", () => {
-    expect(derive("ssh://git@github.com:22/getpaseo/paseo.git")).toBe(
-      derive("ssh://git@github.com/getpaseo/paseo.git"),
+    expect(derive("ssh://git@github.com:22/ganger/ganger.git")).toBe(
+      derive("ssh://git@github.com/ganger/ganger.git"),
     );
   });
 
@@ -75,11 +75,11 @@ describe("deriveProjectKey", () => {
 
   test("keeps a repository root distinct from one of its subprojects", () => {
     const worktreeRoot = path.resolve("host-a", "repo");
-    const remoteUrl = "git@github.com:getpaseo/paseo.git";
+    const remoteUrl = "git@github.com:ganger/ganger.git";
 
     expect(
       deriveProjectKey({ rootPath: worktreeRoot, remoteUrl, worktreeRoot, mainRepoRoot: null }),
-    ).toBe("remote:github.com/getpaseo/paseo");
+    ).toBe("remote:github.com/ganger/ganger");
     expect(
       deriveProjectKey({
         rootPath: path.join(worktreeRoot, "packages", "app"),
@@ -87,11 +87,11 @@ describe("deriveProjectKey", () => {
         worktreeRoot,
         mainRepoRoot: null,
       }),
-    ).toBe("remote:github.com/getpaseo/paseo#subdir:packages/app");
+    ).toBe("remote:github.com/ganger/ganger#subdir:packages/app");
   });
 
   test("groups the same subproject across different absolute checkout roots", () => {
-    const remoteUrl = "git@github.com:getpaseo/paseo.git";
+    const remoteUrl = "git@github.com:ganger/ganger.git";
     const deriveSubproject = (worktreeRoot: string) =>
       deriveProjectKey({
         rootPath: path.join(worktreeRoot, "packages", "app"),
@@ -111,10 +111,10 @@ describe("deriveProjectGroupingDisplayName", () => {
     expect(
       deriveProjectGroupingDisplayName({
         rootPath: path.resolve("repo"),
-        remoteUrl: "git@github.com:getpaseo/paseo.git",
+        remoteUrl: "git@github.com:ganger/ganger.git",
         worktreeRoot: path.resolve("repo"),
       }),
-    ).toBe("getpaseo/paseo");
+    ).toBe("ganger/ganger");
   });
 
   test("uses the selected directory name without a remote", () => {

@@ -4,22 +4,22 @@ import assert from "node:assert";
 import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runLocalPaseo } from "./helpers/local-cli.ts";
+import { runLocalGanger } from "./helpers/local-cli.ts";
 import { startTestDaemon } from "./helpers/test-daemon.ts";
 
 console.log("=== Daemon Status Auth ===\n");
 
 const daemon = await startTestDaemon({
-  env: { PASEO_PASSWORD: "shared-secret" },
+  env: { GANGER_PASSWORD: "shared-secret" },
 });
 
 try {
   {
     console.log("Test 1: local status uses the daemon's local credential");
-    const result = await runLocalPaseo(["daemon", "status", "--json"], {
-      PASEO_HOME: daemon.paseoHome,
-      PASEO_HOST: "",
-      PASEO_PASSWORD: "",
+    const result = await runLocalGanger(["daemon", "status", "--json"], {
+      GANGER_HOME: daemon.gangerHome,
+      GANGER_HOST: "",
+      GANGER_PASSWORD: "",
     });
 
     assert.strictEqual(result.exitCode, 0, "status should still succeed");
@@ -35,10 +35,10 @@ try {
 
   {
     console.log("Test 2: status reports rejected supplied password separately");
-    const result = await runLocalPaseo(["daemon", "status", "--json"], {
-      PASEO_HOME: daemon.paseoHome,
-      PASEO_HOST: "",
-      PASEO_PASSWORD: "wrong-secret",
+    const result = await runLocalGanger(["daemon", "status", "--json"], {
+      GANGER_HOME: daemon.gangerHome,
+      GANGER_HOST: "",
+      GANGER_PASSWORD: "wrong-secret",
     });
 
     assert.strictEqual(result.exitCode, 0, "status should still succeed");
@@ -53,10 +53,10 @@ try {
 
   {
     console.log("Test 3: status reaches the same daemon when password is supplied");
-    const result = await runLocalPaseo(["daemon", "status", "--json"], {
-      PASEO_HOME: daemon.paseoHome,
-      PASEO_HOST: "",
-      PASEO_PASSWORD: "shared-secret",
+    const result = await runLocalGanger(["daemon", "status", "--json"], {
+      GANGER_HOME: daemon.gangerHome,
+      GANGER_HOST: "",
+      GANGER_PASSWORD: "shared-secret",
     });
 
     assert.strictEqual(result.exitCode, 0, "status should succeed with password");
@@ -101,13 +101,13 @@ import('node:fs').then(({appendFileSync}) => {
       }),
     );
     slowDaemon = await startTestDaemon({
-      paseoHome: home,
+      gangerHome: home,
       workDir,
-      env: { PASEO_PASSWORD: "shared-secret" },
+      env: { GANGER_PASSWORD: "shared-secret" },
     });
     console.log("Test 4: local status separates authenticated reachability from slow details");
-    const local = await runLocalPaseo(["daemon", "status", "--home", home, "--json"], {
-      PASEO_PASSWORD: "shared-secret",
+    const local = await runLocalGanger(["daemon", "status", "--home", home, "--json"], {
+      GANGER_PASSWORD: "shared-secret",
     });
     assert.strictEqual(local.exitCode, 0, local.stderr);
     const status = JSON.parse(local.stdout);
@@ -126,9 +126,9 @@ import('node:fs').then(({appendFileSync}) => {
     console.log("✓ local authenticated connection remains reachable when details time out\n");
 
     console.log("Test 5: explicit endpoint status remains an error when details time out");
-    const remote = await runLocalPaseo(
+    const remote = await runLocalGanger(
       ["daemon", "status", "--host", `127.0.0.1:${slowDaemon.port}`, "--json"],
-      { PASEO_PASSWORD: "shared-secret" },
+      { GANGER_PASSWORD: "shared-secret" },
     );
     assert.notStrictEqual(remote.exitCode, 0);
     const { error } = JSON.parse(remote.stderr);

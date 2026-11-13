@@ -1,4 +1,4 @@
-import type { TerminalActivityState } from "@getpaseo/protocol/terminal-activity";
+import type { TerminalActivityState } from "@ganger/protocol/terminal-activity";
 import type { CaptureTerminalLinesResult } from "./terminal-capture.js";
 import type {
   TerminalActivityListener,
@@ -19,15 +19,15 @@ import type { DaemonTerminalManager } from "./worker-terminal-manager.js";
 
 export class TerminalWorkerIncompatibleError extends Error {
   readonly code = "terminal_worker_incompatible";
-  readonly paseoVersion: string;
+  readonly gangerVersion: string;
   readonly protocolVersion: unknown;
 
-  constructor(input: { paseoVersion: string; protocolVersion: unknown }) {
+  constructor(input: { gangerVersion: string; protocolVersion: unknown }) {
     super(
-      `Terminals are held by a newer Ganger (v${input.paseoVersion}, worker protocol ${String(input.protocolVersion)}). Update Ganger to v${input.paseoVersion} or later to use them, or run \`ganger daemon stop\` to close them.`,
+      `Terminals are held by a newer Ganger (v${input.gangerVersion}, worker protocol ${String(input.protocolVersion)}). Update Ganger to v${input.gangerVersion} or later to use them, or run \`ganger daemon stop\` to close them.`,
     );
     this.name = "TerminalWorkerIncompatibleError";
-    this.paseoVersion = input.paseoVersion;
+    this.gangerVersion = input.gangerVersion;
     this.protocolVersion = input.protocolVersion;
   }
 }

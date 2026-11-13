@@ -44,13 +44,13 @@ export function routeLabelKey(
   kind: WorkspaceScriptLinkKind,
 ):
   | "workspace.scripts.routes.public"
-  | "workspace.scripts.routes.paseo"
+  | "workspace.scripts.routes.ganger"
   | "workspace.scripts.routes.direct" {
   switch (kind) {
     case "public":
       return "workspace.scripts.routes.public";
-    case "paseo":
-      return "workspace.scripts.routes.paseo";
+    case "ganger":
+      return "workspace.scripts.routes.ganger";
     case "direct":
       return "workspace.scripts.routes.direct";
   }

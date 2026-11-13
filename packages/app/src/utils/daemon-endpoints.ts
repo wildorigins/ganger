@@ -9,9 +9,9 @@ import {
   serializeConnectionUri,
   serializeConnectionUriForStorage,
   type HostPortParts,
-} from "@getpaseo/protocol/daemon-endpoints";
+} from "@ganger/protocol/daemon-endpoints";
 
-export { decodeOfferFragmentPayload } from "@getpaseo/protocol/connection-offer";
+export { decodeOfferFragmentPayload } from "@ganger/protocol/connection-offer";
 
 export type { HostPortParts };
 

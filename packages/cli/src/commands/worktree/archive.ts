@@ -1,6 +1,6 @@
 import path from "path";
 import type { Command } from "commander";
-import type { DaemonClient } from "@getpaseo/client/internal/daemon-client";
+import type { DaemonClient } from "@ganger/client/internal/daemon-client";
 import { connectToDaemon, getDaemonHost } from "../../utils/client.js";
 import { resolveRepositoryDirectory } from "./repository-directory.js";
 import type {
@@ -79,7 +79,7 @@ export async function runArchiveCommandWithDeps(
 
   try {
     // Get the list of worktrees first to resolve the name
-    const listResponse = await client.getPaseoWorktreeList({ cwd });
+    const listResponse = await client.getGangerWorktreeList({ cwd });
 
     if (listResponse.error) {
       const error: CommandError = {
@@ -106,7 +106,7 @@ export async function runArchiveCommandWithDeps(
 
     // Archive the worktree. scope:"worktree" archives every active workspace on
     // the directory and then removes the directory (Ganger-owned gated).
-    const response = await client.archivePaseoWorktree({
+    const response = await client.archiveGangerWorktree({
       worktreePath: worktree.worktreePath,
       scope: "worktree",
     });

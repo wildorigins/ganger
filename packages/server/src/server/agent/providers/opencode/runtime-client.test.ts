@@ -218,7 +218,7 @@ test("selects v2 without probing the binary when an external server is configure
   const { createTestLogger } = await import("../../../../test-utils/test-logger.js");
   const client = new OpenCodeRuntimeClient(createTestLogger(), {
     command: { mode: "replace", argv: [process.execPath, "-e", "process.exit(1)"] },
-    env: { PASEO_OPENCODE_SERVER_URL: "http://127.0.0.1:4096" },
+    env: { GANGER_OPENCODE_SERVER_URL: "http://127.0.0.1:4096" },
   });
   try {
     const { controls } = await client.listControls({ provider: "opencode", cwd: "/tmp/project" });
@@ -232,16 +232,16 @@ test("keeps native Ganger tools available when an external server is configured"
   const { OpenCodeRuntimeClient } = await import("./runtime-client.js");
   const { createTestLogger } = await import("../../../../test-utils/test-logger.js");
   const { OpenCodeBridge } = await import("./bridge.js");
-  const bridge = new OpenCodeBridge({ paseoHome: "/tmp", logger: createTestLogger() });
+  const bridge = new OpenCodeBridge({ gangerHome: "/tmp", logger: createTestLogger() });
   const external = new OpenCodeRuntimeClient(
     createTestLogger(),
-    { env: { PASEO_OPENCODE_SERVER_URL: "http://127.0.0.1:4096" } },
+    { env: { GANGER_OPENCODE_SERVER_URL: "http://127.0.0.1:4096" } },
     { bridge },
   );
   const local = new OpenCodeRuntimeClient(createTestLogger(), undefined, { bridge });
   try {
-    expect(external.capabilities.supportsNativePaseoTools).toBe(true);
-    expect(local.capabilities.supportsNativePaseoTools).toBe(true);
+    expect(external.capabilities.supportsNativeGangerTools).toBe(true);
+    expect(local.capabilities.supportsNativeGangerTools).toBe(true);
   } finally {
     await external.shutdown();
     await local.shutdown();

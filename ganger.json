@@ -1,0 +1,32 @@
+{
+  "worktree": {
+    "setup": [
+      "npm ci",
+      "node ./scripts/seed-ios-native-cache.mjs",
+      "node ./scripts/seed-worktree-dev-state.mjs",
+      "npm run build:server",
+      "npm run build --workspace=@ganger/expo-two-way-audio"
+    ]
+  },
+  "scripts": {
+    "daemon": {
+      "type": "service",
+      "command": "GANGER_DEV_MANAGED_HOME=1 GANGER_DEV_ROOT=\"${GANGER_WORKTREE_PATH:-$PWD}\" GANGER_HOME=\"${GANGER_WORKTREE_PATH:-$PWD}/.dev/ganger-home\" GANGER_SKIP_DEV_SERVER_BUILD=1 GANGER_LISTEN=0.0.0.0:${GANGER_PORT:-6768} ./scripts/dev-daemon.sh"
+    },
+    "app": {
+      "type": "service",
+      "command": "GANGER_DEV_MANAGED_HOME=1 GANGER_DEV_ROOT=\"${GANGER_WORKTREE_PATH:-$PWD}\" GANGER_HOME=\"${GANGER_WORKTREE_PATH:-$PWD}/.dev/ganger-home\" GANGER_LISTEN=0.0.0.0:${GANGER_SERVICE_DAEMON_PORT:-6768} GANGER_DEV_DAEMON_ENDPOINT=localhost:${GANGER_SERVICE_DAEMON_PORT:-6768} EXPO_PORT=${GANGER_PORT:-} ./scripts/dev-app.sh"
+    },
+    "desktop": {
+      "type": "service",
+      "command": "GANGER_DEV_MANAGED_HOME=1 GANGER_DEV_ROOT=\"${GANGER_WORKTREE_PATH:-$PWD}\" GANGER_HOME=\"${GANGER_WORKTREE_PATH:-$PWD}/.dev/ganger-home\" GANGER_LISTEN=0.0.0.0:${GANGER_SERVICE_DAEMON_PORT:-6768} GANGER_DEV_DAEMON_ENDPOINT=localhost:${GANGER_SERVICE_DAEMON_PORT:-6768} EXPO_PORT=${GANGER_PORT:-} exec ./packages/desktop/scripts/dev.sh"
+    },
+    "ios-simulator": {
+      "type": "service",
+      "command": "GANGER_DEV_MANAGED_HOME=1 GANGER_DEV_ROOT=\"$PWD\" GANGER_HOME=\"$PWD/.dev/ganger-home\" GANGER_LISTEN=0.0.0.0:${GANGER_SERVICE_DAEMON_PORT} GANGER_DEV_DAEMON_ENDPOINT=localhost:${GANGER_SERVICE_DAEMON_PORT} ./scripts/ganger-ios-simulator-service.sh"
+    },
+    "typecheck": {
+      "command": "npm run typecheck"
+    }
+  }
+}

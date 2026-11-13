@@ -10,7 +10,7 @@ import {
   type ProviderPersistence,
   type ProviderRegistration,
   type ProviderSessionConfig,
-} from "@getpaseo/plugin/server/provider";
+} from "@ganger/plugin/server/provider";
 import { randomUUID } from "node:crypto";
 import { providerResultKind } from "../shared/provider-result.js";
 
@@ -32,7 +32,7 @@ const VOICES = [
   { value: "direct", label: "Direct" },
 ];
 
-// Which option keys get a composer control. The control holds no value: Paseo reads it from
+// Which option keys get a composer control. The control holds no value: Ganger reads it from
 // `providerOptions`, in a draft as well as on a running session.
 const CONTROLS: ProviderOptionControl[] = [
   { type: "toggle", key: "concise", label: "Concise responses", icon: "Zap" },
@@ -59,7 +59,7 @@ export function createDirectExampleProvider(): ProviderRegistration {
   return {
     id: "direct-example",
     label: "Direct provider example",
-    description: "A complete provider implemented directly against Paseo's provider boundary",
+    description: "A complete provider implemented directly against Ganger's provider boundary",
     icon: "icon.svg",
     async connect(request) {
       if (!request.versions.includes(1)) throw new Error("Provider protocol version 1 is required");
@@ -427,7 +427,7 @@ function configState(session: ExampleSession): ProviderConfigState {
     modes: [{ id: "build", label: "Build" }],
     thinkingOptions: [],
     controls: CONTROLS,
-    // What the session ended up with, so Paseo stores what runs.
+    // What the session ended up with, so Ganger stores what runs.
     providerOptions: { ...session.options },
   };
 }

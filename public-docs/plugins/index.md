@@ -1,6 +1,6 @@
 ---
 title: Plugin quickstart
-description: Build, install, share, and update a trusted Paseo plugin.
+description: Build, install, share, and update a trusted Ganger plugin.
 nav: Quickstart
 order: 44
 category: Plugins
@@ -8,31 +8,33 @@ category: Plugins
 
 # Plugin quickstart
 
-A plugin is a TypeScript project installed into one Paseo daemon. It can add
-[screens and sidebar items](/docs/plugins/reference#screens-and-sidebar-items),
-[workspace panels](/docs/plugins/reference#workspace-panels),
-[file panels](/docs/plugins/reference#file-panels),
-[Command Center items](/docs/plugins/reference#command-center-items),
-[slash commands](/docs/plugins/reference#slash-commands),
-[composer items](/docs/plugins/reference#composer-items),
-[New workspace items](/docs/plugins/reference#new-workspace-items),
-[composer pills](/docs/plugins/reference#composer-pills),
-[timeline items](/docs/plugins/reference#timeline-items),
-[themes](/docs/plugins/reference#contribute-a-theme),
-[attachment sources](/docs/plugins/reference#add-a-composer-attachment-source), and
-[daemon-side RPCs](/docs/plugins/reference#add-plugin-specific-backend-behavior). It can also
-[connect a coding agent as a provider](/docs/plugins/providers). Client
-contributions run on every Paseo client connected to that daemon, including mobile.
+A plugin is a TypeScript project installed into one Ganger daemon. It can add
+[screens and sidebar items](reference.md#screens-and-sidebar-items),
+[workspace panels](reference.md#workspace-panels),
+[file panels](reference.md#file-panels),
+[Command Center items](reference.md#command-center-items),
+[slash commands](reference.md#slash-commands),
+[composer items](reference.md#composer-items),
+[New workspace items](reference.md#new-workspace-items),
+[composer pills](reference.md#composer-pills),
+[timeline items](reference.md#timeline-items),
+[themes](reference.md#contribute-a-theme),
+[attachment sources](reference.md#add-a-composer-attachment-source), and
+[daemon-side RPCs](reference.md#add-plugin-specific-backend-behavior). It can also
+[connect a coding agent as a provider](providers.md). Client
+contributions run on every Ganger client connected to that daemon, including mobile.
 
-Browse [published plugins](https://paseo.sh/plugins), then install one on your daemon:
+Install a plugin on your daemon from a local folder, Git, or npm:
 
 ```bash
-paseo plugin add owner/slug
+ganger plugin add ./path/to/plugin
+ganger plugin add git:owner/repository
+ganger plugin add npm:@acme/ganger-review
 ```
 
-Or paste `owner/slug` into **Settings → Plugins → Plugin source** and select **Install plugin**.
-Paseo installs the registry's reviewed artifact. Use `git:owner/repository` or a full Git URL
-when you want to install directly from a Git repository.
+Or paste the source into **Settings → Plugins → Plugin source** and select **Install plugin**.
+Ganger has no default registry, so a short `owner/slug` works only after you set
+`GANGER_PLUGIN_REGISTRY` to a registry you run.
 
 This guide scaffolds a plugin, runs it, and adds a workspace panel to it.
 
@@ -41,13 +43,13 @@ This guide scaffolds a plugin, runs it, and adds a workspace panel to it.
 Use an absolute path on the daemon machine:
 
 ```bash
-paseo plugin init /absolute/path/to/workspace-plugin
+ganger plugin init /absolute/path/to/workspace-plugin
 cd /absolute/path/to/workspace-plugin
 npm install
 ```
 
 `init` writes a strict TypeScript project and does not run the package manager. `npm install` adds
-development dependencies for typechecking and tests only; Paseo supplies the plugin SDK, React,
+development dependencies for typechecking and tests only; Ganger supplies the plugin SDK, React,
 React Native, TanStack Query, and Zod at runtime.
 
 The scaffold is a working plugin: a screen, opened from the sidebar, with a button that asks the daemon for a
@@ -55,8 +57,8 @@ greeting through an RPC.
 
 ```text
 workspace-plugin/
-  paseo-plugin.json      # plugin ID and supported Paseo versions
-  index.client.tsx       # runs in the Paseo app
+  ganger-plugin.json      # plugin ID and supported Ganger versions
+  index.client.tsx       # runs in the Ganger app
   index.server.ts        # runs in a daemon subprocess
   client/greeting.tsx    # the screen component
   client/web.ts          # the only file allowed to touch browser APIs
@@ -70,8 +72,8 @@ Each entry default-exports one function that registers contributions and returns
 function. `index.client.tsx` registers the screen and the sidebar item that opens it:
 
 ```tsx
-import type { PluginClientContext, PluginSidebarItemProps } from "@getpaseo/plugin/client";
-import { SidebarRow } from "@getpaseo/plugin/client/ui";
+import type { PluginClientContext, PluginSidebarItemProps } from "@ganger/plugin/client";
+import { SidebarRow } from "@ganger/plugin/client/ui";
 import { GreetingScreen } from "./client/greeting";
 
 function GreetingItem({ currentScreen, openScreen }: PluginSidebarItemProps) {
@@ -94,7 +96,7 @@ export default function contribute(client: PluginClientContext) {
 `index.server.ts` registers the handler for the contract in `shared/greeting.ts`:
 
 ```ts
-import type { PluginServerContext } from "@getpaseo/plugin/server";
+import type { PluginServerContext } from "@ganger/plugin/server";
 import { createGreeting } from "./server/greeting";
 import { greetingRpc } from "./shared/greeting";
 
@@ -113,47 +115,47 @@ plugin with no daemon-side work can omit `index.server.ts`; a plugin with no UI 
 Client code runs on phones as well as in browsers. The project typechecks without the DOM library,
 so `document` and `window` are errors outside `client/web.ts`, which shows how to gate a browser
 API behind `Platform.OS` with a native fallback. See
-[Cross-platform rules](/docs/plugins/reference#cross-platform-rules) before writing UI.
+[Cross-platform rules](reference.md#cross-platform-rules) before writing UI.
 
 ## Install and try it
 
 Plugins are trusted, unsandboxed code: server code and preparation commands run with the daemon
-user's access on the daemon machine, and client code runs inside the Paseo app. Installing a plugin
+user's access on the daemon machine, and client code runs inside the Ganger app. Installing a plugin
 means you trust that codebase, its dependencies, and its future updates.
 
 Turn on **Enable plugins** under **Settings → Plugins** on the daemon you are installing into. It is
 the global switch for every plugin on that daemon. It is also the root `pluginsEnabled` field in the
-daemon's `config.json`; after editing the file, apply it with `paseo reload --json`. An automated
+daemon's `config.json`; after editing the file, apply it with `ganger reload --json`. An automated
 tool must read the current value and get your explicit permission before turning it on.
 
 Then typecheck and install:
 
 ```bash
 npm run typecheck
-paseo plugin install /absolute/path/to/workspace-plugin
-paseo plugin ls
+ganger plugin install /absolute/path/to/workspace-plugin
+ganger plugin ls
 ```
 
 Or install the directory from the app:
 
 1. Open **Settings → Plugins** on the target host.
 2. Paste `/absolute/path/to/workspace-plugin` into **Plugin source**.
-3. Select **Install plugin**. The app uses the plugin ID from `paseo-plugin.json`.
+3. Select **Install plugin**. The app uses the plugin ID from `ganger-plugin.json`.
 
 The source field also accepts Git repositories, npm packages, and plugin subdirectories. See
-[Plugin sources](/docs/plugins/reference#plugin-sources) for the accepted syntax and resolution
+[Plugin sources](reference.md#plugin-sources) for the accepted syntax and resolution
 rules. If the form asks you to update the host, update that host before installing; the existing
 management actions remain available.
 
 Each installed plugin row shows its status and description. Use its switch to enable or disable it,
 and open its three-dot menu for settings, logs, reload, and removal.
 
-`paseo plugin ls` should report the plugin as `running`. Open Paseo, choose **Greeting** in the
+`ganger plugin ls` should report the plugin as `running`. Open Ganger, choose **Greeting** in the
 sidebar, and press **Create greeting**. The message comes back from the daemon subprocess through
 the RPC.
 
 If the sidebar item is missing, check that **Enable plugins** is on, the plugin is `running`, and
-the client is viewing the host you installed into. `paseo plugin logs workspace-plugin` shows the
+the client is viewing the host you installed into. `ganger plugin logs workspace-plugin` shows the
 daemon-side output, including load errors.
 
 ## Add a workspace panel
@@ -161,7 +163,7 @@ daemon-side output, including load errors.
 A workspace panel opens as a tab next to agents, terminals, and files. Create `client/overview.tsx`:
 
 ```tsx
-import { type PluginWorkspacePanelProps, useWorkspace } from "@getpaseo/plugin/client";
+import { type PluginWorkspacePanelProps, useWorkspace } from "@ganger/plugin/client";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 
@@ -197,8 +199,8 @@ export function WorkspaceOverview({ theme, layout, workspaceId }: PluginWorkspac
 
 `useWorkspace` reads the fields the panel renders from the app's cached state, without an RPC and
 without re-rendering when unrelated fields change. Every `Text` takes its color from
-`theme.colors`, and `layout.compact` drives spacing, so the panel works in every Paseo theme and on
-phones. See [Theme and layout](/docs/plugins/reference#theme-and-layout) for the token list.
+`theme.colors`, and `layout.compact` drives spacing, so the panel works in every Ganger theme and on
+phones. See [Theme and layout](reference.md#theme-and-layout) for the token list.
 
 Register the panel and a Command Center item that opens it by adding to `index.client.tsx`:
 
@@ -226,7 +228,7 @@ client.addCommandCenterItem({
 ```
 
 `icon` is a [Lucide](https://lucide.dev/icons/) icon name, inline SVG, or a component. See
-[Icons](/docs/plugins/reference#icons).
+[Icons](reference.md#icons).
 
 ## Edit and reload
 
@@ -234,11 +236,11 @@ Source changes take effect only when you reload the plugin:
 
 ```bash
 npm run typecheck
-paseo plugin reload workspace-plugin
+ganger plugin reload workspace-plugin
 ```
 
 A reload stops the old plugin, runs its cleanup, compiles the current source, and starts it again.
-A failed reload stays failed and reports its error in `paseo plugin ls`; fix the source and reload
+A failed reload stays failed and reports its error in `ganger plugin ls`; fix the source and reload
 again.
 
 Open a workspace, press **⌘K** on macOS or **Ctrl+K** on Windows and Linux, and choose **Open
@@ -249,7 +251,7 @@ workspace overview**. The panel opens as a workspace tab.
 Install a trusted npm plugin using npm on the daemon host:
 
 ```bash
-paseo plugin install npm:@acme/paseo-review@1.2.0
+ganger plugin install npm:@acme/ganger-review@1.2.0
 ```
 
 Or paste the same identifier into **Settings → Plugins → Plugin source** and select **Install
@@ -257,32 +259,32 @@ plugin**. The installed row uses the manifest ID and provides the same enable sw
 and Remove actions as a directory plugin. npm is needed for acquisition; subsequent loading and
 reload use the installed files.
 
-See [plugin sources](/docs/plugins/reference#plugin-sources) for identifier syntax. To share your own plugin, follow
-[Publish a plugin](/docs/plugins/publishing).
+See [plugin sources](reference.md#plugin-sources) for identifier syntax. To share your own plugin, follow
+[Publish a plugin](publishing.md).
 
 Plugins published in a Git repository install by explicit Git shorthand or URL:
 
 ```bash
-paseo plugin add git:owner/repository
-paseo plugin add https://gitlab.com/group/repository.git
-paseo plugin add git:owner/monorepo:plugins/workspace
-paseo plugin add git:owner/repository --ref main
+ganger plugin add git:owner/repository
+ganger plugin add https://gitlab.com/group/repository.git
+ganger plugin add git:owner/monorepo:plugins/workspace
+ganger plugin add git:owner/repository --ref main
 ```
 
 Append `:relative/path` when the plugin lives below the repository root. `--ref` selects the initial
-Git content once; omitting it installs the default HEAD. See the [source reference](/docs/plugins/reference#plugin-sources) for exact syntax.
+Git content once; omitting it installs the default HEAD. See the [source reference](reference.md#plugin-sources) for exact syntax.
 
 ```bash
-paseo plugin ls
-paseo plugin update workspace-plugin
-paseo plugin update --all
+ganger plugin ls
+ganger plugin update workspace-plugin
+ganger plugin update --all
 ```
 
 `ls` reports source identity and the current installed revision without contacting the remote.
 `update` shows a proposed npm or Git revision and asks for approval. npm offers a newer latest
 release; Git offers the current default HEAD, regardless of the initial install selector.
 Use `--check` to preview only or `--yes` to approve without a prompt.
-See the [CLI reference](/docs/plugins/reference#cli-reference) for explicit targets and bulk updates.
+See the [CLI reference](reference.md#cli-reference) for explicit targets and bulk updates.
 
 ## Read backend logs
 
@@ -297,23 +299,23 @@ Read the recent output by opening the plugin's three-dot menu under **Settings �
 selecting **Logs**, or use the CLI:
 
 ```bash
-paseo plugin logs workspace-plugin
-paseo plugin logs workspace-plugin --json
+ganger plugin logs workspace-plugin
+ganger plugin logs workspace-plugin --json
 ```
 
-The tail includes `[paseo]` loading, ready, stopping, and stopped entries, plus compilation and load
+The tail includes `[ganger]` loading, ready, stopping, and stopped entries, plus compilation and load
 failures, and it survives reloads and crashes. Client-side output stays in the app. See
-[Debug backend output](/docs/plugins/reference#debug-backend-output) for retention and what not to
+[Debug backend output](reference.md#debug-backend-output) for retention and what not to
 log.
 
 ## Next
 
-- [Publish a plugin](/docs/plugins/publishing): share through npm, a private registry, or Git.
-- [Build a provider plugin](/docs/plugins/providers): connect an agent directly or through ACP,
+- [Publish a plugin](publishing.md): share through npm, a private registry, or Git.
+- [Build a provider plugin](providers.md): connect an agent directly or through ACP,
   render provider-owned timeline items, test it, and publish it.
-- [Plugin reference](/docs/plugins/reference): every contribution type, its fields, the runtime
+- [Plugin reference](reference.md): every contribution type, its fields, the runtime
   modules, hosts, and the CLI.
-- [Migrate a plugin to runtime entries](/docs/plugins/migration): move a plugin written against the
+- [Migrate a plugin to runtime entries](migration.md): move a plugin written against the
   single `index.ts` entry, step by step.
-- [TypeScript SDK](/docs/sdk): the workspace, agent, provider, and config API available as `paseo`
+- [TypeScript SDK](../sdk/index.md): the workspace, agent, provider, and config API available as `ganger`
   in client and server code.

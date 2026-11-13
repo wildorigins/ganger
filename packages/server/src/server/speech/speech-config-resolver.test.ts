@@ -7,12 +7,12 @@ import { resolveSpeechConfig } from "./speech-config-resolver.js";
 
 describe("resolveSpeechConfig", () => {
   test("resolves local-first defaults with voice mode off until turned on", () => {
-    const paseoHome = "/tmp/paseo-home";
+    const gangerHome = "/tmp/ganger-home";
     const persisted = PersistedConfigSchema.parse({});
     const env = {} as NodeJS.ProcessEnv;
 
     const result = resolveSpeechConfig({
-      paseoHome,
+      gangerHome,
       env,
       persisted,
     });
@@ -39,7 +39,7 @@ describe("resolveSpeechConfig", () => {
       enabled: false,
     });
     expect(result.speech.local).toEqual({
-      modelsDir: path.join(paseoHome, "models", "local-speech"),
+      modelsDir: path.join(gangerHome, "models", "local-speech"),
       models: {
         dictationStt: "parakeet-tdt-0.6b-v2-int8",
         voiceStt: "parakeet-tdt-0.6b-v2-int8",
@@ -68,22 +68,22 @@ describe("resolveSpeechConfig", () => {
       },
     });
     const env = {
-      PASEO_DICTATION_LOCAL_STT_MODEL: "parakeet-tdt-0.6b-v2-int8",
-      PASEO_VOICE_LOCAL_STT_MODEL: "parakeet-tdt-0.6b-v2-int8",
-      PASEO_VOICE_LOCAL_TTS_MODEL: "kokoro-en-v0_19",
-      PASEO_VOICE_LOCAL_TTS_SPEAKER_ID: "5",
-      PASEO_VOICE_LOCAL_TTS_SPEED: "1.35",
-      PASEO_DICTATION_LANGUAGE: "es",
-      PASEO_VOICE_LANGUAGE: "pt",
-      PASEO_LOCAL_MODELS_DIR: "/tmp/models",
+      GANGER_DICTATION_LOCAL_STT_MODEL: "parakeet-tdt-0.6b-v2-int8",
+      GANGER_VOICE_LOCAL_STT_MODEL: "parakeet-tdt-0.6b-v2-int8",
+      GANGER_VOICE_LOCAL_TTS_MODEL: "kokoro-en-v0_19",
+      GANGER_VOICE_LOCAL_TTS_SPEAKER_ID: "5",
+      GANGER_VOICE_LOCAL_TTS_SPEED: "1.35",
+      GANGER_DICTATION_LANGUAGE: "es",
+      GANGER_VOICE_LANGUAGE: "pt",
+      GANGER_LOCAL_MODELS_DIR: "/tmp/models",
       OPENAI_API_KEY: "env-key",
-      PASEO_VOICE_STT_PROVIDER: "openai",
-      PASEO_DICTATION_STT_PROVIDER: "local",
-      PASEO_VOICE_TTS_PROVIDER: "local",
+      GANGER_VOICE_STT_PROVIDER: "openai",
+      GANGER_DICTATION_STT_PROVIDER: "local",
+      GANGER_VOICE_TTS_PROVIDER: "local",
     } as NodeJS.ProcessEnv;
 
     const result = resolveSpeechConfig({
-      paseoHome: "/tmp/paseo-home",
+      gangerHome: "/tmp/ganger-home",
       env,
       persisted,
     });
@@ -153,10 +153,10 @@ describe("resolveSpeechConfig", () => {
       });
 
       const result = resolveSpeechConfig({
-        paseoHome: "/tmp/paseo-home",
+        gangerHome: "/tmp/ganger-home",
         env: {
-          PASEO_DICTATION_LANGUAGE: "es",
-          PASEO_VOICE_LANGUAGE: "  ",
+          GANGER_DICTATION_LANGUAGE: "es",
+          GANGER_VOICE_LANGUAGE: "  ",
         } as NodeJS.ProcessEnv,
         persisted,
       });
@@ -177,7 +177,7 @@ describe("resolveSpeechConfig", () => {
     });
 
     const result = resolveSpeechConfig({
-      paseoHome: "/tmp/paseo-home",
+      gangerHome: "/tmp/ganger-home",
       env: {} as NodeJS.ProcessEnv,
       persisted,
     });

@@ -1,7 +1,7 @@
 # Connected hosts
 
 A saved host belongs to the daemon that stores it. The app's saved connections remain a separate list.
-Connect A to B through `paseo --host A host` or `paseo.hosts`. Consumers select B by its learned `serverId`; management uses the stable
+Connect A to B through `ganger --host A host` or `ganger.hosts`. Consumers select B by its learned `serverId`; management uses the stable
 `registrationId` created before B is reachable.
 
 ## Ownership and authority
@@ -93,8 +93,8 @@ RPC codes pass through unchanged, and connection/recovery behavior matches direc
 Text session envelopes carry a channel identifier. Binary routing adds an opcode, a bounded UTF-8
 channel identifier, and the original terminal or file-transfer bytes. It never converts those bytes to
 base64 JSON. The existing direct binary opcodes and 100 MiB message limit remain unchanged; routed
-payloads reserve space for the routing header inside that limit. Relay encryption retains its own
-existing frame limit.
+payloads reserve space for the routing header inside that limit. The encrypted channel retains its
+own existing frame limit.
 
 Host links cap saved registrations, simultaneous channels, handshake lifetime, frames, physical
 output, and aggregate queued bytes. Capacity checks use the actual escaped outer JSON or binary

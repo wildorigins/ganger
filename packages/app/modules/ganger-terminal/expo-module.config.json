@@ -1,0 +1,9 @@
+{
+  "platforms": ["android", "ios"],
+  "android": {
+    "modules": ["io.wildos.ganger.terminal.GangerTerminalModule"]
+  },
+  "ios": {
+    "modules": ["GangerTerminalModule"]
+  }
+}

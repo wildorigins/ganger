@@ -5,7 +5,7 @@ import {
 } from "./node-entrypoint-launcher";
 
 const CLI_ENTRYPOINT: NodeEntrypointSpec = {
-  entryPath: "/tmp/paseo-cli.js",
+  entryPath: "/tmp/ganger-cli.js",
   execArgv: ["--import", "tsx"],
 };
 
@@ -29,14 +29,14 @@ describe("node-entrypoint-launcher", () => {
           "--disable-warning=DEP0040",
           "/Applications/Ganger.app/Contents/Resources/app.asar/dist/daemon/node-entrypoint-runner.js",
           "node-script",
-          "/tmp/paseo-cli.js",
+          "/tmp/ganger-cli.js",
           "ls",
           "--json",
         ],
         env: {
           PATH: "/usr/bin",
           ELECTRON_RUN_AS_NODE: "1",
-          PASEO_NODE_ENV: "production",
+          GANGER_NODE_ENV: "production",
         },
       });
     });
@@ -50,15 +50,15 @@ describe("node-entrypoint-launcher", () => {
           entrypoint: CLI_ENTRYPOINT,
           argvMode: "node-script",
           args: ["ls"],
-          baseEnv: { PATH: "/usr/bin", PASEO_NODE_ENV: "production" },
+          baseEnv: { PATH: "/usr/bin", GANGER_NODE_ENV: "production" },
         }),
       ).toEqual({
         command: "/opt/homebrew/bin/electron",
-        args: ["--import", "tsx", "/tmp/paseo-cli.js", "ls"],
+        args: ["--import", "tsx", "/tmp/ganger-cli.js", "ls"],
         env: {
           PATH: "/usr/bin",
           ELECTRON_RUN_AS_NODE: "1",
-          PASEO_NODE_ENV: "development",
+          GANGER_NODE_ENV: "development",
         },
       });
     });
@@ -79,7 +79,7 @@ describe("node-entrypoint-launcher", () => {
         PATH: "/usr/bin",
         ELECTRON_RUN_AS_NODE: "1",
         NODE_ENV: "development",
-        PASEO_NODE_ENV: "production",
+        GANGER_NODE_ENV: "production",
       });
     });
 
@@ -101,13 +101,13 @@ describe("node-entrypoint-launcher", () => {
           "--disable-warning=DEP0040",
           "/Applications/Ganger.app/Contents/Resources/app.asar/dist/daemon/node-entrypoint-runner.js",
           "node-script",
-          "/tmp/paseo-cli.js",
+          "/tmp/ganger-cli.js",
           "--dev",
         ],
         env: {
           PATH: "/usr/bin",
           ELECTRON_RUN_AS_NODE: "1",
-          PASEO_NODE_ENV: "production",
+          GANGER_NODE_ENV: "production",
         },
       });
     });

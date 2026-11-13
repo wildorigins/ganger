@@ -279,19 +279,19 @@ describe("buildSidebarProjectsFromStructure", () => {
           projectKey: "project-1",
           hosts: [
             {
-              serverId: "relay:paseo-host",
+              serverId: "relay:ganger-host",
               iconWorkingDir: "/repo/project-1",
               worktreeSupport: "supported" as const,
             },
           ],
-          workspaceKeys: ["relay:paseo-host:ws-main"],
+          workspaceKeys: ["relay:ganger-host:ws-main"],
         }),
       ],
     });
 
     expect(projects[0]?.workspaces[0]).toMatchObject({
-      workspaceKey: "relay:paseo-host:ws-main",
-      serverId: "relay:paseo-host",
+      workspaceKey: "relay:ganger-host:ws-main",
+      serverId: "relay:ganger-host",
       workspaceId: "ws-main",
     });
   });
@@ -302,18 +302,18 @@ describe("shared sidebar workspace model", () => {
     const model = buildSidebarWorkspacePlacementModel({
       projects: [
         project({
-          projectKey: "getpaseo/paseo",
-          projectName: "getpaseo/paseo",
-          iconWorkingDir: "/repo/getpaseo/paseo",
+          projectKey: "ganger/ganger",
+          projectName: "ganger/ganger",
+          iconWorkingDir: "/repo/ganger/ganger",
           hosts: [
             {
               serverId: "host-a",
-              iconWorkingDir: "/repo/getpaseo/paseo",
+              iconWorkingDir: "/repo/ganger/ganger",
               worktreeSupport: "supported" as const,
             },
             {
               serverId: "host-b",
-              iconWorkingDir: "/repo/getpaseo/paseo",
+              iconWorkingDir: "/repo/ganger/ganger",
               worktreeSupport: "supported" as const,
             },
           ],
@@ -333,8 +333,8 @@ describe("shared sidebar workspace model", () => {
               workspace({
                 id: "main",
                 name: "main",
-                projectId: "getpaseo/paseo",
-                projectDisplayName: "getpaseo/paseo",
+                projectId: "ganger/ganger",
+                projectDisplayName: "ganger/ganger",
                 status: "done",
               }),
             ],
@@ -349,8 +349,8 @@ describe("shared sidebar workspace model", () => {
               workspace({
                 id: "feature",
                 name: "feature/status-flow",
-                projectId: "getpaseo/paseo",
-                projectDisplayName: "getpaseo/paseo",
+                projectId: "ganger/ganger",
+                projectDisplayName: "ganger/ganger",
                 status: "running",
                 statusEnteredAt: new Date("2026-06-10T00:00:00.000Z"),
               }),
@@ -366,18 +366,18 @@ describe("shared sidebar workspace model", () => {
     ]);
     expect(model.projects).toEqual([
       expect.objectContaining({
-        viewKey: "getpaseo/paseo",
+        viewKey: "ganger/ganger",
         hosts: [
           {
             serverId: "host-a",
-            projectId: "getpaseo/paseo",
-            iconWorkingDir: "/repo/getpaseo/paseo",
+            projectId: "ganger/ganger",
+            iconWorkingDir: "/repo/ganger/ganger",
             worktreeSupport: "supported" as const,
           },
           {
             serverId: "host-b",
-            projectId: "getpaseo/paseo",
-            iconWorkingDir: "/repo/getpaseo/paseo",
+            projectId: "ganger/ganger",
+            iconWorkingDir: "/repo/ganger/ganger",
             worktreeSupport: "supported" as const,
           },
         ],
@@ -405,7 +405,7 @@ describe("shared sidebar workspace model", () => {
       ["host-a:main", "done", "main"],
       ["host-b:feature", "running", "feature/status-flow"],
     ]);
-    expect(model.projectNamesByViewKey).toEqual(new Map([["getpaseo/paseo", "getpaseo/paseo"]]));
+    expect(model.projectNamesByViewKey).toEqual(new Map([["ganger/ganger", "ganger/ganger"]]));
   });
 
   it("preserves the collection when a retained sidebar reconnects to unchanged entries", () => {
@@ -588,16 +588,16 @@ describe("shouldShowSidebarHostLabels", () => {
     const projects = buildSidebarProjectsFromStructure({
       projects: [
         project({
-          projectKey: "getpaseo/paseo",
+          projectKey: "ganger/ganger",
           hosts: [
             {
               serverId: "host-a",
-              iconWorkingDir: "/repo/paseo",
+              iconWorkingDir: "/repo/ganger",
               worktreeSupport: "supported" as const,
             },
             {
               serverId: "host-b",
-              iconWorkingDir: "/repo/paseo",
+              iconWorkingDir: "/repo/ganger",
               worktreeSupport: "supported" as const,
             },
           ],

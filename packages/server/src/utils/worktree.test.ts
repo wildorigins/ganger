@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   createWorktree as createWorktreePrimitive,
   deriveWorktreeProjectHash,
-  deletePaseoWorktree,
-  isPaseoOwnedWorktreeCwd,
+  deleteGangerWorktree,
+  isGangerOwnedWorktreeCwd,
   mapWorkspaceCwdToWorktree,
   runWorktreeTeardownCommands,
   slugify,
@@ -33,7 +33,7 @@ interface LegacyCreateWorktreeTestOptions {
   baseBranch: string;
   worktreeSlug: string;
 
-  paseoHome?: string;
+  gangerHome?: string;
 }
 
 function createLegacyWorktreeForTest(
@@ -52,7 +52,7 @@ function createLegacyWorktreeForTest(
       branchName: options.branchName,
     },
 
-    paseoHome: options.paseoHome,
+    gangerHome: options.gangerHome,
   });
 }
 
@@ -74,12 +74,12 @@ async function startSilentRemote(): Promise<{ url: string; close: () => Promise<
 describe("ganger worktree manager", () => {
   let tempDir: string;
   let repoDir: string;
-  let paseoHome: string;
+  let gangerHome: string;
 
   beforeEach(() => {
     tempDir = realpathSync(mkdtempSync(join(tmpdir(), "worktree-manager-test-")));
     repoDir = join(tempDir, "test-repo");
-    paseoHome = join(tempDir, "paseo-home");
+    gangerHome = join(tempDir, "ganger-home");
 
     mkdirSync(repoDir, { recursive: true });
     execFileSync("git", ["init", "-b", "main"], { cwd: repoDir });
@@ -131,7 +131,7 @@ describe("ganger worktree manager", () => {
 
       const result = await createWorktreePrimitive({
         cwd: repoDir,
-        paseoHome,
+        gangerHome,
         worktreeSlug: "fork-review",
 
         source: {
@@ -154,13 +154,13 @@ describe("ganger worktree manager", () => {
     },
   );
 
-  it("treats a worktree as paseo-owned even when its .git admin is missing", async () => {
+  it("treats a worktree as ganger-owned even when its .git admin is missing", async () => {
     const created = await createLegacyWorktreeForTest({
       branchName: "orphan-admin-branch",
       cwd: repoDir,
       baseBranch: "main",
       worktreeSlug: "orphan-admin",
-      paseoHome,
+      gangerHome,
     });
 
     // Simulate a previous archive attempt that removed git's admin dir but left
@@ -171,7 +171,7 @@ describe("ganger worktree manager", () => {
     });
     expect(existsSync(created.worktreePath)).toBe(true);
 
-    const ownership = await isPaseoOwnedWorktreeCwd(created.worktreePath, { paseoHome });
+    const ownership = await isGangerOwnedWorktreeCwd(created.worktreePath, { gangerHome });
     expect(ownership).toMatchObject({ allowed: true, worktreePath: created.worktreePath });
     // Windows may report the same root through native 8.3 and JS long spellings.
     const nativeWorktreePath = realpathSync.native(created.worktreePath);
@@ -182,18 +182,18 @@ describe("ganger worktree manager", () => {
       }),
     ).resolves.toEqual([]);
     await expect(
-      isPaseoOwnedWorktreeCwd(join(created.worktreePath, "packages", "app"), { paseoHome }),
+      isGangerOwnedWorktreeCwd(join(created.worktreePath, "packages", "app"), { gangerHome }),
     ).resolves.toMatchObject({
       allowed: true,
       worktreePath: created.worktreePath,
     });
   });
 
-  it("rejects paths that are not under the paseo worktrees root", async () => {
-    const outsidePath = join(tempDir, "outside-paseo-home");
+  it("rejects paths that are not under the ganger worktrees root", async () => {
+    const outsidePath = join(tempDir, "outside-ganger-home");
     mkdirSync(outsidePath, { recursive: true });
 
-    const ownership = await isPaseoOwnedWorktreeCwd(outsidePath, { paseoHome });
+    const ownership = await isGangerOwnedWorktreeCwd(outsidePath, { gangerHome });
 
     expect(ownership.allowed).toBe(false);
   });
@@ -204,10 +204,10 @@ describe("ganger worktree manager", () => {
       cwd: repoDir,
       baseBranch: "main",
       worktreeSlug: "placement-root",
-      paseoHome,
+      gangerHome,
     });
 
-    const ownership = await isPaseoOwnedWorktreeCwd(created.worktreePath, { paseoHome });
+    const ownership = await isGangerOwnedWorktreeCwd(created.worktreePath, { gangerHome });
 
     expect(ownership.allowed).toBe(true);
     expect(createRealpathAwarePathMatcher(repoDir)(ownership.repoRoot ?? "")).toBe(true);
@@ -266,14 +266,14 @@ describe("ganger worktree manager", () => {
 
   it("rejects the worktrees root itself and the per-repo hash dir", async () => {
     const projectHash = await deriveWorktreeProjectHash(repoDir);
-    const worktreesRoot = join(paseoHome, "worktrees");
+    const worktreesRoot = join(gangerHome, "worktrees");
     const projectHashDir = join(worktreesRoot, projectHash);
     mkdirSync(projectHashDir, { recursive: true });
 
-    await expect(isPaseoOwnedWorktreeCwd(worktreesRoot, { paseoHome })).resolves.toMatchObject({
+    await expect(isGangerOwnedWorktreeCwd(worktreesRoot, { gangerHome })).resolves.toMatchObject({
       allowed: false,
     });
-    await expect(isPaseoOwnedWorktreeCwd(projectHashDir, { paseoHome })).resolves.toMatchObject({
+    await expect(isGangerOwnedWorktreeCwd(projectHashDir, { gangerHome })).resolves.toMatchObject({
       allowed: false,
     });
   });
@@ -284,7 +284,7 @@ describe("ganger worktree manager", () => {
       cwd: repoDir,
       baseBranch: "main",
       worktreeSlug: "orphan-delete",
-      paseoHome,
+      gangerHome,
     });
 
     rmSync(join(repoDir, ".git", "worktrees", "orphan-delete"), {
@@ -293,10 +293,10 @@ describe("ganger worktree manager", () => {
     });
     expect(existsSync(created.worktreePath)).toBe(true);
 
-    await deletePaseoWorktree({
+    await deleteGangerWorktree({
       cwd: repoDir,
       worktreePath: created.worktreePath,
-      paseoHome,
+      gangerHome,
     });
 
     expect(existsSync(created.worktreePath)).toBe(false);
@@ -308,12 +308,12 @@ describe("ganger worktree manager", () => {
       cwd: repoDir,
       baseBranch: "main",
       worktreeSlug: "identity-delete",
-      paseoHome,
+      gangerHome,
     });
-    await deletePaseoWorktree({
+    await deleteGangerWorktree({
       cwd: realpathSync.native(repoDir),
       worktreePath: created.worktreePath,
-      paseoHome,
+      gangerHome,
     });
     expect(existsSync(created.worktreePath)).toBe(false);
   });
@@ -324,19 +324,19 @@ describe("ganger worktree manager", () => {
       cwd: repoDir,
       baseBranch: "main",
       worktreeSlug: "idempotent-delete",
-      paseoHome,
+      gangerHome,
     });
 
-    await deletePaseoWorktree({
+    await deleteGangerWorktree({
       cwd: repoDir,
       worktreePath: created.worktreePath,
-      paseoHome,
+      gangerHome,
     });
     expect(existsSync(created.worktreePath)).toBe(false);
 
     // Second call — nothing left on disk and no admin entry — must not throw.
     await expect(
-      deletePaseoWorktree({ cwd: repoDir, worktreePath: created.worktreePath, paseoHome }),
+      deleteGangerWorktree({ cwd: repoDir, worktreePath: created.worktreePath, gangerHome }),
     ).resolves.toBeUndefined();
   });
 
@@ -346,20 +346,20 @@ describe("ganger worktree manager", () => {
       cwd: repoDir,
       baseBranch: "main",
       worktreeSlug: "no-cwd",
-      paseoHome,
+      gangerHome,
     });
 
-    const ownership = await isPaseoOwnedWorktreeCwd(created.worktreePath, { paseoHome });
+    const ownership = await isGangerOwnedWorktreeCwd(created.worktreePath, { gangerHome });
     expect(ownership.allowed).toBe(true);
     expect(ownership.worktreeRoot).toBeTruthy();
 
     // Simulate the handler path when git has forgotten about the worktree:
     // caller forwards the path-derived worktreesRoot from the ownership check.
-    await deletePaseoWorktree({
+    await deleteGangerWorktree({
       cwd: null,
       worktreePath: created.worktreePath,
       worktreesRoot: ownership.worktreeRoot,
-      paseoHome,
+      gangerHome,
     });
 
     expect(existsSync(created.worktreePath)).toBe(false);
@@ -400,7 +400,7 @@ describe("ganger worktree manager", () => {
         cwd: repoDir,
         baseBranch: "origin/main",
         worktreeSlug: "from-remote-tip",
-        paseoHome,
+        gangerHome,
       });
 
       expect(git(["rev-parse", "HEAD"], created.worktreePath)).toBe(remoteTip);
@@ -415,7 +415,7 @@ describe("ganger worktree manager", () => {
         cwd: repoDir,
         baseBranch: "refs/remotes/team/upstream/main",
         worktreeSlug: "from-upstream-tip",
-        paseoHome,
+        gangerHome,
       });
 
       expect(git(["rev-parse", "HEAD"], created.worktreePath)).toBe(remoteTip);
@@ -431,7 +431,7 @@ describe("ganger worktree manager", () => {
         cwd: repoDir,
         baseBranch: "origin/main",
         worktreeSlug: "from-cached-ref",
-        paseoHome,
+        gangerHome,
       });
 
       expect(git(["rev-parse", "HEAD"], created.worktreePath)).toBe(cachedTip);
@@ -450,7 +450,7 @@ describe("ganger worktree manager", () => {
           cwd: repoDir,
           baseBranch: "origin/main",
           worktreeSlug: "from-silent-remote",
-          paseoHome,
+          gangerHome,
         });
 
         // Clients give up on a create request after 60s, so the fallback has to land well before.

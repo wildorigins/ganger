@@ -1,0 +1,9 @@
+{
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["GangerHardwareKeyboardModule"]
+  },
+  "android": {
+    "modules": ["io.wildos.ganger.keyboard.GangerHardwareKeyboardModule"]
+  }
+}

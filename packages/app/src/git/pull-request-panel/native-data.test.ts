@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CheckoutPrStatusResponse } from "@getpaseo/protocol/messages";
+import type { CheckoutPrStatusResponse } from "@ganger/protocol/messages";
 import {
   deriveGitlabApprovals,
   deriveGitlabPipelineSummary,

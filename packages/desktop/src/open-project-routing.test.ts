@@ -6,7 +6,7 @@ import { parseOpenProjectPathFromArgv } from "./open-project-routing";
 
 describe("open-project-routing", () => {
   it("returns a bare absolute path argument", () => {
-    const projectPath = mkdtempSync(path.join(tmpdir(), "paseo-open-project-"));
+    const projectPath = mkdtempSync(path.join(tmpdir(), "ganger-open-project-"));
 
     expect(
       parseOpenProjectPathFromArgv({
@@ -17,7 +17,7 @@ describe("open-project-routing", () => {
   });
 
   it("finds a bare absolute path even when Chromium noise args appear first", () => {
-    const projectPath = mkdtempSync(path.join(tmpdir(), "paseo-open-project-"));
+    const projectPath = mkdtempSync(path.join(tmpdir(), "ganger-open-project-"));
 
     expect(
       parseOpenProjectPathFromArgv({
@@ -33,7 +33,7 @@ describe("open-project-routing", () => {
   });
 
   it("does not treat flags as project paths", () => {
-    const projectPath = mkdtempSync(path.join(tmpdir(), "paseo-open-project-"));
+    const projectPath = mkdtempSync(path.join(tmpdir(), "ganger-open-project-"));
     const flagLikeDirectory = path.join(projectPath, "--version");
     mkdirSync(flagLikeDirectory);
 
@@ -53,7 +53,7 @@ describe("open-project-routing", () => {
   });
 
   it("returns the path from an explicit --open-project flag for backward compatibility", () => {
-    const projectPath = mkdtempSync(path.join(tmpdir(), "paseo-open-project-"));
+    const projectPath = mkdtempSync(path.join(tmpdir(), "ganger-open-project-"));
 
     expect(
       parseOpenProjectPathFromArgv({

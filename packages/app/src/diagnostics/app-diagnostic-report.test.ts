@@ -33,14 +33,14 @@ function makeHost(): HostProfile {
         daemonPublicKeyB64: "daemon-public-key-secret",
       },
       {
-        id: "socket:/tmp/paseo-secret.sock",
+        id: "socket:/tmp/ganger-secret.sock",
         type: "directSocket",
-        path: "/tmp/paseo-secret.sock",
+        path: "/tmp/ganger-secret.sock",
       },
       {
-        id: "pipe:\\\\.\\pipe\\paseo-secret",
+        id: "pipe:\\\\.\\pipe\\ganger-secret",
         type: "directPipe",
-        path: "\\\\.\\pipe\\paseo-secret",
+        path: "\\\\.\\pipe\\ganger-secret",
       },
     ],
   };
@@ -97,7 +97,7 @@ describe("app diagnostics report", () => {
     expect(report).not.toContain("secret.example.test");
     expect(report).not.toContain("192.168.77.20");
     expect(report).not.toContain("daemon-public-key-secret");
-    expect(report).not.toContain("/tmp/paseo-secret.sock");
+    expect(report).not.toContain("/tmp/ganger-secret.sock");
     expect(report).not.toContain("tcp-password");
   });
 
@@ -161,10 +161,10 @@ describe("app diagnostics report", () => {
         "secret.example.test:6767",
         "192.168.77.20:6767",
         "daemon-public-key-secret",
-        "/tmp/paseo-secret.sock",
-        "\\\\.\\pipe\\paseo-secret",
+        "/tmp/ganger-secret.sock",
+        "\\\\.\\pipe\\ganger-secret",
         "password=tcp-password",
-        "paseo://pairing-secret",
+        "ganger://pairing-secret",
       ].join("\n"),
       [host],
     );
@@ -172,8 +172,8 @@ describe("app diagnostics report", () => {
     expect(redacted).not.toContain("secret.example.test");
     expect(redacted).not.toContain("192.168.77.20");
     expect(redacted).not.toContain("daemon-public-key-secret");
-    expect(redacted).not.toContain("/tmp/paseo-secret.sock");
-    expect(redacted).not.toContain("\\\\.\\pipe\\paseo-secret");
+    expect(redacted).not.toContain("/tmp/ganger-secret.sock");
+    expect(redacted).not.toContain("\\\\.\\pipe\\ganger-secret");
     expect(redacted).not.toContain("tcp-password");
     expect(redacted).not.toContain("pairing-secret");
   });

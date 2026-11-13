@@ -9,7 +9,7 @@ import {
   TerminalStreamOpcode,
   decodeTerminalStreamFrame,
   type TerminalStreamFrame,
-} from "@getpaseo/protocol/binary-frames/index";
+} from "@ganger/protocol/binary-frames/index";
 import type { ServerMessage, TerminalSession } from "./terminal.js";
 import {
   TerminalSessionController,
@@ -364,7 +364,7 @@ describe("terminal-session-controller legacy terminal creation", () => {
 
 describe("terminal-session-controller with terminals held by a newer Ganger", () => {
   const incompatible = new TerminalWorkerIncompatibleError({
-    paseoVersion: "9.9.9",
+    gangerVersion: "9.9.9",
     protocolVersion: 7,
   });
 
@@ -546,7 +546,7 @@ describe("terminal-session-controller subdirectory aggregation", () => {
 
   test("keeps nested workspace terminals out of the parent workspace terminal list", async () => {
     const rootCwd = "/work/repo";
-    const worktreeCwd = "/work/repo/.dev/paseo-home/worktrees/hash/feature-a";
+    const worktreeCwd = "/work/repo/.dev/ganger-home/worktrees/hash/feature-a";
     const rootTerminal = listSession({ id: "root-term", name: "Terminal 1", cwd: rootCwd });
     const worktreeTerminal = listSession({
       id: "worktree-term",

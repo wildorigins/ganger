@@ -33,7 +33,7 @@ function createFacts(cwd: string): CheckoutSnapshotFacts {
     remoteUrl: null,
     absoluteGitDir: path.join(cwd, ".git"),
     gitCommonDir: path.join(cwd, ".git"),
-    paseoWorktree: { isPaseoOwnedWorktree: false },
+    gangerWorktree: { isGangerOwnedWorktree: false },
     storedBaseRef: null,
     resolvedBaseRef: "main",
     mainRepoRoot: null,
@@ -57,7 +57,7 @@ function createStatus(cwd: string): CheckoutStatusGit {
     behindOfOrigin: null,
     hasRemote: false,
     remoteUrl: null,
-    isPaseoOwnedWorktree: false,
+    isGangerOwnedWorktree: false,
   };
 }
 
@@ -80,7 +80,7 @@ test.each([false, true])(
     const release = Promise.withResolvers<void>();
     const service = new WorkspaceGitServiceImpl({
       logger: pino({ enabled: false }),
-      paseoHome: path.join(root, "home"),
+      gangerHome: path.join(root, "home"),
       deps: {
         getCheckoutStatus: async (...args) => {
           entered.resolve();
@@ -113,12 +113,12 @@ test.each([false, true])(
 );
 
 test("a fresh checkout read makes a newly initialized repository available to cached readers", async () => {
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "paseo-checkout-init-")));
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "ganger-checkout-init-")));
   const repo = path.join(root, "repo");
   mkdirSync(repo);
   const service = new WorkspaceGitServiceImpl({
     logger: pino({ enabled: false }),
-    paseoHome: path.join(root, "home"),
+    gangerHome: path.join(root, "home"),
   });
   cleanup.push(async () => {
     await service.dispose();
@@ -134,7 +134,7 @@ test("a fresh checkout read makes a newly initialized repository available to ca
 }, 30_000);
 
 test("recursive observation updates tracked state and prunes ignored storms", async () => {
-  const tempDir = realpathSync(mkdtempSync(path.join(tmpdir(), "paseo-git-observation-")));
+  const tempDir = realpathSync(mkdtempSync(path.join(tmpdir(), "ganger-git-observation-")));
   const repoDir = path.join(tempDir, "repo");
   const trackedPath = path.join(repoDir, "src", "tracked.txt");
   const ignoredDir = path.join(repoDir, "build");
@@ -242,7 +242,7 @@ test("recursive observation updates tracked state and prunes ignored storms", as
   });
   const service = new WorkspaceGitServiceImpl({
     logger: createLogger(),
-    paseoHome: path.join(tempDir, "paseo-home"),
+    gangerHome: path.join(tempDir, "ganger-home"),
     fileObserver,
     deps: {
       getCheckoutSnapshotFacts,
@@ -455,7 +455,7 @@ test("recursive observation updates tracked state and prunes ignored storms", as
 }, 30_000);
 
 test("a late Git-ignored tree is pruned while tracked changes still notify consumers", async () => {
-  const tempDir = realpathSync(mkdtempSync(path.join(tmpdir(), "paseo-real-ignore-")));
+  const tempDir = realpathSync(mkdtempSync(path.join(tmpdir(), "ganger-real-ignore-")));
   const repoDir = path.join(tempDir, "repo");
   mkdirSync(repoDir);
   const git = (...args: string[]) =>
@@ -500,7 +500,7 @@ test("a late Git-ignored tree is pruned while tracked changes still notify consu
   };
   const service = new WorkspaceGitServiceImpl({
     logger: pino({ enabled: false }),
-    paseoHome: path.join(tempDir, "home"),
+    gangerHome: path.join(tempDir, "home"),
     fileObserver,
   });
   let subscription: Awaited<ReturnType<typeof service.requestWorkingTreeWatch>> | undefined;
@@ -557,7 +557,7 @@ test("Git refresh, command tracing and 10,000 ignored alias events do no synchro
     import pino from 'pino';
     import { WorkspaceGitServiceImpl } from './packages/server/src/server/workspace-git-service.ts';
     import { runGitCommand } from './packages/server/src/utils/run-git-command.ts';
-    import { writePaseoWorktreeMetadata } from './packages/server/src/utils/worktree-metadata.ts';
+    import { writeGangerWorktreeMetadata } from './packages/server/src/utils/worktree-metadata.ts';
     const root = await mkdtemp(join(tmpdir(), 'git-async-contract-'));
     const home = join(root, 'home');
     const repo = join(root, 'repo');
@@ -570,7 +570,7 @@ test("Git refresh, command tracing and 10,000 ignored alias events do no synchro
     });
     let callback;
     let notifications = 0;
-    const service = new WorkspaceGitServiceImpl({ logger, paseoHome: home, deps: {
+    const service = new WorkspaceGitServiceImpl({ logger, gangerHome: home, deps: {
       subscribe: async (_root, onChange) => {
         callback = onChange;
         return { updateIgnore: async () => {}, unsubscribe: async () => {} };
@@ -582,7 +582,7 @@ test("Git refresh, command tracing and 10,000 ignored alias events do no synchro
       await runGitCommand(['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--allow-empty', '-m', 'base'], { cwd: repo });
       await mkdir(join(home, 'worktrees', 'project'), { recursive: true });
       await runGitCommand(['worktree', 'add', '-b', 'topic', worktree], { cwd: repo });
-      await writePaseoWorktreeMetadata(worktree, { baseRefName: 'main' });
+      await writeGangerWorktreeMetadata(worktree, { baseRefName: 'main' });
       await writeFile(join(worktree, '.gitignore'), 'ignored/\\n');
       await mkdir(join(worktree, 'ignored'));
       await writeFile(join(worktree, 'ignored', 'noise'), 'noise');
@@ -643,7 +643,7 @@ test("Git refresh, command tracing and 10,000 ignored alias events do no synchro
       await marker('REFRESH_START');
       const snapshot = await service.getSnapshot(worktree);
       assert.equal(snapshot.git.isGit, true);
-      assert.equal(snapshot.git.isPaseoOwnedWorktree, true);
+      assert.equal(snapshot.git.isGangerOwnedWorktree, true);
       await runGitCommand(['status', '--porcelain'], { cwd: alias, logger });
       await marker('REFRESH_END');
       subscription.unsubscribe();
@@ -685,13 +685,13 @@ test("Git refresh, command tracing and 10,000 ignored alias events do no synchro
 
 test("Git event identity preserves Windows namespace, case and subtree boundaries", async () => {
   const { GitObservationPaths } = await import("./git-observation-paths.js");
-  const paths = await GitObservationPaths.create("C:\\paseo-observation-contract");
-  const accept = paths.createEventFilter(["C:\\paseo-observation-contract\\Build"]);
-  expect(paths.relative("\\\\?\\C:\\PASEO-OBSERVATION-CONTRACT\\refs\\heads\\MixedCase")).toBe(
+  const paths = await GitObservationPaths.create("C:\\ganger-observation-contract");
+  const accept = paths.createEventFilter(["C:\\ganger-observation-contract\\Build"]);
+  expect(paths.relative("\\\\?\\C:\\GANGER-OBSERVATION-CONTRACT\\refs\\heads\\MixedCase")).toBe(
     "refs/heads/MixedCase",
   );
-  expect(accept("\\\\?\\C:\\paseo-observation-contract\\build\\noise")).toBe(false);
-  expect(accept("C:\\paseo-observation-contract\\BuildSibling\\file")).toBe(true);
+  expect(accept("\\\\?\\C:\\ganger-observation-contract\\build\\noise")).toBe(false);
+  expect(accept("C:\\ganger-observation-contract\\BuildSibling\\file")).toBe(true);
 });
 
 test("concurrent alias requests establish one working-tree subscription", async () => {
@@ -704,7 +704,7 @@ test("concurrent alias requests establish one working-tree subscription", async 
   let subscriptions = 0;
   const service = new WorkspaceGitServiceImpl({
     logger: pino({ enabled: false }),
-    paseoHome: path.join(root, "home"),
+    gangerHome: path.join(root, "home"),
     deps: {
       subscribe: async () => {
         subscriptions++;
@@ -785,8 +785,8 @@ test.skipIf(process.platform !== "linux")(
     }
     const trace = path.join(root, "git.jsonl");
     writeFileSync(trace, "");
-    const previousTrace = process.env.PASEO_GIT_TRACE_FILE;
-    process.env.PASEO_GIT_TRACE_FILE = trace;
+    const previousTrace = process.env.GANGER_GIT_TRACE_FILE;
+    process.env.GANGER_GIT_TRACE_FILE = trace;
     let degraded = false;
     let suspended = false;
     const logger = pino(
@@ -804,7 +804,7 @@ test.skipIf(process.platform !== "linux")(
         },
       },
     );
-    const service = new WorkspaceGitServiceImpl({ logger, paseoHome: path.join(root, "home") });
+    const service = new WorkspaceGitServiceImpl({ logger, gangerHome: path.join(root, "home") });
     const subscription = service.registerWorkspace({ cwd }, () => {});
     const commandCount = async () => {
       await flushGitCommandTrace();
@@ -857,8 +857,8 @@ test.skipIf(process.platform !== "linux")(
       await service.dispose();
       // The diagnostic sink outlives Git commands and owns writes into this fixture.
       await flushGitCommandTrace();
-      if (previousTrace === undefined) delete process.env.PASEO_GIT_TRACE_FILE;
-      else process.env.PASEO_GIT_TRACE_FILE = previousTrace;
+      if (previousTrace === undefined) delete process.env.GANGER_GIT_TRACE_FILE;
+      else process.env.GANGER_GIT_TRACE_FILE = previousTrace;
       rmSync(root, { recursive: true, force: true });
     }
   },
@@ -866,7 +866,7 @@ test.skipIf(process.platform !== "linux")(
 );
 
 test("observation-driven refreshes run their Git work in the background lane", async () => {
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "paseo-git-priority-")));
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "ganger-git-priority-")));
   const repo = path.join(root, "repo");
   mkdirSync(repo);
   const git = (...args: string[]) =>
@@ -879,7 +879,7 @@ test("observation-driven refreshes run their Git work in the background lane", a
   git("commit", "-m", "base");
   const service = new WorkspaceGitServiceImpl({
     logger: pino({ enabled: false }),
-    paseoHome: path.join(root, "home"),
+    gangerHome: path.join(root, "home"),
   });
   const heads: Array<string | null> = [];
   const subscription = service.registerWorkspace({ cwd: repo }, (snapshot) => {
@@ -931,7 +931,7 @@ test("observation-driven refreshes run their Git work in the background lane", a
 }, 30_000);
 
 test("an edit made before the working-tree watcher starts still reaches the cached snapshot", async () => {
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "paseo-git-coverage-gap-")));
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "ganger-git-coverage-gap-")));
   const repo = path.join(root, "repo");
   const trackedPath = path.join(repo, "src", "tracked.txt");
   mkdirSync(path.dirname(trackedPath), { recursive: true });
@@ -947,7 +947,7 @@ test("an edit made before the working-tree watcher starts still reaches the cach
   const workingTreeWatchGate = Promise.withResolvers<void>();
   const service = new WorkspaceGitServiceImpl({
     logger: pino({ enabled: false }),
-    paseoHome: path.join(root, "home"),
+    gangerHome: path.join(root, "home"),
     deps: {
       subscribe: async (directory, callback, options) => {
         if (directory === repo) await workingTreeWatchGate.promise;
@@ -976,7 +976,7 @@ test("an edit made before the working-tree watcher starts still reaches the cach
 }, 30_000);
 
 test("a branch switch made before the Git metadata watcher starts still reaches the cached snapshot", async () => {
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "paseo-git-metadata-gap-")));
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "ganger-git-metadata-gap-")));
   const repo = path.join(root, "repo");
   mkdirSync(repo);
   const git = (...args: string[]) =>
@@ -991,7 +991,7 @@ test("a branch switch made before the Git metadata watcher starts still reaches 
   const metadataWatchGate = Promise.withResolvers<void>();
   const service = new WorkspaceGitServiceImpl({
     logger: pino({ enabled: false }),
-    paseoHome: path.join(root, "home"),
+    gangerHome: path.join(root, "home"),
     deps: {
       subscribe: async (directory, callback, options) => {
         if (directory !== repo) await metadataWatchGate.promise;

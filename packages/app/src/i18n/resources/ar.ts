@@ -804,7 +804,7 @@ export const ar: TranslationResources = {
       },
       routes: {
         public: "الوكيل العكسي",
-        paseo: "Memorable",
+        ganger: "Memorable",
         direct: "مباشر",
       },
       states: {
@@ -2095,7 +2095,7 @@ export const ar: TranslationResources = {
       one: "استخدم {{count}} أداة أخرى",
       other: "استخدم {{count}} أدوات أخرى",
     },
-    paseoCalls: {
+    gangerCalls: {
       one: "استدعى Ganger {{count}} مرة",
       other: "استدعى Ganger {{count}} مرات",
     },
@@ -3084,7 +3084,7 @@ export const ar: TranslationResources = {
         newScript: "نص جديد",
         editScript: "تحرير{{name}}",
         runAsService: "تشغيل كخدمة",
-        serviceHint: "يشرف Ganger على العملية ويعين منفذًا عبر $PASEO_PORT",
+        serviceHint: "يشرف Ganger على العملية ويعين منفذًا عبر $GANGER_PORT",
         actions: {
           add: "إضافة البرنامج النصي",
           edit: "يحرر",

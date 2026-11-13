@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { PASEO_BROWSER_PROFILE_PARTITION } from "../browser-profile.js";
+import { GANGER_BROWSER_PROFILE_PARTITION } from "../browser-profile.js";
 import {
-  getPaseoBrowserIdForWebContents,
-  getPaseoBrowserWorkspaceId,
-  isPaseoBrowserWebviewAttach,
-  preparePaseoBrowserWebContents,
-  registerAttachedPaseoBrowser,
-  unregisterPaseoBrowser,
-  unregisterPaseoBrowserFromHost,
+  getGangerBrowserIdForWebContents,
+  getGangerBrowserWorkspaceId,
+  isGangerBrowserWebviewAttach,
+  prepareGangerBrowserWebContents,
+  registerAttachedGangerBrowser,
+  unregisterGangerBrowser,
+  unregisterGangerBrowserFromHost,
 } from "./index.js";
 
 class FakeRenderer {
@@ -46,19 +46,19 @@ class FakeBrowserGuest {
 describe("browser webview attachment", () => {
   test("accepts only allowed URLs on the shared profile partition", () => {
     expect(
-      isPaseoBrowserWebviewAttach({
+      isGangerBrowserWebviewAttach({
         src: "https://example.com",
-        partition: PASEO_BROWSER_PROFILE_PARTITION,
+        partition: GANGER_BROWSER_PROFILE_PARTITION,
       }),
     ).toBe(true);
     expect(
-      isPaseoBrowserWebviewAttach({
+      isGangerBrowserWebviewAttach({
         src: "https://example.com",
-        partition: "persist:paseo-browser-tab-a",
+        partition: "persist:ganger-browser-tab-a",
       }),
     ).toBe(false);
     expect(
-      isPaseoBrowserWebviewAttach({ src: "https://example.com", partition: "persist:foreign" }),
+      isGangerBrowserWebviewAttach({ src: "https://example.com", partition: "persist:foreign" }),
     ).toBe(false);
   });
 
@@ -67,7 +67,7 @@ describe("browser webview attachment", () => {
     const renderer = new FakeRenderer(1);
     const guest = new FakeBrowserGuest(101, renderer, profileSession);
 
-    const registered = registerAttachedPaseoBrowser({
+    const registered = registerAttachedGangerBrowser({
       browserId: "browser-a",
       workspaceId: "workspace-a",
       webContentsId: guest.id,
@@ -77,9 +77,9 @@ describe("browser webview attachment", () => {
     });
 
     expect(registered).toBe(true);
-    expect(getPaseoBrowserIdForWebContents(guest)).toBe("browser-a");
-    expect(getPaseoBrowserWorkspaceId("browser-a")).toBe("workspace-a");
-    unregisterPaseoBrowser("browser-a");
+    expect(getGangerBrowserIdForWebContents(guest)).toBe("browser-a");
+    expect(getGangerBrowserWorkspaceId("browser-a")).toBe("workspace-a");
+    unregisterGangerBrowser("browser-a");
   });
 
   test("rejects a guest hosted by another renderer", () => {
@@ -88,7 +88,7 @@ describe("browser webview attachment", () => {
     const claimant = new FakeRenderer(2);
     const guest = new FakeBrowserGuest(201, owner, profileSession);
 
-    const registered = registerAttachedPaseoBrowser({
+    const registered = registerAttachedGangerBrowser({
       browserId: "browser-rejected-owner",
       workspaceId: "workspace-a",
       webContentsId: guest.id,
@@ -98,7 +98,7 @@ describe("browser webview attachment", () => {
     });
 
     expect(registered).toBe(false);
-    expect(getPaseoBrowserIdForWebContents(guest)).toBeNull();
+    expect(getGangerBrowserIdForWebContents(guest)).toBeNull();
   });
 
   test("rejects a guest outside the shared profile", () => {
@@ -106,7 +106,7 @@ describe("browser webview attachment", () => {
     const renderer = new FakeRenderer(1);
     const guest = new FakeBrowserGuest(301, renderer, {});
 
-    const registered = registerAttachedPaseoBrowser({
+    const registered = registerAttachedGangerBrowser({
       browserId: "browser-rejected-profile",
       workspaceId: "workspace-a",
       webContentsId: guest.id,
@@ -116,7 +116,7 @@ describe("browser webview attachment", () => {
     });
 
     expect(registered).toBe(false);
-    expect(getPaseoBrowserIdForWebContents(guest)).toBeNull();
+    expect(getGangerBrowserIdForWebContents(guest)).toBeNull();
   });
 
   test("concurrent windows cannot swap browser identities", () => {
@@ -130,7 +130,7 @@ describe("browser webview attachment", () => {
       [secondGuest.id, secondGuest],
     ]);
 
-    registerAttachedPaseoBrowser({
+    registerAttachedGangerBrowser({
       browserId: "browser-second",
       workspaceId: "workspace-second",
       webContentsId: secondGuest.id,
@@ -138,7 +138,7 @@ describe("browser webview attachment", () => {
       profileSession,
       findWebContents: (id) => guests.get(id) ?? null,
     });
-    registerAttachedPaseoBrowser({
+    registerAttachedGangerBrowser({
       browserId: "browser-first",
       workspaceId: "workspace-first",
       webContentsId: firstGuest.id,
@@ -147,10 +147,10 @@ describe("browser webview attachment", () => {
       findWebContents: (id) => guests.get(id) ?? null,
     });
 
-    expect(getPaseoBrowserIdForWebContents(firstGuest)).toBe("browser-first");
-    expect(getPaseoBrowserIdForWebContents(secondGuest)).toBe("browser-second");
-    unregisterPaseoBrowser("browser-first");
-    unregisterPaseoBrowser("browser-second");
+    expect(getGangerBrowserIdForWebContents(firstGuest)).toBe("browser-first");
+    expect(getGangerBrowserIdForWebContents(secondGuest)).toBe("browser-second");
+    unregisterGangerBrowser("browser-first");
+    unregisterGangerBrowser("browser-second");
   });
 
   test("unregisters the same browser only from its requesting host", () => {
@@ -164,7 +164,7 @@ describe("browser webview attachment", () => {
       [firstRenderer, firstGuest],
       [secondRenderer, secondGuest],
     ] as const) {
-      registerAttachedPaseoBrowser({
+      registerAttachedGangerBrowser({
         browserId: "browser-shared-hosts",
         workspaceId: "workspace-shared",
         webContentsId: guest.id,
@@ -174,20 +174,20 @@ describe("browser webview attachment", () => {
       });
     }
 
-    unregisterPaseoBrowserFromHost(firstRenderer.id, "browser-shared-hosts");
+    unregisterGangerBrowserFromHost(firstRenderer.id, "browser-shared-hosts");
 
-    expect(getPaseoBrowserIdForWebContents(firstGuest)).toBeNull();
-    expect(getPaseoBrowserIdForWebContents(secondGuest)).toBe("browser-shared-hosts");
-    expect(getPaseoBrowserWorkspaceId("browser-shared-hosts")).toBe("workspace-shared");
-    unregisterPaseoBrowser("browser-shared-hosts");
+    expect(getGangerBrowserIdForWebContents(firstGuest)).toBeNull();
+    expect(getGangerBrowserIdForWebContents(secondGuest)).toBe("browser-shared-hosts");
+    expect(getGangerBrowserWorkspaceId("browser-shared-hosts")).toBe("workspace-shared");
+    unregisterGangerBrowser("browser-shared-hosts");
   });
 
   test("removes registration when the guest is destroyed", () => {
     const profileSession = {};
     const renderer = new FakeRenderer(31);
     const guest = new FakeBrowserGuest(601, renderer, profileSession);
-    preparePaseoBrowserWebContents(guest);
-    registerAttachedPaseoBrowser({
+    prepareGangerBrowserWebContents(guest);
+    registerAttachedGangerBrowser({
       browserId: "browser-cleanup",
       workspaceId: "workspace-cleanup",
       webContentsId: guest.id,
@@ -196,10 +196,10 @@ describe("browser webview attachment", () => {
       findWebContents: () => guest,
     });
 
-    expect(getPaseoBrowserIdForWebContents(guest)).toBe("browser-cleanup");
+    expect(getGangerBrowserIdForWebContents(guest)).toBe("browser-cleanup");
 
     guest.destroy();
 
-    expect(getPaseoBrowserIdForWebContents(guest)).toBeNull();
+    expect(getGangerBrowserIdForWebContents(guest)).toBeNull();
   });
 });

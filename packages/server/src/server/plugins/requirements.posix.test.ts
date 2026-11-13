@@ -17,12 +17,12 @@ async function directory() {
   roots.push(root);
   return root;
 }
-async function writePlugin(root: string, paseo?: string, build?: string[][]) {
+async function writePlugin(root: string, ganger?: string, build?: string[][]) {
   await writeFile(
-    path.join(root, "paseo-plugin.json"),
+    path.join(root, "ganger-plugin.json"),
     JSON.stringify({
       id: "example",
-      requirements: paseo === undefined ? undefined : { paseo },
+      requirements: ganger === undefined ? undefined : { ganger },
       build,
     }),
   );
@@ -73,7 +73,7 @@ it("rejects incompatible installs without persisting them, then accepts the corr
   expect(catalog).toEqual([
     {
       id: "example",
-      requirements: { paseo: "^0.8.0" },
+      requirements: { ganger: "^0.8.0" },
       clientBundle: expect.any(String),
       clientBundleHash: expect.any(String),
     },

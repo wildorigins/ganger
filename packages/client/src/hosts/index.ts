@@ -1,18 +1,18 @@
-import { MAX_HOST_CHANNEL_FRAME_BYTES } from "@getpaseo/protocol/binary-frames/index";
+import { MAX_HOST_CHANNEL_FRAME_BYTES } from "@ganger/protocol/binary-frames/index";
 import { safeRandomId } from "../daemon-client-transport-utils.js";
 import { DaemonClient } from "../daemon-client.js";
 import type { DaemonTransportFactory } from "../daemon-client-transport-types.js";
 import type { OwnedSubscription } from "../connection/index.js";
-import type { PaseoApi, createPaseoApi } from "../index.js";
-import type { HostAdd, HostUpdate, HostSummary, HostDirectory } from "@getpaseo/protocol/hosts";
+import type { GangerApi, createGangerApi } from "../index.js";
+import type { HostAdd, HostUpdate, HostSummary, HostDirectory } from "@ganger/protocol/hosts";
 
-export interface PaseoHostActions {
+export interface GangerHostActions {
   list(): Promise<HostDirectory>;
   observe(): OwnedSubscription<HostDirectory>;
   add(input: HostAdd): Promise<HostSummary>;
   update(registrationId: string, patch: HostUpdate): Promise<HostSummary>;
   remove(registrationId: string): Promise<void>;
-  client(serverId: string): Promise<PaseoApi>;
+  client(serverId: string): Promise<GangerApi>;
 }
 
 export function createHostChannelTransport(
@@ -154,9 +154,9 @@ export function createHostActions(
   owner: {
     own<T extends { release(): Promise<void> }>(create: () => T): T;
     signal: AbortSignal;
-    api: typeof createPaseoApi;
+    api: typeof createGangerApi;
   },
-): PaseoHostActions {
+): GangerHostActions {
   const assertActive = () => {
     if (owner.signal.aborted) throw new Error("Ganger API is disposed");
   };

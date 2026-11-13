@@ -10,7 +10,7 @@ import {
   createTestLogger,
   deferred,
 } from "./test-fixtures/reconciliation-registries.js";
-import type { ProjectCheckoutLitePayload } from "@getpaseo/protocol/messages";
+import type { ProjectCheckoutLitePayload } from "@ganger/protocol/messages";
 import type pino from "pino";
 import { afterAll, beforeAll, afterEach, describe, expect, test } from "vitest";
 import {
@@ -94,7 +94,7 @@ function createWorkspaceGitServiceStub(
           currentBranch: null,
           remoteUrl: null,
           worktreeRoot: null,
-          isPaseoOwnedWorktree: false,
+          isGangerOwnedWorktree: false,
           mainRepoRoot: null,
         };
       }
@@ -104,7 +104,7 @@ function createWorkspaceGitServiceStub(
         currentBranch: metadata.currentBranch ?? metadata.workspaceDisplayName,
         remoteUrl: metadata.gitRemote ?? null,
         worktreeRoot: null,
-        isPaseoOwnedWorktree: false,
+        isGangerOwnedWorktree: false,
         mainRepoRoot: null,
       };
     },
@@ -121,7 +121,7 @@ function createCheckout(
     currentBranch: null,
     remoteUrl: null,
     worktreeRoot: null,
-    isPaseoOwnedWorktree: false,
+    isGangerOwnedWorktree: false,
     mainRepoRoot: null,
     ...overrides,
   };
@@ -1154,7 +1154,7 @@ describe("WorkspaceReconciliationService", () => {
       branch: null,
       worktreeRoot: null,
       baseBranch: null,
-      isPaseoOwnedWorktree: false,
+      isGangerOwnedWorktree: false,
       mainRepoRoot: null,
       metadata: {},
       createdAt: timestamp,
@@ -1275,8 +1275,8 @@ describe("WorkspaceReconciliationService", () => {
   test("keeps legacy duplicate projects and workspace membership intact", async () => {
     const repoDir = createTempGitRepo("reconcile-duplicate-project-");
     tempDirs.push(repoDir);
-    const canonicalWorktreeDir = path.join(repoDir, ".paseo", "worktrees", "focused-bat");
-    const duplicateWorktreeDir = path.join(repoDir, ".paseo", "worktrees", "gigantic-blowfish");
+    const canonicalWorktreeDir = path.join(repoDir, ".ganger", "worktrees", "focused-bat");
+    const duplicateWorktreeDir = path.join(repoDir, ".ganger", "worktrees", "gigantic-blowfish");
     mkdirSync(canonicalWorktreeDir, { recursive: true });
     mkdirSync(duplicateWorktreeDir, { recursive: true });
     const { projects, workspaces, projectRegistry, workspaceRegistry } = createTestRegistries();
@@ -1972,7 +1972,7 @@ describe("WorkspaceReconciliationService", () => {
       createCheckout(rootPath, {
         isGit: true,
         worktreeRoot: rootPath,
-        isPaseoOwnedWorktree: true,
+        isGangerOwnedWorktree: true,
         mainRepoRoot: "/tmp/main-repo",
       }),
     );
@@ -2021,14 +2021,14 @@ describe("WorkspaceReconciliationService", () => {
         directory: rootPath,
         fields: {
           worktreeRoot: rootPath,
-          isPaseoOwnedWorktree: true,
+          isGangerOwnedWorktree: true,
           mainRepoRoot: "/tmp/main-repo",
         },
       },
     ]);
     expect(workspaces.get("w1")).toMatchObject({
       worktreeRoot: rootPath,
-      isPaseoOwnedWorktree: true,
+      isGangerOwnedWorktree: true,
       mainRepoRoot: "/tmp/main-repo",
     });
   });

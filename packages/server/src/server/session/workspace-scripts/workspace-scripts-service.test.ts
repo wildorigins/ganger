@@ -1,5 +1,5 @@
 import { DaemonConfigStore } from "../../daemon-config-store.js";
-import type { PaseoServicePortAllocation } from "@getpaseo/protocol/paseo-config-schema";
+import type { GangerServicePortAllocation } from "@ganger/protocol/ganger-config-schema";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -60,7 +60,7 @@ function fakeRuntimeStore() {
     isGit: true,
     repoRoot: "/tmp/repo",
     currentBranch: "feature/scripts",
-    remoteUrl: "https://github.com/getpaseo/paseo.git",
+    remoteUrl: "https://github.com/wildorigins/ganger.git",
     hasRemote: true,
   };
 
@@ -84,7 +84,7 @@ interface BuildOptions {
   spawnThrows?: string;
   runtimeStore?: Pick<WorkspaceRuntimeStore, "get">;
   automationError?: Error;
-  getGlobalServicePorts?: () => Promise<PaseoServicePortAllocation | undefined>;
+  getGlobalServicePorts?: () => Promise<GangerServicePortAllocation | undefined>;
 }
 
 function buildService(options: BuildOptions = {}) {
@@ -195,7 +195,7 @@ describe("buildSnapshot", () => {
     ).toEqual([]);
   });
 
-  test("returns no scripts for a workspace without a paseo.json", async () => {
+  test("returns no scripts for a workspace without a ganger.json", async () => {
     const dir = mkdtempSync(join(tmpdir(), "workspace-scripts-"));
     tempDirs.push(dir);
     const { service } = buildService();
@@ -208,7 +208,7 @@ describe("buildSnapshot", () => {
     const directory = mkdtempSync(join(tmpdir(), "workspace-scripts-"));
     tempDirs.push(directory);
     writeFileSync(
-      join(directory, "paseo.json"),
+      join(directory, "ganger.json"),
       JSON.stringify({ scripts: { app: { type: "service", command: "npm run app", port: 3000 } } }),
     );
     const project = {
@@ -264,7 +264,7 @@ describe("stop", () => {
     const dir = mkdtempSync(join(tmpdir(), "workspace-scripts-"));
     tempDirs.push(dir);
     writeFileSync(
-      join(dir, "paseo.json"),
+      join(dir, "ganger.json"),
       JSON.stringify({ scripts: { web: { type: "service", command: "npm run web", port: 3000 } } }),
     );
     const runtimeStore = new WorkspaceScriptRuntimeStore();
@@ -311,7 +311,7 @@ describe("start", () => {
   test("refuses to start a script while repository automation is blocked", async () => {
     const { service, emitted, spawnCalls } = buildService({
       automationError: new Error(
-        "Scripts are blocked for PR #42 from contributor/paseo. Run setup to allow them.",
+        "Scripts are blocked for PR #42 from contributor/ganger. Run setup to allow them.",
       ),
     });
 
@@ -325,7 +325,7 @@ describe("start", () => {
         workspaceId: "ws-1",
         scriptName: "app",
         terminalId: null,
-        error: "Scripts are blocked for PR #42 from contributor/paseo. Run setup to allow them.",
+        error: "Scripts are blocked for PR #42 from contributor/ganger. Run setup to allow them.",
       },
     });
   });
@@ -374,7 +374,7 @@ describe("start", () => {
     expect(spawnCalls[0]).toMatchObject({
       repoRoot: "/tmp/repo",
       workspaceId: "ws-1",
-      projectSlug: "paseo",
+      projectSlug: "ganger",
       branchName: "feature/scripts",
       scriptName: "app",
       daemonPort: 6767,
@@ -458,7 +458,7 @@ describe("start", () => {
     const directory = mkdtempSync(join(tmpdir(), "workspace-scripts-"));
     tempDirs.push(directory);
     writeFileSync(
-      join(directory, "paseo.json"),
+      join(directory, "ganger.json"),
       JSON.stringify({ scripts: { app: { type: "service", command: "npm run app", port: 3000 } } }),
     );
     const project = {

@@ -4,11 +4,11 @@ export { HostTransportBudget } from "./buffering.js";
 import { homedir } from "node:os";
 import type { Agent } from "node:http";
 import { WebSocket } from "ws";
-import { parseHostTarget, type HostTarget } from "@getpaseo/protocol/host-target";
+import { parseHostTarget, type HostTarget } from "@ganger/protocol/host-target";
 import { createSshTunnel, type SshTunnel } from "./ssh-tunnel.js";
 import { createWebSocketTransportFactory } from "../daemon-client-websocket-transport.js";
 import { createEncryptedTransportFactory } from "../daemon-client-encrypted-transport.js";
-import type { SecurityMode } from "@getpaseo/secure-channel/e2ee";
+import type { SecurityMode } from "@ganger/secure-channel/e2ee";
 import type {
   DaemonTransport,
   DaemonTransportFactory,

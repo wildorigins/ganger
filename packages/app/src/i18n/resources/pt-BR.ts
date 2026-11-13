@@ -808,7 +808,7 @@ export const ptBR: TranslationResources = {
       },
       routes: {
         public: "Proxy reverso",
-        paseo: "Memorable",
+        ganger: "Memorable",
         direct: "Direta",
       },
       states: {
@@ -2126,7 +2126,7 @@ export const ptBR: TranslationResources = {
       one: "usou {{count}} outra ferramenta",
       other: "usou {{count}} outras ferramentas",
     },
-    paseoCalls: {
+    gangerCalls: {
       one: "chamou o Ganger {{count}} vez",
       other: "chamou o Ganger {{count}} vezes",
     },
@@ -3091,7 +3091,7 @@ export const ptBR: TranslationResources = {
         newScript: "Novo script",
         editScript: "Editar {{name}}",
         runAsService: "Executar como serviço",
-        serviceHint: "O Ganger supervisiona o processo e atribui uma porta via $PASEO_PORT",
+        serviceHint: "O Ganger supervisiona o processo e atribui uma porta via $GANGER_PORT",
         actions: {
           add: "Adicionar script",
           edit: "Editar",

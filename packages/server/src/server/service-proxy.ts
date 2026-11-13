@@ -1,4 +1,5 @@
 import http, { createServer as createHTTPServer } from "node:http";
+import { isFromThisPc, isRequestFromThisPc, NOT_THIS_PC_MESSAGE } from "./this-pc-only.js";
 import net from "node:net";
 import { connectToLocalService, requestLocalService } from "./local-service-connection.js";
 import { createHash } from "node:crypto";
@@ -952,12 +953,26 @@ class NodeServiceProxySubsystem implements ServiceProxySubsystem {
     }
     const app = express();
     app.set("trust proxy", true);
+    app.use((req, res, next) => {
+      if (!isFromThisPc(req.socket.remoteAddress)) {
+        res.status(403).send(NOT_THIS_PC_MESSAGE);
+        return;
+      }
+      next();
+    });
     app.use(this.middleware());
     app.use((_req, res) => {
       res.status(404).send("404 Not Found");
     });
     const server = createHTTPServer(app);
-    server.on("upgrade", this.upgradeHandler({ passthroughUnknown: false }));
+    const upgrade = this.upgradeHandler({ passthroughUnknown: false });
+    server.on("upgrade", (request, socket, head) => {
+      if (!isRequestFromThisPc(request)) {
+        socket.destroy();
+        return;
+      }
+      upgrade(request, socket as net.Socket, head);
+    });
     this.standaloneServer = server;
     try {
       await listen(server, options.listenTarget);

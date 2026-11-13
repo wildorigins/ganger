@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { getFullAccessConfig } from "./daemon-e2e/agent-configs.js";
 import { createWorktree } from "../utils/worktree.js";
-import { readPaseoWorktreeMetadata } from "../utils/worktree-metadata.js";
+import { readGangerWorktreeMetadata } from "../utils/worktree-metadata.js";
 import {
   createDaemonTestContext,
   DaemonClient,
@@ -46,7 +46,7 @@ function createGitRepo(): string {
   const tempRoot = makeTempDir("workspace-archive-repo-");
   const repoDir = path.join(tempRoot, "repo");
   execFileSync("git", ["init", "-b", "main", repoDir], { stdio: "pipe" });
-  execFileSync("git", ["config", "user.email", "test@getpaseo.local"], {
+  execFileSync("git", ["config", "user.email", "test@ganger.local"], {
     cwd: repoDir,
     stdio: "pipe",
   });
@@ -74,9 +74,9 @@ async function runCli(args: string[], cwd: string): Promise<string> {
       cwd,
       env: {
         ...Object.fromEntries(
-          Object.entries(process.env).filter(([key]) => !key.startsWith("PASEO_")),
+          Object.entries(process.env).filter(([key]) => !key.startsWith("GANGER_")),
         ),
-        PASEO_HOME: ctx.daemon.paseoHome,
+        GANGER_HOME: ctx.daemon.gangerHome,
       },
       timeout: 20000,
     },
@@ -284,7 +284,7 @@ test("a local checkout rejects a base change without creating worktree metadata"
   await expect(
     ctx.client.setWorkspaceBaseBranch({ workspaceId: id, baseRef: "refs/heads/main" }),
   ).rejects.toThrow("not a Ganger worktree");
-  expect(await readPaseoWorktreeMetadata(repo)).toBeNull();
+  expect(await readGangerWorktreeMetadata(repo)).toBeNull();
 });
 
 test("changing a worktree base refreshes its diff and persists across restart", async () => {
@@ -331,11 +331,11 @@ test("changing a worktree base refreshes its diff and persists across restart", 
     baseRef: "refs/heads/release",
   });
   const previous = ctx;
-  const paseoHomeRoot = path.dirname(previous.daemon.paseoHome);
+  const gangerHomeRoot = path.dirname(previous.daemon.gangerHome);
   await previous.client.close();
   await previous.daemon.daemon.stop();
   tempRoots.push(previous.daemon.staticDir);
-  ctx = await createDaemonTestContext({ paseoHomeRoot });
+  ctx = await createDaemonTestContext({ gangerHomeRoot });
   expect((await ctx.client.getCheckoutStatus(cwd)).baseRefExact).toBe("refs/heads/release");
 }, 30_000);
 
@@ -360,7 +360,7 @@ test("a managed workspace restores its changed base after archival removes the c
   expect((await ctx.client.archiveWorkspace(joinedId)).error).toBe(null);
   expect(existsSync(workspace.workspaceDirectory)).toBe(false);
   await ctx.client.restoreWorkspace(joinedId);
-  expect((await readPaseoWorktreeMetadata(workspace.workspaceDirectory))?.baseRef).toBe(
+  expect((await readGangerWorktreeMetadata(workspace.workspaceDirectory))?.baseRef).toBe(
     "refs/heads/release",
   );
   expect((await ctx.client.getCheckoutStatus(workspace.workspaceDirectory)).baseRefExact).toBe(
@@ -385,7 +385,7 @@ test("an archived workspace keeps its base when a later workspace reuses its pat
   });
   expect((await ctx.client.archiveWorkspace(second.id)).error).toBe(null);
   await ctx.client.restoreWorkspace(first.id);
-  expect((await readPaseoWorktreeMetadata(first.workspaceDirectory))?.baseRef).toBe(
+  expect((await readGangerWorktreeMetadata(first.workspaceDirectory))?.baseRef).toBe(
     "refs/heads/main",
   );
 });
@@ -443,7 +443,7 @@ test("archiving an unregistered worktree in a bare repo clears the main checkout
     source: { kind: "branch-off", baseBranch: "main", branchName: "cached-bare-worktree" },
     worktreeSlug: "cached-bare-worktree",
 
-    paseoHome: ctx.daemon.paseoHome,
+    gangerHome: ctx.daemon.gangerHome,
   });
   expect(await activeWorkspaceIds()).toEqual(new Set());
   const name = path.basename(worktreePath);
@@ -476,7 +476,7 @@ test("archiving the last reference to a worktree removes it from disk regardless
   expect(existsSync(keepDir)).toBe(true);
 
   // Last reference, deleteWorktreeFromDisk omitted (defaults ignored) → dir removed.
-  const keepArchive = await ctx.client.archivePaseoWorktree({ worktreePath: keepDir });
+  const keepArchive = await ctx.client.archiveGangerWorktree({ worktreePath: keepDir });
   expect(keepArchive.success).toBe(true);
   await expect
     .poll(async () => (await activeWorkspaceIds()).has(keepWorkspace.id), {
@@ -503,7 +503,7 @@ test("archiving the last reference to a worktree removes it from disk regardless
 
   // Last reference on a fresh worktree still removes the directory without any
   // caller-supplied disk-deletion flag.
-  const deleteArchive = await ctx.client.archivePaseoWorktree({ worktreePath: deleteDir });
+  const deleteArchive = await ctx.client.archiveGangerWorktree({ worktreePath: deleteDir });
   expect(deleteArchive.success).toBe(true);
   await expect
     .poll(async () => (await activeWorkspaceIds()).has(deleteWorkspace.id), {
@@ -521,16 +521,16 @@ test.skipIf(process.platform === "win32")(
     const setupStartedPath = path.join(repoDir, "setup-started");
     const stopSetupPath = path.join(repoDir, "stop-setup");
     writeFileSync(
-      path.join(repoDir, "paseo.json"),
+      path.join(repoDir, "ganger.json"),
       JSON.stringify({
         worktree: {
           setup: [
-            `node -e "const fs=require('fs'),path=require('path');const source=process.env.PASEO_SOURCE_CHECKOUT_PATH;const worktree=process.env.PASEO_WORKTREE_PATH;const target=path.join(worktree,'node_modules/react-native-svg/lib/typescript');fs.writeFileSync(path.join(source,'setup-started'),'started');while(!fs.existsSync(path.join(source,'stop-setup'))){try{fs.mkdirSync(target,{recursive:true});fs.writeFileSync(path.join(target,'active'),String(Date.now()))}catch{}}"`,
+            `node -e "const fs=require('fs'),path=require('path');const source=process.env.GANGER_SOURCE_CHECKOUT_PATH;const worktree=process.env.GANGER_WORKTREE_PATH;const target=path.join(worktree,'node_modules/react-native-svg/lib/typescript');fs.writeFileSync(path.join(source,'setup-started'),'started');while(!fs.existsSync(path.join(source,'stop-setup'))){try{fs.mkdirSync(target,{recursive:true});fs.writeFileSync(path.join(target,'active'),String(Date.now()))}catch{}}"`,
           ],
         },
       }),
     );
-    execFileSync("git", ["add", "paseo.json"], { cwd: repoDir, stdio: "pipe" });
+    execFileSync("git", ["add", "ganger.json"], { cwd: repoDir, stdio: "pipe" });
     execFileSync(
       "git",
       ["-c", "commit.gpgsign=false", "commit", "-m", "add active worktree setup"],
@@ -648,7 +648,7 @@ test("worktree archive targets the explicit workspaceId when a directory backs m
   const localWorkspaceId = await createLocalWorkspace(worktreeDir, "local-sibling");
   expect(localWorkspaceId).not.toBe(worktreeWorkspace.id);
 
-  const archive = await ctx.client.archivePaseoWorktree({
+  const archive = await ctx.client.archiveGangerWorktree({
     worktreePath: worktreeDir,
     workspaceId: localWorkspaceId,
   });
@@ -666,7 +666,7 @@ test("worktree archive targets the explicit workspaceId when a directory backs m
   expect(remaining.has(worktreeWorkspace.id)).toBe(true);
   expect(existsSync(worktreeDir)).toBe(true);
 
-  await ctx.client.archivePaseoWorktree({
+  await ctx.client.archiveGangerWorktree({
     worktreePath: worktreeDir,
     workspaceId: worktreeWorkspace.id,
   });
@@ -696,7 +696,7 @@ test("keeps the worktree on disk when a sibling workspace still references it", 
 
   // Archive the worktree-backed workspace. It is NOT the last reference, so the
   // directory must survive regardless of the legacy disk flag.
-  const archive = await ctx.client.archivePaseoWorktree({
+  const archive = await ctx.client.archiveGangerWorktree({
     worktreePath: worktreeDir,
   });
   expect(archive.success).toBe(true);

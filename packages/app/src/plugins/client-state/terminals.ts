@@ -1,6 +1,6 @@
-import type { PluginTerminalSnapshot } from "@getpaseo/plugin";
-import type { DaemonClient } from "@getpaseo/client/internal/daemon-client";
-import type { TerminalsChanged } from "@getpaseo/protocol/messages";
+import type { PluginTerminalSnapshot } from "@ganger/plugin";
+import type { DaemonClient } from "@ganger/client/internal/daemon-client";
+import type { TerminalsChanged } from "@ganger/protocol/messages";
 import { getHostRuntimeStore } from "@/runtime/host-runtime";
 import { entityRefs } from "./refs";
 import type { PluginTerminalsSource } from "./source";

@@ -8,13 +8,13 @@ import {
   expectSetupStep,
   finishSetup,
   goToSetupStep,
-  hostGivesAgentsPaseoTools,
+  hostGivesAgentsGangerTools,
   openAppAsNewUser,
   openHomeNetworkPairingFromSetup,
   closePairingFromSetup,
   emptyHome,
   loadingScreen,
-  paseoToolsSwitch,
+  gangerToolsSwitch,
   pickTheme,
   projectSuggestion,
   projectSuggestionRow,
@@ -79,7 +79,7 @@ test("a new user is walked through setup once", async ({ page }, testInfo) => {
     await test.step("Orchestration starts with its switches on", async () => {
       await continueSetup(page);
       await expectSetupStep(page, "Let agents use Ganger");
-      await expect(paseoToolsSwitch(setupModal(page))).toBeChecked();
+      await expect(gangerToolsSwitch(setupModal(page))).toBeChecked();
       await expect(
         setupModal(page).getByRole("switch", { name: "Orchestration skills", exact: true }),
       ).toBeChecked();
@@ -348,7 +348,7 @@ test("setup choices carry over to Settings and the phone step explains home netw
     await test.step("Ganger tools start on in setup and Continue turns them on", async () => {
       await goToSetupStep(page, "Orchestration");
       await expectSetupStep(page, "Let agents use Ganger");
-      await expect(paseoToolsSwitch(setupModal(page))).toBeChecked();
+      await expect(gangerToolsSwitch(setupModal(page))).toBeChecked();
       await continueSetup(page);
     });
 
@@ -366,7 +366,7 @@ test("setup choices carry over to Settings and the phone step explains home netw
       await finishSetup(page);
       await page.locator('[data-testid="sidebar-settings"]:visible').first().click();
       await openSettingsHostSection(page, host.serverId, "agents");
-      await expect(paseoToolsSwitch(page)).toBeChecked();
+      await expect(gangerToolsSwitch(page)).toBeChecked();
       await page.screenshot({ path: testInfo.outputPath("7-settings-agents.png") });
     });
   } finally {
@@ -420,9 +420,9 @@ test("in the compact layout, Finish on Orchestration applies its switches", asyn
     await primary("Continue").click();
 
     // The setup host starts with Ganger tools off; the switch starts on.
-    expect(await hostGivesAgentsPaseoTools(host)).toBe(false);
+    expect(await hostGivesAgentsGangerTools(host)).toBe(false);
     await step("Let agents use Ganger");
-    await expect(paseoToolsSwitch(page)).toBeChecked();
+    await expect(gangerToolsSwitch(page)).toBeChecked();
     // Skills are not installed, so leaving them off has nothing to apply.
     const skillsSwitch = page.getByRole("switch", { name: "Orchestration skills", exact: true });
     await skillsSwitch.click();
@@ -432,11 +432,11 @@ test("in the compact layout, Finish on Orchestration applies its switches", asyn
 
     // While the choices apply, none of them can change.
     await gate.waitForHeldClientRequest();
-    await expect(paseoToolsSwitch(page)).toBeDisabled();
+    await expect(gangerToolsSwitch(page)).toBeDisabled();
     await expect(skillsSwitch).toBeDisabled();
     gate.releaseHeldClientRequest();
 
-    await expect.poll(() => hostGivesAgentsPaseoTools(host), { timeout: 30_000 }).toBe(true);
+    await expect.poll(() => hostGivesAgentsGangerTools(host), { timeout: 30_000 }).toBe(true);
     await expect(page.getByRole("heading", { name: "Let agents use Ganger" })).toHaveCount(0);
   } finally {
     await host.close();

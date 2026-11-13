@@ -1,17 +1,17 @@
 import { z } from "zod";
-import type { ProviderPaseoToolsPolicy } from "@getpaseo/protocol/provider-config";
+import type { ProviderGangerToolsPolicy } from "@ganger/protocol/provider-config";
 import type { AgentManager } from "../agent-manager.js";
-import { isPaseoToolEnabled } from "../paseo-tool-policy.js";
-import type { PaseoToolDefinition } from "./types.js";
-import { addModelVisibleStructuredContent } from "./paseo-tool-serialization.js";
+import { isGangerToolEnabled } from "../ganger-tool-policy.js";
+import type { GangerToolDefinition } from "./types.js";
+import { addModelVisibleStructuredContent } from "./ganger-tool-serialization.js";
 
 export function registerPluginTools(options: {
   agentManager: AgentManager;
   callerAgentId?: string;
   scope: "agent" | "top-level";
-  tools: Map<string, PaseoToolDefinition>;
+  tools: Map<string, GangerToolDefinition>;
   builtinNames: Set<string>;
-  policy?: ProviderPaseoToolsPolicy;
+  policy?: ProviderGangerToolsPolicy;
 }): void {
   const { agentManager, callerAgentId, scope, tools, builtinNames, policy } = options;
   if (scope !== "agent" || !callerAgentId) return;
@@ -21,7 +21,7 @@ export function registerPluginTools(options: {
         `Agent tool ${tool.name} from plugin ${tool.pluginId} collides with Ganger tool ${tool.name}`,
       );
     }
-    if (!isPaseoToolEnabled(policy, tool.name)) continue;
+    if (!isGangerToolEnabled(policy, tool.name)) continue;
     tools.set(tool.name, {
       name: tool.name,
       title: tool.title,

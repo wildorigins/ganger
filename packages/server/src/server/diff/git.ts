@@ -14,13 +14,13 @@ import {
 import { lstat, readFile, readlink } from "node:fs/promises";
 import type { BigIntStats } from "node:fs";
 import { resolve } from "node:path";
-import type { DiffEndpoint, DiffSubscribeRequest } from "@getpaseo/protocol/messages";
-import type { DiffEntry, DiffBody } from "@getpaseo/protocol/binary-frames/index";
+import type { DiffEndpoint, DiffSubscribeRequest } from "@ganger/protocol/messages";
+import type { DiffEntry, DiffBody } from "@ganger/protocol/binary-frames/index";
 import { runGitCommand, type GitCommandOptions } from "../../utils/run-git-command.js";
 import { parseDiff, highlightDiffWithFileContent } from "../utils/diff-highlighter.js";
 
 export type Compare = Omit<DiffSubscribeRequest, "type" | "requestId"> & {
-  checkoutBase?: { compare: CheckoutDiffCompare; paseoHome: string };
+  checkoutBase?: { compare: CheckoutDiffCompare; gangerHome: string };
 };
 export interface ListedFile {
   entry: DiffEntry;
@@ -136,7 +136,7 @@ function parseStats(
 export async function listComparison(compare: Compare): Promise<Comparison> {
   if (compare.checkoutBase) {
     const selected = await resolveCheckoutDiffBase(compare.cwd, compare.checkoutBase.compare, {
-      paseoHome: compare.checkoutBase.paseoHome,
+      gangerHome: compare.checkoutBase.gangerHome,
     });
     if (!selected) throw new DiffReadError("REF_NOT_FOUND", "Comparison base is unavailable");
     compare = { ...compare, base: { kind: "rev", rev: selected } };

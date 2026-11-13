@@ -2,7 +2,7 @@ import {
   PluginRegistryIdSchema,
   PluginRegistryIdentitySchema,
   parsePluginRegistryReference,
-} from "@getpaseo/protocol/plugin-registry";
+} from "@ganger/protocol/plugin-registry";
 import { resolveRegistryPlugin, type RegistryOptions } from "./managed-source/registry.js";
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -19,7 +19,7 @@ import {
   type PluginUpdateProposal,
   type PluginUpdateSelection,
   type PluginUpdateTarget,
-} from "@getpaseo/protocol/messages";
+} from "@ganger/protocol/messages";
 import { runGitCommand } from "../../utils/run-git-command.js";
 import { ensurePrivateDirectory, writePrivateFileAtomicSync } from "../private-files.js";
 import { readPluginManifest, type PluginManifest } from "./manifest.js";
@@ -67,10 +67,10 @@ export class ManagedPluginSources {
   private readonly metadataPath: string;
   private readonly records: Record<string, ManagedPluginRecord>;
   constructor(
-    paseoHome: string,
+    gangerHome: string,
     private readonly registryOptions: RegistryOptions = {},
   ) {
-    this.root = path.resolve(paseoHome, "plugins");
+    this.root = path.resolve(gangerHome, "plugins");
     this.metadataPath = path.join(this.root, "sources.json");
     this.records = existsSync(this.metadataPath)
       ? z
@@ -496,7 +496,7 @@ function assertPluginPath(checkoutRoot: string, directory: string): void {
 
 async function clone(remote: string, checkoutRoot: string): Promise<void> {
   const publicRemote = redactRemoteCredentials(remote);
-  const cloneRemote = publicRemote === remote ? remote : "https://paseo.invalid/plugin.git";
+  const cloneRemote = publicRemote === remote ? remote : "https://ganger.invalid/plugin.git";
   const envOverlay =
     cloneRemote === remote
       ? GIT_ENV
@@ -569,7 +569,7 @@ async function resolveRemoteCommit(remote: string, cwd: string, ref?: string): P
   if (ref?.startsWith("-")) throw new Error("Plugin Git ref cannot start with '-'");
   if (ref && /^[0-9a-f]{40,64}$/.test(ref)) return ref;
   const publicRemote = redactRemoteCredentials(remote);
-  const cloneRemote = publicRemote === remote ? remote : "https://paseo.invalid/plugin.git";
+  const cloneRemote = publicRemote === remote ? remote : "https://ganger.invalid/plugin.git";
   const envOverlay =
     cloneRemote === remote
       ? GIT_ENV

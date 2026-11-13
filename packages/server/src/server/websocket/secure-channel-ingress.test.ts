@@ -5,8 +5,8 @@ import {
   exportPublicKey,
   generateKeyPair,
   openClientSecureChannel,
-} from "@getpaseo/secure-channel/e2ee";
-import type { Transport } from "@getpaseo/secure-channel/e2ee";
+} from "@ganger/secure-channel/e2ee";
+import type { Transport } from "@ganger/secure-channel/e2ee";
 import { admitSecuredSocket, type SecuredSocket } from "./secure-channel-ingress.js";
 
 type Listener = (...args: unknown[]) => void;

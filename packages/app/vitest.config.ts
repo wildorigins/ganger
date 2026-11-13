@@ -222,11 +222,11 @@ export default defineConfig({
     ],
     alias: [
       {
-        find: /^@getpaseo\/secure-channel\/e2ee$/,
+        find: /^@ganger\/secure-channel\/e2ee$/,
         replacement: path.resolve(__dirname, "../secure-channel/src/e2ee.ts"),
       },
       {
-        find: /^@getpaseo\/secure-channel$/,
+        find: /^@ganger\/secure-channel$/,
         replacement: path.resolve(__dirname, "../secure-channel/src/index.ts"),
       },
       { find: "@", replacement: path.resolve(__dirname, "src") },

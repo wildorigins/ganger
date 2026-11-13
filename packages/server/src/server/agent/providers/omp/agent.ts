@@ -1,4 +1,4 @@
-import type { ProviderOptions } from "@getpaseo/protocol/agent-types";
+import type { ProviderOptions } from "@ganger/protocol/agent-types";
 import { mapCustomMessageToToolCall } from "../custom-message.js";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -42,7 +42,7 @@ import {
   type SteerResult,
   type ToolCallDetail,
 } from "../../agent-sdk-types.js";
-import type { PaseoToolCatalog } from "../../tools/types.js";
+import type { GangerToolCatalog } from "../../tools/types.js";
 import { importSessionFromPersistence } from "../../provider-session-import.js";
 import { runProviderRefreshActivity } from "../../provider-refresh-deadline.js";
 import { runProviderTurn } from "../provider-runner.js";
@@ -483,7 +483,7 @@ function withOmpCapabilities(): AgentCapabilityFlags {
   return {
     ...OMP_CORE_CAPABILITIES,
     supportsMcpServers: true,
-    supportsNativePaseoTools: true,
+    supportsNativeGangerTools: true,
   };
 }
 
@@ -2321,9 +2321,9 @@ export class OmpAgentClient implements AgentClient {
     this.runtime = options.runtime;
   }
 
-  private async configureNativePaseoTools(
+  private async configureNativeGangerTools(
     runtimeSession: OmpRuntimeSession,
-    catalog: PaseoToolCatalog | undefined,
+    catalog: GangerToolCatalog | undefined,
     config: AgentSessionConfig,
     launchEnv?: NodeJS.ProcessEnv,
   ): Promise<OmpHostToolRouter | undefined> {
@@ -2378,9 +2378,9 @@ export class OmpAgentClient implements AgentClient {
     );
     let hostTools: OmpHostToolRouter | undefined;
     try {
-      hostTools = await this.configureNativePaseoTools(
+      hostTools = await this.configureNativeGangerTools(
         runtimeSession,
-        launchContext?.paseoTools,
+        launchContext?.gangerTools,
         config,
         startInput.env,
       );
@@ -2448,9 +2448,9 @@ export class OmpAgentClient implements AgentClient {
     ).startSession(startInput);
     let hostTools: OmpHostToolRouter | undefined;
     try {
-      hostTools = await this.configureNativePaseoTools(
+      hostTools = await this.configureNativeGangerTools(
         runtimeSession,
-        launchContext?.paseoTools,
+        launchContext?.gangerTools,
         resumeConfig.config,
         startInput.env,
       );
@@ -2527,9 +2527,9 @@ export class OmpAgentClient implements AgentClient {
       });
       let hostTools: OmpHostToolRouter | undefined;
       try {
-        hostTools = await this.configureNativePaseoTools(
+        hostTools = await this.configureNativeGangerTools(
           next,
-          launchContext?.paseoTools,
+          launchContext?.gangerTools,
           config,
           startInput.env,
         );

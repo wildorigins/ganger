@@ -575,7 +575,7 @@ describe("joinSubtitleParts", () => {
   });
 
   it("drops empty strings (Boolean parity — agents subtitle refactor guard)", () => {
-    expect(joinSubtitleParts(["", "paseo", "master"])).toBe("paseo · master");
+    expect(joinSubtitleParts(["", "ganger", "master"])).toBe("ganger · master");
   });
 
   it("returns an empty string when every part is null or empty", () => {
@@ -583,15 +583,15 @@ describe("joinSubtitleParts", () => {
   });
 
   it("returns a single part unchanged, with no separator", () => {
-    expect(joinSubtitleParts([null, "paseo", null])).toBe("paseo");
+    expect(joinSubtitleParts([null, "ganger", null])).toBe("ganger");
   });
 
   it("builds the workspace subtitle in host · project · branch order", () => {
     // Single-host: host gated away, project leads.
-    expect(joinSubtitleParts([null, "paseo", "master"])).toBe("paseo · master");
+    expect(joinSubtitleParts([null, "ganger", "master"])).toBe("ganger · master");
     // Multi-host: host first, then project, then branch.
-    expect(joinSubtitleParts(["host", "paseo", "master"])).toBe("host · paseo · master");
+    expect(joinSubtitleParts(["host", "ganger", "master"])).toBe("host · ganger · master");
     // No branch: degrades to project (or host · project).
-    expect(joinSubtitleParts([null, "paseo", null])).toBe("paseo");
+    expect(joinSubtitleParts([null, "ganger", null])).toBe("ganger");
   });
 });

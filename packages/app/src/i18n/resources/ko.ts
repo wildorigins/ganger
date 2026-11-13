@@ -804,7 +804,7 @@ export const ko: TranslationResources = {
       },
       routes: {
         public: "역방향 프록시",
-        paseo: "간편 주소",
+        ganger: "간편 주소",
         direct: "직접",
       },
       states: {
@@ -2102,7 +2102,7 @@ export const ko: TranslationResources = {
       one: "기타 도구 {{count}}개 사용함",
       other: "기타 도구 {{count}}개 사용함",
     },
-    paseoCalls: {
+    gangerCalls: {
       one: "Ganger를 {{count}}회 호출함",
       other: "Ganger를 {{count}}회 호출함",
     },
@@ -3062,7 +3062,7 @@ export const ko: TranslationResources = {
         newScript: "새 스크립트",
         editScript: "{{name}} 편집",
         runAsService: "서비스로 실행",
-        serviceHint: "Ganger가 프로세스를 감독하고 $PASEO_PORT를 통해 포트를 할당합니다",
+        serviceHint: "Ganger가 프로세스를 감독하고 $GANGER_PORT를 통해 포트를 할당합니다",
         actions: {
           add: "스크립트 추가",
           edit: "편집",

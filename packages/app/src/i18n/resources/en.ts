@@ -799,7 +799,7 @@ export const en = {
       },
       routes: {
         public: "Reverse proxy",
-        paseo: "Memorable",
+        ganger: "Memorable",
         direct: "Direct",
       },
       states: {
@@ -2121,7 +2121,7 @@ export const en = {
       one: "used {{count}} other tool",
       other: "used {{count}} other tools",
     },
-    paseoCalls: {
+    gangerCalls: {
       one: "called Ganger {{count}} time",
       other: "called Ganger {{count}} times",
     },
@@ -3176,7 +3176,7 @@ export const en = {
         newScript: "New script",
         editScript: "Edit {{name}}",
         runAsService: "Run as a service",
-        serviceHint: "Ganger supervises the process and assigns a port via $PASEO_PORT",
+        serviceHint: "Ganger supervises the process and assigns a port via $GANGER_PORT",
         actions: {
           add: "Add script",
           edit: "Edit",

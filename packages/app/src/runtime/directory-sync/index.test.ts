@@ -9,8 +9,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type {
   DaemonClient,
   WorkspaceLabelListPayload,
-} from "@getpaseo/client/internal/daemon-client";
-import type { SessionOutboundMessage } from "@getpaseo/protocol/messages";
+} from "@ganger/client/internal/daemon-client";
+import type { SessionOutboundMessage } from "@ganger/protocol/messages";
 import {
   normalizeProjectDescriptor,
   normalizeWorkspaceDescriptor,
@@ -472,9 +472,9 @@ describe("DirectorySync session readiness", () => {
           {
             scriptName: "web",
             type: "service",
-            hostname: "web.paseo.localhost",
+            hostname: "web.ganger.localhost",
             port: 3000,
-            proxyUrl: "http://web.paseo.localhost:6767",
+            proxyUrl: "http://web.ganger.localhost:6767",
             lifecycle: "running",
             health: "healthy",
             exitCode: null,
@@ -514,7 +514,7 @@ describe("DirectorySync session readiness", () => {
     const script = {
       scriptName: "worker",
       type: "script" as const,
-      hostname: "worker.paseo.localhost",
+      hostname: "worker.ganger.localhost",
       port: null,
       proxyUrl: null,
       lifecycle: "running" as const,

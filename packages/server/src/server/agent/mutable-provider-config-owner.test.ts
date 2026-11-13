@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import type { MutableDaemonConfig } from "@getpaseo/protocol/messages";
+import type { MutableDaemonConfig } from "@ganger/protocol/messages";
 import { createTestLogger } from "../../test-utils/test-logger.js";
 import { DaemonConfigStore } from "../daemon-config-store.js";
 import type { PersistedConfig } from "../persisted-config.js";
@@ -99,9 +99,9 @@ afterEach(() => {
 
 describe("mutable provider config owner", () => {
   test("publishes provider changes after commit and emits nothing on rollback", async () => {
-    const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-provider-config-owner-"));
-    tempDirs.push(paseoHome);
-    const store = new DaemonConfigStore(paseoHome, mutableConfig({ version: 1 }));
+    const gangerHome = mkdtempSync(path.join(tmpdir(), "ganger-provider-config-owner-"));
+    tempDirs.push(gangerHome);
+    const store = new DaemonConfigStore(gangerHome, mutableConfig({ version: 1 }));
     const manager = new ProviderSnapshotManager({
       logger: createTestLogger(),
       providerOverrides: CONTROLLED_PROVIDERS,
@@ -151,8 +151,8 @@ describe("mutable provider config owner", () => {
   });
 
   test("does no provider work for unrelated CORS and Git reloads", async () => {
-    const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-provider-config-owner-"));
-    tempDirs.push(paseoHome);
+    const gangerHome = mkdtempSync(path.join(tmpdir(), "ganger-provider-config-owner-"));
+    tempDirs.push(gangerHome);
     const initial: PersistedConfig = {
       version: 1,
       daemon: {
@@ -160,9 +160,9 @@ describe("mutable provider config owner", () => {
         git: { maxProcessesPerSecond: 64, maxProcessConcurrency: 8 },
       },
     };
-    const configPath = path.join(paseoHome, "config.json");
+    const configPath = path.join(gangerHome, "config.json");
     writeFileSync(configPath, `${JSON.stringify(initial, null, 2)}\n`, "utf-8");
-    const store = new DaemonConfigStore(paseoHome, mutableConfig(initial), undefined, {
+    const store = new DaemonConfigStore(gangerHome, mutableConfig(initial), undefined, {
       startupPersisted: initial,
       reloadSource: {
         resolve: (persisted) => ({
@@ -216,9 +216,9 @@ describe("mutable provider config owner", () => {
   });
 
   test("replaces an in-flight catalog after provider config commits", async () => {
-    const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-provider-config-owner-"));
-    tempDirs.push(paseoHome);
-    const store = new DaemonConfigStore(paseoHome, mutableConfig({ version: 1 }));
+    const gangerHome = mkdtempSync(path.join(tmpdir(), "ganger-provider-config-owner-"));
+    tempDirs.push(gangerHome);
+    const store = new DaemonConfigStore(gangerHome, mutableConfig({ version: 1 }));
     const catalogResolvers: Array<(value: Catalog) => void> = [];
     const manager = new ProviderSnapshotManager({
       logger: createTestLogger(),
@@ -266,9 +266,9 @@ describe("mutable provider config owner", () => {
   });
 
   test("lets the original in-flight catalog publish after provider config rolls back", async () => {
-    const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-provider-config-owner-"));
-    tempDirs.push(paseoHome);
-    const store = new DaemonConfigStore(paseoHome, mutableConfig({ version: 1 }));
+    const gangerHome = mkdtempSync(path.join(tmpdir(), "ganger-provider-config-owner-"));
+    tempDirs.push(gangerHome);
+    const store = new DaemonConfigStore(gangerHome, mutableConfig({ version: 1 }));
     const catalogResolvers: Array<(value: Catalog) => void> = [];
     const manager = new ProviderSnapshotManager({
       logger: createTestLogger(),

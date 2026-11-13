@@ -1,0 +1,6 @@
+{
+  "id": "inline-thinking",
+  "requirements": {
+    "ganger": ">=0.13.0"
+  }
+}

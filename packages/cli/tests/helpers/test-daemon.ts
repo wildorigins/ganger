@@ -2,12 +2,12 @@
  * Test Daemon Helper
  *
  * Provides utilities for launching real Ganger daemons in E2E tests.
- * Each test gets an isolated daemon on an available local port with its own PASEO_HOME.
+ * Each test gets an isolated daemon on an available local port with its own GANGER_HOME.
  *
  * CRITICAL RULES (from design doc):
  * 1. Port: Use an available ephemeral local port - NEVER use 6767 (production)
  * 2. Protocol: WebSocket ONLY - daemon has no HTTP endpoints
- * 3. Temp dirs: Create temp directories for PASEO_HOME and agent --cwd
+ * 3. Temp dirs: Create temp directories for GANGER_HOME and agent --cwd
  * 4. Model: Always use claude provider with haiku model for fast, cheap tests
  * 5. Cleanup: Kill daemon and remove temp dirs after each test
  */
@@ -18,15 +18,15 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { fileURLToPath } from "url";
 import { ChildProcess, spawn } from "child_process";
-import { readDaemonInstance } from "@getpaseo/server/daemon-control";
+import { readDaemonInstance } from "@ganger/server/daemon-control";
 
 export interface TestDaemonContext {
   /** Available local port for test daemon (never 6767) */
   port: number;
   /** WebSocket URL for connecting to daemon */
   wsUrl: string;
-  /** Temp directory for PASEO_HOME */
-  paseoHome: string;
+  /** Temp directory for GANGER_HOME */
+  gangerHome: string;
   /** Temp directory for agent working directory */
   workDir: string;
   /** Running daemon process */
@@ -38,16 +38,16 @@ export interface TestDaemonContext {
 }
 
 const TEST_DAEMON_ENV_DEFAULTS: Record<string, string> = {
-  PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD: process.env.PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD ?? "0",
-  PASEO_DICTATION_ENABLED: process.env.PASEO_DICTATION_ENABLED ?? "0",
-  PASEO_VOICE_MODE_ENABLED: process.env.PASEO_VOICE_MODE_ENABLED ?? "0",
+  GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD: process.env.GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD ?? "0",
+  GANGER_DICTATION_ENABLED: process.env.GANGER_DICTATION_ENABLED ?? "0",
+  GANGER_VOICE_MODE_ENABLED: process.env.GANGER_VOICE_MODE_ENABLED ?? "0",
 };
 const TEST_DAEMON_HOST = "127.0.0.1";
 const TSX_ENTRY = fileURLToPath(import.meta.resolve("tsx/cli"));
 
 const DEFAULT_OUTPUT_CAPTURE_LIMIT = 256 * 1024;
 const TEST_OUTPUT_CAPTURE_LIMIT = Number.parseInt(
-  process.env.PASEO_TEST_OUTPUT_CAPTURE_BYTES ?? `${DEFAULT_OUTPUT_CAPTURE_LIMIT}`,
+  process.env.GANGER_TEST_OUTPUT_CAPTURE_BYTES ?? `${DEFAULT_OUTPUT_CAPTURE_LIMIT}`,
   10,
 );
 
@@ -153,15 +153,15 @@ export function getRandomPort(): number {
 /**
  * Create isolated temp directories for testing
  */
-export async function createTempDirs(): Promise<{ paseoHome: string; workDir: string }> {
-  const paseoHome = await mkdtemp(join(tmpdir(), "paseo-e2e-home-"));
-  const workDir = await mkdtemp(join(tmpdir(), "paseo-e2e-work-"));
+export async function createTempDirs(): Promise<{ gangerHome: string; workDir: string }> {
+  const gangerHome = await mkdtemp(join(tmpdir(), "ganger-e2e-home-"));
+  const workDir = await mkdtemp(join(tmpdir(), "ganger-e2e-work-"));
 
   // Create the agents directory that the daemon expects
-  const agentsDir = join(paseoHome, "agents");
+  const agentsDir = join(gangerHome, "agents");
   await mkdir(agentsDir, { recursive: true });
 
-  return { paseoHome, workDir };
+  return { gangerHome, workDir };
 }
 
 /**
@@ -170,15 +170,15 @@ export async function createTempDirs(): Promise<{ paseoHome: string; workDir: st
  */
 async function probeDaemonReady(
   port: number,
-  paseoHome: string,
+  gangerHome: string,
   env?: NodeJS.ProcessEnv,
 ): Promise<boolean> {
   try {
-    const { exitCode } = await runPaseoCli(
+    const { exitCode } = await runGangerCli(
       {
         port,
         wsUrl: `ws://${TEST_DAEMON_HOST}:${port}`,
-        paseoHome,
+        gangerHome,
         workDir: "",
         process: null,
         isReady: false,
@@ -194,17 +194,17 @@ async function probeDaemonReady(
 }
 
 async function waitForDaemonReady(
-  paseoHome: string,
+  gangerHome: string,
   timeout = 30000,
   env?: NodeJS.ProcessEnv,
 ): Promise<number> {
   const deadline = Date.now() + timeout;
 
   async function poll(): Promise<number> {
-    const instance = await readDaemonInstance(paseoHome);
+    const instance = await readDaemonInstance(gangerHome);
     if (instance?.listen) {
       const port = Number(new URL(`http://${instance.listen}`).port);
-      if (await probeDaemonReady(port, paseoHome, env)) return port;
+      if (await probeDaemonReady(port, gangerHome, env)) return port;
     }
     if (Date.now() >= deadline) {
       throw new Error(`Daemon failed to publish a ready endpoint within ${timeout}ms`);
@@ -224,20 +224,20 @@ function sleep(ms: number): Promise<void> {
  * Start a test daemon programmatically using the server's bootstrap API
  *
  * This starts the daemon in a separate process using the CLI's daemon start command
- * with isolated PASEO_HOME and PASEO_LISTEN environment variables.
+ * with isolated GANGER_HOME and GANGER_LISTEN environment variables.
  */
 export async function startTestDaemon(options?: {
   port?: number;
-  paseoHome?: string;
+  gangerHome?: string;
   workDir?: string;
   timeout?: number;
   env?: NodeJS.ProcessEnv;
 }): Promise<TestDaemonContext> {
   // Let the listening process allocate its port, without a reserve/release race.
   const requestedPort = options?.port ?? 0;
-  const { paseoHome, workDir } =
-    options?.paseoHome && options?.workDir
-      ? { paseoHome: options.paseoHome, workDir: options.workDir }
+  const { gangerHome, workDir } =
+    options?.gangerHome && options?.workDir
+      ? { gangerHome: options.gangerHome, workDir: options.workDir }
       : await createTempDirs();
   const timeout = options?.timeout ?? 30000;
 
@@ -249,16 +249,16 @@ export async function startTestDaemon(options?: {
   const daemonProcess = spawn(process.execPath, [TSX_ENTRY, cliSrcPath, "daemon", "run"], {
     env: {
       ...Object.fromEntries(
-        Object.entries(process.env).filter(([key]) => !key.startsWith("PASEO_")),
+        Object.entries(process.env).filter(([key]) => !key.startsWith("GANGER_")),
       ),
       ...TEST_DAEMON_ENV_DEFAULTS,
-      PASEO_HOME: paseoHome,
-      PASEO_LISTEN: `${TEST_DAEMON_HOST}:${requestedPort}`,
+      GANGER_HOME: gangerHome,
+      GANGER_LISTEN: `${TEST_DAEMON_HOST}:${requestedPort}`,
       // Force no TTY to prevent QR code output
       CI: "true",
       ...options?.env,
-      HOME: paseoHome,
-      USERPROFILE: paseoHome,
+      HOME: gangerHome,
+      USERPROFILE: gangerHome,
     },
     stdio: ["ignore", "pipe", "pipe"],
     detached: process.platform !== "win32",
@@ -282,8 +282,8 @@ export async function startTestDaemon(options?: {
 
     // Clean up temp directories
     try {
-      if (existsSync(paseoHome)) {
-        await rm(paseoHome, { recursive: true, force: true });
+      if (existsSync(gangerHome)) {
+        await rm(gangerHome, { recursive: true, force: true });
       }
     } catch {
       // Ignore cleanup errors
@@ -315,11 +315,11 @@ export async function startTestDaemon(options?: {
 
   // Wait for daemon to be ready
   try {
-    const port = await waitForDaemonReady(paseoHome, timeout, options?.env);
+    const port = await waitForDaemonReady(gangerHome, timeout, options?.env);
     return {
       port,
       wsUrl: `ws://${TEST_DAEMON_HOST}:${port}`,
-      paseoHome,
+      gangerHome,
       workDir,
       process: daemonProcess,
       isReady: true,
@@ -337,12 +337,12 @@ export async function startTestDaemon(options?: {
 }
 
 /**
- * Run a paseo CLI command against a test daemon
+ * Run a ganger CLI command against a test daemon
  *
  * This is a helper that sets the correct environment variables
  * to point at the test daemon.
  */
-export async function runPaseoCli(
+export async function runGangerCli(
   ctx: TestDaemonContext,
   args: string[],
   options?: {
@@ -363,13 +363,13 @@ export async function runPaseoCli(
     const proc = spawn(process.execPath, [TSX_ENTRY, cliSrcPath, ...args], {
       env: {
         ...Object.fromEntries(
-          Object.entries(process.env).filter(([key]) => !key.startsWith("PASEO_")),
+          Object.entries(process.env).filter(([key]) => !key.startsWith("GANGER_")),
         ),
         ...TEST_DAEMON_ENV_DEFAULTS,
-        PASEO_HOME: ctx.paseoHome,
+        GANGER_HOME: ctx.gangerHome,
         ...options?.env,
-        HOME: ctx.paseoHome,
-        USERPROFILE: ctx.paseoHome,
+        HOME: ctx.gangerHome,
+        USERPROFILE: ctx.gangerHome,
       },
       cwd,
       stdio: ["ignore", "pipe", "pipe"],
@@ -395,7 +395,7 @@ export async function runPaseoCli(
       if (proc.pid) {
         signalProcessTree(proc.pid, "SIGKILL");
       }
-      reject(new Error(`CLI command timed out after ${timeout}ms: paseo ${args.join(" ")}`));
+      reject(new Error(`CLI command timed out after ${timeout}ms: ganger ${args.join(" ")}`));
     }, timeout);
 
     proc.on("exit", (code) => {
@@ -425,8 +425,8 @@ export async function createE2ETestContext(options?: {
   env?: NodeJS.ProcessEnv;
 }): Promise<
   TestDaemonContext & {
-    /** Run a paseo CLI command against this daemon */
-    paseo: (
+    /** Run a ganger CLI command against this daemon */
+    ganger: (
       args: string[],
       opts?: { timeout?: number; cwd?: string; env?: NodeJS.ProcessEnv },
     ) => Promise<{
@@ -438,13 +438,13 @@ export async function createE2ETestContext(options?: {
 > {
   const ctx = await startTestDaemon({ timeout: options?.timeout, env: options?.env });
 
-  const paseo = (
+  const ganger = (
     args: string[],
     opts?: { timeout?: number; cwd?: string; env?: NodeJS.ProcessEnv },
-  ) => runPaseoCli(ctx, args, opts);
+  ) => runGangerCli(ctx, args, opts);
 
   return {
     ...ctx,
-    paseo,
+    ganger,
   };
 }

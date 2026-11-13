@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 
 import type { ActionStatus } from "@/components/ui/dropdown-menu";
 import { i18n } from "@/i18n/i18next";
-import type { CheckoutPrMergeMethod, PullRequestMergeable } from "@getpaseo/protocol/messages";
+import type { CheckoutPrMergeMethod, PullRequestMergeable } from "@ganger/protocol/messages";
 
 import type { MergeCapability } from "./merge-capability";
 
@@ -89,7 +89,7 @@ export interface BuildGitActionsInput {
   pullRequestMergeable: PullRequestMergeable;
   mergeCapability: MergeCapability | null;
   hasRemote: boolean;
-  isPaseoOwnedWorktree: boolean;
+  isGangerOwnedWorktree: boolean;
   isOnBaseBranch: boolean;
   canMergeLocally: boolean;
   hasUncommittedChanges: boolean;
@@ -385,7 +385,7 @@ function getPrimaryActionId(input: BuildGitActionsInput): GitActionId | null {
 
   // Only Ganger-owned worktrees get Archive as a fallback primary action.
   // Regular Git checkouts should not show the destructive archive CTA by default.
-  if (input.isPaseoOwnedWorktree) {
+  if (input.isGangerOwnedWorktree) {
     return "archive-workspace";
   }
 
@@ -559,7 +559,7 @@ function hasPushableCommits(input: BuildGitActionsInput): boolean {
   }
   // No-upstream Ganger worktrees are first-pushable: the daemon push sets upstream with `git push -u`.
   // Do not fold this into aheadOfOrigin; null also covers deleted/pruned upstream branches.
-  return input.isPaseoOwnedWorktree && input.aheadOfOrigin === null && input.aheadCount > 0;
+  return input.isGangerOwnedWorktree && input.aheadOfOrigin === null && input.aheadCount > 0;
 }
 
 function canMergeFromBase(input: BuildGitActionsInput): boolean {

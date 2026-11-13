@@ -813,7 +813,7 @@ export const fr: TranslationResources = {
       },
       routes: {
         public: "Proxy inverse",
-        paseo: "Mémorable",
+        ganger: "Mémorable",
         direct: "Directe",
       },
       states: {
@@ -2140,7 +2140,7 @@ export const fr: TranslationResources = {
       one: "{{count}} autre outil utilisé",
       other: "{{count}} autres outils utilisés",
     },
-    paseoCalls: {
+    gangerCalls: {
       one: "{{count}} appel à Ganger",
       other: "{{count}} appels à Ganger",
     },
@@ -3116,7 +3116,7 @@ export const fr: TranslationResources = {
         newScript: "Nouveau script",
         editScript: "Modifier {{name}}",
         runAsService: "Exécuter comme service",
-        serviceHint: "Ganger supervise le processus et lui attribue un port via $PASEO_PORT",
+        serviceHint: "Ganger supervise le processus et lui attribue un port via $GANGER_PORT",
         actions: {
           add: "Ajouter un script",
           edit: "Modifier",

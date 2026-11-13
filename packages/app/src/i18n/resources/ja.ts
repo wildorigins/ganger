@@ -808,7 +808,7 @@ export const ja: TranslationResources = {
       },
       routes: {
         public: "リバースプロキシ",
-        paseo: "Memorable",
+        ganger: "Memorable",
         direct: "直接接続",
       },
       states: {
@@ -2114,7 +2114,7 @@ export const ja: TranslationResources = {
       one: "その他のツールを{{count}}回使用",
       other: "その他のツールを{{count}}回使用",
     },
-    paseoCalls: {
+    gangerCalls: {
       one: "Gangerを{{count}}回呼び出し",
       other: "Gangerを{{count}}回呼び出し",
     },
@@ -3078,7 +3078,7 @@ export const ja: TranslationResources = {
         newScript: "新しいスクリプト",
         editScript: "{{name}}を編集",
         runAsService: "サービスとして実行",
-        serviceHint: "Gangerがプロセスを監督し、$PASEO_PORTを通じてポートを割り当てます",
+        serviceHint: "Gangerがプロセスを監督し、$GANGER_PORTを通じてポートを割り当てます",
         actions: {
           add: "スクリプトを追加",
           edit: "編集",

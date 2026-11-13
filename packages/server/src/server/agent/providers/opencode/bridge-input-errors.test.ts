@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test } from "vitest";
 import { createTestLogger } from "../../../../test-utils/test-logger.js";
-import { createPaseoToolCatalog } from "../../tools/paseo-tools.js";
+import { createGangerToolCatalog } from "../../tools/ganger-tools.js";
 import { AgentManager } from "../../agent-manager.js";
 import { AgentStorage } from "../../agent-storage.js";
 import { ProviderSnapshotManager } from "../../provider-snapshot-manager.js";
@@ -19,22 +19,22 @@ import { WorkspaceScriptRuntimeStore } from "../../../workspace-script-runtime-s
 import { createTerminalManager } from "../../../../terminal/terminal-manager.js";
 
 test("bridge preserves tool failure messages and classifies invalid requests as client errors", async () => {
-  const paseoHome = await mkdtemp(path.join(tmpdir(), "paseo-7045-"));
+  const gangerHome = await mkdtemp(path.join(tmpdir(), "ganger-7045-"));
   const logger = createTestLogger();
   const providerSnapshotManager = new ProviderSnapshotManager({ logger });
   const agentManager = new AgentManager({ logger });
-  const agentStorage = new AgentStorage(paseoHome, logger);
+  const agentStorage = new AgentStorage(gangerHome, logger);
   const unused = async (): Promise<never> => {
     throw new Error("Unexpected workspace or agent creation");
   };
   const scheduleService = new ScheduleService({
-    paseoHome,
+    gangerHome,
     logger,
     agentManager,
     agentStorage,
     createAgent: unused,
     createDirectoryWorkspace: unused,
-    createPaseoWorktreeWorkspace: unused,
+    createGangerWorktreeWorkspace: unused,
     archiveWorkspace: unused,
     runner: async () => ({ agentId: null, output: "done" }),
   });
@@ -43,10 +43,10 @@ test("bridge preserves tool failure messages and classifies invalid requests as 
     scriptRuntimeStore: new WorkspaceScriptRuntimeStore(),
     terminalManager: createTerminalManager(),
     workspaceRegistry: new FileBackedWorkspaceRegistry(
-      path.join(paseoHome, "workspaces.json"),
+      path.join(gangerHome, "workspaces.json"),
       logger,
     ),
-    projectRegistry: new FileBackedProjectRegistry(path.join(paseoHome, "projects.json"), logger),
+    projectRegistry: new FileBackedProjectRegistry(path.join(gangerHome, "projects.json"), logger),
     workspaceRuntimeStore: {
       get: () => {
         throw new Error("Unexpected git lookup");
@@ -63,7 +63,7 @@ test("bridge preserves tool failure messages and classifies invalid requests as 
     spawnWorkspaceScript: unused,
     assertAutomationAllowed: unused,
   });
-  const catalog = createPaseoToolCatalog({
+  const catalog = createGangerToolCatalog({
     workspaceScripts,
     agentManager,
     agentStorage,
@@ -71,7 +71,7 @@ test("bridge preserves tool failure messages and classifies invalid requests as 
     providerSnapshotManager,
     logger,
   });
-  const bridge = new OpenCodeBridge({ paseoHome, logger });
+  const bridge = new OpenCodeBridge({ gangerHome, logger });
   try {
     await bridge.start();
     bridge.setManifestCatalog(catalog);
@@ -82,7 +82,7 @@ test("bridge preserves tool failure messages and classifies invalid requests as 
       prompt: "Run once",
       name: "Daily check",
       cadence: { type: "cron", expression: "0 0 * * *" },
-      target: { type: "new-agent", config: { provider: "codex", cwd: paseoHome } },
+      target: { type: "new-agent", config: { provider: "codex", cwd: gangerHome } },
       maxRuns: 1,
       runOnCreate: true,
     });
@@ -100,7 +100,7 @@ test("bridge preserves tool failure messages and classifies invalid requests as 
         .properties,
     ).not.toHaveProperty("every");
     await writeFile(
-      path.join(paseoHome, "schedules", "broken.json"),
+      path.join(gangerHome, "schedules", "broken.json"),
       JSON.stringify({ id: "broken", prompt: 17 }),
     );
     const observed = [];
@@ -198,6 +198,6 @@ test("bridge preserves tool failure messages and classifies invalid requests as 
   } finally {
     await bridge.close();
     await providerSnapshotManager.shutdown();
-    await rm(paseoHome, { recursive: true, force: true });
+    await rm(gangerHome, { recursive: true, force: true });
   }
 });

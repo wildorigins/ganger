@@ -1,6 +1,6 @@
 import { useCallback } from "react";
-import { useComposer } from "@getpaseo/plugin/client";
-import { Action, Select, Toggle } from "@getpaseo/plugin/client/ui";
+import { useComposer } from "@ganger/plugin/client";
+import { Action, Select, Toggle } from "@ganger/plugin/client/ui";
 
 type ContextLength = "short" | "long";
 

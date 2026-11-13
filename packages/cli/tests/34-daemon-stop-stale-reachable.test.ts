@@ -19,9 +19,9 @@ $.verbose = false;
 
 const pollIntervalMs = 100;
 const testEnv = {
-  PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD: process.env.PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD ?? "0",
-  PASEO_DICTATION_ENABLED: process.env.PASEO_DICTATION_ENABLED ?? "0",
-  PASEO_VOICE_MODE_ENABLED: process.env.PASEO_VOICE_MODE_ENABLED ?? "0",
+  GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD: process.env.GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD ?? "0",
+  GANGER_DICTATION_ENABLED: process.env.GANGER_DICTATION_ENABLED ?? "0",
+  GANGER_VOICE_MODE_ENABLED: process.env.GANGER_VOICE_MODE_ENABLED ?? "0",
 };
 
 function sleep(ms: number): Promise<void> {
@@ -64,9 +64,9 @@ interface DaemonStatus {
   pid: number | null;
 }
 
-async function readDaemonStatus(paseoHome: string): Promise<DaemonStatus> {
+async function readDaemonStatus(gangerHome: string): Promise<DaemonStatus> {
   const result =
-    await $`PASEO_HOME=${paseoHome} PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD=${testEnv.PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD} PASEO_DICTATION_ENABLED=${testEnv.PASEO_DICTATION_ENABLED} PASEO_VOICE_MODE_ENABLED=${testEnv.PASEO_VOICE_MODE_ENABLED} npx ganger daemon status --home ${paseoHome} --json`.nothrow();
+    await $`GANGER_HOME=${gangerHome} GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD=${testEnv.GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD} GANGER_DICTATION_ENABLED=${testEnv.GANGER_DICTATION_ENABLED} GANGER_VOICE_MODE_ENABLED=${testEnv.GANGER_VOICE_MODE_ENABLED} npx ganger daemon status --home ${gangerHome} --json`.nothrow();
   if (result.exitCode !== 0) {
     return { localDaemon: null, connectedDaemon: null, pid: null };
   }
@@ -102,10 +102,10 @@ function findUnusedPid(): number {
 console.log("=== Daemon Stop (stale pid, reachable worker regression) ===\n");
 
 const port = await getAvailablePort();
-const paseoHome = await mkdtemp(join(tmpdir(), "paseo-stop-stale-reachable-"));
+const gangerHome = await mkdtemp(join(tmpdir(), "ganger-stop-stale-reachable-"));
 const cliRoot = join(import.meta.dirname, "..");
 const host = `127.0.0.1:${port}`;
-const pidPath = join(paseoHome, "paseo.pid");
+const pidPath = join(gangerHome, "ganger.pid");
 const stalePid = findUnusedPid();
 
 let workerProcess: ChildProcess | null = null;
@@ -136,8 +136,8 @@ try {
       env: {
         ...process.env,
         ...testEnv,
-        PASEO_HOME: paseoHome,
-        PASEO_LISTEN: host,
+        GANGER_HOME: gangerHome,
+        GANGER_LISTEN: host,
         CI: "true",
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -158,14 +158,14 @@ try {
     "unowned worker did not become reachable in time",
   );
 
-  const statusBeforeStop = await readDaemonStatus(paseoHome);
+  const statusBeforeStop = await readDaemonStatus(gangerHome);
   assert.strictEqual(statusBeforeStop.pid, null, "status should not claim a dead owner is running");
   assert(workerProcess.pid && isProcessRunning(workerProcess.pid), "worker should be running");
   console.log(`✓ fixture has stale pid ${stalePid} and live worker ${workerProcess.pid}\n`);
 
   console.log("Test 2: home-selected stop leaves the unowned reachable worker running");
   const stopResult =
-    await $`PASEO_HOME=${paseoHome} PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD=${testEnv.PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD} PASEO_DICTATION_ENABLED=${testEnv.PASEO_DICTATION_ENABLED} PASEO_VOICE_MODE_ENABLED=${testEnv.PASEO_VOICE_MODE_ENABLED} npx ganger daemon stop --home ${paseoHome} --json`.nothrow();
+    await $`GANGER_HOME=${gangerHome} GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD=${testEnv.GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD} GANGER_DICTATION_ENABLED=${testEnv.GANGER_DICTATION_ENABLED} GANGER_VOICE_MODE_ENABLED=${testEnv.GANGER_VOICE_MODE_ENABLED} npx ganger daemon stop --home ${gangerHome} --json`.nothrow();
   assert.strictEqual(stopResult.exitCode, 0, `stop should succeed: ${stopResult.stderr}`);
   const stopJson = JSON.parse(stopResult.stdout) as {
     action?: unknown;
@@ -192,8 +192,8 @@ try {
     });
   }
 
-  await $`PASEO_HOME=${paseoHome} PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD=${testEnv.PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD} PASEO_DICTATION_ENABLED=${testEnv.PASEO_DICTATION_ENABLED} PASEO_VOICE_MODE_ENABLED=${testEnv.PASEO_VOICE_MODE_ENABLED} npx ganger daemon stop --home ${paseoHome} --force`.nothrow();
-  await rm(paseoHome, { recursive: true, force: true });
+  await $`GANGER_HOME=${gangerHome} GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD=${testEnv.GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD} GANGER_DICTATION_ENABLED=${testEnv.GANGER_DICTATION_ENABLED} GANGER_VOICE_MODE_ENABLED=${testEnv.GANGER_VOICE_MODE_ENABLED} npx ganger daemon stop --home ${gangerHome} --force`.nothrow();
+  await rm(gangerHome, { recursive: true, force: true });
 }
 
 console.log("=== Stale reachable stop regression test passed ===");

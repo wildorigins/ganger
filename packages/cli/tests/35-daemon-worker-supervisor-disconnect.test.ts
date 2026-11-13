@@ -17,9 +17,9 @@ $.verbose = false;
 
 const pollIntervalMs = 100;
 const testEnv = {
-  PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD: process.env.PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD ?? "0",
-  PASEO_DICTATION_ENABLED: process.env.PASEO_DICTATION_ENABLED ?? "0",
-  PASEO_VOICE_MODE_ENABLED: process.env.PASEO_VOICE_MODE_ENABLED ?? "0",
+  GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD: process.env.GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD ?? "0",
+  GANGER_DICTATION_ENABLED: process.env.GANGER_DICTATION_ENABLED ?? "0",
+  GANGER_VOICE_MODE_ENABLED: process.env.GANGER_VOICE_MODE_ENABLED ?? "0",
 };
 
 function sleep(ms: number): Promise<void> {
@@ -87,9 +87,9 @@ interface DaemonStatus {
   pid: number | null;
 }
 
-async function readDaemonStatus(paseoHome: string): Promise<DaemonStatus> {
+async function readDaemonStatus(gangerHome: string): Promise<DaemonStatus> {
   const result =
-    await $`PASEO_HOME=${paseoHome} PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD=${testEnv.PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD} PASEO_DICTATION_ENABLED=${testEnv.PASEO_DICTATION_ENABLED} PASEO_VOICE_MODE_ENABLED=${testEnv.PASEO_VOICE_MODE_ENABLED} npx ganger daemon status --home ${paseoHome} --json`.nothrow();
+    await $`GANGER_HOME=${gangerHome} GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD=${testEnv.GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD} GANGER_DICTATION_ENABLED=${testEnv.GANGER_DICTATION_ENABLED} GANGER_VOICE_MODE_ENABLED=${testEnv.GANGER_VOICE_MODE_ENABLED} npx ganger daemon status --home ${gangerHome} --json`.nothrow();
   if (result.exitCode !== 0) {
     return { localDaemon: null, pid: null };
   }
@@ -111,14 +111,14 @@ async function readDaemonStatus(paseoHome: string): Promise<DaemonStatus> {
 console.log("=== Daemon Worker Supervisor Disconnect Regression ===\n");
 
 const port = await getAvailablePort();
-const paseoHome = await mkdtemp(join(tmpdir(), "paseo-worker-supervisor-disconnect-"));
+const gangerHome = await mkdtemp(join(tmpdir(), "ganger-worker-supervisor-disconnect-"));
 const cliRoot = join(import.meta.dirname, "..");
 
 let supervisorProcess: ChildProcess | null = null;
 let recentSupervisorLogs = "";
 
 try {
-  console.log("Test 1: start supervised daemon with isolated PASEO_HOME");
+  console.log("Test 1: start supervised daemon with isolated GANGER_HOME");
 
   supervisorProcess = spawn(
     process.execPath,
@@ -128,8 +128,8 @@ try {
       env: {
         ...process.env,
         ...testEnv,
-        PASEO_HOME: paseoHome,
-        PASEO_LISTEN: `127.0.0.1:${port}`,
+        GANGER_HOME: gangerHome,
+        GANGER_LISTEN: `127.0.0.1:${port}`,
         CI: "true",
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -145,7 +145,7 @@ try {
 
   await waitFor(
     async () => {
-      const status = await readDaemonStatus(paseoHome);
+      const status = await readDaemonStatus(gangerHome);
       return (
         status.localDaemon === "running" && status.pid !== null && isProcessRunning(status.pid)
       );
@@ -154,7 +154,7 @@ try {
     "daemon did not become running in time",
   );
 
-  const statusBeforeKill = await readDaemonStatus(paseoHome);
+  const statusBeforeKill = await readDaemonStatus(gangerHome);
   const supervisorPid = statusBeforeKill.pid;
   assert(supervisorPid !== null, "supervisor pid should exist once daemon starts");
   const workerPid = readWorkerPid(supervisorPid);
@@ -180,8 +180,8 @@ try {
     supervisorProcess.kill("SIGKILL");
   }
 
-  await $`PASEO_HOME=${paseoHome} PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD=${testEnv.PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD} PASEO_DICTATION_ENABLED=${testEnv.PASEO_DICTATION_ENABLED} PASEO_VOICE_MODE_ENABLED=${testEnv.PASEO_VOICE_MODE_ENABLED} npx ganger daemon stop --home ${paseoHome} --force`.nothrow();
-  await rm(paseoHome, { recursive: true, force: true });
+  await $`GANGER_HOME=${gangerHome} GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD=${testEnv.GANGER_LOCAL_SPEECH_AUTO_DOWNLOAD} GANGER_DICTATION_ENABLED=${testEnv.GANGER_DICTATION_ENABLED} GANGER_VOICE_MODE_ENABLED=${testEnv.GANGER_VOICE_MODE_ENABLED} npx ganger daemon stop --home ${gangerHome} --force`.nothrow();
+  await rm(gangerHome, { recursive: true, force: true });
 }
 
 if (recentSupervisorLogs.trim().length === 0) {

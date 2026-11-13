@@ -1,0 +1,4 @@
+{
+  "id": "button-examples",
+  "requirements": { "ganger": ">=0.8.0" }
+}

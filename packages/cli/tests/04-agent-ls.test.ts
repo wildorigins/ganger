@@ -24,19 +24,19 @@ import { mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { getAvailablePort } from "./helpers/network.ts";
-import { runLocalPaseo } from "./helpers/local-cli.ts";
+import { runLocalGanger } from "./helpers/local-cli.ts";
 
 console.log("=== LS Command Tests ===\n");
 
 // Allocate an unused endpoint for connection-error and argument-validation checks.
 const port = await getAvailablePort();
-const paseoHome = await mkdtemp(join(tmpdir(), "paseo-test-home-"));
+const gangerHome = await mkdtemp(join(tmpdir(), "ganger-test-home-"));
 
 try {
   // Test 1: ganger --help shows ls command
   {
     console.log("Test 1: ganger --help shows ls command");
-    const result = await runLocalPaseo(["--help"]);
+    const result = await runLocalGanger(["--help"]);
     assert.strictEqual(result.exitCode, 0, "ganger --help should exit 0");
     assert(result.stdout.includes("ls"), "help should mention ls command");
     console.log("✓ ganger --help shows ls command\n");
@@ -45,7 +45,7 @@ try {
   // Test 2: ganger ls --help shows options
   {
     console.log("Test 2: ganger ls --help shows options");
-    const result = await runLocalPaseo(["ls", "--help"]);
+    const result = await runLocalGanger(["ls", "--help"]);
     assert.strictEqual(result.exitCode, 0, "ganger ls --help should exit 0");
     assert(result.stdout.includes("-a"), "help should mention -a flag");
     assert(result.stdout.includes("--all"), "help should mention --all flag");
@@ -61,8 +61,8 @@ try {
   // Test 3: ganger ls returns error when no daemon running
   {
     console.log("Test 3: ganger ls handles daemon not running");
-    const result = await runLocalPaseo(["ls"], {
-      PASEO_HOST: `localhost:${port}`,
+    const result = await runLocalGanger(["ls"], {
+      GANGER_HOST: `localhost:${port}`,
     });
     // Should fail because daemon not running
     assert.notStrictEqual(result.exitCode, 0, "should fail when daemon not running");
@@ -83,8 +83,8 @@ try {
   // Test 4: ganger ls --json returns valid JSON error
   {
     console.log("Test 4: ganger ls --json handles errors");
-    const result = await runLocalPaseo(["ls", "--json"], {
-      PASEO_HOST: `localhost:${port}`,
+    const result = await runLocalGanger(["ls", "--json"], {
+      GANGER_HOST: `localhost:${port}`,
     });
     // Should still fail (daemon not running)
     assert.notStrictEqual(result.exitCode, 0, "should fail when daemon not running");
@@ -106,8 +106,8 @@ try {
   // Test 5: ganger ls -a flag is accepted
   {
     console.log("Test 5: ganger ls -a flag is accepted");
-    const result = await runLocalPaseo(["ls", "-a"], {
-      PASEO_HOST: `localhost:${port}`,
+    const result = await runLocalGanger(["ls", "-a"], {
+      GANGER_HOST: `localhost:${port}`,
     });
     // Will fail due to no daemon, but flag should be parsed without error
     // (no "unknown option" error)
@@ -120,8 +120,8 @@ try {
   // Test 6: ganger ls -g flag is accepted
   {
     console.log("Test 6: ganger ls -g flag is accepted");
-    const result = await runLocalPaseo(["ls", "-g"], {
-      PASEO_HOST: `localhost:${port}`,
+    const result = await runLocalGanger(["ls", "-g"], {
+      GANGER_HOST: `localhost:${port}`,
     });
     const output = result.stdout + result.stderr;
     assert(!output.includes("unknown option"), "should accept -g flag");
@@ -132,8 +132,8 @@ try {
   // Test 7: ganger ls -ag combined flags are accepted
   {
     console.log("Test 7: ganger ls -ag combined flags are accepted");
-    const result = await runLocalPaseo(["ls", "-ag"], {
-      PASEO_HOST: `localhost:${port}`,
+    const result = await runLocalGanger(["ls", "-ag"], {
+      GANGER_HOST: `localhost:${port}`,
     });
     const output = result.stdout + result.stderr;
     assert(!output.includes("unknown option"), "should accept -ag flags");
@@ -144,8 +144,8 @@ try {
   // Test 8: -q (quiet) flag is accepted globally
   {
     console.log("Test 8: -q (quiet) flag is accepted");
-    const result = await runLocalPaseo(["-q", "ls"], {
-      PASEO_HOST: `localhost:${port}`,
+    const result = await runLocalGanger(["-q", "ls"], {
+      GANGER_HOST: `localhost:${port}`,
     });
     const output = result.stdout + result.stderr;
     assert(!output.includes("unknown option"), "should accept -q flag");
@@ -156,8 +156,8 @@ try {
   // Test 9: ganger ls --ui is rejected (flag removed)
   {
     console.log("Test 9: ganger ls --ui is rejected");
-    const result = await runLocalPaseo(["ls", "--ui"], {
-      PASEO_HOST: `localhost:${port}`,
+    const result = await runLocalGanger(["ls", "--ui"], {
+      GANGER_HOST: `localhost:${port}`,
     });
     assert.notStrictEqual(result.exitCode, 0, "should fail for removed --ui flag");
     const output = result.stdout + result.stderr;
@@ -169,9 +169,9 @@ try {
   {
     console.log("Test 10: global --host targets the requested daemon");
     const host = `localhost:${port}`;
-    const result = await runLocalPaseo(["--host", host, "ls"], {
-      PASEO_HOST: "localhost:1",
-      PASEO_HOME: paseoHome,
+    const result = await runLocalGanger(["--host", host, "ls"], {
+      GANGER_HOST: "localhost:1",
+      GANGER_HOME: gangerHome,
     });
     const output = result.stdout + result.stderr;
     assert.notStrictEqual(result.exitCode, 0, "should fail when the selected daemon is absent");
@@ -184,7 +184,7 @@ try {
     console.log("Test 11: conflicting explicit --host selectors are rejected");
     const firstHost = `localhost:${port}`;
     const lastHost = `localhost:${await getAvailablePort()}`;
-    const result = await runLocalPaseo(["--host", firstHost, "ls", "--host", lastHost]);
+    const result = await runLocalGanger(["--host", firstHost, "ls", "--host", lastHost]);
     const output = result.stdout + result.stderr;
     assert.notStrictEqual(result.exitCode, 0, "should reject conflicting explicit selectors");
     assert(
@@ -199,7 +199,7 @@ try {
   }
 } finally {
   // Clean up temp directory
-  await rm(paseoHome, { recursive: true, force: true });
+  await rm(gangerHome, { recursive: true, force: true });
 }
 
 console.log("=== All ls tests passed ===");

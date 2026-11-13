@@ -1,6 +1,6 @@
 ---
 title: Run parallel tasks
-description: Run coding agents in separate worktrees, review their diffs, and test each change with terminals and the built-in browser in Paseo.
+description: Run coding agents in separate worktrees, review their diffs, and test each change with terminals and the built-in browser in Ganger.
 nav: Run parallel tasks
 order: 12
 category: Workspaces
@@ -8,9 +8,9 @@ category: Workspaces
 
 # Run parallel tasks
 
-Use Paseo's desktop app to give several coding agents independent tasks, review their changes, and run the results. Each task gets a workspace with its own git worktree and branch, with agents, files, diffs, terminals, and browser tabs together.
+Use Ganger's desktop app to give several coding agents independent tasks, review their changes, and run the results. Each task gets a workspace with its own git worktree and branch, with agents, files, diffs, terminals, and browser tabs together.
 
-Start with the [desktop app](/docs#desktop-app-recommended), a local git repository, and at least one [coding agent installed and authenticated](/docs/supported-providers). The examples below use a repository with an `origin/main` branch.
+Start with the [desktop app](index.md#desktop-app-recommended), a local git repository, and at least one [coding agent installed and authenticated](supported-providers.md). The examples below use a repository with an `origin/main` branch.
 
 ## Start two tasks
 
@@ -33,11 +33,11 @@ Send corrections to that workspace's agent. To get another opinion, use **New ag
 
 In the selected workspace, use **New terminal** from the Command Center. Install dependencies and run your project's test or development command there.
 
-Each worktree has its own files, but processes still share the machine's network ports. Assign a different dev-server port to each running copy. For repeatable setup and service ports, configure [worktree setup and scripts](/docs/worktrees#paseojson).
+Each worktree has its own files, but processes still share the machine's network ports. Assign a different dev-server port to each running copy. For repeatable setup and service ports, configure [worktree setup and scripts](worktrees/index.md#gangerjson).
 
 For a web app, use **New browser** and enter that workspace's dev-server URL. Exercise the changed flow, then switch workspaces to test the other implementation. Browser tabs run inside the desktop app.
 
-You can also ask the agent to check the app in those tabs. Enable [browser automation](/docs/browser#enabling), then give it the URL and concrete steps to verify, for example:
+You can also ask the agent to check the app in those tabs. Enable [browser automation](browser.md#enabling), then give it the URL and concrete steps to verify, for example:
 
 > Open http://localhost:3001, filter the project list by name, and verify that clearing the filter restores the full list. Report any failures and take a screenshot of the result.
 
@@ -45,8 +45,8 @@ You can also ask the agent to check the app in those tabs. Enable [browser autom
 
 Review the diff and test results for each workspace. Ask for any remaining changes before committing and opening a pull request for that branch, using your usual Git workflow in the workspace terminal or through its agent.
 
-For independent tasks, review and merge each branch. For competing implementations, choose the version you want to keep. Archive a workspace when you no longer need it; [worktree cleanup](/docs/worktrees#manage-the-workspace) removes the managed directory after its last workspace is archived.
+For independent tasks, review and merge each branch. For competing implementations, choose the version you want to keep. Archive a workspace when you no longer need it; [worktree cleanup](worktrees/index.md#manage-the-workspace) removes the managed directory after its last workspace is archived.
 
 ## Let an agent coordinate the tasks
 
-When you want an agent to create the workspaces, launch workers, and collect their results, use [orchestration](/docs/orchestration). The workers appear in Paseo so you can inspect their conversations and changes as they work.
+When you want an agent to create the workspaces, launch workers, and collect their results, use [orchestration](orchestration.md). The workers appear in Ganger so you can inspect their conversations and changes as they work.

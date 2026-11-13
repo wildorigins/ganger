@@ -20,7 +20,7 @@ async function withCheckout(
   const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
   const manager = new CheckoutDiffManager({
     logger: pino({ level: "silent" }),
-    paseoHome: cwd,
+    gangerHome: cwd,
     workspaceRuntimeStore: createWorkspaceRuntimeStore(),
     workspaceGitService: {
       async requestWorkingTreeWatch(root, onChange) {

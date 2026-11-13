@@ -30,7 +30,7 @@ afterEach(async () => {
 
 describe("plugin scaffold", () => {
   it("creates an author overview beside the manifest", async () => {
-    const parent = await mkdtemp(path.join(tmpdir(), "paseo-plugin-scaffold-"));
+    const parent = await mkdtemp(path.join(tmpdir(), "ganger-plugin-scaffold-"));
     directories.push(parent);
     const directory = path.join(parent, "hello-plugin");
     await scaffoldPluginDirectory(directory);
@@ -52,11 +52,11 @@ describe("plugin scaffold", () => {
     expect(overview).not.toContain("This plugin entry was imported");
     const packageJson = JSON.parse(await readFile(path.join(directory, "package.json"), "utf8"));
     expect(packageJson.files).toContain("OVERVIEW.md");
-    expect(await readdir(directory)).toContain("paseo-plugin.json");
+    expect(await readdir(directory)).toContain("ganger-plugin.json");
   });
 
   it("includes the author overview and its translations in the packed npm artifact", async () => {
-    const parent = await mkdtemp(path.join(tmpdir(), "paseo-plugin-scaffold-"));
+    const parent = await mkdtemp(path.join(tmpdir(), "ganger-plugin-scaffold-"));
     directories.push(parent);
     const directory = path.join(parent, "packed-plugin");
     await scaffoldPluginDirectory(directory);
@@ -67,7 +67,7 @@ describe("plugin scaffold", () => {
     });
     const [artifact] = JSON.parse(stdout) as { files: { path: string }[] }[];
     expect(artifact.files.map((file) => file.path)).toEqual(
-      expect.arrayContaining(["OVERVIEW.md", "OVERVIEW.zh-CN.md", "paseo-plugin.json"]),
+      expect.arrayContaining(["OVERVIEW.md", "OVERVIEW.zh-CN.md", "ganger-plugin.json"]),
     );
   });
 
@@ -91,12 +91,12 @@ describe("plugin scaffold", () => {
       const cliPackageJson = JSON.parse(
         await readFile(new URL("../../../package.json", import.meta.url), "utf8"),
       ) as { version: string };
-      expect(JSON.parse(await readFile(path.join(directory, "paseo-plugin.json"), "utf8"))).toEqual(
+      expect(JSON.parse(await readFile(path.join(directory, "ganger-plugin.json"), "utf8"))).toEqual(
         {
           id: "hello-plugin",
           $comment: expect.stringContaining('"icon": "assets/icon.png"'),
           media: [],
-          requirements: { paseo: `>=${cliPackageJson.version}` },
+          requirements: { ganger: `>=${cliPackageJson.version}` },
         },
       );
       expect(JSON.parse(await readFile(path.join(directory, "package.json"), "utf8"))).toEqual({
@@ -104,7 +104,7 @@ describe("plugin scaffold", () => {
         private: true,
         version: "0.0.0",
         files: [
-          "paseo-plugin.json",
+          "ganger-plugin.json",
           "OVERVIEW.md",
           "OVERVIEW.*.md",
           "index.client.ts",
@@ -117,7 +117,7 @@ describe("plugin scaffold", () => {
         ],
         scripts: { typecheck: "tsc --noEmit" },
         devDependencies: {
-          "@getpaseo/plugin": cliPackageJson.version,
+          "@ganger/plugin": cliPackageJson.version,
           "@tanstack/react-query": "^5.90.11",
           "@types/react": "~19.2.0",
           react: "19.1.0",
@@ -126,7 +126,7 @@ describe("plugin scaffold", () => {
           zod: "^4.4.3",
         },
       });
-      expect(await readdir(directory)).not.toContain("paseo-plugin.d.ts");
+      expect(await readdir(directory)).not.toContain("ganger-plugin.d.ts");
       await expect(readFile(path.join(directory, "index.client.tsx"), "utf8")).resolves.toContain(
         'from "./client/greeting"',
       );
@@ -154,12 +154,12 @@ describe("plugin scaffold", () => {
   it("typechecks client and server Ganger API access", async () => {
     const parent = await mkdtemp(path.join(process.cwd(), ".plugin-scaffold-"));
     directories.push(parent);
-    const directory = path.join(parent, "paseo-api-plugin");
+    const directory = path.join(parent, "ganger-api-plugin");
     await scaffoldPluginDirectory(directory);
     await Promise.all([
       writeFile(
         path.join(directory, "shared", "inspect.ts"),
-        `import { defineRpc } from "@getpaseo/plugin";
+        `import { defineRpc } from "@ganger/plugin";
 import { z } from "zod";
 
 export const inspect = defineRpc({
@@ -171,15 +171,15 @@ export const inspect = defineRpc({
       ),
       writeFile(
         path.join(directory, "server", "inspect.ts"),
-        `import type { PluginHandlerContext } from "@getpaseo/plugin/server";
-import type { RpcInput } from "@getpaseo/plugin";
+        `import type { PluginHandlerContext } from "@ganger/plugin/server";
+import type { RpcInput } from "@ganger/plugin";
 import { inspect } from "../shared/inspect";
 
 export async function inspectConfig(
   _input: RpcInput<typeof inspect>,
-  { paseo }: PluginHandlerContext,
+  { ganger }: PluginHandlerContext,
 ) {
-  return { configured: Boolean((await paseo.config.get()).config) };
+  return { configured: Boolean((await ganger.config.get()).config) };
 }
 `,
       ),
@@ -187,14 +187,14 @@ export async function inspectConfig(
         path.join(directory, "client", "main.tsx"),
         `import React from "react";
 import { Text } from "react-native";
-import { Icon, Modal, useToast } from "@getpaseo/plugin/client/ui";
-import { type PluginAgentPanelProps, type PluginClientContext, type PluginSurfaceProps, useAgent, usePaseo, useWorkspace } from "@getpaseo/plugin/client";
+import { Icon, Modal, useToast } from "@ganger/plugin/client/ui";
+import { type PluginAgentPanelProps, type PluginClientContext, type PluginSurfaceProps, useAgent, useGanger, useWorkspace } from "@ganger/plugin/client";
 import { inspect } from "../shared/inspect";
 
 export function Surface({ navigation }: PluginSurfaceProps) {
-  const paseo = usePaseo();
+  const ganger = useGanger();
   const toast = useToast();
-  const createWorkspace = () => paseo.workspaces.create({
+  const createWorkspace = () => ganger.workspaces.create({
     source: { kind: "directory", path: "/repo" },
   });
   navigation?.openAgent({ agentId: "agent-1" });
@@ -259,7 +259,7 @@ export function contributeClient(client: PluginClientContext) {
       ),
       writeFile(
         path.join(directory, "index.client.tsx"),
-        `import type { PluginClientContext } from "@getpaseo/plugin/client";
+        `import type { PluginClientContext } from "@ganger/plugin/client";
 import { AgentPanel, contributeClient, Surface } from "./client/main";
 import { inspect } from "./shared/inspect";
 
@@ -277,8 +277,8 @@ export default function contribute(client: PluginClientContext) {
     title: "Open review",
     icon: "Scan",
     context: "agent",
-    async onSelect({ paseo, rpc, workspace, openPanel }) {
-      await paseo.workspaces.ref(workspace.id).setTitle("Review");
+    async onSelect({ ganger, rpc, workspace, openPanel }) {
+      await ganger.workspaces.ref(workspace.id).setTitle("Review");
       await rpc(inspect, {});
       openPanel("review");
     },
@@ -289,7 +289,7 @@ export default function contribute(client: PluginClientContext) {
       ),
       writeFile(
         path.join(directory, "index.server.ts"),
-        `import type { PluginServerContext } from "@getpaseo/plugin/server";
+        `import type { PluginServerContext } from "@ganger/plugin/server";
 import { inspectConfig } from "./server/inspect";
 import { inspect } from "./shared/inspect";
 
@@ -312,7 +312,7 @@ export default function contribute(server: PluginServerContext) {
     await writeFile(
       path.join(directory, "index.client.tsx"),
       `
-import type { PluginClientContext, PluginComposerPillProps } from "@getpaseo/plugin/client";
+import type { PluginClientContext, PluginComposerPillProps } from "@ganger/plugin/client";
 
 export default function contribute(client: PluginClientContext) {
   const oldPill = {
@@ -338,7 +338,7 @@ export default function contribute(client: PluginClientContext) {
   }, 20_000);
 
   it("refuses to write into a non-empty directory", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "paseo-plugin-scaffold-"));
+    const directory = await mkdtemp(path.join(tmpdir(), "ganger-plugin-scaffold-"));
     directories.push(directory);
     await writeFile(path.join(directory, "notes.txt"), "keep me");
 

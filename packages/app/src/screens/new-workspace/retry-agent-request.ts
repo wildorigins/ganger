@@ -1,7 +1,7 @@
 import type {
   CreateAgentRequestOptions,
   CreateWorkspaceRequestOptions,
-} from "@getpaseo/client/internal/daemon-client";
+} from "@ganger/client/internal/daemon-client";
 
 export type WorkspaceAgentRequest = NonNullable<CreateWorkspaceRequestOptions["agent"]>;
 

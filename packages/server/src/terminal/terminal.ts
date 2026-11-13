@@ -14,12 +14,12 @@ import { tmpdir, userInfo } from "node:os";
 import { basename, delimiter, dirname, extname, join, resolve as resolvePath } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { createExternalProcessEnv } from "../server/paseo-env.js";
+import { createExternalProcessEnv } from "../server/ganger-env.js";
 import {
   resolveExternalProcessPath,
-  resolvePaseoCliBinDir,
-  resolvePaseoCliExecutablePath,
-} from "./paseo-cli-path.js";
+  resolveGangerCliBinDir,
+  resolveGangerCliExecutablePath,
+} from "./ganger-cli-path.js";
 import { writePrivateFileAtomicSync } from "../server/private-files.js";
 import {
   findExecutable,
@@ -33,9 +33,9 @@ import {
   type CaptureTerminalLinesResult,
 } from "./terminal-capture.js";
 import type { TerminalReplayOptions, TerminalReplayMetadata } from "./terminal-replay.js";
-import { TerminalInputModeTracker } from "@getpaseo/protocol/terminal-input-mode";
+import { TerminalInputModeTracker } from "@ganger/protocol/terminal-input-mode";
 import { TerminalActivityTracker } from "./activity/terminal-activity-tracker.js";
-import type { TerminalActivity, TerminalActivityState } from "@getpaseo/protocol/terminal-activity";
+import type { TerminalActivity, TerminalActivityState } from "@ganger/protocol/terminal-activity";
 
 const require = createRequire(import.meta.url);
 let nodePtySpawnHelperChecked = false;
@@ -157,7 +157,7 @@ export interface CreateTerminalOptions {
   // worker outlives the daemon that launched it, so each create carries the controlling
   // daemon's environment and its resolved Ganger CLI path.
   baseEnv?: Record<string, string>;
-  paseoCliPath?: string | null;
+  gangerCliPath?: string | null;
 }
 
 function toTerminalActivity(snapshot: {
@@ -188,8 +188,8 @@ interface BuildTerminalEnvironmentInput {
   env: Record<string, string>;
   baseEnv?: Record<string, string>;
   zshShellIntegrationDir?: string;
-  paseoCliBinDir?: string | null;
-  paseoHookCliPath?: string | null;
+  gangerCliBinDir?: string | null;
+  gangerHookCliPath?: string | null;
 }
 
 interface EnsureNodePtySpawnHelperExecutableOptions {
@@ -416,7 +416,7 @@ export async function resolveTerminalSpawnCommand(
   return { command: resolved, args };
 }
 
-export { resolvePaseoCliBinDir, resolvePaseoCliExecutablePath };
+export { resolveGangerCliBinDir, resolveGangerCliExecutablePath };
 
 export function resolveZshShellIntegrationDir(): string {
   return fileURLToPath(new URL("./shell-integration/zsh", import.meta.url));
@@ -429,7 +429,7 @@ function resolveZshShellIntegrationRuntimeDir(): string {
   } catch {
     // keep fallback
   }
-  return join(tmpdir(), `${username}-paseo-zsh-${process.pid}`);
+  return join(tmpdir(), `${username}-ganger-zsh-${process.pid}`);
 }
 
 function prepareZshShellIntegrationRuntimeDir(sourceDir = resolveZshShellIntegrationDir()): string {
@@ -442,8 +442,8 @@ function prepareZshShellIntegrationRuntimeDir(sourceDir = resolveZshShellIntegra
     readFileSync(join(readableSourceDir, ".zshenv")),
   );
   writePrivateFileAtomicSync(
-    join(runtimeDir, "paseo-integration.zsh"),
-    readFileSync(join(readableSourceDir, "paseo-integration.zsh")),
+    join(runtimeDir, "ganger-integration.zsh"),
+    readFileSync(join(readableSourceDir, "ganger-integration.zsh")),
   );
   return runtimeDir;
 }
@@ -459,13 +459,13 @@ export function buildTerminalEnvironment(
       TERM_PROGRAM: "kitty",
     },
   );
-  const envWithAgentHooks = prependPaseoCliToPath(
+  const envWithAgentHooks = prependGangerCliToPath(
     baseEnv,
-    input.paseoCliBinDir === undefined ? resolvePaseoCliBinDir() : input.paseoCliBinDir,
+    input.gangerCliBinDir === undefined ? resolveGangerCliBinDir() : input.gangerCliBinDir,
   );
-  const envWithHookCli = injectPaseoHookCli(
+  const envWithHookCli = injectGangerHookCli(
     envWithAgentHooks,
-    input.paseoHookCliPath === undefined ? resolvePaseoCliExecutablePath() : input.paseoHookCliPath,
+    input.gangerHookCliPath === undefined ? resolveGangerCliExecutablePath() : input.gangerHookCliPath,
   );
 
   if (basename(input.shell) !== "zsh") {
@@ -475,12 +475,12 @@ export function buildTerminalEnvironment(
   const originalZdotdir = envWithHookCli.ZDOTDIR ?? "";
   return {
     ...envWithHookCli,
-    PASEO_ZSH_ZDOTDIR: originalZdotdir,
+    GANGER_ZSH_ZDOTDIR: originalZdotdir,
     ZDOTDIR: prepareZshShellIntegrationRuntimeDir(input.zshShellIntegrationDir),
   };
 }
 
-function injectPaseoHookCli(
+function injectGangerHookCli(
   env: Record<string, string>,
   cliPath: string | null,
 ): Record<string, string> {
@@ -490,28 +490,28 @@ function injectPaseoHookCli(
 
   return {
     ...env,
-    PASEO_HOOK_CLI: resolvePath(resolveExternalProcessPath(cliPath)),
+    GANGER_HOOK_CLI: resolvePath(resolveExternalProcessPath(cliPath)),
   };
 }
 
 // The environment and CLI path a terminal starts from: the caller's when it sends them (the
 // daemon controlling a detached worker does), this process's otherwise.
 function resolveTerminalEnvironmentSource(
-  input: Pick<CreateTerminalOptions, "baseEnv" | "paseoCliPath">,
-): Pick<BuildTerminalEnvironmentInput, "baseEnv" | "paseoCliBinDir" | "paseoHookCliPath"> {
+  input: Pick<CreateTerminalOptions, "baseEnv" | "gangerCliPath">,
+): Pick<BuildTerminalEnvironmentInput, "baseEnv" | "gangerCliBinDir" | "gangerHookCliPath"> {
   const source: Pick<
     BuildTerminalEnvironmentInput,
-    "baseEnv" | "paseoCliBinDir" | "paseoHookCliPath"
+    "baseEnv" | "gangerCliBinDir" | "gangerHookCliPath"
   > = {};
   if (input.baseEnv) source.baseEnv = input.baseEnv;
-  if (input.paseoCliPath !== undefined) {
-    source.paseoCliBinDir = input.paseoCliPath ? dirname(input.paseoCliPath) : null;
-    source.paseoHookCliPath = input.paseoCliPath;
+  if (input.gangerCliPath !== undefined) {
+    source.gangerCliBinDir = input.gangerCliPath ? dirname(input.gangerCliPath) : null;
+    source.gangerHookCliPath = input.gangerCliPath;
   }
   return source;
 }
 
-function prependPaseoCliToPath(
+function prependGangerCliToPath(
   env: Record<string, string>,
   cliBinDir: string | null,
 ): Record<string, string> {
@@ -765,7 +765,7 @@ export async function createTerminal(
     command,
     args = [],
     baseEnv,
-    paseoCliPath,
+    gangerCliPath,
   } = options;
   const resolvedShell = shell ?? resolveDefaultTerminalShell({ env: baseEnv });
 
@@ -813,9 +813,9 @@ export async function createTerminal(
     env: {
       ...env,
       ...activityEnv,
-      PASEO_WORKSPACE_ID: workspaceId,
+      GANGER_WORKSPACE_ID: workspaceId,
     },
-    ...resolveTerminalEnvironmentSource({ baseEnv, paseoCliPath }),
+    ...resolveTerminalEnvironmentSource({ baseEnv, gangerCliPath }),
   });
 
   await assertTerminalCommandCanStart({ command, cwd, env: terminalEnv });

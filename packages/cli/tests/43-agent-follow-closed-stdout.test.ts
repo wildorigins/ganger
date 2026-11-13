@@ -10,7 +10,7 @@
 
 import assert from "node:assert";
 import { connectToDaemon } from "../src/utils/client.ts";
-import { runPaseoCli, startTestDaemon } from "./helpers/test-daemon.ts";
+import { runGangerCli, startTestDaemon } from "./helpers/test-daemon.ts";
 
 console.log("=== Follow Commands With Closed Stdout Tests ===\n");
 
@@ -31,9 +31,9 @@ try {
     ["agent", "logs", agent.id, "--follow"],
     ["agent", "attach", agent.id],
   ]) {
-    const label = `paseo ${args.slice(0, 2).join(" ")}`;
+    const label = `ganger ${args.slice(0, 2).join(" ")}`;
     console.log(`Test: ${label} exits when its stdout reader is gone`);
-    const result = await runPaseoCli(daemon, [...args, "--host", host], {
+    const result = await runGangerCli(daemon, [...args, "--host", host], {
       closedStdout: true,
       timeout: 20_000,
     });

@@ -20,8 +20,8 @@ describe("cli-install-path", () => {
       resolveCliInstallSourcePath({
         platform: "linux",
         isPackaged: true,
-        executablePath: "/tmp/.mount_paseo123/paseo",
-        shimPath: "/tmp/.mount_paseo123/resources/bin/ganger",
+        executablePath: "/tmp/.mount_ganger123/ganger",
+        shimPath: "/tmp/.mount_ganger123/resources/bin/ganger",
         appImagePath: "/home/user/Applications/Ganger.AppImage",
       }),
     ).toBe("/home/user/Applications/Ganger.AppImage");
@@ -44,15 +44,15 @@ describe("cli-install-path", () => {
         platform: "win32",
         isPackaged: true,
         executablePath: "C:\\Users\\user\\AppData\\Local\\Programs\\Ganger\\Ganger.exe",
-        shimPath: "C:\\Users\\user\\AppData\\Local\\Programs\\Ganger\\resources\\bin\\paseo.cmd",
+        shimPath: "C:\\Users\\user\\AppData\\Local\\Programs\\Ganger\\resources\\bin\\ganger.cmd",
       }),
-    ).toBe("C:\\Users\\user\\AppData\\Local\\Programs\\Ganger\\resources\\bin\\paseo.cmd");
+    ).toBe("C:\\Users\\user\\AppData\\Local\\Programs\\Ganger\\resources\\bin\\ganger.cmd");
 
     expect(
       resolveCliInstallSourcePath({
         platform: "linux",
         isPackaged: false,
-        executablePath: "/opt/Ganger/paseo",
+        executablePath: "/opt/Ganger/ganger",
         shimPath: "/opt/Ganger/resources/bin/ganger",
       }),
     ).toBe("/opt/Ganger/resources/bin/ganger");
@@ -61,7 +61,7 @@ describe("cli-install-path", () => {
 
 describe("CLI executable selection", () => {
   const resolveWorkspaceCli = () =>
-    createRequire(import.meta.url).resolve("@getpaseo/cli/bin/ganger");
+    createRequire(import.meta.url).resolve("@ganger/cli/bin/ganger");
 
   it("uses the workspace CLI for an unpackaged Electron launcher", () => {
     expect(
@@ -79,7 +79,7 @@ describe("CLI executable selection", () => {
       resolveCliShimPath({
         platform: "linux",
         isPackaged: true,
-        executablePath: "/opt/Ganger/paseo",
+        executablePath: "/opt/Ganger/ganger",
         resolveWorkspaceCli,
       }),
     ).toBe(path.join("/opt/Ganger", "resources", "bin", "ganger"));

@@ -24,7 +24,7 @@ test("base selection RPCs are correlated while older checkout and branch message
     requestId: "status",
     error: null,
     isGit: true,
-    isPaseoOwnedWorktree: false,
+    isGangerOwnedWorktree: false,
     repoRoot: "/repo",
     currentBranch: "feature",
     isDirty: false,
@@ -626,7 +626,7 @@ test("speech config reads remain compatible with clients before features and fut
         tts: { provider: "openai", hasApiKey: false },
       },
     },
-    envOverrides: { "features.voiceMode.stt.provider": "PASEO_VOICE_STT_PROVIDER" },
+    envOverrides: { "features.voiceMode.stt.provider": "GANGER_VOICE_STT_PROVIDER" },
   };
   expect(oldSchema.parse(read)).toEqual(read);
   expect(MutableDaemonConfigSchema.parse(oldRead)).toEqual(oldRead);

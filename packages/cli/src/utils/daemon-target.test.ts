@@ -1,9 +1,9 @@
-import { parseHostTarget } from "@getpaseo/protocol/host-target";
+import { parseHostTarget } from "@ganger/protocol/host-target";
 import { test, expect } from "vitest";
 import { selectDaemonTarget, describeDaemonTarget } from "./daemon-target.js";
 import {
   resolveDaemonCredential,
-  resolveClientPaseoHome,
+  resolveClientGangerHome,
   buildDaemonConnectionCommandError,
 } from "./client.js";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 test("explicit selectors win over both environment selectors", () => {
-  const env = { PASEO_HOME: "/tmp/a", PASEO_HOST: "unused:12345" };
+  const env = { GANGER_HOME: "/tmp/a", GANGER_HOST: "unused:12345" };
   expect(selectDaemonTarget({ home: "/tmp/b" }, env)).toEqual({ kind: "instance", home: "/tmp/b" });
   expect(selectDaemonTarget({ host: "chosen:23456" }, env)).toEqual({
     kind: "endpoint",
@@ -21,18 +21,18 @@ test("explicit selectors win over both environment selectors", () => {
   expect(() => selectDaemonTarget({ home: "/tmp/b", host: "chosen:23456" }, {})).toThrow();
 });
 
-test("endpoint connections resolve local credentials from PASEO_HOME", () => {
+test("endpoint connections resolve local credentials from GANGER_HOME", () => {
   expect(
-    resolveClientPaseoHome(
+    resolveClientGangerHome(
       { kind: "endpoint", host: "localhost:6767" },
-      { PASEO_HOME: "/tmp/custom-home" },
+      { GANGER_HOME: "/tmp/custom-home" },
     ),
   ).toBe("/tmp/custom-home");
 });
 
 test("local operations ignore routing environment but reject an explicit endpoint", () => {
   expect(
-    selectDaemonTarget({}, { PASEO_HOME: "/tmp/b", PASEO_HOST: "unused:12345" }, true),
+    selectDaemonTarget({}, { GANGER_HOME: "/tmp/b", GANGER_HOST: "unused:12345" }, true),
   ).toEqual({ kind: "instance", home: "/tmp/b" });
   expect(() => selectDaemonTarget({ host: "chosen:23456" }, {}, true)).toThrow();
 });
@@ -75,12 +75,12 @@ test("malformed endpoint diagnostics never expose the supplied credential", () =
 });
 
 test("CLI selects an explicit password before a matching local credential and never sends the latter remotely", async () => {
-  const home = await mkdtemp(join(tmpdir(), "paseo-cli-credential-"));
-  const previousPassword = process.env.PASEO_PASSWORD;
-  delete process.env.PASEO_PASSWORD;
+  const home = await mkdtemp(join(tmpdir(), "ganger-cli-credential-"));
+  const previousPassword = process.env.GANGER_PASSWORD;
+  delete process.env.GANGER_PASSWORD;
   try {
     const token = "a".repeat(43);
-    await writeFile(join(home, "paseo.pid"), JSON.stringify({ listen: "127.0.0.1:6767" }));
+    await writeFile(join(home, "ganger.pid"), JSON.stringify({ listen: "127.0.0.1:6767" }));
     await writeFile(join(home, "local-credential"), token);
     expect(resolveDaemonCredential("tcp://localhost:6767", home)).toEqual({
       kind: "localCredential",
@@ -92,13 +92,13 @@ test("CLI selects an explicit password before a matching local credential and ne
       password: "explicit",
     });
   } finally {
-    if (previousPassword === undefined) delete process.env.PASEO_PASSWORD;
-    else process.env.PASEO_PASSWORD = previousPassword;
+    if (previousPassword === undefined) delete process.env.GANGER_PASSWORD;
+    else process.env.GANGER_PASSWORD = previousPassword;
     await rm(home, { recursive: true, force: true });
   }
 });
 
-test.each(["/tmp/paseo.sock", "\\\\.\\pipe\\paseo", "localhost:6767", "[::1]:6767", "6767"])(
+test.each(["/tmp/ganger.sock", "\\\\.\\pipe\\ganger", "localhost:6767", "[::1]:6767", "6767"])(
   "validated bare target %s keeps its spelling in command hints",
   (host) => {
     expect(describeDaemonTarget({ kind: "endpoint", host })).toBe(host);

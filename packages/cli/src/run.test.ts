@@ -59,9 +59,9 @@ describe("runCli", () => {
       createCliParseArgv({
         argv: [],
         cwd: process.cwd(),
-        nodeArgv: ["node", "paseo"],
+        nodeArgv: ["node", "ganger"],
       }),
-    ).toEqual(["node", "paseo", "onboard"]);
+    ).toEqual(["node", "ganger", "onboard"]);
   });
 
   it("routes the root home-network flag to onboard", () => {
@@ -69,9 +69,9 @@ describe("runCli", () => {
       createCliParseArgv({
         argv: ["--home-network"],
         cwd: process.cwd(),
-        nodeArgv: ["node", "paseo"],
+        nodeArgv: ["node", "ganger"],
       }),
-    ).toEqual(["node", "paseo", "onboard", "--home-network"]);
+    ).toEqual(["node", "ganger", "onboard", "--home-network"]);
   });
 
   it("preserves known CLI command argv", () => {
@@ -79,9 +79,9 @@ describe("runCli", () => {
       createCliParseArgv({
         argv: ["daemon", "set-password"],
         cwd: process.cwd(),
-        nodeArgv: ["node", "paseo"],
+        nodeArgv: ["node", "ganger"],
       }),
-    ).toEqual(["node", "paseo", "daemon", "set-password"]);
+    ).toEqual(["node", "ganger", "daemon", "set-password"]);
   });
 
   it("preserves the hooks command argv", () => {
@@ -89,13 +89,13 @@ describe("runCli", () => {
       createCliParseArgv({
         argv: ["hooks", "claude", "UserPromptSubmit"],
         cwd: process.cwd(),
-        nodeArgv: ["node", "paseo"],
+        nodeArgv: ["node", "ganger"],
       }),
-    ).toEqual(["node", "paseo", "hooks", "claude", "UserPromptSubmit"]);
+    ).toEqual(["node", "ganger", "hooks", "claude", "UserPromptSubmit"]);
   });
 
   it("finishes the command quietly when stdout is closed before it writes its output", async () => {
-    const home = mkdtempSync(path.join(tmpdir(), "paseo-cli-closed-stdout-"));
+    const home = mkdtempSync(path.join(tmpdir(), "ganger-cli-closed-stdout-"));
 
     try {
       const result = await runCliWithClosedStdout(["daemon", "status", "--json", "--home", home]);
@@ -108,7 +108,7 @@ describe("runCli", () => {
   }, 30_000);
 
   it("classifies existing unknown directories as open-project invocations", () => {
-    const root = mkdtempSync(path.join(tmpdir(), "paseo-cli-run-"));
+    const root = mkdtempSync(path.join(tmpdir(), "ganger-cli-run-"));
     const project = path.join(root, "repository");
     mkdirSync(project);
 
@@ -117,7 +117,7 @@ describe("runCli", () => {
         createCliParseArgv({
           argv: ["repository"],
           cwd: root,
-          nodeArgv: ["node", "paseo"],
+          nodeArgv: ["node", "ganger"],
         }),
       ).toEqual({
         kind: "open-project",

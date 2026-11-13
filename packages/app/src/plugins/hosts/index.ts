@@ -1,6 +1,6 @@
-import { createPaseoApi, type PaseoApi } from "@getpaseo/client";
-import type { DaemonClient } from "@getpaseo/client/internal/daemon-client";
-import type { PluginHostSummary } from "@getpaseo/plugin/client";
+import { createGangerApi, type GangerApi } from "@ganger/client";
+import type { DaemonClient } from "@ganger/client/internal/daemon-client";
+import type { PluginHostSummary } from "@ganger/plugin/client";
 
 export interface PluginHostsSource {
   getHosts(): readonly { serverId: string; label: string }[];
@@ -16,7 +16,7 @@ export interface PluginHostsSource {
 export function createPluginHosts(source: PluginHostsSource, signal: AbortSignal) {
   const clients = new Map<
     string,
-    { client: DaemonClient; api: PaseoApi; lifetime: AbortController }
+    { client: DaemonClient; api: GangerApi; lifetime: AbortController }
   >();
   const listeners = new Set<() => void>();
   let snapshot: readonly PluginHostSummary[] = [];
@@ -74,7 +74,7 @@ export function createPluginHosts(source: PluginHostsSource, signal: AbortSignal
         listeners.delete(listener);
       };
     },
-    getPaseoClient(serverId: string): PaseoApi {
+    getGangerClient(serverId: string): GangerApi {
       const client = resolve(serverId);
       const existing = clients.get(serverId);
       if (existing?.client === client) return existing.api;
@@ -89,13 +89,13 @@ export function createPluginHosts(source: PluginHostsSource, signal: AbortSignal
           return (...args: unknown[]) => {
             if (lifetime.signal.aborted) throw new Error(`Ganger client is released: ${serverId}`);
             if (resolve(serverId) !== client) {
-              throw new Error(`Ganger connection changed; call getPaseoClient again: ${serverId}`);
+              throw new Error(`Ganger connection changed; call getGangerClient again: ${serverId}`);
             }
             return Reflect.apply(value, target, args);
           };
         },
       });
-      const api = createPaseoApi(borrowed, { signal: lifetime.signal });
+      const api = createGangerApi(borrowed, { signal: lifetime.signal });
       const dispose = api.dispose;
       api.dispose = () => {
         if (clients.get(serverId)?.api === api) clients.delete(serverId);

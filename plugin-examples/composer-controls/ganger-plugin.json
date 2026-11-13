@@ -1,0 +1,4 @@
+{
+  "id": "composer-controls-example",
+  "requirements": { "ganger": ">=0.8.0" }
+}

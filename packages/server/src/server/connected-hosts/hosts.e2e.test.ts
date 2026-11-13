@@ -4,10 +4,10 @@ import { createTestAgentClients } from "../test-utils/fake-agent-client.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, expect, test } from "vitest";
-import { createPaseoApi } from "@getpaseo/client";
-import { createHostClient, createHostChannelTransport } from "@getpaseo/client/node";
-import { createTestPaseoDaemon, type TestPaseoDaemon } from "../test-utils/paseo-daemon.js";
-import type { HostDirectory } from "@getpaseo/protocol/hosts";
+import { createGangerApi } from "@ganger/client";
+import { createHostClient, createHostChannelTransport } from "@ganger/client/node";
+import { createTestGangerDaemon, type TestGangerDaemon } from "../test-utils/ganger-daemon.js";
+import type { HostDirectory } from "@ganger/protocol/hosts";
 
 const cleanup: (() => Promise<unknown>)[] = [];
 
@@ -55,13 +55,13 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).toReversed()) await close();
 });
 async function daemon(
-  options: Parameters<typeof createTestPaseoDaemon>[0] = {},
-): Promise<TestPaseoDaemon> {
-  const instance = await createTestPaseoDaemon(options);
+  options: Parameters<typeof createTestGangerDaemon>[0] = {},
+): Promise<TestGangerDaemon> {
+  const instance = await createTestGangerDaemon(options);
   cleanup.push(() => instance.close());
   return instance;
 }
-async function api(instance: TestPaseoDaemon) {
+async function api(instance: TestGangerDaemon) {
   const client = createHostClient(`127.0.0.1:${instance.port}`, {
     clientId: crypto.randomUUID(),
     reconnect: { enabled: false },
@@ -69,19 +69,19 @@ async function api(instance: TestPaseoDaemon) {
   await client.connect();
   expect(client.getLastServerInfoMessage()).toMatchObject({ sourceId: "owner" });
   expect(client.getLastServerInfoMessage()).not.toHaveProperty("principalId");
-  const paseo = createPaseoApi(client);
+  const ganger = createGangerApi(client);
   cleanup.push(async () => {
-    await paseo.dispose();
+    await ganger.dispose();
     await client.close();
   });
-  return { paseo, client };
+  return { ganger, client };
 }
-async function online(paseo: ReturnType<typeof createPaseoApi>): Promise<HostDirectory> {
+async function online(ganger: ReturnType<typeof createGangerApi>): Promise<HostDirectory> {
   let directory!: HostDirectory;
   await expect
     .poll(
       async () => {
-        directory = await paseo.hosts.list();
+        directory = await ganger.hosts.list();
         return directory.hosts[0]?.status;
       },
       { timeout: 15000 },
@@ -92,8 +92,8 @@ async function online(paseo: ReturnType<typeof createPaseoApi>): Promise<HostDir
 
 test("SDK saves unreachable hosts, rejects syntax and preserves source identity without exposing secrets", async () => {
   const a = await daemon();
-  const { paseo } = await api(a);
-  await expect(paseo.hosts.add({ connection: "ssh://-bad" })).rejects.toMatchObject({
+  const { ganger } = await api(a);
+  await expect(ganger.hosts.add({ connection: "ssh://-bad" })).rejects.toMatchObject({
     code: "invalid_connection",
   });
   for (const connection of [
@@ -101,12 +101,12 @@ test("SDK saves unreachable hosts, rejects syntax and preserves source identity 
     "not-a-scheme://localhost:6767",
     "localhost/path:6767",
   ]) {
-    const failure = await paseo.hosts.add({ connection }).catch((error: unknown) => error);
+    const failure = await ganger.hosts.add({ connection }).catch((error: unknown) => error);
     expect(failure).toMatchObject({ code: "invalid_connection" });
     expect(String(failure)).not.toContain("example-secret");
-    expect((await paseo.hosts.list()).hosts).toEqual([]);
+    expect((await ganger.hosts.list()).hosts).toEqual([]);
   }
-  const saved = await paseo.hosts.add({
+  const saved = await ganger.hosts.add({
     connection: "tcp://127.0.0.1:1?password=private-secret",
     label: "Unavailable",
     metadata: { team: "infra" },
@@ -120,10 +120,10 @@ test("SDK saves unreachable hosts, rejects syntax and preserves source identity 
     metadata: { team: "infra" },
     enabled: true,
   });
-  expect(JSON.stringify(await paseo.hosts.list())).not.toContain("private-secret");
-  await paseo.hosts.update(saved.registrationId, { enabled: false });
+  expect(JSON.stringify(await ganger.hosts.list())).not.toContain("private-secret");
+  await ganger.hosts.update(saved.registrationId, { enabled: false });
   expect(
-    await paseo.hosts.add({
+    await ganger.hosts.add({
       connection: "tcp://127.0.0.1:1?password=private-secret",
       label: "Unavailable",
       metadata: { team: "infra" },
@@ -131,24 +131,24 @@ test("SDK saves unreachable hosts, rejects syntax and preserves source identity 
     }),
   ).toMatchObject({ registrationId: saved.registrationId, enabled: false, status: "disabled" });
   await expect(
-    paseo.hosts.add({ connection: "127.0.0.1:2", sourceKey: "stable" }),
+    ganger.hosts.add({ connection: "127.0.0.1:2", sourceKey: "stable" }),
   ).rejects.toMatchObject({ code: "source_conflict" });
-  await paseo.hosts.remove(saved.registrationId);
-  expect((await paseo.hosts.list()).hosts).toEqual([]);
+  await ganger.hosts.remove(saved.registrationId);
+  expect((await ganger.hosts.list()).hosts).toEqual([]);
 });
 
 test("ordinary routed APIs isolate scopes and enforce one-hop, disable and origin disposal", async () => {
   const b = await daemon();
   const wire = await hostWire(b);
   const a = await daemon();
-  const { paseo } = await api(a);
-  const observation = paseo.hosts.observe();
+  const { ganger } = await api(a);
+  const observation = ganger.hosts.observe();
   expect((await observation.ready).hosts).toEqual([]);
-  const saved = await paseo.hosts.add({ connection: wire.connection, label: "B" });
-  const directory = await online(paseo);
+  const saved = await ganger.hosts.add({ connection: wire.connection, label: "B" });
+  const directory = await online(ganger);
   const serverId = directory.hosts[0]!.serverId!;
-  const first = await paseo.hosts.client(serverId);
-  const second = await paseo.hosts.client(serverId);
+  const first = await ganger.hosts.client(serverId);
+  const second = await ganger.hosts.client(serverId);
   expect(wire.connections()).toBe(1);
   expect(wire.active()).toBe(1);
   const workspaces = await second.workspaces.list({ subscribe: {} });
@@ -159,10 +159,10 @@ test("ordinary routed APIs isolate scopes and enforce one-hop, disable and origi
   await expect(second.hosts.client(directory.self.serverId)).rejects.toMatchObject({
     code: "unsupported_capability",
   });
-  await paseo.hosts.update(saved.registrationId, { enabled: false });
-  await expect(paseo.hosts.client(serverId)).rejects.toMatchObject({ code: "host_disabled" });
-  await paseo.hosts.update(saved.registrationId, { enabled: true });
-  await online(paseo);
+  await ganger.hosts.update(saved.registrationId, { enabled: false });
+  await expect(ganger.hosts.client(serverId)).rejects.toMatchObject({ code: "host_disabled" });
+  await ganger.hosts.update(saved.registrationId, { enabled: true });
+  await online(ganger);
   await expect
     .poll(
       async () => {
@@ -180,15 +180,15 @@ test("ordinary routed APIs isolate scopes and enforce one-hop, disable and origi
   await second.dispose();
   expect(wire.active()).toBe(1);
   await observation.release();
-  await paseo.dispose();
+  await ganger.dispose();
 });
 
 test("routed authority isolates simultaneous sessions and preserves ordinary permission RPC errors", async () => {
   const b = await daemon();
   const a = await daemon();
   const owner = await api(a);
-  await owner.paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-  const directory = await online(owner.paseo);
+  await owner.ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+  const directory = await online(owner.ganger);
   const serverId = directory.hosts[0]!.serverId!;
   const viewerClient = createHostClient(`127.0.0.1:${a.port}`, {
     clientId: "overlapping",
@@ -196,7 +196,7 @@ test("routed authority isolates simultaneous sessions and preserves ordinary per
     reconnect: { enabled: false },
   });
   await viewerClient.connect();
-  const viewer = createPaseoApi(viewerClient);
+  const viewer = createGangerApi(viewerClient);
   cleanup.push(async () => {
     await viewer.dispose();
     await viewerClient.close();
@@ -204,19 +204,19 @@ test("routed authority isolates simultaneous sessions and preserves ordinary per
   const remote = await viewer.hosts.client(serverId);
   expect((await remote.workspaces.list()).entries).toEqual([]);
   await expect(
-    remote.workspaces.create({ source: { kind: "directory", path: b.paseoHome } }),
+    remote.workspaces.create({ source: { kind: "directory", path: b.gangerHome } }),
   ).rejects.toMatchObject({ code: "access_denied" });
   await expect(viewer.hosts.add({ connection: "127.0.0.1:1" })).rejects.toMatchObject({
     code: "permission_denied",
   });
-  expect((await owner.paseo.hosts.list()).hosts).toHaveLength(1);
+  expect((await owner.ganger.hosts.list()).hosts).toHaveLength(1);
   const directClient = createHostClient(`127.0.0.1:${b.port}`, {
     clientId: crypto.randomUUID(),
     sessionPermissions: ["daemon.read", "workspace.read"],
     reconnect: { enabled: false },
   });
   await directClient.connect();
-  const direct = createPaseoApi(directClient);
+  const direct = createGangerApi(directClient);
   cleanup.push(async () => {
     await direct.dispose();
     await directClient.close();
@@ -238,9 +238,9 @@ test("distinct origin sessions cannot collide through a caller-selected route sc
   const wire = await hostWire(b);
   const a = await daemon();
   const admin = await api(a);
-  await admin.paseo.hosts.add({ connection: wire.connection });
-  const serverId = (await online(admin.paseo)).hosts[0]!.serverId!;
-  const remote = await admin.paseo.hosts.client(serverId);
+  await admin.ganger.hosts.add({ connection: wire.connection });
+  const serverId = (await online(admin.ganger)).hosts[0]!.serverId!;
+  const remote = await admin.ganger.hosts.client(serverId);
   const workspace = await remote.workspaces.create({
     source: { kind: "directory", path: b.staticDir },
   });
@@ -315,13 +315,13 @@ import {
   decodeTerminalStreamFrame,
   encodeTerminalStreamFrame,
   TerminalStreamOpcode,
-} from "@getpaseo/protocol/binary-frames/index";
+} from "@ganger/protocol/binary-frames/index";
 import {
   WSOutboundMessageSchema,
   type SessionOutboundMessage,
   type SessionInboundMessage,
-} from "@getpaseo/protocol/messages";
-import { DaemonClient } from "@getpaseo/client/internal/daemon-client";
+} from "@ganger/protocol/messages";
+import { DaemonClient } from "@ganger/client/internal/daemon-client";
 class RoutePeer {
   readonly messages: SessionOutboundMessage[] = [];
   readonly bytes: Uint8Array[] = [];
@@ -468,52 +468,52 @@ test("identity discovery failures remain inspectable and changing a pinned desti
   const a = await daemon();
   const b = await daemon();
   const c = await daemon();
-  const { paseo } = await api(a);
-  const self = await paseo.hosts.add({ connection: `127.0.0.1:${a.port}` });
-  await expect.poll(async () => (await paseo.hosts.list()).hosts[0]!.error?.code).toBe("self_host");
-  expect((await paseo.hosts.list()).hosts[0]!.serverId).toBe(a.daemon.getServerId());
-  await paseo.hosts.remove(self.registrationId);
-  const original = await paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-  const bId = (await online(paseo)).hosts[0]!.serverId;
-  const duplicate = await paseo.hosts.add({ connection: `ws://127.0.0.1:${b.port}/ws` });
+  const { ganger } = await api(a);
+  const self = await ganger.hosts.add({ connection: `127.0.0.1:${a.port}` });
+  await expect.poll(async () => (await ganger.hosts.list()).hosts[0]!.error?.code).toBe("self_host");
+  expect((await ganger.hosts.list()).hosts[0]!.serverId).toBe(a.daemon.getServerId());
+  await ganger.hosts.remove(self.registrationId);
+  const original = await ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+  const bId = (await online(ganger)).hosts[0]!.serverId;
+  const duplicate = await ganger.hosts.add({ connection: `ws://127.0.0.1:${b.port}/ws` });
   await expect
-    .poll(async () => (await paseo.hosts.list()).hosts[1]!.error?.code)
+    .poll(async () => (await ganger.hosts.list()).hosts[1]!.error?.code)
     .toBe("duplicate_host");
-  expect((await paseo.hosts.list()).hosts[1]!.serverId).toBe(bId);
-  await paseo.hosts.remove(duplicate.registrationId);
-  await paseo.hosts.update(original.registrationId, { connection: `127.0.0.1:${c.port}` });
+  expect((await ganger.hosts.list()).hosts[1]!.serverId).toBe(bId);
+  await ganger.hosts.remove(duplicate.registrationId);
+  await ganger.hosts.update(original.registrationId, { connection: `127.0.0.1:${c.port}` });
   await expect
-    .poll(async () => (await paseo.hosts.list()).hosts[0]!.error?.code)
+    .poll(async () => (await ganger.hosts.list()).hosts[0]!.error?.code)
     .toBe("server_id_mismatch");
-  expect((await paseo.hosts.list()).hosts[0]!.serverId).toBe(bId);
-  await paseo.hosts.update(original.registrationId, {
+  expect((await ganger.hosts.list()).hosts[0]!.serverId).toBe(bId);
+  await ganger.hosts.update(original.registrationId, {
     connection: `127.0.0.1:${c.port}`,
     replaceIdentity: true,
   });
-  expect((await online(paseo)).hosts[0]!.serverId).toBe(c.daemon.getServerId());
+  expect((await online(ganger)).hosts[0]!.serverId).toBe(c.daemon.getServerId());
 });
 
 test("disabled host configuration and source survive a fresh daemon instance", async () => {
-  const root = await mkdtemp(join(tmpdir(), "paseo-host-restart-"));
+  const root = await mkdtemp(join(tmpdir(), "ganger-host-restart-"));
   cleanup.push(() => rm(root, { recursive: true, force: true }));
-  const a = await createTestPaseoDaemon({ paseoHomeRoot: root, cleanup: false });
+  const a = await createTestGangerDaemon({ gangerHomeRoot: root, cleanup: false });
   cleanup.push(() => a.close());
-  const { paseo } = await api(a);
-  const host = await paseo.hosts.add({
+  const { ganger } = await api(a);
+  const host = await ganger.hosts.add({
     connection: "tcp://127.0.0.1:1?password=secret",
     label: "Persistent",
     metadata: { team: "infra" },
     sourceKey: "stable",
   });
-  await paseo.hosts.update(host.registrationId, { enabled: false });
+  await ganger.hosts.update(host.registrationId, { enabled: false });
   // Windows exposes inherited ACLs, not POSIX owner/group/other mode bits.
   if (process.platform !== "win32")
-    expect((await stat(join(a.paseoHome, "hosts.json"))).mode & 0o777).toBe(0o600);
+    expect((await stat(join(a.gangerHome, "hosts.json"))).mode & 0o777).toBe(0o600);
   await a.close();
-  const restarted = await createTestPaseoDaemon({ paseoHomeRoot: root, cleanup: false });
+  const restarted = await createTestGangerDaemon({ gangerHomeRoot: root, cleanup: false });
   cleanup.push(() => restarted.close());
   const next = await api(restarted);
-  expect((await next.paseo.hosts.list()).hosts).toEqual([
+  expect((await next.ganger.hosts.list()).hosts).toEqual([
     expect.objectContaining({
       registrationId: host.registrationId,
       label: "Persistent",
@@ -528,27 +528,27 @@ test("disabled host configuration and source survive a fresh daemon instance", a
 test("server plugins use ordinary remote SDK operations and retain qualified source ownership on B", async () => {
   const b = await daemon();
   const a = await daemon();
-  const { paseo, client } = await api(a);
-  await paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-  const serverId = (await online(paseo)).hosts[0]!.serverId!;
+  const { ganger, client } = await api(a);
+  await ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+  const serverId = (await online(ganger)).hosts[0]!.serverId!;
   const directory = join(a.staticDir, "host-plugin");
   await mkdir(directory);
   await writeFile(
-    join(directory, "paseo-plugin.json"),
+    join(directory, "ganger-plugin.json"),
     JSON.stringify({
       id: "connected-host-test",
-      requirements: { paseo: `>=${resolveDaemonVersion(import.meta.url)}` },
+      requirements: { ganger: `>=${resolveDaemonVersion(import.meta.url)}` },
     }),
   );
   await writeFile(
     join(directory, "index.server.ts"),
     `
-import { defineRpc } from "@getpaseo/plugin";
+import { defineRpc } from "@ganger/plugin";
 import { z } from "zod";
 const operate = defineRpc({ name: "operate", input: z.object({ serverId: z.string(), path: z.string() }), output: z.object({ workspaceId: z.string(), registrationId: z.string(), sourceId: z.string() }) });
 export default function contribute(server) {
   server.handle(operate, async (input, context) => {
-    const remote = await context.paseo.hosts.client(input.serverId);
+    const remote = await context.ganger.hosts.client(input.serverId);
     try {
       const workspace = await remote.workspaces.create({ source: { kind: "directory", path: input.path }, title: "Plugin remote workspace" });
       const host = await remote.hosts.add({ connection: "127.0.0.1:1", sourceKey: "plugin-stable", metadata: { team: "plugin" } });
@@ -570,8 +570,8 @@ export default function contribute(server) {
     sourceId: `route:owner:${a.daemon.getServerId()}:plugin%3Aconnected-host-test`,
   });
   const direct = await api(b);
-  expect((await direct.paseo.workspaces.list()).entries).toHaveLength(1);
-  expect((await direct.paseo.hosts.list()).hosts[0]).toMatchObject({
+  expect((await direct.ganger.workspaces.list()).entries).toHaveLength(1);
+  expect((await direct.ganger.hosts.list()).hosts[0]).toMatchObject({
     source: {
       id: `route:owner:${a.daemon.getServerId()}:plugin%3Aconnected-host-test`,
       key: "plugin-stable",
@@ -579,7 +579,7 @@ export default function contribute(server) {
     metadata: { team: "plugin" },
   });
   await client.removePlugin("connected-host-test");
-  expect((await direct.paseo.workspaces.list()).entries).toHaveLength(1);
+  expect((await direct.ganger.workspaces.list()).entries).toHaveLength(1);
 });
 
 import { execFile, spawn } from "node:child_process";
@@ -658,19 +658,19 @@ test("resuming an A session with narrower grants terminates existing routes and 
   const b = await daemon();
   const a = await daemon();
   const admin = await api(a);
-  await admin.paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-  const serverId = (await online(admin.paseo)).hosts[0]!.serverId!;
+  await admin.ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+  const serverId = (await online(admin.ganger)).hosts[0]!.serverId!;
   const origin = createHostClient(`127.0.0.1:${a.port}`, {
     clientId: "resumed-authority",
     reconnect: { enabled: false },
   });
   await origin.connect();
-  const paseo = createPaseoApi(origin);
+  const ganger = createGangerApi(origin);
   cleanup.push(async () => {
-    await paseo.dispose();
+    await ganger.dispose();
     await origin.close();
   });
-  const remote = await paseo.hosts.client(serverId);
+  const remote = await ganger.hosts.client(serverId);
   const observed = await remote.workspaces.list({ subscribe: {} });
   const snapshots: unknown[] = [];
   observed.subscription.subscribe({
@@ -738,34 +738,34 @@ test("old capabilities fail before execution and authentication errors recover t
   });
   await old.connect();
   cleanup.push(() => old.close());
-  await expect(createPaseoApi(old).hosts.add({ connection: "127.0.0.1:1" })).rejects.toMatchObject({
+  await expect(createGangerApi(old).hosts.add({ connection: "127.0.0.1:1" })).rejects.toMatchObject({
     code: "unsupported_capability",
   });
   expect(operations).toEqual([]);
   const a = await daemon();
-  const { paseo } = await api(a);
-  const registration = await paseo.hosts.add({ connection: `127.0.0.1:${address.port}` });
+  const { ganger } = await api(a);
+  const registration = await ganger.hosts.add({ connection: `127.0.0.1:${address.port}` });
   await expect
-    .poll(async () => (await paseo.hosts.list()).hosts[0]!.error?.code)
+    .poll(async () => (await ganger.hosts.list()).hosts[0]!.error?.code)
     .toBe("unsupported_capability");
-  await expect(paseo.hosts.client("srv_old")).rejects.toMatchObject({
+  await expect(ganger.hosts.client("srv_old")).rejects.toMatchObject({
     code: "unsupported_capability",
   });
   expect(operations).toEqual([]);
-  await paseo.hosts.remove(registration.registrationId);
-  const b = await createTestPaseoDaemon({ auth: { password: hashSync("right-password", 4) } });
+  await ganger.hosts.remove(registration.registrationId);
+  const b = await createTestGangerDaemon({ auth: { password: hashSync("right-password", 4) } });
   cleanup.push(() => b.close());
-  const saved = await paseo.hosts.add({
+  const saved = await ganger.hosts.add({
     connection: `tcp://127.0.0.1:${b.port}?password=wrong-password`,
   });
   await expect
-    .poll(async () => (await paseo.hosts.list()).hosts[0]!.error?.code)
+    .poll(async () => (await ganger.hosts.list()).hosts[0]!.error?.code)
     .toBe("authentication_failed");
-  expect(JSON.stringify(await paseo.hosts.list())).not.toContain("wrong-password");
-  await paseo.hosts.update(saved.registrationId, {
+  expect(JSON.stringify(await ganger.hosts.list())).not.toContain("wrong-password");
+  await ganger.hosts.update(saved.registrationId, {
     connection: `tcp://127.0.0.1:${b.port}?password=right-password`,
   });
-  expect((await online(paseo)).hosts[0]!.serverId).toBe(b.daemon.getServerId());
+  expect((await online(ganger)).hosts[0]!.serverId).toBe(b.daemon.getServerId());
 });
 
 async function updatableDestination() {
@@ -823,12 +823,12 @@ async function updatableDestination() {
     },
   };
 }
-async function capabilityRetry(paseo: ReturnType<typeof createPaseoApi>): Promise<number> {
+async function capabilityRetry(ganger: ReturnType<typeof createGangerApi>): Promise<number> {
   let retryAt = "";
   await expect
     .poll(
       async () => {
-        const row = (await paseo.hosts.list()).hosts[0];
+        const row = (await ganger.hosts.list()).hosts[0];
         retryAt = row?.nextRetryAt ?? "";
         return row;
       },
@@ -845,43 +845,43 @@ async function capabilityRetry(paseo: ReturnType<typeof createPaseoApi>): Promis
 test("a destination updated past unsupported_capability keeps its guidance while retrying and comes online, while duplicate_host stays terminal", async () => {
   const destination = await updatableDestination();
   const a = await daemon();
-  const { paseo } = await api(a);
-  const host = await paseo.hosts.add({ connection: `127.0.0.1:${destination.port}` });
-  await capabilityRetry(paseo);
+  const { ganger } = await api(a);
+  const host = await ganger.hosts.add({ connection: `127.0.0.1:${destination.port}` });
+  await capabilityRetry(ganger);
   destination.hold();
   await expect
-    .poll(async () => (await paseo.hosts.list()).hosts[0], { timeout: 5000 })
+    .poll(async () => (await ganger.hosts.list()).hosts[0], { timeout: 5000 })
     .toMatchObject({ status: "connecting", error: { code: "unsupported_capability" } });
-  await expect(paseo.hosts.client("srv_updated")).rejects.toMatchObject({
+  await expect(ganger.hosts.client("srv_updated")).rejects.toMatchObject({
     code: "unsupported_capability",
   });
   destination.update();
-  expect((await online(paseo)).hosts[0]).toMatchObject({
+  expect((await online(ganger)).hosts[0]).toMatchObject({
     registrationId: host.registrationId,
     serverId: "srv_updated",
     nextRetryAt: null,
     error: null,
   });
-  await paseo.hosts.add({ connection: `ws://127.0.0.1:${destination.port}/ws` });
+  await ganger.hosts.add({ connection: `ws://127.0.0.1:${destination.port}/ws` });
   await expect
-    .poll(async () => (await paseo.hosts.list()).hosts[1], { timeout: 5000 })
+    .poll(async () => (await ganger.hosts.list()).hosts[1], { timeout: 5000 })
     .toMatchObject({ status: "error", nextRetryAt: null, error: { code: "duplicate_host" } });
 });
 
 test("disabling or removing a host cancels its pending capability retry", async () => {
   const destination = await updatableDestination();
   const a = await daemon();
-  const { paseo } = await api(a);
-  const host = await paseo.hosts.add({ connection: `127.0.0.1:${destination.port}` });
-  let retryAt = await capabilityRetry(paseo);
+  const { ganger } = await api(a);
+  const host = await ganger.hosts.add({ connection: `127.0.0.1:${destination.port}` });
+  let retryAt = await capabilityRetry(ganger);
   let connections = destination.connections();
-  await paseo.hosts.update(host.registrationId, { enabled: false });
+  await ganger.hosts.update(host.registrationId, { enabled: false });
   await new Promise((resolve) => setTimeout(resolve, retryAt - Date.now() + 500));
   expect(destination.connections()).toBe(connections);
-  await paseo.hosts.update(host.registrationId, { enabled: true });
-  retryAt = await capabilityRetry(paseo);
+  await ganger.hosts.update(host.registrationId, { enabled: true });
+  retryAt = await capabilityRetry(ganger);
   connections = destination.connections();
-  await paseo.hosts.remove(host.registrationId);
+  await ganger.hosts.remove(host.registrationId);
   await new Promise((resolve) => setTimeout(resolve, retryAt - Date.now() + 500));
   expect(destination.connections()).toBe(connections);
 });
@@ -892,7 +892,7 @@ import {
   generateKeyPair,
   openDaemonSecureChannel,
   type Transport,
-} from "@getpaseo/secure-channel/e2ee";
+} from "@ganger/secure-channel/e2ee";
 
 test("an unreachable saved target becomes online after its daemon starts without being added again", async () => {
   const reservation = createServer();
@@ -902,12 +902,12 @@ test("an unreachable saved target becomes online after its daemon starts without
   if (!address || typeof address === "string") throw new Error("Missing reserved port");
   await new Promise<void>((resolve) => reservation.close(() => resolve()));
   const a = await daemon();
-  const { paseo } = await api(a);
-  const host = await paseo.hosts.add({ connection: `127.0.0.1:${address.port}` });
-  await expect.poll(async () => (await paseo.hosts.list()).hosts[0]!.status).toBe("offline");
-  const b = await createTestPaseoDaemon({ listenPort: address.port });
+  const { ganger } = await api(a);
+  const host = await ganger.hosts.add({ connection: `127.0.0.1:${address.port}` });
+  await expect.poll(async () => (await ganger.hosts.list()).hosts[0]!.status).toBe("offline");
+  const b = await createTestGangerDaemon({ listenPort: address.port });
   cleanup.push(() => b.close());
-  expect((await online(paseo)).hosts[0]).toMatchObject({
+  expect((await online(ganger)).hosts[0]).toMatchObject({
     registrationId: host.registrationId,
     serverId: b.daemon.getServerId(),
     status: "online",
@@ -919,10 +919,10 @@ test("an unreachable saved target becomes online after its daemon starts without
 test("losing a sent mutation result retains ordinary errors, identifies the destination and never replays it", async () => {
   const b = await daemon();
   const a = await daemon();
-  const { paseo, client } = await api(a);
-  await paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-  const serverId = (await online(paseo)).hosts[0]!.serverId!;
-  const remote = await paseo.hosts.client(serverId);
+  const { ganger, client } = await api(a);
+  await ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+  const serverId = (await online(ganger)).hosts[0]!.serverId!;
+  const remote = await ganger.hosts.client(serverId);
   const pending = remote.config.patch({ pluginsEnabled: false });
   const result = pending.catch((error: unknown) => error);
   await client.close();
@@ -937,7 +937,7 @@ test("losing a sent mutation result retains ordinary errors, identifies the dest
   });
   const direct = await api(b);
   await direct.client.close();
-  const terminalFailure = (await direct.paseo.terminals
+  const terminalFailure = (await direct.ganger.terminals
     .list()
     .catch((error: unknown) => error)) as Error;
   await expect(remote.terminals.list()).rejects.toThrow(terminalFailure.message);
@@ -945,7 +945,7 @@ test("losing a sent mutation result retains ordinary errors, identifies the dest
     source: { kind: "directory" as const, path: "/tmp" },
     workspaceId: "offline-never-created",
   };
-  const creationFailure = (await direct.paseo.workspaces
+  const creationFailure = (await direct.ganger.workspaces
     .create(creation)
     .catch((error: unknown) => error)) as Error;
   await expect(remote.workspaces.create(creation)).rejects.toThrow(creationFailure.message);
@@ -1007,28 +1007,28 @@ test("disposing an origin during routed handshake settles acquisition and closes
   const address = http.address();
   if (!address || typeof address === "string") throw new Error("Missing pending endpoint port");
   const a = await daemon();
-  const { paseo } = await api(a);
-  await paseo.hosts.add({ connection: `127.0.0.1:${address.port}` });
-  await online(paseo);
-  const pending = paseo.hosts.client("srv_pending");
+  const { ganger } = await api(a);
+  await ganger.hosts.add({ connection: `127.0.0.1:${address.port}` });
+  await online(ganger);
+  const pending = ganger.hosts.client("srv_pending");
   const result = pending.catch((error: unknown) => error);
   await expect.poll(() => routeHello).toBe(true);
-  await paseo.dispose();
+  await ganger.dispose();
   expect(await result).toBeInstanceOf(Error);
   await expect.poll(() => routeClosed).toBe(true);
   expect(ws.clients.size).toBe(1);
   expect(connections).toBe(1);
   routeClosed = false;
   const next = await api(a);
-  await expect(next.paseo.hosts.client("srv_pending")).rejects.toMatchObject({
+  await expect(next.ganger.hosts.client("srv_pending")).rejects.toMatchObject({
     code: "host_offline",
     serverId: "srv_pending",
   });
   await expect.poll(() => routeClosed).toBe(true);
   expect(ws.clients.size).toBe(1);
   expect(connections).toBe(1);
-  expect((await next.paseo.workspaces.list()).entries).toEqual([]);
-  expect((await next.paseo.hosts.list()).hosts[0]?.status).toBe("online");
+  expect((await next.ganger.workspaces.list()).entries).toEqual([]);
+  expect((await next.ganger.hosts.list()).hosts[0]?.status).toBe("online");
 });
 
 test("source-key registration remains idempotent at directory capacity", async () => {
@@ -1062,7 +1062,7 @@ test("source-key registration remains idempotent at directory capacity", async (
 });
 
 /** Real WebSocket proxy records the A–B physical wire without replacing either daemon. */
-async function hostWire(b: TestPaseoDaemon, options: { legacyFlowControl?: boolean } = {}) {
+async function hostWire(b: TestGangerDaemon, options: { legacyFlowControl?: boolean } = {}) {
   const http = createServer();
   const wss = new WebSocketServer({ server: http });
   const frames: { binary: boolean; bytes: Buffer; direction: "toB" | "fromB" }[] = [];
@@ -1130,7 +1130,7 @@ test("a resumed physical link re-admits every logical session under its current 
   cleanup.push(() => logical.close());
   const connecting = logical.connect();
   expect(() => logical.ensureConnected()).not.toThrow();
-  const scoped = createPaseoApi(logical);
+  const scoped = createGangerApi(logical);
   cleanup.push(() => scoped.dispose());
   const initialCall = scoped.workspaces.list();
   await connecting;
@@ -1319,14 +1319,14 @@ test.skipIf(process.platform !== "linux" || !existsSync("/usr/sbin/sshd"))(
     cleanup.push(async () => {
       process.env.PATH = originalPath;
     });
-    const b = await createTestPaseoDaemon({ auth: { password: hashSync("ssh-password", 4) } });
+    const b = await createTestGangerDaemon({ auth: { password: hashSync("ssh-password", 4) } });
     cleanup.push(() => b.close());
     const a = await daemon();
-    const { paseo, client } = await api(a);
-    const host = await paseo.hosts.add({
+    const { ganger, client } = await api(a);
+    const host = await ganger.hosts.add({
       connection: `ssh://${userInfo().username}@127.0.0.1:${address.port}?daemonPort=${b.port}&password=ssh-password`,
     });
-    await expect.poll(async () => (await paseo.hosts.list()).hosts[0]?.status).toBe("offline");
+    await expect.poll(async () => (await ganger.hosts.list()).hosts[0]?.status).toBe("offline");
     const sshd = spawn("/usr/sbin/sshd", [
       "-D",
       "-f",
@@ -1337,12 +1337,12 @@ test.skipIf(process.platform !== "linux" || !existsSync("/usr/sbin/sshd"))(
     cleanup.push(async () => {
       sshd.kill();
     });
-    await online(paseo);
+    await online(ganger);
     const attempts = async () =>
       (await readFile(join(root, "attempts"), "utf8")).trim().split("\n").length;
     const before = await attempts();
-    const first = await paseo.hosts.client(b.daemon.getServerId());
-    const sibling = await paseo.hosts.client(b.daemon.getServerId());
+    const first = await ganger.hosts.client(b.daemon.getServerId());
+    const sibling = await ganger.hosts.client(b.daemon.getServerId());
     expect((await sibling.workspaces.list()).entries).toEqual([]);
     expect(await attempts()).toBe(before);
     await first.dispose();
@@ -1362,9 +1362,9 @@ test.skipIf(process.platform !== "linux" || !existsSync("/usr/sbin/sshd"))(
     await stream.close();
     expect(await attempts()).toBe(before);
 
-    await paseo.hosts.update(host.registrationId, { enabled: false });
-    await paseo.hosts.update(host.registrationId, { enabled: true });
-    await online(paseo);
+    await ganger.hosts.update(host.registrationId, { enabled: false });
+    await ganger.hosts.update(host.registrationId, { enabled: true });
+    await online(ganger);
     await expect
       .poll(
         async () => {
@@ -1386,16 +1386,16 @@ test.skipIf(process.platform !== "linux" || !existsSync("/usr/sbin/sshd"))(
     await terminal.kill();
     expect(await attempts()).toBe(before + 1);
     await sibling.dispose();
-    await paseo.hosts.update(host.registrationId, { enabled: false });
+    await ganger.hosts.update(host.registrationId, { enabled: false });
     await writeFile(join(root, "authorized_keys"), "");
-    await paseo.hosts.update(host.registrationId, { enabled: true });
+    await ganger.hosts.update(host.registrationId, { enabled: true });
     await expect
-      .poll(async () => (await paseo.hosts.list()).hosts[0]?.error?.code, { timeout: 15000 })
+      .poll(async () => (await ganger.hosts.list()).hosts[0]?.error?.code, { timeout: 15000 })
       .toBe("authentication_failed");
-    expect((await paseo.hosts.list()).hosts[0]?.nextRetryAt).toBeNull();
+    expect((await ganger.hosts.list()).hosts[0]?.nextRetryAt).toBeNull();
     await writeFile(join(root, "authorized_keys"), authorized);
-    await paseo.hosts.update(host.registrationId, { enabled: true });
-    await online(paseo);
+    await ganger.hosts.update(host.registrationId, { enabled: true });
+    await online(ganger);
   },
   60000,
 );
@@ -1428,7 +1428,7 @@ test("malformed routing headers terminate their physical source and leave the da
   const closed = once(socket, "close");
   socket.send(new Uint8Array([0x30, 0, 3, 97]));
   expect((await closed)[0]).toBe(1008);
-  expect((await (await api(b)).paseo.workspaces.list()).entries).toEqual([]);
+  expect((await (await api(b)).ganger.workspaces.list()).entries).toEqual([]);
 });
 
 test("cancelling a logical scope during admission settles it and releases its owned channel", async () => {
@@ -1482,10 +1482,10 @@ test(
       }),
     });
     const b = await daemon();
-    const { paseo, client: aClient } = await api(a);
-    await paseo.hosts.add({ connection: `127.0.0.1:${b.port}`, label: "Fleet B" });
-    const directory = await online(paseo);
-    const workspace = await paseo.workspaces.create({
+    const { ganger, client: aClient } = await api(a);
+    await ganger.hosts.add({ connection: `127.0.0.1:${b.port}`, label: "Fleet B" });
+    const directory = await online(ganger);
+    const workspace = await ganger.workspaces.create({
       source: { kind: "directory", path: a.staticDir },
     });
     const parent = await workspace.agents.create({
@@ -1539,10 +1539,10 @@ test(
     expect(remote.serverId).toBe(serverId);
     const bApi = await api(b);
     expect(
-      (await bApi.paseo.agents.ref(String(remote.agentId)).refresh())?.agent.labels,
+      (await bApi.ganger.agents.ref(String(remote.agentId)).refresh())?.agent.labels,
     ).toMatchObject({
-      "paseo.parent-agent-id": parent.id,
-      "paseo.parent-server-id": directory.self.serverId,
+      "ganger.parent-agent-id": parent.id,
+      "ganger.parent-server-id": directory.self.serverId,
     });
     await expect
       .poll(() => parentPrompts.join("\n"), { timeout: 10000 })
@@ -1666,10 +1666,10 @@ test(
   async () => {
     const a = await daemon();
     const b = await daemon();
-    const { paseo } = await api(a);
-    await paseo.hosts.add({ connection: `127.0.0.1:${b.port}`, label: "Fleet B" });
-    const directory = await online(paseo);
-    const workspace = await paseo.workspaces.create({
+    const { ganger } = await api(a);
+    await ganger.hosts.add({ connection: `127.0.0.1:${b.port}`, label: "Fleet B" });
+    const directory = await online(ganger);
+    const workspace = await ganger.workspaces.create({
       source: { kind: "directory", path: a.staticDir },
     });
     const parent = await workspace.agents.create({
@@ -1718,11 +1718,11 @@ test(
       background: true,
     });
     const snapshot = async (agentId: unknown) =>
-      (await bApi.paseo.agents.ref(String(agentId)).refresh())?.agent;
+      (await bApi.ganger.agents.ref(String(agentId)).refresh())?.agent;
     expect(await snapshot(helper.agentId)).toMatchObject({ background: true });
     expect((await snapshot(visible.agentId))?.background).toBeUndefined();
 
-    const sdkChild = await bApi.paseo.workspaces.ref(String(hidden.workspaceId)).agents.create({
+    const sdkChild = await bApi.ganger.workspaces.ref(String(hidden.workspaceId)).agents.create({
       config: { provider: "claude/claude-test" },
       title: "SDK helper",
       parent,
@@ -1758,16 +1758,16 @@ test(
     });
     const origin = await api(a);
     const destination = await api(b);
-    await origin.paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-    await destination.paseo.hosts.add({ connection: `127.0.0.1:${a.port}` });
-    const aDirectory = await online(origin.paseo);
-    const bDirectory = await online(destination.paseo);
+    await origin.ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+    await destination.ganger.hosts.add({ connection: `127.0.0.1:${a.port}` });
+    const aDirectory = await online(origin.ganger);
+    const bDirectory = await online(destination.ganger);
     const aId = aDirectory.self.serverId;
     const bId = bDirectory.self.serverId;
-    const aWorkspace = await origin.paseo.workspaces.create({
+    const aWorkspace = await origin.ganger.workspaces.create({
       source: { kind: "directory", path: a.staticDir },
     });
-    const bWorkspace = await destination.paseo.workspaces.create({
+    const bWorkspace = await destination.ganger.workspaces.create({
       source: { kind: "directory", path: b.staticDir },
     });
     const parent = await aWorkspace.agents.create({
@@ -1777,9 +1777,9 @@ test(
     const child = await bWorkspace.agents.create({
       config: { provider: "claude/claude-test", modeId: "full-access" },
       title: "Batch child",
-      labels: { "paseo.parent-agent-id": parent.id, "paseo.parent-server-id": aId },
+      labels: { "ganger.parent-agent-id": parent.id, "ganger.parent-server-id": aId },
     });
-    const caller = async (host: TestPaseoDaemon, agentId: string) => {
+    const caller = async (host: TestGangerDaemon, agentId: string) => {
       const mcp = new Client({ name: "batching-agent", version: "1" });
       await mcp.connect(
         new StreamableHTTPClientTransport(
@@ -1842,7 +1842,7 @@ test(
         "--json",
       ],
       {
-        env: { ...process.env, PASEO_AGENT_ID: parent.id },
+        env: { ...process.env, GANGER_AGENT_ID: parent.id },
         timeout: 15000,
       },
     );
@@ -1850,7 +1850,7 @@ test(
     await expect.poll(() => parentPrompts, { timeout: 10000 }).toHaveLength(2);
     expect(parentPrompts[1]).toContain("LOCAL_CLI_REPORT");
     const receiptStates = async () => {
-      const directory = join(a.paseoHome, "agent-requests");
+      const directory = join(a.gangerHome, "agent-requests");
       const receipts = await Promise.all(
         (await readdir(directory))
           .filter((file) => file.endsWith(".json"))
@@ -1909,9 +1909,9 @@ test(
     const wire = await hostWire(b);
     const origin = await api(a);
     const destination = await api(b);
-    await origin.paseo.hosts.add({ connection: wire.connection });
-    const serverId = (await online(origin.paseo)).hosts[0]!.serverId!;
-    const workspace = await destination.paseo.workspaces.create({
+    await origin.ganger.hosts.add({ connection: wire.connection });
+    const serverId = (await online(origin.ganger)).hosts[0]!.serverId!;
+    const workspace = await destination.ganger.workspaces.create({
       source: { kind: "directory", path: b.staticDir },
     });
     const agent = await workspace.agents.create({
@@ -1975,20 +1975,20 @@ test(
         },
       });
     const a = await daemon({
-      paseoHomeRoot: root,
+      gangerHomeRoot: root,
       cleanup: false,
       agentClients: clients(),
       mcpEnabled: true,
     });
     const origin = await api(a);
     const destination = await api(b);
-    const saved = await origin.paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-    const directory = await online(origin.paseo);
+    const saved = await origin.ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+    const directory = await online(origin.ganger);
     const remoteId = directory.hosts[0]!.serverId!;
-    const workspace = await origin.paseo.workspaces.create({
+    const workspace = await origin.ganger.workspaces.create({
       source: { kind: "directory", path: a.staticDir },
     });
-    const remoteWorkspace = await destination.paseo.workspaces.create({
+    const remoteWorkspace = await destination.ganger.workspaces.create({
       source: { kind: "directory", path: b.staticDir },
     });
     const parent = await workspace.agents.create({
@@ -2018,33 +2018,33 @@ test(
     expect((await destination.client.fetchAgent(childId))?.agent.status).toBe("running");
     const records = async (home: string) =>
       JSON.parse(await readFile(join(home, "finish-subscriptions.json"), "utf8"));
-    expect(await records(a.paseoHome)).toHaveLength(1);
+    expect(await records(a.gangerHome)).toHaveLength(1);
     // An unavailable saved route must retain intent, including through a restart.
-    await origin.paseo.hosts.update(saved.registrationId, { enabled: false });
-    await origin.paseo.dispose();
+    await origin.ganger.hosts.update(saved.registrationId, { enabled: false });
+    await origin.ganger.dispose();
     await origin.client.close();
     await mcp.close();
     await a.close();
     const restarted = await daemon({
-      paseoHomeRoot: root,
+      gangerHomeRoot: root,
       cleanup: false,
       agentClients: clients(),
       mcpEnabled: true,
     });
     const recovered = await api(restarted);
-    expect(await records(restarted.paseoHome)).toHaveLength(1);
+    expect(await records(restarted.gangerHome)).toHaveLength(1);
     expect(parentPrompts).toEqual([]);
     expect((await destination.client.fetchAgent(childId))?.agent.status).toBe("running");
-    await recovered.paseo.hosts.update(saved.registrationId, { enabled: true });
-    await online(recovered.paseo);
+    await recovered.ganger.hosts.update(saved.registrationId, { enabled: true });
+    await online(recovered.ganger);
     expect(parentPrompts).toEqual([]);
-    expect(await records(restarted.paseoHome)).toHaveLength(1);
+    expect(await records(restarted.gangerHome)).toHaveLength(1);
     finish.resolve();
     await expect.poll(() => parentPrompts, { timeout: 15000 }).toHaveLength(1);
     expect(parentPrompts[0]).toContain(`Agent ${childId}`);
     expect(parentPrompts[0]).toContain(`Server: ${remoteId}`);
     expect(parentPrompts[0]).toContain('event="finished"');
-    await expect.poll(() => records(restarted.paseoHome), { timeout: 5000 }).toEqual([]);
+    await expect.poll(() => records(restarted.gangerHome), { timeout: 5000 }).toEqual([]);
   },
 );
 
@@ -2072,12 +2072,12 @@ test(
     });
     const origin = await api(a);
     const destination = await api(b);
-    await origin.paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-    const directory = await online(origin.paseo);
-    const workspace = await origin.paseo.workspaces.create({
+    await origin.ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+    const directory = await online(origin.ganger);
+    const workspace = await origin.ganger.workspaces.create({
       source: { kind: "directory", path: a.staticDir },
     });
-    const remoteWorkspace = await destination.paseo.workspaces.create({
+    const remoteWorkspace = await destination.ganger.workspaces.create({
       source: { kind: "directory", path: b.staticDir },
     });
     const parent = await workspace.agents.create({
@@ -2110,7 +2110,7 @@ test(
     const child = (await destination.client.fetchAgent(childId))!.agent;
     expect(child.pendingPermissions).toHaveLength(1);
     expect(
-      JSON.parse(await readFile(join(a.paseoHome, "finish-subscriptions.json"), "utf8")),
+      JSON.parse(await readFile(join(a.gangerHome, "finish-subscriptions.json"), "utf8")),
     ).toHaveLength(1);
     await destination.client.respondToPermission(childId, child.pendingPermissions[0]!.id, {
       behavior: "allow",
@@ -2124,7 +2124,7 @@ test(
       // Provider start precedes dispatch acknowledgment and the durable removal commit.
       .poll(
         async () =>
-          JSON.parse(await readFile(join(a.paseoHome, "finish-subscriptions.json"), "utf8")),
+          JSON.parse(await readFile(join(a.gangerHome, "finish-subscriptions.json"), "utf8")),
         {
           timeout: 10000,
           message: "Parent accepted completion; waiting for durable intent removal",
@@ -2151,13 +2151,13 @@ test(
     const b = await daemon({ agentClients: createTestAgentClients() });
     const origin = await api(a);
     const destination = await api(b);
-    const saved = await origin.paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-    const directory = await online(origin.paseo);
+    const saved = await origin.ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+    const directory = await online(origin.ganger);
     const serverId = directory.hosts[0]!.serverId!;
-    const workspace = await origin.paseo.workspaces.create({
+    const workspace = await origin.ganger.workspaces.create({
       source: { kind: "directory", path: a.staticDir },
     });
-    const remoteWorkspace = await destination.paseo.workspaces.create({
+    const remoteWorkspace = await destination.ganger.workspaces.create({
       source: { kind: "directory", path: b.staticDir },
     });
     const parent = await workspace.agents.create({
@@ -2175,17 +2175,17 @@ test(
         new URL(`http://127.0.0.1:${a.port}/mcp/agents?callerAgentId=${parent.id}`),
       ),
     );
-    await origin.paseo.hosts.update(saved.registrationId, { enabled: false });
+    await origin.ganger.hosts.update(saved.registrationId, { enabled: false });
     const response = await mcp.callTool({
       name: "send_agent_prompt",
       arguments: { serverId, agentId: child.id, prompt: "Never sent" },
     });
     expect(response.isError).toBe(true);
     const records = () =>
-      readFile(join(a.paseoHome, "finish-subscriptions.json"), "utf8").then(JSON.parse);
+      readFile(join(a.gangerHome, "finish-subscriptions.json"), "utf8").then(JSON.parse);
     expect(await records()).toEqual([]);
-    await origin.paseo.hosts.update(saved.registrationId, { enabled: true });
-    await online(origin.paseo);
+    await origin.ganger.hosts.update(saved.registrationId, { enabled: true });
+    await online(origin.ganger);
     expect((await destination.client.fetchAgent(child.id))?.agent.status).toBe("idle");
     expect(await records()).toEqual([]);
     expect(parentPrompts).toEqual([]);
@@ -2214,13 +2214,13 @@ test.each(["removed", "disabled"] as const)(
     });
     const origin = await api(a);
     const destination = await api(b);
-    const saved = await origin.paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-    const directory = await online(origin.paseo);
+    const saved = await origin.ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+    const directory = await online(origin.ganger);
     const serverId = directory.hosts[0]!.serverId!;
-    const workspace = await origin.paseo.workspaces.create({
+    const workspace = await origin.ganger.workspaces.create({
       source: { kind: "directory", path: a.staticDir },
     });
-    const remoteWorkspace = await destination.paseo.workspaces.create({
+    const remoteWorkspace = await destination.ganger.workspaces.create({
       source: { kind: "directory", path: b.staticDir },
     });
     const parent = await workspace.agents.create({
@@ -2247,8 +2247,8 @@ test.each(["removed", "disabled"] as const)(
     });
     expect(response.isError).not.toBe(true);
     const childId = (response.structuredContent as { agentId: string }).agentId;
-    if (availability === "removed") await origin.paseo.hosts.remove(saved.registrationId);
-    else await origin.paseo.hosts.update(saved.registrationId, { enabled: false });
+    if (availability === "removed") await origin.ganger.hosts.remove(saved.registrationId);
+    else await origin.ganger.hosts.update(saved.registrationId, { enabled: false });
     await expect.poll(() => parentPrompts, { timeout: 15000 }).toHaveLength(1);
     expect(parentPrompts[0]).toContain(`Status of child agent ${childId}`);
     expect(parentPrompts[0]).toContain(`Server: ${serverId}`);
@@ -2262,20 +2262,20 @@ test.each(["removed", "disabled"] as const)(
     await expect
       .poll(
         async () =>
-          JSON.parse(await readFile(join(a.paseoHome, "finish-subscriptions.json"), "utf8")),
+          JSON.parse(await readFile(join(a.gangerHome, "finish-subscriptions.json"), "utf8")),
         { timeout: 10000 },
       )
       .toEqual([]);
     if (availability === "removed")
-      await origin.paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-    else await origin.paseo.hosts.update(saved.registrationId, { enabled: true });
-    await online(origin.paseo);
+      await origin.ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+    else await origin.ganger.hosts.update(saved.registrationId, { enabled: true });
+    await online(origin.ganger);
     finish.resolve();
     const completed = await destination.client.waitForFinish(childId, 5000);
     expect(completed.final?.status).toBe("idle");
     expect(parentPrompts).toHaveLength(1);
     expect(
-      JSON.parse(await readFile(join(a.paseoHome, "finish-subscriptions.json"), "utf8")),
+      JSON.parse(await readFile(join(a.gangerHome, "finish-subscriptions.json"), "utf8")),
     ).toEqual([]);
   },
 );
@@ -2288,7 +2288,7 @@ test(
     const a = await daemon();
     const destination = await api(b);
     const origin = await api(a);
-    const workspace = await destination.paseo.workspaces.create({
+    const workspace = await destination.ganger.workspaces.create({
       source: { kind: "directory", path: b.staticDir },
     });
     const agent = await workspace.agents.create({
@@ -2301,9 +2301,9 @@ test(
     for (let index = 0; index < rowCount; index++) {
       await b.daemon.agentManager.appendTimelineItem(agent.id, { type: "user_message", text });
     }
-    await origin.paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-    const serverId = (await online(origin.paseo)).hosts[0]!.serverId!;
-    const remote = await origin.paseo.hosts.client(serverId);
+    await origin.ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+    const serverId = (await online(origin.ganger)).hosts[0]!.serverId!;
+    const remote = await origin.ganger.hosts.client(serverId);
     const response = await remote.agents.ref(agent.id).timeline.refetch({ limit: 0 });
     const messages = response.entries.flatMap((row) =>
       row.item.type === "user_message" ? [row.item.text] : [],
@@ -2321,7 +2321,7 @@ test(
 test("a host channel waits for its downstream consumer without blocking sibling requests", async () => {
   const b = await daemon();
   const destination = await api(b);
-  const workspace = await destination.paseo.workspaces.create({
+  const workspace = await destination.ganger.workspaces.create({
     source: { kind: "directory", path: b.staticDir },
   });
   const agent = await workspace.agents.create({
@@ -2354,7 +2354,7 @@ test("a host channel waits for its downstream consumer without blocking sibling 
     reconnect: { enabled: false },
     transportFactory: () => channel,
   });
-  const remote = createPaseoApi(consumer);
+  const remote = createGangerApi(consumer);
   cleanup.push(async () => {
     forward.resolve();
     await remote.dispose();
@@ -2482,7 +2482,7 @@ test("mixed asynchronous and synchronous receiver failures close only their host
 });
 
 test("a pre-write host budget rejection leaves sibling routes connected", async () => {
-  const { HostTransportBudget } = await import("@getpaseo/client/node");
+  const { HostTransportBudget } = await import("@ganger/client/node");
   const b = await daemon();
   const origin = createHostClient(
     `127.0.0.1:${b.port}`,
@@ -2541,12 +2541,12 @@ test.each([false, true])(
     cleanup.push(async () => finish.resolve());
     const origin = await api(a);
     const destination = await api(b);
-    await origin.paseo.hosts.add({ connection: `127.0.0.1:${b.port}` });
-    const remoteId = (await online(origin.paseo)).hosts[0]!.serverId!;
-    const workspace = await origin.paseo.workspaces.create({
+    await origin.ganger.hosts.add({ connection: `127.0.0.1:${b.port}` });
+    const remoteId = (await online(origin.ganger)).hosts[0]!.serverId!;
+    const workspace = await origin.ganger.workspaces.create({
       source: { kind: "directory", path: a.staticDir },
     });
-    const remoteWorkspace = await destination.paseo.workspaces.create({
+    const remoteWorkspace = await destination.ganger.workspaces.create({
       source: { kind: "directory", path: b.staticDir },
     });
     const parent = await workspace.agents.create({
@@ -2585,7 +2585,7 @@ test.each([false, true])(
     });
     await expect
       .poll(async () =>
-        JSON.parse(await readFile(join(a.paseoHome, "finish-subscriptions.json"), "utf8")),
+        JSON.parse(await readFile(join(a.gangerHome, "finish-subscriptions.json"), "utf8")),
       )
       .toEqual([]);
   },

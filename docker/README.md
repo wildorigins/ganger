@@ -1,26 +1,33 @@
-# Paseo Docker Image
+# Ganger Docker Image
 
-This directory contains the official Paseo daemon image.
+This directory contains the Ganger daemon image. No image is published; build it
+from the repository root first:
+
+```bash
+docker build -f docker/base/Dockerfile -t ganger:local .
+```
 
 The image runs the daemon headless and serves the bundled web UI from the same
 HTTP origin. Start it, then open the daemon URL in a browser.
 
 ```bash
-docker run -d --name paseo \
+docker run -d --name ganger \
   -p 6767:6767 \
-  -e PASEO_PASSWORD=change-me \
-  -v "$PWD/paseo-home:/home/paseo" \
+  -e GANGER_PASSWORD=change-me \
+  -v "$PWD/ganger-home:/home/ganger" \
   -v "$PWD:/workspace" \
-  ghcr.io/getpaseo/paseo:latest
+  ganger:local
 ```
 
-Then open `http://localhost:6767`.
+Then open `http://localhost:6767`. The daemon answers plain HTTP and WebSocket
+requests only from loopback inside the container, so read the security notes in
+the guide below before relying on a published port.
 
 The base image intentionally does not bundle agent CLIs. Extend it with the
 agents you use:
 
 ```Dockerfile
-FROM ghcr.io/getpaseo/paseo:latest
+FROM ganger:local
 
 USER root
 RUN npm install -g @openai/codex @anthropic-ai/claude-code

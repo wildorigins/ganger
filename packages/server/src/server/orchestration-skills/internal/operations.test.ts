@@ -27,7 +27,7 @@ interface Sandbox {
 }
 
 async function makeSandbox(): Promise<Sandbox> {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "paseo-skills-"));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "ganger-skills-"));
   const targets: SkillTargets = {
     sourceDir: path.join(root, "bundle"),
     agentsDir: path.join(root, "home", ".agents", "skills"),
@@ -75,8 +75,8 @@ async function writeOnDiskSkillToAllTargets(
 }
 
 async function writeCurrentBundle(sourceDir: string): Promise<void> {
-  await writeBundleSkill(sourceDir, "paseo", { "SKILL.md": "paseo-v1" });
-  await writeBundleSkill(sourceDir, "paseo-loop", { "SKILL.md": "loop-v1" });
+  await writeBundleSkill(sourceDir, "ganger", { "SKILL.md": "ganger-v1" });
+  await writeBundleSkill(sourceDir, "ganger-loop", { "SKILL.md": "loop-v1" });
 }
 
 async function pathExists(p: string): Promise<boolean> {
@@ -112,42 +112,42 @@ describe("getSkillsStatus", () => {
 
     expect(status.state).toBe("not-installed");
     expect(status.ops).toEqual([
-      { kind: "add", name: "paseo" },
-      { kind: "add", name: "paseo-loop" },
+      { kind: "add", name: "ganger" },
+      { kind: "add", name: "ganger-loop" },
     ]);
   });
 
   it("reports every bundled skill as available", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeBundleSkill(sandbox.targets.sourceDir, "paseo-advisor", {
+    await writeBundleSkill(sandbox.targets.sourceDir, "ganger-advisor", {
       "SKILL.md": "advisor-v1",
     });
 
-    const status = await getSkillsStatus(sandbox.targets, only("paseo"));
+    const status = await getSkillsStatus(sandbox.targets, only("ganger"));
 
-    expect(status.available).toEqual(["paseo", "paseo-advisor", "paseo-loop"]);
+    expect(status.available).toEqual(["ganger", "ganger-advisor", "ganger-loop"]);
   });
 
   it("reports a skill present in only one target as installed", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkill(sandbox.targets.claudeDir, "paseo", { "SKILL.md": "paseo-v1" });
+    await writeOnDiskSkill(sandbox.targets.claudeDir, "ganger", { "SKILL.md": "ganger-v1" });
 
     const status = await getSkillsStatus(sandbox.targets, ALL_SKILLS);
 
     // `add` means "missing from at least one target", so it cannot answer
     // "is there a directory here to delete". `installed` answers that.
-    expect(status.installed).toEqual(["paseo"]);
+    expect(status.installed).toEqual(["ganger"]);
     expect(status.ops).toEqual([
-      { kind: "add", name: "paseo" },
-      { kind: "add", name: "paseo-loop" },
+      { kind: "add", name: "ganger" },
+      { kind: "add", name: "ganger-loop" },
     ]);
   });
 
   it("reports legacy skill directories left on disk as installed", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo-chat", { "SKILL.md": "chat-old" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger-chat", { "SKILL.md": "chat-old" });
 
-    expect((await getSkillsStatus(sandbox.targets, ALL_SKILLS)).installed).toEqual(["paseo-chat"]);
+    expect((await getSkillsStatus(sandbox.targets, ALL_SKILLS)).installed).toEqual(["ganger-chat"]);
   });
 
   it("returns not-installed when only user-personal skill dirs exist (the live bug)", async () => {
@@ -160,40 +160,40 @@ describe("getSkillsStatus", () => {
 
     expect(status.state).toBe("not-installed");
     expect(status.ops).toEqual([
-      { kind: "add", name: "paseo" },
-      { kind: "add", name: "paseo-loop" },
+      { kind: "add", name: "ganger" },
+      { kind: "add", name: "ganger-loop" },
     ]);
   });
 
   it("returns up-to-date when every bundled skill matches on disk", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkillToAllTargets(sandbox.targets, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkillToAllTargets(sandbox.targets, "paseo-loop", { "SKILL.md": "loop-v1" });
+    await writeOnDiskSkillToAllTargets(sandbox.targets, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkillToAllTargets(sandbox.targets, "ganger-loop", { "SKILL.md": "loop-v1" });
 
     const status = await getSkillsStatus(sandbox.targets, ALL_SKILLS);
 
     expect(status).toEqual({
       state: "up-to-date",
       ops: [],
-      available: ["paseo", "paseo-loop"],
-      installed: ["paseo", "paseo-loop"],
+      available: ["ganger", "ganger-loop"],
+      installed: ["ganger", "ganger-loop"],
     });
   });
 
   it("ignores user-added files inside current managed skill dirs in every target", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkillToAllTargets(sandbox.targets, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkillToAllTargets(sandbox.targets, "paseo-loop", { "SKILL.md": "loop-v1" });
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo", {
-      "SKILL.md": "paseo-v1",
+    await writeOnDiskSkillToAllTargets(sandbox.targets, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkillToAllTargets(sandbox.targets, "ganger-loop", { "SKILL.md": "loop-v1" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger", {
+      "SKILL.md": "ganger-v1",
       "my-context.md": "user context",
     });
-    await writeOnDiskSkill(sandbox.targets.claudeDir, "paseo", {
-      "SKILL.md": "paseo-v1",
+    await writeOnDiskSkill(sandbox.targets.claudeDir, "ganger", {
+      "SKILL.md": "ganger-v1",
       "commands/local.md": "user command",
     });
-    await writeOnDiskSkill(sandbox.targets.codexDir, "paseo", {
-      "SKILL.md": "paseo-v1",
+    await writeOnDiskSkill(sandbox.targets.codexDir, "ganger", {
+      "SKILL.md": "ganger-v1",
       "hooks/guard.sh": "user guard",
     });
 
@@ -202,75 +202,75 @@ describe("getSkillsStatus", () => {
     expect(status).toEqual({
       state: "up-to-date",
       ops: [],
-      available: ["paseo", "paseo-loop"],
-      installed: ["paseo", "paseo-loop"],
+      available: ["ganger", "ganger-loop"],
+      installed: ["ganger", "ganger-loop"],
     });
   });
 
   it("returns drift with a single update op when one bundled file diverges", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo", { "SKILL.md": "stale" });
-    await writeOnDiskSkill(sandbox.targets.claudeDir, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkill(sandbox.targets.codexDir, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkillToAllTargets(sandbox.targets, "paseo-loop", { "SKILL.md": "loop-v1" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger", { "SKILL.md": "stale" });
+    await writeOnDiskSkill(sandbox.targets.claudeDir, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkill(sandbox.targets.codexDir, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkillToAllTargets(sandbox.targets, "ganger-loop", { "SKILL.md": "loop-v1" });
 
     const status = await getSkillsStatus(sandbox.targets, ALL_SKILLS);
 
     expect(status.state).toBe("drift");
-    expect(status.ops).toEqual([{ kind: "update", name: "paseo" }]);
+    expect(status.ops).toEqual([{ kind: "update", name: "ganger" }]);
   });
 
   it("returns drift when a secondary agent target is stale", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo-loop", { "SKILL.md": "loop-v1" });
-    await writeOnDiskSkill(sandbox.targets.claudeDir, "paseo", { "SKILL.md": "stale" });
-    await writeOnDiskSkill(sandbox.targets.claudeDir, "paseo-loop", { "SKILL.md": "loop-v1" });
-    await writeOnDiskSkill(sandbox.targets.codexDir, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkill(sandbox.targets.codexDir, "paseo-loop", { "SKILL.md": "loop-v1" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger-loop", { "SKILL.md": "loop-v1" });
+    await writeOnDiskSkill(sandbox.targets.claudeDir, "ganger", { "SKILL.md": "stale" });
+    await writeOnDiskSkill(sandbox.targets.claudeDir, "ganger-loop", { "SKILL.md": "loop-v1" });
+    await writeOnDiskSkill(sandbox.targets.codexDir, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkill(sandbox.targets.codexDir, "ganger-loop", { "SKILL.md": "loop-v1" });
 
     const status = await getSkillsStatus(sandbox.targets, ALL_SKILLS);
 
     expect(status.state).toBe("drift");
-    expect(status.ops).toEqual([{ kind: "update", name: "paseo" }]);
+    expect(status.ops).toEqual([{ kind: "update", name: "ganger" }]);
   });
 
   it("returns drift with add ops for the bundled skills missing from disk", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkillToAllTargets(sandbox.targets, "paseo", { "SKILL.md": "paseo-v1" });
+    await writeOnDiskSkillToAllTargets(sandbox.targets, "ganger", { "SKILL.md": "ganger-v1" });
 
     const status = await getSkillsStatus(sandbox.targets, ALL_SKILLS);
 
     expect(status.state).toBe("drift");
-    expect(status.ops).toEqual([{ kind: "add", name: "paseo-loop" }]);
+    expect(status.ops).toEqual([{ kind: "add", name: "ganger-loop" }]);
   });
 
   it("returns drift with a delete op for a legacy skill name still on disk", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkillToAllTargets(sandbox.targets, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkillToAllTargets(sandbox.targets, "paseo-loop", { "SKILL.md": "loop-v1" });
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo-chat", { "SKILL.md": "chat-old" });
+    await writeOnDiskSkillToAllTargets(sandbox.targets, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkillToAllTargets(sandbox.targets, "ganger-loop", { "SKILL.md": "loop-v1" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger-chat", { "SKILL.md": "chat-old" });
 
     const status = await getSkillsStatus(sandbox.targets, ALL_SKILLS);
 
     expect(status.state).toBe("drift");
-    expect(status.ops).toEqual([{ kind: "delete", name: "paseo-chat" }]);
+    expect(status.ops).toEqual([{ kind: "delete", name: "ganger-chat" }]);
   });
 
   it("emits add + update + delete ops sorted by name when state is mixed", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo", { "SKILL.md": "stale" });
-    await writeOnDiskSkill(sandbox.targets.claudeDir, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkill(sandbox.targets.codexDir, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo-chat", { "SKILL.md": "chat-old" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger", { "SKILL.md": "stale" });
+    await writeOnDiskSkill(sandbox.targets.claudeDir, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkill(sandbox.targets.codexDir, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger-chat", { "SKILL.md": "chat-old" });
 
     const status = await getSkillsStatus(sandbox.targets, ALL_SKILLS);
 
     expect(status.state).toBe("drift");
     expect(status.ops).toEqual([
-      { kind: "update", name: "paseo" },
-      { kind: "delete", name: "paseo-chat" },
-      { kind: "add", name: "paseo-loop" },
+      { kind: "update", name: "ganger" },
+      { kind: "delete", name: "ganger-chat" },
+      { kind: "add", name: "ganger-loop" },
     ]);
   });
 });
@@ -281,7 +281,7 @@ describe("custom skill selection", () => {
   beforeEach(async () => {
     sandbox = await makeSandbox();
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeBundleSkill(sandbox.targets.sourceDir, "paseo-advisor", {
+    await writeBundleSkill(sandbox.targets.sourceDir, "ganger-advisor", {
       "SKILL.md": "advisor-v1",
     });
   });
@@ -291,56 +291,56 @@ describe("custom skill selection", () => {
   });
 
   it("installs only the selected skills", async () => {
-    const status = await installSkills(sandbox.targets, only("paseo", "paseo-loop"));
+    const status = await installSkills(sandbox.targets, only("ganger", "ganger-loop"));
 
     expect(status).toEqual({
       state: "up-to-date",
       ops: [],
-      available: ["paseo", "paseo-advisor", "paseo-loop"],
-      installed: ["paseo", "paseo-loop"],
+      available: ["ganger", "ganger-advisor", "ganger-loop"],
+      installed: ["ganger", "ganger-loop"],
     });
-    expect(await installedIn(sandbox.targets, "paseo")).toEqual([true, true, false]);
-    expect(await installedIn(sandbox.targets, "paseo-loop")).toEqual([true, true, false]);
-    expect(await installedIn(sandbox.targets, "paseo-advisor")).toEqual([false, false, false]);
+    expect(await installedIn(sandbox.targets, "ganger")).toEqual([true, true, false]);
+    expect(await installedIn(sandbox.targets, "ganger-loop")).toEqual([true, true, false]);
+    expect(await installedIn(sandbox.targets, "ganger-advisor")).toEqual([false, false, false]);
   });
 
   it("reports up-to-date while an unselected bundled skill is absent", async () => {
-    await installSkills(sandbox.targets, only("paseo"));
+    await installSkills(sandbox.targets, only("ganger"));
 
-    const status = await getSkillsStatus(sandbox.targets, only("paseo"));
+    const status = await getSkillsStatus(sandbox.targets, only("ganger"));
 
     expect(status).toEqual({
       state: "up-to-date",
       ops: [],
-      available: ["paseo", "paseo-advisor", "paseo-loop"],
-      installed: ["paseo"],
+      available: ["ganger", "ganger-advisor", "ganger-loop"],
+      installed: ["ganger"],
     });
   });
 
   it("removes a previously installed skill once it leaves the selection", async () => {
     await installSkills(sandbox.targets, ALL_SKILLS);
 
-    const status = await installSkills(sandbox.targets, only("paseo"));
+    const status = await installSkills(sandbox.targets, only("ganger"));
 
     expect(status.state).toBe("up-to-date");
-    expect(await installedIn(sandbox.targets, "paseo")).toEqual([true, true, false]);
-    expect(await installedIn(sandbox.targets, "paseo-loop")).toEqual([false, false, false]);
-    expect(await installedIn(sandbox.targets, "paseo-advisor")).toEqual([false, false, false]);
+    expect(await installedIn(sandbox.targets, "ganger")).toEqual([true, true, false]);
+    expect(await installedIn(sandbox.targets, "ganger-loop")).toEqual([false, false, false]);
+    expect(await installedIn(sandbox.targets, "ganger-advisor")).toEqual([false, false, false]);
   });
 
   it("reports a delete op for a deselected skill before it is applied", async () => {
     await installSkills(sandbox.targets, ALL_SKILLS);
 
-    const status = await getSkillsStatus(sandbox.targets, only("paseo", "paseo-advisor"));
+    const status = await getSkillsStatus(sandbox.targets, only("ganger", "ganger-advisor"));
 
     expect(status.state).toBe("drift");
-    expect(status.ops).toEqual([{ kind: "delete", name: "paseo-loop" }]);
+    expect(status.ops).toEqual([{ kind: "delete", name: "ganger-loop" }]);
   });
 
   it("leaves unrelated user skills untouched", async () => {
     await writeOnDiskSkill(sandbox.targets.agentsDir, "unslop", { "SKILL.md": "user-unslop" });
 
-    await installSkills(sandbox.targets, only("paseo"));
+    await installSkills(sandbox.targets, only("ganger"));
 
     expect(
       await fs.readFile(path.join(sandbox.targets.agentsDir, "unslop", "SKILL.md"), "utf-8"),
@@ -355,33 +355,33 @@ describe("custom skill selection", () => {
     expect(status).toEqual({
       state: "not-installed",
       ops: [],
-      available: ["paseo", "paseo-advisor", "paseo-loop"],
+      available: ["ganger", "ganger-advisor", "ganger-loop"],
       installed: [],
     });
-    expect(await installedIn(sandbox.targets, "paseo")).toEqual([false, false, false]);
-    expect(await installedIn(sandbox.targets, "paseo-loop")).toEqual([false, false, false]);
+    expect(await installedIn(sandbox.targets, "ganger")).toEqual([false, false, false]);
+    expect(await installedIn(sandbox.targets, "ganger-loop")).toEqual([false, false, false]);
   });
 
   it("ignores selected names that the bundle does not ship", async () => {
-    const status = await installSkills(sandbox.targets, only("paseo", "not-a-skill"));
+    const status = await installSkills(sandbox.targets, only("ganger", "not-a-skill"));
 
     expect(status).toEqual({
       state: "up-to-date",
       ops: [],
-      available: ["paseo", "paseo-advisor", "paseo-loop"],
-      installed: ["paseo"],
+      available: ["ganger", "ganger-advisor", "ganger-loop"],
+      installed: ["ganger"],
     });
     expect(await installedIn(sandbox.targets, "not-a-skill")).toEqual([false, false, false]);
   });
 
   it("still deletes legacy skill names that are not selectable", async () => {
-    await writeOnDiskSkillToAllTargets(sandbox.targets, "paseo-orchestrator", {
+    await writeOnDiskSkillToAllTargets(sandbox.targets, "ganger-orchestrator", {
       "SKILL.md": "orchestrator-old",
     });
 
-    await installSkills(sandbox.targets, only("paseo"));
+    await installSkills(sandbox.targets, only("ganger"));
 
-    expect(await installedIn(sandbox.targets, "paseo-orchestrator")).toEqual([false, false, false]);
+    expect(await installedIn(sandbox.targets, "ganger-orchestrator")).toEqual([false, false, false]);
   });
 });
 
@@ -405,13 +405,13 @@ describe("installSkills / updateSkills", () => {
     expect(status).toEqual({
       state: "up-to-date",
       ops: [],
-      available: ["paseo", "paseo-loop"],
-      installed: ["paseo", "paseo-loop"],
+      available: ["ganger", "ganger-loop"],
+      installed: ["ganger", "ganger-loop"],
     });
-    for (const name of ["paseo", "paseo-loop"]) {
+    for (const name of ["ganger", "ganger-loop"]) {
       expect(
         await fs.readFile(path.join(sandbox.targets.agentsDir, name, "SKILL.md"), "utf-8"),
-      ).toBe(name === "paseo" ? "paseo-v1" : "loop-v1");
+      ).toBe(name === "ganger" ? "ganger-v1" : "loop-v1");
       expect(await pathExists(path.join(sandbox.targets.codexDir, name, "SKILL.md"))).toBe(false);
       expect(await pathExists(path.join(sandbox.targets.claudeDir, name))).toBe(true);
     }
@@ -423,8 +423,8 @@ describe("installSkills / updateSkills", () => {
   it("retires unchanged managed Codex copies while preserving personal files", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
     await installSkills(sandbox.targets, ALL_SKILLS);
-    const legacy = path.join(sandbox.targets.codexDir, "paseo");
-    const managed = { "SKILL.md": "paseo-v1", "references/old.md": "bundled reference" };
+    const legacy = path.join(sandbox.targets.codexDir, "ganger");
+    const managed = { "SKILL.md": "ganger-v1", "references/old.md": "bundled reference" };
     const hashes = Object.fromEntries(
       Object.entries(managed).map(([name, content]) => [
         name,
@@ -434,7 +434,7 @@ describe("installSkills / updateSkills", () => {
     await writeFiles(legacy, {
       ...managed,
       "notes/mine.md": "personal notes",
-      ".paseo-managed-files.json": JSON.stringify({ version: 1, files: hashes }),
+      ".ganger-managed-files.json": JSON.stringify({ version: 1, files: hashes }),
     });
     const status = await autoUpdateInstalledSkills(sandbox.targets, ALL_SKILLS);
     expect(status.state).toBe("up-to-date");
@@ -448,23 +448,23 @@ describe("installSkills / updateSkills", () => {
   it("keeps edited or untracked Codex skill definitions", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
     await installSkills(sandbox.targets, ALL_SKILLS);
-    const originalHash = createHash("sha256").update("paseo-v1").digest("hex");
-    await writeOnDiskSkill(sandbox.targets.codexDir, "paseo", {
+    const originalHash = createHash("sha256").update("ganger-v1").digest("hex");
+    await writeOnDiskSkill(sandbox.targets.codexDir, "ganger", {
       "SKILL.md": "personalized skill",
-      ".paseo-managed-files.json": JSON.stringify({
+      ".ganger-managed-files.json": JSON.stringify({
         version: 1,
         files: { "SKILL.md": originalHash },
       }),
     });
-    await writeOnDiskSkill(sandbox.targets.codexDir, "paseo-loop", {
+    await writeOnDiskSkill(sandbox.targets.codexDir, "ganger-loop", {
       "SKILL.md": "untracked skill",
     });
     expect((await autoUpdateInstalledSkills(sandbox.targets, ALL_SKILLS)).state).toBe("up-to-date");
     expect(
-      await fs.readFile(path.join(sandbox.targets.codexDir, "paseo", "SKILL.md"), "utf8"),
+      await fs.readFile(path.join(sandbox.targets.codexDir, "ganger", "SKILL.md"), "utf8"),
     ).toBe("personalized skill");
     expect(
-      await fs.readFile(path.join(sandbox.targets.codexDir, "paseo-loop", "SKILL.md"), "utf8"),
+      await fs.readFile(path.join(sandbox.targets.codexDir, "ganger-loop", "SKILL.md"), "utf8"),
     ).toBe("untracked skill");
   });
 
@@ -488,7 +488,7 @@ describe("installSkills / updateSkills", () => {
 
       expect(installed.state).toBe("up-to-date");
       expect(updated.state).toBe("up-to-date");
-      for (const name of ["paseo", "paseo-loop"]) {
+      for (const name of ["ganger", "ganger-loop"]) {
         expect(await installedIn(sandbox.targets, name)).toEqual([true, true, true]);
       }
     },
@@ -496,11 +496,11 @@ describe("installSkills / updateSkills", () => {
 
   it("keeps an installed skill when its Codex directory links to the shared copy", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await fs.mkdir(path.join(sandbox.targets.agentsDir, "paseo"), { recursive: true });
+    await fs.mkdir(path.join(sandbox.targets.agentsDir, "ganger"), { recursive: true });
     await fs.mkdir(sandbox.targets.codexDir, { recursive: true });
     await fs.symlink(
-      path.join(sandbox.targets.agentsDir, "paseo"),
-      path.join(sandbox.targets.codexDir, "paseo"),
+      path.join(sandbox.targets.agentsDir, "ganger"),
+      path.join(sandbox.targets.codexDir, "ganger"),
       "dir",
     );
 
@@ -510,54 +510,54 @@ describe("installSkills / updateSkills", () => {
     expect(installed.state).toBe("up-to-date");
     expect(updated.state).toBe("up-to-date");
     expect(
-      await fs.readFile(path.join(sandbox.targets.agentsDir, "paseo", "SKILL.md"), "utf8"),
-    ).toBe("paseo-v1");
+      await fs.readFile(path.join(sandbox.targets.agentsDir, "ganger", "SKILL.md"), "utf8"),
+    ).toBe("ganger-v1");
   });
 
   it("repairs missing and edited skills without deleting a legacy directory", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo", { "SKILL.md": "stale" });
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo-chat", { "SKILL.md": "chat-old" });
-    await writeOnDiskSkill(sandbox.targets.claudeDir, "paseo-chat", { "SKILL.md": "chat-old" });
-    await writeOnDiskSkill(sandbox.targets.codexDir, "paseo-chat", { "SKILL.md": "chat-old" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger", { "SKILL.md": "stale" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger-chat", { "SKILL.md": "chat-old" });
+    await writeOnDiskSkill(sandbox.targets.claudeDir, "ganger-chat", { "SKILL.md": "chat-old" });
+    await writeOnDiskSkill(sandbox.targets.codexDir, "ganger-chat", { "SKILL.md": "chat-old" });
 
     const status = await updateSkills(sandbox.targets, ALL_SKILLS);
 
     expect(status).toEqual({
       state: "drift",
-      ops: [{ kind: "delete", name: "paseo-chat" }],
-      available: ["paseo", "paseo-loop"],
-      installed: ["paseo", "paseo-chat", "paseo-loop"],
+      ops: [{ kind: "delete", name: "ganger-chat" }],
+      available: ["ganger", "ganger-loop"],
+      installed: ["ganger", "ganger-chat", "ganger-loop"],
     });
     expect(
-      await fs.readFile(path.join(sandbox.targets.agentsDir, "paseo", "SKILL.md"), "utf-8"),
-    ).toBe("paseo-v1");
+      await fs.readFile(path.join(sandbox.targets.agentsDir, "ganger", "SKILL.md"), "utf-8"),
+    ).toBe("ganger-v1");
     expect(
-      await fs.readFile(path.join(sandbox.targets.agentsDir, "paseo-loop", "SKILL.md"), "utf-8"),
+      await fs.readFile(path.join(sandbox.targets.agentsDir, "ganger-loop", "SKILL.md"), "utf-8"),
     ).toBe("loop-v1");
     for (const dir of [
       sandbox.targets.agentsDir,
       sandbox.targets.claudeDir,
       sandbox.targets.codexDir,
     ]) {
-      expect(await pathExists(path.join(dir, "paseo-chat"))).toBe(true);
+      expect(await pathExists(path.join(dir, "ganger-chat"))).toBe(true);
     }
   });
 
   it("defines updated as the state reached after preserving user files", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkillToAllTargets(sandbox.targets, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkillToAllTargets(sandbox.targets, "paseo-loop", { "SKILL.md": "loop-v1" });
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo", {
+    await writeOnDiskSkillToAllTargets(sandbox.targets, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkillToAllTargets(sandbox.targets, "ganger-loop", { "SKILL.md": "loop-v1" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger", {
       "SKILL.md": "stale",
       "hooks/guard.sh": "user guard",
     });
-    await writeOnDiskSkill(sandbox.targets.claudeDir, "paseo", {
-      "SKILL.md": "paseo-v1",
+    await writeOnDiskSkill(sandbox.targets.claudeDir, "ganger", {
+      "SKILL.md": "ganger-v1",
       "notes/local.md": "claude notes",
     });
-    await writeOnDiskSkill(sandbox.targets.codexDir, "paseo", {
-      "SKILL.md": "paseo-v1",
+    await writeOnDiskSkill(sandbox.targets.codexDir, "ganger", {
+      "SKILL.md": "ganger-v1",
       "prompts/local.md": "codex prompt",
     });
 
@@ -567,24 +567,24 @@ describe("installSkills / updateSkills", () => {
     expect(await getSkillsStatus(sandbox.targets, ALL_SKILLS)).toEqual({
       state: "up-to-date",
       ops: [],
-      available: ["paseo", "paseo-loop"],
-      installed: ["paseo", "paseo-loop"],
+      available: ["ganger", "ganger-loop"],
+      installed: ["ganger", "ganger-loop"],
     });
     expect(
       await fs.readFile(
-        path.join(sandbox.targets.agentsDir, "paseo", "hooks", "guard.sh"),
+        path.join(sandbox.targets.agentsDir, "ganger", "hooks", "guard.sh"),
         "utf-8",
       ),
     ).toBe("user guard");
     expect(
       await fs.readFile(
-        path.join(sandbox.targets.claudeDir, "paseo", "notes", "local.md"),
+        path.join(sandbox.targets.claudeDir, "ganger", "notes", "local.md"),
         "utf-8",
       ),
     ).toBe("claude notes");
     expect(
       await fs.readFile(
-        path.join(sandbox.targets.codexDir, "paseo", "prompts", "local.md"),
+        path.join(sandbox.targets.codexDir, "ganger", "prompts", "local.md"),
         "utf-8",
       ),
     ).toBe("codex prompt");
@@ -592,23 +592,23 @@ describe("installSkills / updateSkills", () => {
 
   it("repairs secondary agent targets even when agents skills are current", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo-loop", { "SKILL.md": "loop-v1" });
-    await writeOnDiskSkill(sandbox.targets.claudeDir, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkill(sandbox.targets.codexDir, "paseo", { "SKILL.md": "paseo-v1" });
-    await writeOnDiskSkill(sandbox.targets.codexDir, "paseo-loop", { "SKILL.md": "loop-v1" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger-loop", { "SKILL.md": "loop-v1" });
+    await writeOnDiskSkill(sandbox.targets.claudeDir, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkill(sandbox.targets.codexDir, "ganger", { "SKILL.md": "ganger-v1" });
+    await writeOnDiskSkill(sandbox.targets.codexDir, "ganger-loop", { "SKILL.md": "loop-v1" });
 
     const status = await updateSkills(sandbox.targets, ALL_SKILLS);
 
     expect(status.state).toBe("up-to-date");
     expect(
-      await fs.readFile(path.join(sandbox.targets.claudeDir, "paseo-loop", "SKILL.md"), "utf-8"),
+      await fs.readFile(path.join(sandbox.targets.claudeDir, "ganger-loop", "SKILL.md"), "utf-8"),
     ).toBe("loop-v1");
   });
 
   it("auto-updates drifted installed skills", async () => {
     await writeCurrentBundle(sandbox.targets.sourceDir);
-    await writeOnDiskSkill(sandbox.targets.agentsDir, "paseo", {
+    await writeOnDiskSkill(sandbox.targets.agentsDir, "ganger", {
       "SKILL.md": "stale",
       "hooks/guard.sh": "user guard",
     });
@@ -618,11 +618,11 @@ describe("installSkills / updateSkills", () => {
     expect(status.state).toBe("up-to-date");
     expect((await getSkillsStatus(sandbox.targets, ALL_SKILLS)).state).toBe("up-to-date");
     expect(
-      await fs.readFile(path.join(sandbox.targets.agentsDir, "paseo", "SKILL.md"), "utf-8"),
-    ).toBe("paseo-v1");
+      await fs.readFile(path.join(sandbox.targets.agentsDir, "ganger", "SKILL.md"), "utf-8"),
+    ).toBe("ganger-v1");
     expect(
       await fs.readFile(
-        path.join(sandbox.targets.agentsDir, "paseo", "hooks", "guard.sh"),
+        path.join(sandbox.targets.agentsDir, "ganger", "hooks", "guard.sh"),
         "utf-8",
       ),
     ).toBe("user guard");
@@ -636,13 +636,13 @@ describe("installSkills / updateSkills", () => {
     expect(status).toEqual({
       state: "not-installed",
       ops: [
-        { kind: "add", name: "paseo" },
-        { kind: "add", name: "paseo-loop" },
+        { kind: "add", name: "ganger" },
+        { kind: "add", name: "ganger-loop" },
       ],
-      available: ["paseo", "paseo-loop"],
+      available: ["ganger", "ganger-loop"],
       installed: [],
     });
-    expect(await installedIn(sandbox.targets, "paseo")).toEqual([false, false, false]);
+    expect(await installedIn(sandbox.targets, "ganger")).toEqual([false, false, false]);
   });
 
   it("is idempotent — running install twice keeps state at up-to-date", async () => {
@@ -677,7 +677,7 @@ describe("uninstallSkills", () => {
     const status = await uninstallSkills(sandbox.targets, ALL_SKILLS);
 
     expect(status.state).toBe("not-installed");
-    for (const name of ["paseo", "paseo-loop", ...LEGACY_SKILL_NAMES]) {
+    for (const name of ["ganger", "ganger-loop", ...LEGACY_SKILL_NAMES]) {
       expect(await installedIn(sandbox.targets, name)).toEqual([false, false, false]);
     }
     for (const name of ["unslop", "tdd", "devbox"]) {
@@ -702,12 +702,12 @@ describe("uninstallSkills", () => {
       sandbox.targets.claudeDir,
       sandbox.targets.codexDir,
     ]) {
-      await writeOnDiskSkill(dir, "paseo-chat", { "SKILL.md": "chat-old" });
+      await writeOnDiskSkill(dir, "ganger-chat", { "SKILL.md": "chat-old" });
     }
 
     const status = await uninstallSkills(sandbox.targets, ALL_SKILLS);
 
     expect(status.state).toBe("not-installed");
-    expect(await installedIn(sandbox.targets, "paseo-chat")).toEqual([false, false, false]);
+    expect(await installedIn(sandbox.targets, "ganger-chat")).toEqual([false, false, false]);
   });
 });

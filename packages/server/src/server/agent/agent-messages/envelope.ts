@@ -74,11 +74,11 @@ export function formatAgentMessage(message: AgentMessage): string {
   const server = source?.serverId ? ` source-server-id="${escapeXml(source.serverId)}"` : "";
   const title = source?.title ? ` source-agent-title="${escapeXml(source.title)}"` : "";
   const event = source?.kind === "agent-notification" ? ` event="${source.event}"` : "";
-  return `<paseo-system version="1" ${attributes} message-id="${escapeXml(message.id)}"${server}${title}${event}>\n${escapeXml(message.text)}\n</paseo-system>`;
+  return `<ganger-system version="1" ${attributes} message-id="${escapeXml(message.id)}"${server}${title}${event}>\n${escapeXml(message.text)}\n</ganger-system>`;
 }
 
 export function parseAgentMessage(text: string): AgentMessage | null {
-  const envelope = /^<paseo-system((?:\s+[a-z-]+="[^"<>]*")+)>\n([\s\S]*)\n<\/paseo-system>$/.exec(
+  const envelope = /^<ganger-system((?:\s+[a-z-]+="[^"<>]*")+)>\n([\s\S]*)\n<\/ganger-system>$/.exec(
     text,
   );
   if (!envelope) return null;
@@ -110,7 +110,7 @@ export function parseAgentMessage(text: string): AgentMessage | null {
 /** Accept only a complete sequence of envelopes; prose around them stays user text. */
 export function parseAgentMessages(text: string): AgentMessage[] | null {
   // Bodies are XML escaped, so a literal closing tag unambiguously ends an entry.
-  const parts = text.split(/(?<=<\/paseo-system>)\n+(?=<paseo-system )/);
+  const parts = text.split(/(?<=<\/ganger-system>)\n+(?=<ganger-system )/);
   const messages = parts.map(parseAgentMessage);
   return messages.every((message) => message !== null) ? messages : null;
 }
@@ -178,10 +178,10 @@ function projectAgentMessage(item: AgentTimelineItem): AgentTimelineItem | null 
     // Schedule bodies include their run ID, keeping identity stable across acceptance
     // and provider replay even when the provider assigns its own message ID.
     if (!isSystemInjectedEnvelope(item.text)) return item;
-    const text = item.text.slice("<paseo-system>\n".length, -"\n</paseo-system>".length);
+    const text = item.text.slice("<ganger-system>\n".length, -"\n</ganger-system>".length);
     return {
       type: "tool_call",
-      callId: `paseo-system:${createHash("sha256").update(item.text).digest("hex")}`,
+      callId: `ganger-system:${createHash("sha256").update(item.text).digest("hex")}`,
       name: "heartbeat",
       status: "completed",
       error: null,
@@ -194,7 +194,7 @@ function projectAgentMessage(item: AgentTimelineItem): AgentTimelineItem | null 
   }
   return {
     type: "tool_call",
-    callId: `paseo-agent-message:${message.id}`,
+    callId: `ganger-agent-message:${message.id}`,
     agentMessage: {
       event: source.kind === "agent-message" ? "message" : source.event,
       sender: {
@@ -215,15 +215,15 @@ function projectAgentMessage(item: AgentTimelineItem): AgentTimelineItem | null 
 }
 
 /**
- * Wrap a body in <paseo-system>…</paseo-system> so the receiving agent
+ * Wrap a body in <ganger-system>…</ganger-system> so the receiving agent
  * recognizes the prompt as system-injected context — not a user turn.
  * Used by schedule fires; agent messages use the versioned envelope.
  */
 export function formatSystemNotificationPrompt(reason: string): string {
-  return `<paseo-system>\n${reason}\n</paseo-system>`;
+  return `<ganger-system>\n${reason}\n</ganger-system>`;
 }
 
-const SYSTEM_ENVELOPE_PATTERN = /^<paseo-system>\n[\s\S]*\n<\/paseo-system>$/;
+const SYSTEM_ENVELOPE_PATTERN = /^<ganger-system>\n[\s\S]*\n<\/ganger-system>$/;
 
 export function isSystemInjectedEnvelope(text: string): boolean {
   return SYSTEM_ENVELOPE_PATTERN.test(text);

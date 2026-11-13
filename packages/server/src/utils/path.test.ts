@@ -13,7 +13,7 @@ import {
 describe("path equivalence", () => {
   test.each([
     ["C:/Users/Administrator/GhostFactory", "C:\\Users\\Administrator\\GhostFactory"],
-    ["d:\\Projects\\paseo", "D:\\Projects\\paseo"],
+    ["d:\\Projects\\ganger", "D:\\Projects\\ganger"],
     ["C:\\Users\\Administrator\\GhostFactory\\", "C:\\Users\\Administrator\\GhostFactory"],
     [String.raw`\\?\C:\Users\Administrator\GhostFactory`, "C:\\Users\\Administrator\\GhostFactory"],
     [String.raw`\\?\UNC\server\share\GhostFactory`, String.raw`\\server\share\GhostFactory`],
@@ -29,13 +29,13 @@ describe("path equivalence", () => {
   });
 
   test("checks POSIX root containment without prefix false positives", () => {
-    expect(isPathInsideRoot("/opt/paseo", "/opt/paseo/node_modules/@getpaseo/server")).toBe(true);
-    expect(isPathInsideRoot("/opt/paseo", "/opt/paseo-other")).toBe(false);
+    expect(isPathInsideRoot("/opt/ganger", "/opt/ganger/node_modules/@ganger/server")).toBe(true);
+    expect(isPathInsideRoot("/opt/ganger", "/opt/ganger-other")).toBe(false);
   });
 
   test("checks Windows root containment case-insensitively", () => {
     expect(
-      isPathInsideRoot("C:\\Ganger\\node_modules", "c:/paseo/node_modules/@getpaseo/server"),
+      isPathInsideRoot("C:\\Ganger\\node_modules", "c:/ganger/node_modules/@ganger/server"),
     ).toBe(true);
     expect(isPathInsideRoot("C:\\Ganger\\node_modules", "C:\\Ganger\\node_modules-other")).toBe(
       false,
@@ -81,7 +81,7 @@ describe("path equivalence", () => {
   test.skipIf(process.platform === "win32")(
     "derives the contained suffix from a realpath-equivalent root",
     () => {
-      const tempDir = mkdtempSync(join(tmpdir(), "paseo-path-"));
+      const tempDir = mkdtempSync(join(tmpdir(), "ganger-path-"));
       try {
         const realRoot = join(tempDir, "real-root");
         const nestedPath = join(realRoot, "packages", "app");

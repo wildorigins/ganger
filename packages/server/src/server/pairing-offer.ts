@@ -18,7 +18,7 @@ export interface LocalPairingOffer {
 }
 
 export async function generateLocalPairingOffer(args: {
-  paseoHome: string;
+  gangerHome: string;
   /** The daemon's listen address, such as `0.0.0.0:6767`. */
   listen: string | null;
   includeQr?: boolean;
@@ -29,8 +29,8 @@ export async function generateLocalPairingOffer(args: {
     return { available: false, url: null, qr: null };
   }
 
-  const serverId = getOrCreateServerId(args.paseoHome, { logger: args.logger });
-  const daemonKeyPair = await loadOrCreateDaemonKeyPair(args.paseoHome, args.logger);
+  const serverId = getOrCreateServerId(args.gangerHome, { logger: args.logger });
+  const daemonKeyPair = await loadOrCreateDaemonKeyPair(args.gangerHome, args.logger);
   const offer = createConnectionOffer({
     serverId,
     daemonPublicKeyB64: daemonKeyPair.publicKeyB64,

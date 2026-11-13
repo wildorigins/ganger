@@ -1,5 +1,5 @@
 {
-  "name": "@getpaseo/secure-channel",
+  "name": "@ganger/secure-channel",
   "version": "0.16.0-beta.2",
   "description": "Encrypted channel between the daemon and the devices paired with it",
   "license": "Apache-2.0",

@@ -1,9 +1,9 @@
-import { defineSubscription } from "@getpaseo/plugin";
-import type { PluginSubscriptionClosed } from "@getpaseo/plugin/client";
-import { subscribePluginRpc } from "@getpaseo/plugin/client/host";
-import type { DaemonClient } from "@getpaseo/client/internal/daemon-client";
-import type { SubscriptionObserver } from "@getpaseo/client";
-import type { SessionOutboundMessage } from "@getpaseo/protocol/messages";
+import { defineSubscription } from "@ganger/plugin";
+import type { PluginSubscriptionClosed } from "@ganger/plugin/client";
+import { subscribePluginRpc } from "@ganger/plugin/client/host";
+import type { DaemonClient } from "@ganger/client/internal/daemon-client";
+import type { SubscriptionObserver } from "@ganger/client";
+import type { SessionOutboundMessage } from "@ganger/protocol/messages";
 import { expect, it } from "vitest";
 import { z } from "zod";
 import { createPluginSubscribe } from "./subscriptions";

@@ -28,7 +28,7 @@ const MODE_MASK = 0o777;
 const PERMISSIVE_FILE_MODE = 0o644;
 
 function createTempHome(): string {
-  return mkdtempSync(path.join(tmpdir(), "paseo-config-"));
+  return mkdtempSync(path.join(tmpdir(), "ganger-config-"));
 }
 
 function modeOf(filePath: string): number {
@@ -116,11 +116,11 @@ describe("PersistedConfigSchema worktrees config", () => {
   test("accepts optional worktree root", () => {
     const parsed = PersistedConfigSchema.parse({
       worktrees: {
-        root: "/mnt/fast/paseo-worktrees",
+        root: "/mnt/fast/ganger-worktrees",
       },
     });
 
-    expect(parsed.worktrees?.root).toBe("/mnt/fast/paseo-worktrees");
+    expect(parsed.worktrees?.root).toBe("/mnt/fast/ganger-worktrees");
   });
 
   test("accepts service port allocation", () => {
@@ -694,7 +694,7 @@ describe("loadPersistedConfig", () => {
         configPath,
         `${JSON.stringify(
           {
-            $schema: "https://paseo.sh/schemas/paseo.config.v1.json",
+            $schema: "https://ganger.sh/schemas/ganger.config.v1.json",
             version: 1,
             daemon: {
               listen: "127.0.0.1:6767",
@@ -909,7 +909,7 @@ describe("speech provider config normalization", () => {
         const loaded = loadPersistedConfig(home);
         expect(loaded.features?.dictation?.stt).toEqual({ provider: "local", language: "fr" });
         expect(
-          resolveSpeechConfig({ paseoHome: home, env: {}, persisted: loaded }).speech.sttLanguages
+          resolveSpeechConfig({ gangerHome: home, env: {}, persisted: loaded }).speech.sttLanguages
             .dictation,
         ).toBe("fr");
         savePersistedConfig(home, loaded);
@@ -947,7 +947,7 @@ describe("speech provider config normalization", () => {
         speed: 1.2,
       });
       expect(
-        resolveSpeechConfig({ paseoHome: home, env: {}, persisted: local }).speech.local?.models,
+        resolveSpeechConfig({ gangerHome: home, env: {}, persisted: local }).speech.local?.models,
       ).toMatchObject({ voiceTtsSpeakerId: 3, voiceTtsSpeed: 1.2 });
       writeFileSync(
         path.join(home, "config.json"),
@@ -967,7 +967,7 @@ describe("speech provider config normalization", () => {
         voice: "alloy",
       });
       expect(
-        resolveSpeechConfig({ paseoHome: home, env: {}, persisted: openai }).openai?.tts,
+        resolveSpeechConfig({ gangerHome: home, env: {}, persisted: openai }).openai?.tts,
       ).toMatchObject({ apiKey: "key", voice: "alloy" });
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -998,9 +998,9 @@ describe("speech provider config normalization", () => {
       expect(JSON.stringify(warnings)).toContain("providers.openai.apiKey");
       expect(JSON.stringify(warnings)).toContain("no use site in config.json selects OpenAI");
       const resolved = resolveSpeechConfig({
-        paseoHome: home,
+        gangerHome: home,
         persisted: config,
-        env: { PASEO_VOICE_TTS_PROVIDER: "openai" },
+        env: { GANGER_VOICE_TTS_PROVIDER: "openai" },
       });
       expect(resolved.speech.providers.voiceTts.provider).toBe("openai");
       expect(resolved.openai).toBeUndefined();
@@ -1050,7 +1050,7 @@ describe("speech provider config normalization", () => {
         baseUrl: "https://global/v1",
       });
       expect(config.providers).not.toHaveProperty("openai");
-      const resolved = resolveSpeechConfig({ paseoHome: home, env: {}, persisted: config });
+      const resolved = resolveSpeechConfig({ gangerHome: home, env: {}, persisted: config });
       expect(resolved.openai?.stt?.apiKey).toBe("stt-key");
       expect(resolved.speech.providers.voiceStt).toMatchObject({
         provider: "openai",

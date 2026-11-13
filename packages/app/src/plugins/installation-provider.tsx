@@ -1,11 +1,11 @@
 import { getPluginClientApi } from "./client-state/api";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
-  PaseoApiProvider,
+  GangerApiProvider,
   PluginComposersProvider,
   PluginRpcProvider,
   PluginTranslationProvider,
-} from "@getpaseo/plugin/client/host";
+} from "@ganger/plugin/client/host";
 import React, { type ReactNode } from "react";
 import { pluginComposersSource } from "./composer-items/source";
 import type { InstalledPlugin } from "./types";
@@ -20,7 +20,7 @@ export function PluginInstallationProvider({
 }) {
   return (
     <QueryClientProvider client={plugin.queryClient}>
-      <PaseoApiProvider paseo={getPluginClientApi(plugin).paseo}>
+      <GangerApiProvider ganger={getPluginClientApi(plugin).ganger}>
         <PluginRpcProvider invoke={plugin.invoke} subscribe={plugin.subscribe}>
           <PluginTranslationProvider runtime={plugin.i18n}>
             <PluginComposersProvider source={pluginComposersSource(plugin)}>
@@ -28,7 +28,7 @@ export function PluginInstallationProvider({
             </PluginComposersProvider>
           </PluginTranslationProvider>
         </PluginRpcProvider>
-      </PaseoApiProvider>
+      </GangerApiProvider>
     </QueryClientProvider>
   );
 }

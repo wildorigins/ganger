@@ -12,7 +12,7 @@ import pino from "pino";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { WebSocket } from "ws";
 
-import { createPaseoDaemon, parseListenString, type PaseoDaemonConfig } from "./bootstrap.js";
+import { createGangerDaemon, parseListenString, type GangerDaemonConfig } from "./bootstrap.js";
 import { loadConfig } from "./config.js";
 import {
   FileBackedProjectRegistry,
@@ -24,7 +24,7 @@ import { AgentStorage, type StoredAgentRecord } from "./agent/agent-storage.js";
 import { ensureAgentLoaded } from "./agent/agent-loading.js";
 import { AgentManagerShuttingDownError } from "./agent/agent-manager.js";
 import { hashDaemonPassword } from "./auth.js";
-import { createTestPaseoDaemon } from "./test-utils/paseo-daemon.js";
+import { createTestGangerDaemon } from "./test-utils/ganger-daemon.js";
 import { createTestAgentClients } from "./test-utils/fake-agent-client.js";
 import { DaemonClient } from "./test-utils/daemon-client.js";
 import { isPlatform } from "../test-utils/platform.js";
@@ -58,7 +58,7 @@ describe("ganger daemon bootstrap", () => {
   });
 
   test("starts and serves health endpoint", async () => {
-    const daemonHandle = await createTestPaseoDaemon({
+    const daemonHandle = await createTestGangerDaemon({
       openai: { stt: { apiKey: "test-openai-api-key" }, tts: { apiKey: "test-openai-api-key" } },
       speech: {
         providers: {
@@ -84,14 +84,14 @@ describe("ganger daemon bootstrap", () => {
   });
 
   test("keeps timeline activity in memory and removes obsolete timeline files at startup", async () => {
-    const paseoHomeRoot = await mkdtemp(path.join(os.tmpdir(), "paseo-timeline-cleanup-"));
-    const paseoHome = path.join(paseoHomeRoot, ".paseo");
-    const obsoleteTimelineDirectory = path.join(paseoHome, "agent-timelines");
-    const agentCwd = await mkdtemp(path.join(os.tmpdir(), "paseo-timeline-agent-"));
+    const gangerHomeRoot = await mkdtemp(path.join(os.tmpdir(), "ganger-timeline-cleanup-"));
+    const gangerHome = path.join(gangerHomeRoot, ".ganger");
+    const obsoleteTimelineDirectory = path.join(gangerHome, "agent-timelines");
+    const agentCwd = await mkdtemp(path.join(os.tmpdir(), "ganger-timeline-agent-"));
     await mkdir(obsoleteTimelineDirectory, { recursive: true });
     await writeFile(path.join(obsoleteTimelineDirectory, "obsolete.json"), "{}\n", "utf-8");
 
-    const daemonHandle = await createTestPaseoDaemon({ paseoHomeRoot, cleanup: false });
+    const daemonHandle = await createTestGangerDaemon({ gangerHomeRoot, cleanup: false });
     try {
       await expect(access(obsoleteTimelineDirectory)).rejects.toMatchObject({ code: "ENOENT" });
 
@@ -110,17 +110,17 @@ describe("ganger daemon bootstrap", () => {
     } finally {
       await daemonHandle.close();
       await Promise.all([
-        rm(paseoHomeRoot, { recursive: true, force: true }),
+        rm(gangerHomeRoot, { recursive: true, force: true }),
         rm(agentCwd, { recursive: true, force: true }),
       ]);
     }
   });
 
   test("does not create a timeline directory for live timeline activity", async () => {
-    const paseoHomeRoot = await mkdtemp(path.join(os.tmpdir(), "paseo-timeline-memory-"));
-    const agentCwd = await mkdtemp(path.join(os.tmpdir(), "paseo-timeline-agent-"));
-    const daemonHandle = await createTestPaseoDaemon({ paseoHomeRoot, cleanup: false });
-    const timelineDirectory = path.join(daemonHandle.paseoHome, "agent-timelines");
+    const gangerHomeRoot = await mkdtemp(path.join(os.tmpdir(), "ganger-timeline-memory-"));
+    const agentCwd = await mkdtemp(path.join(os.tmpdir(), "ganger-timeline-agent-"));
+    const daemonHandle = await createTestGangerDaemon({ gangerHomeRoot, cleanup: false });
+    const timelineDirectory = path.join(daemonHandle.gangerHome, "agent-timelines");
     try {
       const agent = await daemonHandle.daemon.agentManager.createAgent(
         { provider: "codex", cwd: agentCwd },
@@ -137,19 +137,19 @@ describe("ganger daemon bootstrap", () => {
     } finally {
       await daemonHandle.close();
       await Promise.all([
-        rm(paseoHomeRoot, { recursive: true, force: true }),
+        rm(gangerHomeRoot, { recursive: true, force: true }),
         rm(agentCwd, { recursive: true, force: true }),
       ]);
     }
   });
 
   test("reload applies live HTTP, MCP, Git and provider policies", async () => {
-    const paseoHomeRoot = await mkdtemp(path.join(os.tmpdir(), "paseo-config-reload-runtime-"));
-    const paseoHome = path.join(paseoHomeRoot, ".paseo");
-    const staticDir = await mkdtemp(path.join(os.tmpdir(), "paseo-static-"));
-    const agentCwd = await mkdtemp(path.join(os.tmpdir(), "paseo-config-reload-agent-"));
-    await mkdir(paseoHome, { recursive: true });
-    const configPath = path.join(paseoHome, "config.json");
+    const gangerHomeRoot = await mkdtemp(path.join(os.tmpdir(), "ganger-config-reload-runtime-"));
+    const gangerHome = path.join(gangerHomeRoot, ".ganger");
+    const staticDir = await mkdtemp(path.join(os.tmpdir(), "ganger-static-"));
+    const agentCwd = await mkdtemp(path.join(os.tmpdir(), "ganger-config-reload-agent-"));
+    await mkdir(gangerHome, { recursive: true });
+    const configPath = path.join(gangerHome, "config.json");
     const initialPersisted = {
       version: 1 as const,
       daemon: {
@@ -162,10 +162,10 @@ describe("ganger daemon bootstrap", () => {
       },
     };
     await writeFile(configPath, `${JSON.stringify(initialPersisted, null, 2)}\n`, "utf-8");
-    const config = loadConfig(paseoHome, { env: {} });
+    const config = loadConfig(gangerHome, { env: {} });
     config.staticDir = staticDir;
     config.agentClients = createTestAgentClients();
-    config.agentStoragePath = path.join(paseoHome, "agents");
+    config.agentStoragePath = path.join(gangerHome, "agents");
     config.isDev = true;
     config.speech = {
       providers: {
@@ -175,7 +175,7 @@ describe("ganger daemon bootstrap", () => {
         voiceTts: { provider: "local", explicit: true, enabled: false },
       },
     };
-    const daemon = await createPaseoDaemon(config, pino({ level: "silent" }));
+    const daemon = await createGangerDaemon(config, pino({ level: "silent" }));
     let client: DaemonClient | null = null;
     let proxyUpstream: http.Server | null = null;
 
@@ -314,7 +314,7 @@ describe("ganger daemon bootstrap", () => {
         await new Promise<void>((resolve) => proxyUpstream?.close(() => resolve()));
       }
       await Promise.all([
-        rm(paseoHomeRoot, { recursive: true, force: true }),
+        rm(gangerHomeRoot, { recursive: true, force: true }),
         rm(staticDir, { recursive: true, force: true }),
         rm(agentCwd, { recursive: true, force: true }),
       ]);
@@ -358,7 +358,7 @@ describe("ganger daemon bootstrap", () => {
       throw new Error("Expected upstream TCP address");
     }
 
-    const daemonHandle = await createTestPaseoDaemon({
+    const daemonHandle = await createTestGangerDaemon({
       auth: { password: hashDaemonPassword("secret") },
     });
     try {
@@ -391,7 +391,7 @@ describe("ganger daemon bootstrap", () => {
   });
 
   test("configured public service namespace misses never reach daemon APIs", async () => {
-    const daemonHandle = await createTestPaseoDaemon({
+    const daemonHandle = await createTestGangerDaemon({
       serviceProxy: {
         publicBaseUrl: "https://services.example.com",
         standaloneListen: null,
@@ -420,27 +420,27 @@ describe("ganger daemon bootstrap", () => {
       throw new Error("Expected occupied TCP address");
     }
 
-    const paseoHomeRoot = await mkdtemp(path.join(os.tmpdir(), "paseo-standalone-rollback-"));
-    const paseoHome = path.join(paseoHomeRoot, ".paseo");
-    const staticDir = await mkdtemp(path.join(os.tmpdir(), "paseo-static-"));
-    await mkdir(paseoHome, { recursive: true });
-    const config: PaseoDaemonConfig = {
+    const gangerHomeRoot = await mkdtemp(path.join(os.tmpdir(), "ganger-standalone-rollback-"));
+    const gangerHome = path.join(gangerHomeRoot, ".ganger");
+    const staticDir = await mkdtemp(path.join(os.tmpdir(), "ganger-static-"));
+    await mkdir(gangerHome, { recursive: true });
+    const config: GangerDaemonConfig = {
       listen: "127.0.0.1:0",
-      paseoHome,
+      gangerHome,
       corsAllowedOrigins: [],
       hostnames: true,
       mcpEnabled: false,
       staticDir,
       mcpDebug: false,
       agentClients: createTestAgentClients(),
-      agentStoragePath: path.join(paseoHome, "agents"),
+      agentStoragePath: path.join(gangerHome, "agents"),
       openai: undefined,
       speech: undefined,
       serviceProxy: {
         standaloneListen: `127.0.0.1:${address.port}`,
       },
     };
-    const daemon = await createPaseoDaemon(config, pino({ level: "silent" }));
+    const daemon = await createGangerDaemon(config, pino({ level: "silent" }));
 
     try {
       await expect(daemon.start()).rejects.toThrow();
@@ -448,13 +448,13 @@ describe("ganger daemon bootstrap", () => {
     } finally {
       await daemon.stop().catch(() => undefined);
       await new Promise<void>((resolve) => occupiedServer.close(() => resolve()));
-      await rm(paseoHomeRoot, { recursive: true, force: true });
+      await rm(gangerHomeRoot, { recursive: true, force: true });
       await rm(staticDir, { recursive: true, force: true });
     }
   });
 
   test("local service namespace misses never reach daemon APIs", async () => {
-    const daemonHandle = await createTestPaseoDaemon({
+    const daemonHandle = await createTestGangerDaemon({
       auth: { password: hashDaemonPassword("secret") },
     });
     try {
@@ -471,7 +471,7 @@ describe("ganger daemon bootstrap", () => {
   });
 
   test("daemon websocket still upgrades when service proxy upgrade handler is mounted", async () => {
-    const daemonHandle = await createTestPaseoDaemon();
+    const daemonHandle = await createTestGangerDaemon();
     const ws = new WebSocket(`ws://127.0.0.1:${daemonHandle.port}/ws`);
     try {
       await new Promise<void>((resolve, reject) => {
@@ -507,7 +507,7 @@ describe("ganger daemon bootstrap", () => {
       throw new Error("Expected upstream TCP address");
     }
 
-    const daemonHandle = await createTestPaseoDaemon({
+    const daemonHandle = await createTestGangerDaemon({
       serviceProxy: { standaloneListen: `127.0.0.1:${standalonePort}` },
     });
     try {
@@ -549,19 +549,19 @@ describe("ganger daemon bootstrap", () => {
     await new Promise<void>((resolve) => occupiedMain.listen(mainPort, "127.0.0.1", resolve));
     const standalonePort = await findFreePort();
 
-    const paseoHomeRoot = await mkdtemp(path.join(os.tmpdir(), "paseo-main-rollback-"));
-    const paseoHome = path.join(paseoHomeRoot, ".paseo");
-    const staticDir = await mkdtemp(path.join(os.tmpdir(), "paseo-static-"));
-    const pluginDirectory = path.join(paseoHomeRoot, "plugin");
+    const gangerHomeRoot = await mkdtemp(path.join(os.tmpdir(), "ganger-main-rollback-"));
+    const gangerHome = path.join(gangerHomeRoot, ".ganger");
+    const staticDir = await mkdtemp(path.join(os.tmpdir(), "ganger-static-"));
+    const pluginDirectory = path.join(gangerHomeRoot, "plugin");
     const pluginPidPath = path.join(pluginDirectory, "plugin.pid");
-    await mkdir(paseoHome, { recursive: true });
+    await mkdir(gangerHome, { recursive: true });
     if (!isPlatform("win32")) {
       await mkdir(pluginDirectory);
       await writeFile(
-        path.join(pluginDirectory, "paseo-plugin.json"),
+        path.join(pluginDirectory, "ganger-plugin.json"),
         JSON.stringify({
           id: "startup-rollback",
-          requirements: { paseo: `>=${resolveDaemonVersion(import.meta.url)}` },
+          requirements: { ganger: `>=${resolveDaemonVersion(import.meta.url)}` },
         }),
       );
       await writeFile(
@@ -573,16 +573,16 @@ export default function contribute(plugin: unknown) {
 }`,
       );
     }
-    const config: PaseoDaemonConfig = {
+    const config: GangerDaemonConfig = {
       listen: `127.0.0.1:${mainPort}`,
-      paseoHome,
+      gangerHome,
       corsAllowedOrigins: [],
       hostnames: true,
       mcpEnabled: false,
       staticDir,
       mcpDebug: false,
       agentClients: createTestAgentClients(),
-      agentStoragePath: path.join(paseoHome, "agents"),
+      agentStoragePath: path.join(gangerHome, "agents"),
       openai: undefined,
       speech: undefined,
       serviceProxy: { standaloneListen: `127.0.0.1:${standalonePort}` },
@@ -591,7 +591,7 @@ export default function contribute(plugin: unknown) {
         ? {}
         : { "startup-rollback": { source: "directory", path: pluginDirectory } },
     };
-    const daemon = await createPaseoDaemon(config, pino({ level: "silent" }));
+    const daemon = await createGangerDaemon(config, pino({ level: "silent" }));
 
     try {
       await expect(daemon.start()).rejects.toThrow();
@@ -602,7 +602,7 @@ export default function contribute(plugin: unknown) {
     } finally {
       await daemon.stop().catch(() => undefined);
       await new Promise<void>((resolve) => occupiedMain.close(() => resolve()));
-      await rm(paseoHomeRoot, { recursive: true, force: true });
+      await rm(gangerHomeRoot, { recursive: true, force: true });
       await rm(staticDir, { recursive: true, force: true });
     }
   });
@@ -617,7 +617,7 @@ export default function contribute(plugin: unknown) {
         },
       },
     );
-    const daemonHandle = await createTestPaseoDaemon({
+    const daemonHandle = await createTestGangerDaemon({
       logger,
       mcpDebug: true,
     });
@@ -655,21 +655,21 @@ export default function contribute(plugin: unknown) {
   });
 
   test("starts when OpenAI speech provider is configured without credentials", async () => {
-    const paseoHomeRoot = await mkdtemp(path.join(os.tmpdir(), "paseo-openai-config-"));
-    const paseoHome = path.join(paseoHomeRoot, ".paseo");
-    const staticDir = await mkdtemp(path.join(os.tmpdir(), "paseo-static-"));
-    await mkdir(paseoHome, { recursive: true });
+    const gangerHomeRoot = await mkdtemp(path.join(os.tmpdir(), "ganger-openai-config-"));
+    const gangerHome = path.join(gangerHomeRoot, ".ganger");
+    const staticDir = await mkdtemp(path.join(os.tmpdir(), "ganger-static-"));
+    await mkdir(gangerHome, { recursive: true });
 
-    const config: PaseoDaemonConfig = {
+    const config: GangerDaemonConfig = {
       listen: "127.0.0.1:0",
-      paseoHome,
+      gangerHome,
       corsAllowedOrigins: [],
       hostnames: true,
       mcpEnabled: false,
       staticDir,
       mcpDebug: false,
       agentClients: createTestAgentClients(),
-      agentStoragePath: path.join(paseoHome, "agents"),
+      agentStoragePath: path.join(gangerHome, "agents"),
       openai: undefined,
       speech: {
         providers: {
@@ -681,7 +681,7 @@ export default function contribute(plugin: unknown) {
     };
 
     try {
-      const daemon = await createPaseoDaemon(config, pino({ level: "silent" }));
+      const daemon = await createGangerDaemon(config, pino({ level: "silent" }));
       try {
         await daemon.start();
         expect(daemon.getListenTarget()).toBeDefined();
@@ -690,7 +690,7 @@ export default function contribute(plugin: unknown) {
         await daemon.stop();
       }
     } finally {
-      await rm(paseoHomeRoot, { recursive: true, force: true });
+      await rm(gangerHomeRoot, { recursive: true, force: true });
       await rm(staticDir, { recursive: true, force: true });
     }
   });
@@ -706,7 +706,7 @@ export default function contribute(plugin: unknown) {
       vi.fn(() => fetchGate),
     );
 
-    const daemonHandle = await createTestPaseoDaemon({
+    const daemonHandle = await createTestGangerDaemon({
       speech: {
         providers: {
           dictationStt: { provider: "local", explicit: true, enabled: true },
@@ -715,7 +715,7 @@ export default function contribute(plugin: unknown) {
           voiceTts: { provider: "local", explicit: true, enabled: false },
         },
         local: {
-          modelsDir: path.join(os.tmpdir(), `paseo-missing-models-${Date.now()}`),
+          modelsDir: path.join(os.tmpdir(), `ganger-missing-models-${Date.now()}`),
           models: {
             dictationStt: "parakeet-tdt-0.6b-v2-int8",
             voiceStt: "parakeet-tdt-0.6b-v2-int8",
@@ -766,19 +766,19 @@ export default function contribute(plugin: unknown) {
     // A Windows drive path like C:\daemon must NOT be silently parsed as TCP
     // (split(":") would yield host="C" and port="\\daemon" which is nonsensical).
     expect(() => parseListenString(String.raw`C:\daemon`)).toThrow();
-    expect(() => parseListenString(String.raw`D:\Users\foo\.paseo\daemon.sock`)).toThrow();
+    expect(() => parseListenString(String.raw`D:\Users\foo\.ganger\daemon.sock`)).toThrow();
     // Single-letter "host" with no valid port is not a valid listen string
     expect(() => parseListenString(String.raw`C:\some\path`)).toThrow();
   });
 
   test("parses Windows named pipes as managed IPC listen targets", () => {
-    expect(parseListenString(String.raw`\\.\pipe\paseo-managed-test`)).toEqual({
+    expect(parseListenString(String.raw`\\.\pipe\ganger-managed-test`)).toEqual({
       type: "pipe",
-      path: String.raw`\\.\pipe\paseo-managed-test`,
+      path: String.raw`\\.\pipe\ganger-managed-test`,
     });
-    expect(parseListenString(`pipe://${String.raw`\\.\pipe\paseo-managed-test`}`)).toEqual({
+    expect(parseListenString(`pipe://${String.raw`\\.\pipe\ganger-managed-test`}`)).toEqual({
       type: "pipe",
-      path: String.raw`\\.\pipe\paseo-managed-test`,
+      path: String.raw`\\.\pipe\ganger-managed-test`,
     });
   });
 });
@@ -811,11 +811,11 @@ function holdAgentClose(): HeldAgentClose {
 
 async function beginDaemonShutdownWithAgentClosing(): Promise<BlockedDaemonShutdown> {
   const heldAgentClose = holdAgentClose();
-  const daemonHandle = await createTestPaseoDaemon({
+  const daemonHandle = await createTestGangerDaemon({
     cleanup: false,
     agentClients: createTestAgentClients({ closeSession: heldAgentClose.closeSession }),
   });
-  const agentCwd = await mkdtemp(path.join(os.tmpdir(), "paseo-shutdown-agent-"));
+  const agentCwd = await mkdtemp(path.join(os.tmpdir(), "ganger-shutdown-agent-"));
   await daemonHandle.daemon.agentManager.createAgent(
     {
       provider: "codex",
@@ -854,7 +854,7 @@ async function beginDaemonShutdownWithAgentClosing(): Promise<BlockedDaemonShutd
       await stopPromise;
       await daemonHandle.daemon.agentManager.flush().catch(() => undefined);
       await Promise.all([
-        rm(path.dirname(daemonHandle.paseoHome), { recursive: true, force: true }),
+        rm(path.dirname(daemonHandle.gangerHome), { recursive: true, force: true }),
         rm(daemonHandle.staticDir, { recursive: true, force: true }),
         rm(agentCwd, { recursive: true, force: true }),
       ]);
@@ -886,12 +886,12 @@ function probeWebSocketConnection(
 }
 
 test("disabled recovery closes stale active records without resuming sessions", async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), "paseo-stale-status-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "ganger-stale-status-"));
   const logger = pino({ level: "silent" });
-  const storagePath = path.join(root, ".paseo", "agents");
+  const storagePath = path.join(root, ".ganger", "agents");
   const storage = new AgentStorage(storagePath, logger);
   const timestamp = "2025-01-01T00:00:00.000Z";
-  const registryDir = path.join(root, ".paseo", "projects");
+  const registryDir = path.join(root, ".ganger", "projects");
   await new FileBackedProjectRegistry(path.join(registryDir, "projects.json"), logger).upsert(
     createPersistedProjectRecord({
       projectId: "existing-project",
@@ -924,7 +924,7 @@ test("disabled recovery closes stale active records without resuming sessions", 
       lastActivityAt: "2025-01-02T00:00:00.000Z",
       lastStatus: status as StoredAgentRecord["lastStatus"],
       title: `Keep ${status}`,
-      labels: { "paseo.parent-agent-id": "parent", custom: "keep" },
+      labels: { "ganger.parent-agent-id": "parent", custom: "keep" },
       metadata: {},
       persistence: { provider: "codex", sessionId: `session-${index}` },
       config: { modeId: "full-access" },
@@ -936,8 +936,8 @@ test("disabled recovery closes stale active records without resuming sessions", 
   );
   for (const record of records) await storage.upsert(record);
   let sessionsCreated = 0;
-  const handle = await createTestPaseoDaemon({
-    paseoHomeRoot: root,
+  const handle = await createTestGangerDaemon({
+    gangerHomeRoot: root,
     resumeOnStartup: false,
     agentClients: createTestAgentClients({
       beforeCreateSession: async () => {
@@ -1068,13 +1068,13 @@ test.each(["reject", "stall"] as const)(
         await never;
       },
     });
-    const handle = await createTestPaseoDaemon({ agentClients: { claude, codex: peers.codex } });
+    const handle = await createTestGangerDaemon({ agentClients: { claude, codex: peers.codex } });
     let stopped = false;
     let run: Promise<unknown> | undefined;
     let peerRun: Promise<unknown> | undefined;
     try {
       const agent = await handle.daemon.agentManager.createAgent(
-        { provider: "claude", cwd: handle.paseoHome },
+        { provider: "claude", cwd: handle.gangerHome },
         undefined,
         { workspaceId: undefined },
       );
@@ -1082,7 +1082,7 @@ test.each(["reject", "stall"] as const)(
       await processReady;
       expect(handle.daemon.agentManager.getAgent(agent.id)?.lifecycle).toBe("running");
       const peer = await handle.daemon.agentManager.createAgent(
-        { provider: "codex", cwd: handle.paseoHome, modeId: "full-access" },
+        { provider: "codex", cwd: handle.gangerHome, modeId: "full-access" },
         undefined,
         { workspaceId: undefined },
       );
@@ -1105,7 +1105,7 @@ test.each(["reject", "stall"] as const)(
       }
       if (!stopped) await handle.daemon.stop();
       await Promise.all([run, peerRun]);
-      await rm(path.dirname(handle.paseoHome), { recursive: true, force: true });
+      await rm(path.dirname(handle.gangerHome), { recursive: true, force: true });
       await rm(handle.staticDir, { recursive: true, force: true });
     }
   },

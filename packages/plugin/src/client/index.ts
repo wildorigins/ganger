@@ -71,7 +71,7 @@ export {
   useFileText,
   useFileUrl,
 } from "./file.js";
-export { usePaseo } from "./paseo-context.js";
+export { useGanger } from "./ganger-context.js";
 export {
   useAgent,
   useWorkspace,
@@ -119,7 +119,7 @@ export interface PluginHostSummary {
 /** Live configured hosts. Supplied by the app's client bundle loader. */
 export declare function useHosts(): readonly PluginHostSummary[];
 /** Borrow an online host's API under this installation's lifetime. */
-export declare function getPaseoClient(serverId: string): import("@getpaseo/client").PaseoApi;
+export declare function getGangerClient(serverId: string): import("@ganger/client").GangerApi;
 /** Open an absolute HTTP(S) URL using the client platform’s external opener. */
 export declare function openExternalUrl(url: string): Promise<void>;
 
@@ -132,4 +132,4 @@ export { useTabState } from "./tab.js";
 export type { WorkspaceRef, AgentRef, ProjectRef, TerminalRef } from "../refs.js";
 export type { Query, Group, GroupKey } from "./query.js";
 
-export type { PluginPaseoApi, PluginProjectHandle, PluginTerminalHandle } from "./reference-api.js";
+export type { PluginGangerApi, PluginProjectHandle, PluginTerminalHandle } from "./reference-api.js";

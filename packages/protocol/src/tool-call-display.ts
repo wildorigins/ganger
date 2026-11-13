@@ -1,8 +1,8 @@
 import type { ToolCallTimelineItem } from "./agent-types.js";
 import {
   buildAgentMessageDisplay,
-  buildPaseoToolDisplay,
-} from "./paseo-tool-presentation/index.js";
+  buildGangerToolDisplay,
+} from "./ganger-tool-presentation/index.js";
 import { stripCwdPrefix } from "./path-utils.js";
 
 export type ToolCallDisplayInput = Pick<
@@ -151,17 +151,17 @@ function buildUnknownDetailOverride(input: ToolCallDisplayInput): DetailDisplay 
 
 export function buildToolCallDisplayModel(input: ToolCallDisplayInput): ToolCallDisplayModel {
   const errorText = input.status === "failed" ? formatErrorText(input.error) : undefined;
-  const paseoDisplay = input.agentMessage
+  const gangerDisplay = input.agentMessage
     ? buildAgentMessageDisplay(input.agentMessage)
-    : buildPaseoToolDisplay({
+    : buildGangerToolDisplay({
         toolName: input.name,
         detail: input.detail,
         targetAgentTitle: input.targetAgentTitle,
       });
-  if (paseoDisplay) {
+  if (gangerDisplay) {
     return {
-      displayName: paseoDisplay.displayName,
-      ...(paseoDisplay.summary ? { summary: paseoDisplay.summary } : {}),
+      displayName: gangerDisplay.displayName,
+      ...(gangerDisplay.summary ? { summary: gangerDisplay.summary } : {}),
       ...(errorText ? { errorText } : {}),
     };
   }

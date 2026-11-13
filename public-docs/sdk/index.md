@@ -1,6 +1,6 @@
 ---
 title: TypeScript SDK
-description: Run Paseo coding agents from a TypeScript program.
+description: Run Ganger coding agents from a TypeScript program.
 nav: Overview
 order: 50
 category: TypeScript SDK
@@ -8,9 +8,9 @@ category: TypeScript SDK
 
 # TypeScript SDK
 
-`@getpaseo/client` is a TypeScript library that drives a Paseo daemon from your own program. You pick a provider and model, give an agent a prompt and a directory, and wait for the answer.
+`@ganger/client` is a TypeScript library that drives a Ganger daemon from your own program. You pick a provider and model, give an agent a prompt and a directory, and wait for the answer.
 
-The daemon does the work: it launches the provider CLI, keeps the session alive, and streams it to the Paseo app. Your program is a client. Agents you create show up in Paseo next to the ones you started by hand, and they stay there after your program exits.
+The daemon does the work: it launches the provider CLI, keeps the session alive, and streams it to the Ganger app. Your program is a client. Agents you create show up in Ganger next to the ones you started by hand, and they stay there after your program exits.
 
 Use it to:
 
@@ -22,7 +22,7 @@ Use it to:
 ## Start a daemon
 
 ```bash
-npx @getpaseo/cli
+npx @ganger/cli
 ```
 
 It listens on `ws://127.0.0.1:6767/ws`.
@@ -30,9 +30,9 @@ It listens on `ws://127.0.0.1:6767/ws`.
 ## Run an agent
 
 ```ts
-import { createPaseoClient } from "@getpaseo/client";
+import { createGangerClient } from "@ganger/client";
 
-const client = createPaseoClient({ url: "ws://127.0.0.1:6767/ws" });
+const client = createGangerClient({ url: "ws://127.0.0.1:6767/ws" });
 await client.connect();
 
 const agent = await client.agents.create({
@@ -47,4 +47,4 @@ console.log(result.lastMessage);
 await client.close();
 ```
 
-[Quickstart](/docs/sdk/quickstart) walks through this line by line and covers passwords and remote daemons.
+[Quickstart](quickstart.md) walks through this line by line and covers passwords and remote daemons.

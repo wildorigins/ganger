@@ -1,8 +1,8 @@
-import type { AgentMessage } from "@getpaseo/protocol/agent-message";
-import type { ToolCallDetail, ToolCallIconName } from "@getpaseo/protocol/agent-types";
-import { isPaseoToolName } from "@getpaseo/protocol/tool-name-normalization";
+import type { AgentMessage } from "@ganger/protocol/agent-message";
+import type { ToolCallDetail, ToolCallIconName } from "@ganger/protocol/agent-types";
+import { isGangerToolName } from "@ganger/protocol/tool-name-normalization";
 
-export type ToolCallIcon = ToolCallIconName | "paseo";
+export type ToolCallIcon = ToolCallIconName | "ganger";
 
 const TOOL_DETAIL_ICON_NAMES: Record<ToolCallDetail["type"], ToolCallIcon> = {
   shell: "square_terminal",
@@ -25,7 +25,7 @@ export function resolveToolCallIconName(
 ): ToolCallIcon {
   // Agent messages are Ganger deliveries; the wire detail's legacy "bot" icon is for old clients.
   if (agentMessage) {
-    return "paseo";
+    return "ganger";
   }
   const lowerName = toolName.trim().toLowerCase();
 
@@ -40,8 +40,8 @@ export function resolveToolCallIconName(
   if (lowerName === "speak") {
     return "mic_vocal";
   }
-  if (isPaseoToolName(lowerName)) {
-    return "paseo";
+  if (isGangerToolName(lowerName)) {
+    return "ganger";
   }
   if (lowerName === "task") {
     return "bot";

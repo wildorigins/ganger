@@ -1,13 +1,13 @@
 import path from "node:path";
 import type { Command } from "commander";
 import { isCancel, password as passwordPrompt } from "@clack/prompts";
-import { hashDaemonPassword } from "@getpaseo/server/auth";
+import { hashDaemonPassword } from "@ganger/server/auth";
 import {
   readPersistedConfig,
   savePersistedConfig,
   type PersistedConfig,
-} from "@getpaseo/server/configuration";
-import { resolvePaseoHome } from "@getpaseo/server/daemon-control";
+} from "@ganger/server/configuration";
+import { resolveGangerHome } from "@ganger/server/daemon-control";
 import type {
   CommandError,
   CommandOptions,
@@ -62,7 +62,7 @@ function terminalPasswordPrompt(): PromptPassword {
     throw createCommandError(
       "PASSWORD_TTY_REQUIRED",
       "ganger daemon set-password needs a terminal to read the password",
-      "Run it in an interactive terminal, or set PASEO_PASSWORD in the daemon's environment instead.",
+      "Run it in an interactive terminal, or set GANGER_PASSWORD in the daemon's environment instead.",
     );
   }
   return (message) => passwordPrompt({ message });
@@ -92,9 +92,9 @@ export async function setDaemonPasswordInConfig(
   newPassword: string,
   options: SetPasswordOptions = {},
 ): Promise<SetPasswordResult> {
-  const paseoHome = resolvePaseoHome({ PASEO_HOME: options.home });
-  const configPath = path.join(paseoHome, CONFIG_FILENAME);
-  const persisted = readPersistedConfig(paseoHome);
+  const gangerHome = resolveGangerHome({ GANGER_HOME: options.home });
+  const configPath = path.join(gangerHome, CONFIG_FILENAME);
+  const persisted = readPersistedConfig(gangerHome);
   const nextConfig: PersistedConfig = {
     ...persisted,
     daemon: {
@@ -106,13 +106,13 @@ export async function setDaemonPasswordInConfig(
     },
   };
 
-  savePersistedConfig(paseoHome, nextConfig);
+  savePersistedConfig(gangerHome, nextConfig);
 
   return {
     action: "password_set",
     configPath,
-    restartCommand: `ganger daemon restart --home ${JSON.stringify(paseoHome)}`,
-    message: `Password written to ${configPath}\nRestart the daemon for the change to take effect.\nRun: ganger daemon restart --home ${JSON.stringify(paseoHome)}`,
+    restartCommand: `ganger daemon restart --home ${JSON.stringify(gangerHome)}`,
+    message: `Password written to ${configPath}\nRestart the daemon for the change to take effect.\nRun: ganger daemon restart --home ${JSON.stringify(gangerHome)}`,
   };
 }
 

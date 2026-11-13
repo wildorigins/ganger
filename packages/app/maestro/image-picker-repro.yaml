@@ -1,4 +1,4 @@
-appId: sh.paseo
+appId: io.wildos.ganger
 ---
 - runFlow: flows/land-in-chat.yaml
 

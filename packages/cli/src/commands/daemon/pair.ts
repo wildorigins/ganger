@@ -1,13 +1,13 @@
 import { log } from "@clack/prompts";
 import { Command } from "commander";
 import chalk from "chalk";
-import { generateLocalPairingOffer } from "@getpaseo/server/pairing";
-import { readDaemonInstance } from "@getpaseo/server/daemon-control";
+import { generateLocalPairingOffer } from "@ganger/server/pairing";
+import { readDaemonInstance } from "@ganger/server/daemon-control";
 import {
   readPersistedConfig,
   editPersistedConfig,
   resolveConfigFromPersisted,
-} from "@getpaseo/server/configuration";
+} from "@ganger/server/configuration";
 import { connectToDaemon } from "../../utils/client.js";
 import type { DaemonTarget } from "../../utils/daemon-target.js";
 import { addJsonAndDaemonHostOptions, withGlobalOptions } from "../../utils/command-options.js";
@@ -70,17 +70,17 @@ export function pairCommand(): Command {
 }
 
 export async function resolveLocalPairingOffer(options: {
-  paseoHome: string;
+  gangerHome: string;
 }): Promise<PairingOffer> {
-  const instance = await readDaemonInstance(options.paseoHome);
-  if (instance) return resolveDaemonPairingOffer({ kind: "instance", home: options.paseoHome });
+  const instance = await readDaemonInstance(options.gangerHome);
+  if (instance) return resolveDaemonPairingOffer({ kind: "instance", home: options.gangerHome });
   const config = resolveConfigFromPersisted(
-    options.paseoHome,
-    readPersistedConfig(options.paseoHome, { defaultsIfMissing: true }),
+    options.gangerHome,
+    readPersistedConfig(options.gangerHome, { defaultsIfMissing: true }),
     { env: {} },
   );
   return generateLocalPairingOffer({
-    paseoHome: options.paseoHome,
+    gangerHome: options.gangerHome,
     listen: config.listen,
     includeQr: true,
   });
@@ -112,12 +112,12 @@ async function resolveDaemonPairingOffer(target: DaemonTarget): Promise<PairingO
  * Listens on every interface of this PC, keeping the port. Only the encrypted
  * channel answers other devices; the daemon refuses everything else from them.
  */
-export function openToHomeNetwork(paseoHome: string): string {
-  const persisted = readPersistedConfig(paseoHome, { defaultsIfMissing: true });
+export function openToHomeNetwork(gangerHome: string): string {
+  const persisted = readPersistedConfig(gangerHome, { defaultsIfMissing: true });
   const current = persisted.daemon?.listen ?? `127.0.0.1:${DEFAULT_DAEMON_PORT}`;
   const port = /:(\d+)$/.exec(current)?.[1] ?? String(DEFAULT_DAEMON_PORT);
   const listen = `0.0.0.0:${port}`;
-  editPersistedConfig(paseoHome, "daemon.listen", { value: listen });
+  editPersistedConfig(gangerHome, "daemon.listen", { value: listen });
   return listen;
 }
 
@@ -148,7 +148,7 @@ export async function runPairCommand(options: PairOptions): Promise<void> {
   const offline = target.kind === "instance" && !(await readDaemonInstance(target.home));
   const pairing =
     target.kind === "instance"
-      ? await resolveLocalPairingOffer({ paseoHome: target.home })
+      ? await resolveLocalPairingOffer({ gangerHome: target.home })
       : await resolveDaemonPairingOffer(target);
 
   if (offline)

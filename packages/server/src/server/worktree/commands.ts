@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 
-import { isPaseoOwnedWorktreeCwd } from "../../utils/worktree.js";
+import { isGangerOwnedWorktreeCwd } from "../../utils/worktree.js";
 import {
   archiveByScope,
   resolveWorkspaceIdAtPath,
@@ -8,24 +8,24 @@ import {
   type ArchiveScope,
 } from "../workspace-archive-service.js";
 import type {
-  CreatePaseoWorktreeInput,
-  CreatePaseoWorktreeResult,
-} from "../paseo-worktree-service.js";
+  CreateGangerWorktreeInput,
+  CreateGangerWorktreeResult,
+} from "../ganger-worktree-service.js";
 import { toWorktreeWireError, type WorktreeWireError } from "../worktree-errors.js";
 import type { WorkspaceGitService, WorkspaceGitWorktreeInfo } from "../workspace-git-service.js";
 
-export interface ListPaseoWorktreesCommandDependencies {
+export interface ListGangerWorktreesCommandDependencies {
   workspaceGitService: Pick<WorkspaceGitService, "listWorktrees">;
 }
 
-export interface ListPaseoWorktreesCommandInput {
+export interface ListGangerWorktreesCommandInput {
   cwd: string;
   reason?: string;
 }
 
-export async function listPaseoWorktreesCommand(
-  dependencies: ListPaseoWorktreesCommandDependencies,
-  input: ListPaseoWorktreesCommandInput,
+export async function listGangerWorktreesCommand(
+  dependencies: ListGangerWorktreesCommandDependencies,
+  input: ListGangerWorktreesCommandInput,
 ): Promise<WorkspaceGitWorktreeInfo[]> {
   if (input.reason) {
     return dependencies.workspaceGitService.listWorktrees(input.cwd, { reason: input.reason });
@@ -33,24 +33,24 @@ export async function listPaseoWorktreesCommand(
   return dependencies.workspaceGitService.listWorktrees(input.cwd);
 }
 
-type CreatePaseoWorktreeWorkflow<Result extends CreatePaseoWorktreeResult> = (
-  input: CreatePaseoWorktreeInput,
+type CreateGangerWorktreeWorkflow<Result extends CreateGangerWorktreeResult> = (
+  input: CreateGangerWorktreeInput,
 ) => Promise<Result>;
 
-export interface CreatePaseoWorktreeCommandDependencies<
-  Result extends CreatePaseoWorktreeResult = CreatePaseoWorktreeResult,
+export interface CreateGangerWorktreeCommandDependencies<
+  Result extends CreateGangerWorktreeResult = CreateGangerWorktreeResult,
 > {
-  paseoHome?: string;
+  gangerHome?: string;
   worktreesRoot?: string;
-  createPaseoWorktreeWorkflow?: CreatePaseoWorktreeWorkflow<Result>;
+  createGangerWorktreeWorkflow?: CreateGangerWorktreeWorkflow<Result>;
 }
 
-export type CreatePaseoWorktreeCommandInput = Omit<CreatePaseoWorktreeInput, "paseoHome"> & {
-  paseoHome?: string;
+export type CreateGangerWorktreeCommandInput = Omit<CreateGangerWorktreeInput, "gangerHome"> & {
+  gangerHome?: string;
   worktreesRoot?: string;
 };
 
-export type CreatePaseoWorktreeCommandResult<Result extends CreatePaseoWorktreeResult> =
+export type CreateGangerWorktreeCommandResult<Result extends CreateGangerWorktreeResult> =
   | {
       ok: true;
       createdWorktree: Result;
@@ -61,19 +61,19 @@ export type CreatePaseoWorktreeCommandResult<Result extends CreatePaseoWorktreeR
       cause: unknown;
     };
 
-export async function createPaseoWorktreeCommand<Result extends CreatePaseoWorktreeResult>(
-  dependencies: CreatePaseoWorktreeCommandDependencies<Result>,
-  input: CreatePaseoWorktreeCommandInput,
-): Promise<CreatePaseoWorktreeCommandResult<Result>> {
+export async function createGangerWorktreeCommand<Result extends CreateGangerWorktreeResult>(
+  dependencies: CreateGangerWorktreeCommandDependencies<Result>,
+  input: CreateGangerWorktreeCommandInput,
+): Promise<CreateGangerWorktreeCommandResult<Result>> {
   try {
-    if (!dependencies.createPaseoWorktreeWorkflow) {
+    if (!dependencies.createGangerWorktreeWorkflow) {
       throw new Error("Ganger worktree service is not configured");
     }
 
-    const createdWorktree = await dependencies.createPaseoWorktreeWorkflow({
+    const createdWorktree = await dependencies.createGangerWorktreeWorkflow({
       ...input,
 
-      paseoHome: input.paseoHome ?? dependencies.paseoHome,
+      gangerHome: input.gangerHome ?? dependencies.gangerHome,
       worktreesRoot: input.worktreesRoot ?? dependencies.worktreesRoot,
     });
     return { ok: true, createdWorktree };
@@ -124,9 +124,9 @@ export async function archiveCommand(
 ): Promise<ArchiveCommandResult> {
   const targetPath = await resolveArchiveTarget(dependencies, input);
   const scope = input.scope ?? "workspace";
-  const ownership = await isPaseoOwnedWorktreeCwd(targetPath, {
-    paseoHome: dependencies.paseoHome,
-    worktreesRoot: dependencies.paseoWorktreesBaseRoot,
+  const ownership = await isGangerOwnedWorktreeCwd(targetPath, {
+    gangerHome: dependencies.gangerHome,
+    worktreesRoot: dependencies.gangerWorktreesBaseRoot,
   });
 
   if (scope === "worktree") {

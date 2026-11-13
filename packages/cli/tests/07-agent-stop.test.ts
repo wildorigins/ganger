@@ -19,7 +19,7 @@
 
 import assert from "node:assert";
 import { getAvailablePort } from "./helpers/network.ts";
-import { runPaseoCli, startTestDaemon } from "./helpers/test-daemon.ts";
+import { runGangerCli, startTestDaemon } from "./helpers/test-daemon.ts";
 import { $ } from "zx";
 import { mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
@@ -31,7 +31,7 @@ console.log("=== Stop Command Tests ===\n");
 
 // Allocate an unused endpoint for connection-error and argument-validation checks.
 const port = await getAvailablePort();
-const paseoHome = await mkdtemp(join(tmpdir(), "paseo-test-home-"));
+const gangerHome = await mkdtemp(join(tmpdir(), "ganger-test-home-"));
 
 try {
   // Test 1: stop --help shows options
@@ -50,7 +50,7 @@ try {
   {
     console.log("Test 2: stop requires ID, --all, or --cwd");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} stop`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} stop`.nothrow();
     assert.notStrictEqual(result.exitCode, 0, "should fail without id, --all, or --cwd");
     const output = result.stdout + result.stderr;
     const hasError =
@@ -66,7 +66,7 @@ try {
   {
     console.log("Test 3: stop handles daemon not running");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} stop abc123`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} stop abc123`.nothrow();
     // Should fail because daemon not running
     assert.notStrictEqual(result.exitCode, 0, "should fail when daemon not running");
     const output = result.stdout + result.stderr;
@@ -82,7 +82,7 @@ try {
   {
     console.log("Test 4: stop --all flag is accepted");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} stop --all`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} stop --all`.nothrow();
     const output = result.stdout + result.stderr;
     assert(!output.includes("unknown option"), "should accept --all flag");
     assert(!output.includes("error: option"), "should not have option parsing error");
@@ -93,7 +93,7 @@ try {
   {
     console.log("Test 5: stop --cwd flag is accepted");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} stop --cwd /tmp`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} stop --cwd /tmp`.nothrow();
     const output = result.stdout + result.stderr;
     assert(!output.includes("unknown option"), "should accept --cwd flag");
     assert(!output.includes("error: option"), "should not have option parsing error");
@@ -104,7 +104,7 @@ try {
   {
     console.log("Test 6: stop with ID and --host flag is accepted");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} stop abc123 --host localhost:${port}`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} stop abc123 --host localhost:${port}`.nothrow();
     const output = result.stdout + result.stderr;
     assert(!output.includes("unknown option"), "should accept --host flag");
     assert(!output.includes("error: option"), "should not have option parsing error");
@@ -124,7 +124,7 @@ try {
   {
     console.log("Test 8: -q (quiet) flag is accepted with stop");
     const result =
-      await $`PASEO_HOME=${paseoHome} npx ganger --host localhost:${port} -q stop abc123`.nothrow();
+      await $`GANGER_HOME=${gangerHome} npx ganger --host localhost:${port} -q stop abc123`.nothrow();
     const output = result.stdout + result.stderr;
     assert(!output.includes("unknown option"), "should accept -q flag");
     assert(!output.includes("error: option"), "should not have option parsing error");
@@ -135,7 +135,7 @@ try {
     console.log("Test 9: stop reports AGENT_NOT_FOUND for an unknown ID");
     const daemon = await startTestDaemon();
     try {
-      const result = await runPaseoCli(daemon, [
+      const result = await runGangerCli(daemon, [
         "agent",
         "stop",
         "does-not-exist",
@@ -146,7 +146,7 @@ try {
       assert.notStrictEqual(result.exitCode, 0, "stop should fail for an unknown ID");
       const { error } = JSON.parse(result.stderr);
       assert.strictEqual(error.code, "AGENT_NOT_FOUND", result.stderr);
-      assert.match(error.details, /paseo ls/);
+      assert.match(error.details, /ganger ls/);
     } finally {
       await daemon.stop();
     }
@@ -154,7 +154,7 @@ try {
   }
 } finally {
   // Clean up temp directory
-  await rm(paseoHome, { recursive: true, force: true });
+  await rm(gangerHome, { recursive: true, force: true });
 }
 
 console.log("=== All stop tests passed ===");

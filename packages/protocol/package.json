@@ -1,7 +1,7 @@
 {
-  "name": "@getpaseo/protocol",
+  "name": "@ganger/protocol",
   "version": "0.16.0-beta.2",
-  "description": "Paseo shared protocol schemas and wire types",
+  "description": "Ganger shared protocol schemas and wire types",
   "license": "Apache-2.0",
   "files": [
     "dist",

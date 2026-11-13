@@ -16,7 +16,7 @@ afterEach(async () => {
 });
 
 async function createUsageService() {
-  const home = await mkdtemp(path.join(tmpdir(), "paseo-usage-gate-"));
+  const home = await mkdtemp(path.join(tmpdir(), "ganger-usage-gate-"));
   homes.push(home);
   const store = new DaemonConfigStore(home, {
     mcp: { injectIntoAgents: true },
@@ -49,7 +49,7 @@ async function createUsageService() {
     stopPluginById: async () => true,
     stopAll: async () => {},
     subscribe: () => () => {},
-    bindPaseoSessionHost: () => {},
+    bindGangerSessionHost: () => {},
   } as unknown as TestRuntime;
   const service = new PluginService(pino({ level: "silent" }), store, "0.4.0", {
     runtime,

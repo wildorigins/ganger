@@ -7,7 +7,7 @@ import {
   createExternalProcessEnv,
   type ProcessEnvRecord,
   type ExternalProcessEnv,
-} from "../paseo-env.js";
+} from "../ganger-env.js";
 export {
   AgentProviderRuntimeSettingsMapSchema,
   ProviderCommandSchema,
@@ -21,7 +21,7 @@ export {
   type ProviderOverrides,
   type ProviderProfileModel,
   type ProviderRuntimeSettings,
-} from "@getpaseo/protocol/provider-config";
+} from "@ganger/protocol/provider-config";
 import {
   ProviderOverrideSchema,
   ProviderOverridesSchema,
@@ -30,7 +30,7 @@ import {
   type ProviderOverride,
   type ProviderOverrides,
   type ProviderRuntimeSettings,
-} from "@getpaseo/protocol/provider-config";
+} from "@ganger/protocol/provider-config";
 
 export interface ProviderCommandPrefix {
   command: string;

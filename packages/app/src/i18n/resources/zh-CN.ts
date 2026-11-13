@@ -800,7 +800,7 @@ export const zhCN: TranslationResources = {
       },
       routes: {
         public: "反向代理",
-        paseo: "Memorable",
+        ganger: "Memorable",
         direct: "直接地址",
       },
       states: {
@@ -2072,7 +2072,7 @@ export const zhCN: TranslationResources = {
       one: "使用了 {{count}} 个其他工具",
       other: "使用了 {{count}} 个其他工具",
     },
-    paseoCalls: {
+    gangerCalls: {
       one: "调用了 Ganger {{count}} 次",
       other: "调用了 Ganger {{count}} 次",
     },
@@ -3012,7 +3012,7 @@ export const zhCN: TranslationResources = {
         newScript: "新建 script",
         editScript: "编辑 {{name}}",
         runAsService: "作为服务运行",
-        serviceHint: "Ganger 会监管该进程，并通过 $PASEO_PORT 分配端口",
+        serviceHint: "Ganger 会监管该进程，并通过 $GANGER_PORT 分配端口",
         actions: {
           add: "添加 script",
           edit: "编辑",

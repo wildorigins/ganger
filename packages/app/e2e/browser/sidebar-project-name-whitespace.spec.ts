@@ -19,7 +19,7 @@ interface SeededProject {
  * owned until `cleanup`, which removes the daemon record before the directory.
  */
 async function seedProjectNamedWithTrailingSpace(): Promise<SeededProject> {
-  const parentDirectory = await mkdtemp(path.join(tmpdir(), "paseo-e2e-trailing-space-"));
+  const parentDirectory = await mkdtemp(path.join(tmpdir(), "ganger-e2e-trailing-space-"));
   const directoryPath = path.join(parentDirectory, `Reklamation-${randomUUID().slice(0, 8)} `);
   await mkdir(directoryPath);
   await writeFile(path.join(directoryPath, "README.md"), "# Trailing space\n");

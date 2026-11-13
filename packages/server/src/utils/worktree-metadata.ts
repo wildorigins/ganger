@@ -17,14 +17,14 @@ const ChangeRequestLookupTargetSchema = z.object({
 // baseRefName is the display name; baseRef is the checkout's current exact base
 // ("refs/remotes/upstream/main"). baseRef is optional because worktrees written before it
 // existed only have the name — there are no migrations, so readers fall back.
-const PaseoWorktreeMetadataV1Schema = z.object({
+const GangerWorktreeMetadataV1Schema = z.object({
   version: z.literal(1),
   baseRefName: z.string().min(1),
   baseRef: z.string().min(1).optional(),
   changeRequestLookupTarget: ChangeRequestLookupTargetSchema.optional(),
 });
 
-const PaseoWorktreeMetadataV2Schema = z.object({
+const GangerWorktreeMetadataV2Schema = z.object({
   version: z.literal(2),
   baseRefName: z.string().min(1),
   baseRef: z.string().min(1).optional(),
@@ -49,24 +49,24 @@ const PaseoWorktreeMetadataV2Schema = z.object({
     .optional(),
 });
 
-const PaseoWorktreeMetadataSchema = z.union([
-  PaseoWorktreeMetadataV1Schema,
-  PaseoWorktreeMetadataV2Schema,
+const GangerWorktreeMetadataSchema = z.union([
+  GangerWorktreeMetadataV1Schema,
+  GangerWorktreeMetadataV2Schema,
 ]);
 
-export type PaseoWorktreeMetadata = z.infer<typeof PaseoWorktreeMetadataSchema>;
-export type PaseoWorktreeChangeRequestHint = z.infer<typeof ChangeRequestLookupTargetSchema>;
+export type GangerWorktreeMetadata = z.infer<typeof GangerWorktreeMetadataSchema>;
+export type GangerWorktreeChangeRequestHint = z.infer<typeof ChangeRequestLookupTargetSchema>;
 
-export function createPaseoWorktreeChangeRequestHint(
-  input: PaseoWorktreeChangeRequestHint,
-): PaseoWorktreeChangeRequestHint {
+export function createGangerWorktreeChangeRequestHint(
+  input: GangerWorktreeChangeRequestHint,
+): GangerWorktreeChangeRequestHint {
   return ChangeRequestLookupTargetSchema.parse(input);
 }
 
-export function getPaseoWorktreeChangeRequestHintForBranch(
-  metadata: PaseoWorktreeMetadata | null,
+export function getGangerWorktreeChangeRequestHintForBranch(
+  metadata: GangerWorktreeMetadata | null,
   currentBranch: string,
-): PaseoWorktreeChangeRequestHint | null {
+): GangerWorktreeChangeRequestHint | null {
   const target = metadata?.changeRequestLookupTarget;
   if (!target) {
     return null;
@@ -95,19 +95,19 @@ function normalizeLegacyGitHubOwnerForBranch(owner: string): string | null {
   return /^[a-z0-9-]+$/.test(normalized) ? normalized : null;
 }
 
-export async function rebindPaseoWorktreeChangeRequestHint(
+export async function rebindGangerWorktreeChangeRequestHint(
   worktreeRoot: string,
   previousBranch: string,
   currentBranch: string,
 ): Promise<boolean> {
   return mutateMetadata(worktreeRoot, async (root) => {
     const metadata = await readMetadataFile(root);
-    const target = getPaseoWorktreeChangeRequestHintForBranch(metadata, previousBranch);
+    const target = getGangerWorktreeChangeRequestHintForBranch(metadata, previousBranch);
     if (!metadata || !target) {
       return false;
     }
 
-    await writePaseoWorktreeMetadataFile(root, {
+    await writeGangerWorktreeMetadataFile(root, {
       ...metadata,
       changeRequestLookupTarget: {
         ...target,
@@ -123,7 +123,7 @@ export async function rebindPaseoWorktreeChangeRequestHint(
   });
 }
 
-export async function pinPaseoWorktreeBranchIdentityIfMissing(
+export async function pinGangerWorktreeBranchIdentityIfMissing(
   worktreeRoot: string,
   branch: string,
 ): Promise<boolean> {
@@ -132,11 +132,11 @@ export async function pinPaseoWorktreeBranchIdentityIfMissing(
     if (!metadata || metadata.changeRequestLookupTarget) {
       return false;
     }
-    const target = createPaseoWorktreeChangeRequestHint({
+    const target = createGangerWorktreeChangeRequestHint({
       headRef: branch,
       localBranchName: branch,
     });
-    await writePaseoWorktreeMetadataFile(root, {
+    await writeGangerWorktreeMetadataFile(root, {
       ...metadata,
       changeRequestLookupTarget: target,
     });
@@ -165,9 +165,9 @@ async function getGitDirForWorktreeRoot(worktreeRoot: string): Promise<string> {
   return gitPath;
 }
 
-export async function getPaseoWorktreeMetadataPath(worktreeRoot: string): Promise<string> {
+export async function getGangerWorktreeMetadataPath(worktreeRoot: string): Promise<string> {
   const gitDir = await getGitDirForWorktreeRoot(worktreeRoot);
-  return join(gitDir, "paseo", "worktree.json");
+  return join(gitDir, "ganger", "worktree.json");
 }
 
 export function isQualifiedRef(ref: string): boolean {
@@ -221,12 +221,12 @@ function assertValidBaseRef(value: string): void {
   }
 }
 
-export async function writePaseoWorktreeMetadata(
+export async function writeGangerWorktreeMetadata(
   worktreeRoot: string,
   options: {
     baseRefName: string;
     baseRef?: string;
-    changeRequestLookupTarget?: PaseoWorktreeChangeRequestHint;
+    changeRequestLookupTarget?: GangerWorktreeChangeRequestHint;
   },
 ): Promise<void> {
   return mutateMetadata(worktreeRoot, async (root) => {
@@ -237,7 +237,7 @@ export async function writePaseoWorktreeMetadata(
       assertValidBaseRef(baseRef);
     }
 
-    const metadata: PaseoWorktreeMetadata = {
+    const metadata: GangerWorktreeMetadata = {
       version: 1,
       baseRefName,
       ...(baseRef ? { baseRef } : {}),
@@ -245,18 +245,18 @@ export async function writePaseoWorktreeMetadata(
         ? { changeRequestLookupTarget: options.changeRequestLookupTarget }
         : {}),
     };
-    await writePaseoWorktreeMetadataFile(root, metadata);
+    await writeGangerWorktreeMetadataFile(root, metadata);
   });
 }
 
-export async function setPaseoWorktreeBaseRef(input: {
+export async function setGangerWorktreeBaseRef(input: {
   worktreeRoot: string;
   baseRef: string;
 }): Promise<void> {
   return mutateMetadata(input.worktreeRoot, async (root) => {
     const current = await readMetadataFile(root);
     if (!current) throw new Error("Cannot change base: missing worktree metadata");
-    await writePaseoWorktreeMetadataFile(root, {
+    await writeGangerWorktreeMetadataFile(root, {
       ...current,
       baseRefName: branchNameFromRef(input.baseRef),
       baseRef: input.baseRef,
@@ -264,7 +264,7 @@ export async function setPaseoWorktreeBaseRef(input: {
   });
 }
 
-export async function writePaseoWorktreeRuntimeMetadata(
+export async function writeGangerWorktreeRuntimeMetadata(
   worktreeRoot: string,
   options: { worktreePort: number },
 ): Promise<void> {
@@ -278,18 +278,18 @@ export async function writePaseoWorktreeRuntimeMetadata(
       throw new Error("Cannot persist worktree runtime metadata: missing base metadata");
     }
 
-    const next: PaseoWorktreeMetadata = {
+    const next: GangerWorktreeMetadata = {
       ...current,
       version: 2,
       runtime: {
         worktreePort: options.worktreePort,
       },
     };
-    await writePaseoWorktreeMetadataFile(root, next);
+    await writeGangerWorktreeMetadataFile(root, next);
   });
 }
 
-export async function writePaseoWorktreeFirstAgentBranchAutoNameMetadata(
+export async function writeGangerWorktreeFirstAgentBranchAutoNameMetadata(
   worktreeRoot: string,
   options: { placeholderBranchName: string },
 ): Promise<void> {
@@ -306,7 +306,7 @@ export async function writePaseoWorktreeFirstAgentBranchAutoNameMetadata(
       );
     }
 
-    await writePaseoWorktreeMetadataFile(root, {
+    await writeGangerWorktreeMetadataFile(root, {
       ...current,
       version: 2,
       firstAgentBranchAutoName: {
@@ -317,10 +317,10 @@ export async function writePaseoWorktreeFirstAgentBranchAutoNameMetadata(
   });
 }
 
-export async function markPaseoWorktreeFirstAgentBranchAutoNameAttempted(
+export async function markGangerWorktreeFirstAgentBranchAutoNameAttempted(
   worktreeRoot: string,
   options: { attemptedAt?: string } = {},
-): Promise<PaseoWorktreeMetadata | null> {
+): Promise<GangerWorktreeMetadata | null> {
   return mutateMetadata(worktreeRoot, async (root) => {
     const current = await readMetadataFile(root);
     if (
@@ -331,7 +331,7 @@ export async function markPaseoWorktreeFirstAgentBranchAutoNameAttempted(
       return current;
     }
 
-    const next: PaseoWorktreeMetadata = {
+    const next: GangerWorktreeMetadata = {
       ...current,
       firstAgentBranchAutoName: {
         status: "attempted",
@@ -339,14 +339,14 @@ export async function markPaseoWorktreeFirstAgentBranchAutoNameAttempted(
         attemptedAt: options.attemptedAt ?? new Date().toISOString(),
       },
     };
-    await writePaseoWorktreeMetadataFile(root, next);
+    await writeGangerWorktreeMetadataFile(root, next);
     return next;
   });
 }
 
-export async function hasPaseoWorktreeMetadata(worktreeRoot: string): Promise<boolean> {
+export async function hasGangerWorktreeMetadata(worktreeRoot: string): Promise<boolean> {
   try {
-    return (await readPaseoWorktreeMetadata(worktreeRoot)) !== null;
+    return (await readGangerWorktreeMetadata(worktreeRoot)) !== null;
   } catch {
     return false;
   }
@@ -355,10 +355,10 @@ export async function hasPaseoWorktreeMetadata(worktreeRoot: string): Promise<bo
 /**
  * Filesystem-only search for a Ganger worktree root at or above cwd: the
  * first directory containing a .git entry wins, and it only counts when
- * its git admin dir holds the paseo/worktree.json marker. Lets callers
+ * its git admin dir holds the ganger/worktree.json marker. Lets callers
  * cheaply rule out plain directories before running git ownership checks.
  */
-export async function findPaseoWorktreeRootForCwd(cwd: string): Promise<string | null> {
+export async function findGangerWorktreeRootForCwd(cwd: string): Promise<string | null> {
   let current = resolve(cwd);
   for (;;) {
     if (
@@ -367,7 +367,7 @@ export async function findPaseoWorktreeRootForCwd(cwd: string): Promise<string |
         () => false,
       )
     ) {
-      return (await hasPaseoWorktreeMetadata(current)) ? current : null;
+      return (await hasGangerWorktreeMetadata(current)) ? current : null;
     }
     const parent = dirname(current);
     if (parent === current) {
@@ -377,18 +377,18 @@ export async function findPaseoWorktreeRootForCwd(cwd: string): Promise<string |
   }
 }
 
-export async function readPaseoWorktreeMetadata(
+export async function readGangerWorktreeMetadata(
   worktreeRoot: string,
-): Promise<PaseoWorktreeMetadata | null> {
+): Promise<GangerWorktreeMetadata | null> {
   const key = await resolveMetadataIdentity(worktreeRoot);
   await metadataMutations.get(key)?.catch(() => {});
   return metadataIo(() => readMetadataFile(key));
 }
 
-async function readMetadataFile(worktreeRoot: string): Promise<PaseoWorktreeMetadata | null> {
-  const metadataPath = await getPaseoWorktreeMetadataPath(worktreeRoot);
+async function readMetadataFile(worktreeRoot: string): Promise<GangerWorktreeMetadata | null> {
+  const metadataPath = await getGangerWorktreeMetadataPath(worktreeRoot);
   try {
-    return PaseoWorktreeMetadataSchema.parse(JSON.parse(await readBoundedFile(metadataPath)));
+    return GangerWorktreeMetadataSchema.parse(JSON.parse(await readBoundedFile(metadataPath)));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
@@ -418,17 +418,17 @@ async function readBoundedFile(path: string): Promise<string> {
   }
 }
 
-export async function requirePaseoWorktreeBaseRefName(worktreeRoot: string): Promise<string> {
-  const metadataPath = await getPaseoWorktreeMetadataPath(worktreeRoot);
-  const metadata = await readPaseoWorktreeMetadata(worktreeRoot);
+export async function requireGangerWorktreeBaseRefName(worktreeRoot: string): Promise<string> {
+  const metadataPath = await getGangerWorktreeMetadataPath(worktreeRoot);
+  const metadata = await readGangerWorktreeMetadata(worktreeRoot);
   if (!metadata) {
     throw new Error(`Missing Ganger worktree base metadata: ${metadataPath}`);
   }
   return metadata.baseRefName;
 }
 
-export async function readPaseoWorktreeRuntimePort(worktreeRoot: string): Promise<number | null> {
-  const metadata = await readPaseoWorktreeMetadata(worktreeRoot);
+export async function readGangerWorktreeRuntimePort(worktreeRoot: string): Promise<number | null> {
+  const metadata = await readGangerWorktreeMetadata(worktreeRoot);
   if (!metadata) {
     return null;
   }
@@ -438,18 +438,18 @@ export async function readPaseoWorktreeRuntimePort(worktreeRoot: string): Promis
   return null;
 }
 
-async function writePaseoWorktreeMetadataFile(
+async function writeGangerWorktreeMetadataFile(
   worktreeRoot: string,
-  metadata: PaseoWorktreeMetadata,
+  metadata: GangerWorktreeMetadata,
 ): Promise<void> {
-  const metadataPath = await getPaseoWorktreeMetadataPath(worktreeRoot);
+  const metadataPath = await getGangerWorktreeMetadataPath(worktreeRoot);
   const contents = `${JSON.stringify(metadata, null, 2)}\n`;
   if (Buffer.byteLength(contents) > MAX_WORKTREE_METADATA_BYTES) {
     throw new Error(`Invalid Ganger worktree metadata file: ${metadataPath}`);
   }
   // Never recreate an archived Git directory while a queued mutation is pending.
   try {
-    await mkdir(join(await getGitDirForWorktreeRoot(worktreeRoot), "paseo"));
+    await mkdir(join(await getGitDirForWorktreeRoot(worktreeRoot), "ganger"));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
   }

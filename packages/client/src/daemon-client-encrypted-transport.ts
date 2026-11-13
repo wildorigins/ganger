@@ -1,12 +1,12 @@
-import { maxSecuredPlaintextByteLength } from "@getpaseo/secure-channel";
-import { MAX_SECURE_CHANNEL_MESSAGE_BYTES } from "@getpaseo/protocol/websocket-message-limit";
+import { maxSecuredPlaintextByteLength } from "@ganger/secure-channel";
+import { MAX_SECURE_CHANNEL_MESSAGE_BYTES } from "@ganger/protocol/websocket-message-limit";
 import {
   openClientSecureChannel,
   PROTECTED_HANDSHAKE_FAILED_CLOSE_CODE,
   type SecureChannel,
   type SecurityMode,
   type Transport as RelayTransport,
-} from "@getpaseo/secure-channel/e2ee";
+} from "@ganger/secure-channel/e2ee";
 import type {
   DaemonTransport,
   DaemonTransportFactory,
