@@ -226,6 +226,7 @@ export interface LightThemeConfig {
   surfaceDiffEmpty: string;
   surfaceSidebar: string;
   foreground: string;
+  foregroundSecondary?: string;
   foregroundMuted: string;
   foregroundExtraMuted: string;
   border: string;
@@ -239,6 +240,7 @@ export interface LightThemeConfig {
   terminalBlack: string;
   terminalBrightBlack: string;
   ring: string;
+  statusDots?: typeof lightStatusDotColors;
 }
 
 const lightTerminalAnsi = {
@@ -273,6 +275,7 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
     interactionHighlight: "rgba(0, 0, 0, 0.06)",
 
     foreground: tint.foreground,
+    foregroundSecondary: tint.foregroundSecondary ?? tint.foreground,
     foregroundMuted: tint.foregroundMuted,
     foregroundExtraMuted: tint.foregroundExtraMuted,
 
@@ -284,9 +287,10 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
     accentForeground: tint.accentForeground ?? tint.surface0,
 
     destructive: tint.destructive,
-    destructiveForeground: tint.surface0,
+    // White, not the grey window colour, on the filled buttons.
+    destructiveForeground: "#ffffff",
     success: tint.accent,
-    successForeground: tint.surface0,
+    successForeground: "#ffffff",
 
     background: tint.surface0,
     popover: tint.surface0,
@@ -304,7 +308,7 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
     ...lightDiffColors,
     ...lightStatusColors,
     ...lightStatusTints,
-    ...lightStatusDotColors,
+    ...(tint.statusDots ?? lightStatusDotColors),
 
     terminal: {
       background: tint.surface0,
@@ -320,33 +324,44 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
   };
 }
 
+// The Wild OS light window from the canvas (board 19.5). Text steps are black at 90%, 61% and 45%
+// over the window, flattened to solid colours like the dark palette.
 const lightSemanticColors = buildLightSemanticColors({
-  surface0: "#ffffff",
-  surface1: "#fafafa",
-  surface2: "#f4f4f5",
-  surface3: "#e4e4e7",
-  surface4: "#d4d4d8",
-  surfaceDiffEmpty: "#f6f6f6",
-  surfaceSidebar: "#f4f4f5",
-  foreground: "#1a1a1e",
-  foregroundMuted: "#71717a",
-  foregroundExtraMuted: "#a1a1aa",
-  border: "#e4e4e7",
-  borderAccent: "#ececf1",
-  accent: "#20744A",
-  accentBright: "#239956",
+  surface0: "#f0f0f0",
+  surface1: "#e9e9e9",
+  surface2: "#fafafa",
+  surface3: "#e2e2e2",
+  surface4: "#d4d4d4",
+  surfaceDiffEmpty: "#ebebeb",
+  surfaceSidebar: "#ebebeb",
+  foreground: "#191919",
+  foregroundSecondary: "#5f5f5f",
+  foregroundMuted: "#858585",
+  foregroundExtraMuted: "#a3a3a3",
+  border: "#e0e0e0",
+  borderAccent: "#d4d4d4",
+  accent: "#3563d8",
+  accentBright: "#2a54c4",
   accentForeground: "#ffffff",
-  primary: "#18181b",
+  primary: "#191919",
   primaryForeground: "#fafafa",
-  destructive: "#b04138",
-  terminalBlack: "#1a1a1e",
-  terminalBrightBlack: "#3f3f46",
-  ring: "#18181b",
+  destructive: "#b8402c",
+  terminalBlack: "#191919",
+  terminalBrightBlack: "#5f5f5f",
+  ring: "#191919",
+  statusDots: {
+    statusDotSuccess: "#1a8a50",
+    statusDotDanger: "#b8402c",
+    statusDotWarning: "#9a5b00",
+    statusDotRunning: "#3563d8",
+  },
 });
 
 // ---------------------------------------------------------------------------
 // Dark theme variant builder
 // ---------------------------------------------------------------------------
+
+type StatusDotColors = typeof darkStatusDotColors;
 
 export interface DarkThemeConfig {
   surface0: string;
@@ -356,6 +371,7 @@ export interface DarkThemeConfig {
   surface4: string;
   surfaceDiffEmpty: string;
   surfaceSidebar: string;
+  surfaceSidebarHover?: string;
   foregroundMuted: string;
   foregroundExtraMuted: string;
   border: string;
@@ -367,7 +383,9 @@ export interface DarkThemeConfig {
   terminalBlack: string;
   terminalBrightBlack: string;
   foreground?: string;
+  foregroundSecondary?: string;
   ring?: string;
+  statusDots?: StatusDotColors;
 }
 
 const darkTerminalAnsi = {
@@ -398,12 +416,13 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
     surface4: tint.surface4,
     surfaceDiffEmpty: tint.surfaceDiffEmpty,
     surfaceSidebar: tint.surfaceSidebar,
-    surfaceSidebarHover: tint.surface1,
+    surfaceSidebarHover: tint.surfaceSidebarHover ?? tint.surface1,
     surfaceSidebarSelected: tint.surface2,
     surfaceWorkspace: tint.surface1,
     interactionHighlight: "rgba(255, 255, 255, 0.08)",
 
     foreground,
+    foregroundSecondary: tint.foregroundSecondary ?? foreground,
     foregroundMuted: tint.foregroundMuted,
     foregroundExtraMuted: tint.foregroundExtraMuted,
 
@@ -436,7 +455,7 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
     ...darkDiffColors,
     ...darkStatusColors,
     ...darkStatusTints,
-    ...darkStatusDotColors,
+    ...(tint.statusDots ?? darkStatusDotColors),
 
     terminal: {
       background: tint.surface0,
@@ -456,24 +475,36 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
 // Dark tint definitions
 // ---------------------------------------------------------------------------
 
-// Ganger — subtle teal-green tint (default)
+// Ganger: the Wild OS window palette from the canvas boards (section 19). Text steps are white at
+// 100%, 79% and 55% over the window surface, flattened to solid colours so Unistyles can hash them.
 const gangerDarkColors = buildDarkSemanticColors({
-  surface0: "#181B1A",
-  surface1: "#1E2120",
-  surface2: "#272A29",
-  surface3: "#434645",
-  surface4: "#595B5B",
-  surfaceDiffEmpty: "#252827",
-  surfaceSidebar: "#141716",
-  foregroundMuted: "#A1A5A4",
-  foregroundExtraMuted: "#717574",
-  border: "#252B2A",
-  borderAccent: "#2F3534",
-  accent: "#20744A",
-  accentBright: "#7ccba0",
-  destructive: "#c64f43", // warm red, hue ~7 — reads as red (not pink) against the green tint
-  terminalBlack: "#141716",
-  terminalBrightBlack: "#434645",
+  surface0: "#232529",
+  surface1: "#27292d",
+  surface2: "#2e3034",
+  surface3: "#37393d",
+  surface4: "#4b4d51",
+  surfaceDiffEmpty: "#2a2c30",
+  surfaceSidebar: "#27292d",
+  // The sidebar is surface1 here, so hover needs its own step between it and the selected row.
+  surfaceSidebarHover: "#2b2d31",
+  foreground: "#ffffff",
+  foregroundSecondary: "#d0d1d2",
+  foregroundMuted: "#9b9c9e",
+  foregroundExtraMuted: "#75777a",
+  border: "#37393d",
+  borderAccent: "#404246",
+  accent: "#8fb4ff",
+  accentBright: "#b3ccff",
+  accentForeground: "#0d1530",
+  destructive: "#d9604f",
+  terminalBlack: "#1d1f22",
+  terminalBrightBlack: "#4b4d51",
+  statusDots: {
+    statusDotSuccess: "#3dd68c",
+    statusDotDanger: "#ff8a7a",
+    statusDotWarning: "#ffc46a",
+    statusDotRunning: "#8fb4ff",
+  },
 });
 
 // Zinc — neutral gray, no tint
@@ -637,7 +668,7 @@ export const OPACITY = {
 export const DEFAULT_UI_FONT_STACK: string = Platform.select({
   ios: "system-ui",
   default: "normal",
-  web: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+  web: "'Albert Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
 });
 
 export const DEFAULT_MONO_FONT_STACK: string = Platform.select({
@@ -786,14 +817,14 @@ export const THEME_OPTIONS = [
     group: "primary",
     unistylesName: "light",
     theme: lightTheme,
-    swatch: "#ffffff",
+    swatch: "#f0f0f0",
   },
   {
     name: "dark",
     group: "primary",
     unistylesName: "dark",
     theme: darkTheme,
-    swatch: "#2D8B62",
+    swatch: "#8fb4ff",
   },
   { name: "auto", group: "primary" },
   {

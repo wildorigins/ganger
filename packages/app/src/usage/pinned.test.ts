@@ -3,6 +3,7 @@ import type { UsagePreferences } from "./preferences";
 import {
   choosePinnedUsageLayout,
   resolvePinnedUsage,
+  summarizePinnedUsage,
   type PinnedUsageSource,
   type PinnedUsageWindow,
 } from "./pinned";
@@ -300,4 +301,26 @@ it("localizes pinned labels and meanings while preserving custom window names", 
   } finally {
     await i18n.changeLanguage("en");
   }
+});
+
+describe("summarizePinnedUsage", () => {
+  const window = (key: string, percent: number) =>
+    ({
+      key,
+      label: key,
+      shortLabel: key,
+      percent,
+      percentText: `${percent}%`,
+      tone: "default",
+    }) satisfies PinnedUsageWindow;
+
+  it("shows the fullest window, or nothing when no meter is on", () => {
+    expect(summarizePinnedUsage([])).toBeNull();
+    expect(
+      summarizePinnedUsage([
+        { key: "a", icon: null, windows: [window("5h", 31), window("7d", 62)] },
+        { key: "b", icon: null, windows: [window("5h", 12)] },
+      ]),
+    ).toBe("62%");
+  });
 });

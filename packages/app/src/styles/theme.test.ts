@@ -83,13 +83,13 @@ describe("Sidebar interaction surfaces", () => {
 describe("Built-in light theme", () => {
   it("preserves its authored aliases and terminal contrast through the semantic builder", () => {
     expect(lightTheme.colors).toMatchObject({
-      primary: "#18181b",
+      primary: "#191919",
       primaryForeground: "#fafafa",
       destructiveForeground: "#ffffff",
       successForeground: "#ffffff",
       terminal: {
-        black: "#1a1a1e",
-        brightBlack: "#3f3f46",
+        black: "#191919",
+        brightBlack: "#5f5f5f",
       },
     });
   });

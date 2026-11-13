@@ -1,0 +1,232 @@
+import { describe, expect, it } from "vitest";
+import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
+import {
+  boardColumnForAgent,
+  buildBoardModel,
+  describeAfter,
+  formatElapsed,
+  PLAN_LABELS,
+  readPart,
+} from "@/board/board-model";
+import { readyWaitingJobs } from "@/board/start-job";
+import { parsePlan, removePlanJob, singleJobPlan } from "@/board/planner";
+import type { WaitingJob } from "@/board/planned-jobs-store";
+
+const now = new Date("2026-11-13T10:20:00");
+
+function agent(overrides: Partial<AggregatedAgent> = {}): AggregatedAgent {
+  return {
+    id: "a1",
+    serverId: "s1",
+    serverLabel: "This PC",
+    title: "Email reminders the day before",
+    status: "idle",
+    turn: { phase: "idle", cancellationRequestId: null },
+    lastActivityAt: new Date("2026-11-13T10:00:00"),
+    createdAt: new Date("2026-11-13T09:00:00"),
+    cwd: "/home/dan/booking-app",
+    workspaceId: "w1",
+    provider: "claude",
+    labels: {},
+    projectPlacement: null,
+    ...overrides,
+  } as AggregatedAgent;
+}
+
+function waiting(overrides: Partial<WaitingJob> = {}): WaitingJob {
+  return {
+    id: "j2",
+    planId: "p1",
+    planTitle: "Booking reminders",
+    serverId: "s1",
+    projectKey: "booking-app",
+    projectName: "booking-app",
+    title: "Text message reminders",
+    part: 2,
+    parts: 4,
+    after: [1],
+    createdAt: now.toISOString(),
+    projectId: "proj",
+    repoRoot: "/home/dan/booking-app",
+    provider: "codex",
+    prompt: "Send texts",
+    ownWorkspace: true,
+    ignoreSlots: false,
+    ...overrides,
+  };
+}
+
+describe("boardColumnForAgent", () => {
+  it("puts a running turn in Working", () => {
+    const state = boardColumnForAgent(
+      agent({
+        status: "running",
+        turn: {
+          phase: "open",
+          turnId: "t",
+          startedAt: new Date("2026-11-13T10:16:00"),
+          cancellationRequestId: null,
+        },
+      }),
+    );
+    expect(state.column).toBe("working");
+    expect(formatElapsed(state.since, now)).toEqual({
+      key: "board.elapsed.minutes",
+      values: { count: 4 },
+    });
+  });
+
+  it("puts a pending permission in Needs you even while the turn is open", () => {
+    const state = boardColumnForAgent(
+      agent({
+        status: "running",
+        pendingPermissionCount: 1,
+        turn: { phase: "open", turnId: "t", startedAt: null, cancellationRequestId: null },
+      }),
+    );
+    expect(state.column).toBe("needs-you");
+    expect(state.status.key).toBe("board.status.waitingForAnswer");
+  });
+
+  it("puts errors in Needs you and finished jobs in Review", () => {
+    expect(boardColumnForAgent(agent({ status: "error" })).column).toBe("needs-you");
+    expect(boardColumnForAgent(agent()).column).toBe("review");
+    expect(boardColumnForAgent(agent({ status: "initializing" })).column).toBe("up-next");
+  });
+});
+
+describe("buildBoardModel", () => {
+  it("counts projects, running agents and jobs finished today", () => {
+    const model = buildBoardModel({
+      now,
+      agents: [
+        agent({
+          id: "a",
+          status: "running",
+          turn: { phase: "open", turnId: "t", startedAt: null, cancellationRequestId: null },
+          projectPlacement: {
+            projectKey: "booking-app",
+            projectName: "booking-app",
+            checkout: { kind: "not-git" },
+          } as unknown as AggregatedAgent["projectPlacement"],
+        }),
+        agent({
+          id: "b",
+          projectPlacement: {
+            projectKey: "docs-site",
+            projectName: "docs-site",
+            checkout: { kind: "not-git" },
+          } as unknown as AggregatedAgent["projectPlacement"],
+        }),
+        agent({ id: "c", archivedAt: now }),
+      ],
+      plannedJobs: [waiting()],
+    });
+    expect(model.columns.working).toHaveLength(1);
+    expect(model.columns.review).toHaveLength(1);
+    expect(model.columns["up-next"][0].status).toEqual({
+      key: "board.status.waitsForOne",
+      values: { part: 1 },
+    });
+    expect(model.jobCount).toBe(3);
+    expect(model.finishedTodayCount).toBe(1);
+    expect(model.projectCount).toBe(2);
+    expect(model.runningCount).toBe(1);
+    expect(model.jobCountByProject.get("booking-app")).toBe(2);
+  });
+
+  it("filters to one project and to a search", () => {
+    const placement = {
+      projectKey: "storefront",
+      projectName: "storefront",
+      checkout: { kind: "not-git" },
+    } as unknown as AggregatedAgent["projectPlacement"];
+    const agents = [agent({ id: "a", projectPlacement: placement }), agent({ id: "b" })];
+    expect(
+      buildBoardModel({ now, agents, plannedJobs: [], projectName: "storefront" }).jobCount,
+    ).toBe(1);
+    expect(buildBoardModel({ now, agents, plannedJobs: [], query: "EMAIL" }).jobCount).toBe(2);
+    expect(buildBoardModel({ now, agents, plannedJobs: [], query: "basket" }).jobCount).toBe(0);
+  });
+});
+
+describe("plan labels", () => {
+  it("reads the part and describes what a job waits for", () => {
+    expect(readPart({ [PLAN_LABELS.part]: "2", [PLAN_LABELS.parts]: "4" })).toEqual({
+      index: 2,
+      total: 4,
+    });
+    expect(readPart({ [PLAN_LABELS.part]: "5", [PLAN_LABELS.parts]: "4" })).toBeNull();
+    expect(describeAfter([])).toBeNull();
+    expect(describeAfter([1])).toEqual({ form: "One", values: { part: 1 } });
+    expect(describeAfter([3, 1, 2])).toEqual({ form: "Range", values: { first: 1, last: 3 } });
+    expect(describeAfter([1, 2, 4])).toEqual({ form: "List", values: { list: "1, 2", last: 4 } });
+  });
+
+  it("starts a waiting job once the parts it waits for have finished", () => {
+    const partOne = agent({
+      labels: { [PLAN_LABELS.plan]: "p1", [PLAN_LABELS.part]: "1", [PLAN_LABELS.parts]: "4" },
+    });
+    const running = agent({
+      ...partOne,
+      status: "running",
+      turn: { phase: "open", turnId: "t", startedAt: null, cancellationRequestId: null },
+    });
+    expect(readyWaitingJobs([waiting()], [running])).toHaveLength(0);
+    expect(readyWaitingJobs([waiting()], [partOne])).toHaveLength(1);
+    expect(readyWaitingJobs([waiting({ after: [1, 3] })], [partOne])).toHaveLength(0);
+  });
+
+  it("holds jobs past the slot limit unless they may skip it", () => {
+    const busy = ["x", "y", "z"].map((id) =>
+      agent({
+        id,
+        status: "running",
+        turn: { phase: "open", turnId: id, startedAt: null, cancellationRequestId: null },
+      }),
+    );
+    expect(readyWaitingJobs([waiting({ after: [] })], busy)).toHaveLength(0);
+    expect(readyWaitingJobs([waiting({ after: [], ignoreSlots: true })], busy)).toHaveLength(1);
+    expect(
+      readyWaitingJobs(
+        [waiting({ id: "a", after: [] }), waiting({ id: "b", after: [] })],
+        busy.slice(1),
+      ),
+    ).toHaveLength(1);
+  });
+});
+
+describe("parsePlan", () => {
+  it("reads a plan from a fenced reply and drops waits on later or missing parts", () => {
+    const plan = parsePlan(
+      'Here is the plan:\n```json\n{"title": "Booking reminders", "jobs": [{"title": "Email reminders", "description": "Queue an email.", "after": [2]}, {"title": "Text reminders", "after": [1, 9]}]}\n```',
+      "claude",
+    );
+    expect(plan?.title).toBe("Booking reminders");
+    expect(plan?.jobs.map((job) => job.after)).toEqual([[], [1]]);
+    expect(plan?.jobs[1].description).toBe("");
+  });
+
+  it("returns null for replies without a plan", () => {
+    expect(parsePlan("I could not plan this.", "claude")).toBeNull();
+    expect(parsePlan('{"title": "x", "jobs": []}', "claude")).toBeNull();
+    expect(singleJobPlan("Fix the basket total", "codex").jobs[0].title).toBe(
+      "Fix the basket total",
+    );
+  });
+});
+
+describe("removePlanJob", () => {
+  it("renumbers the parts later jobs wait for", () => {
+    const plan = {
+      title: "Plan",
+      jobs: [
+        { key: "a", title: "One", description: "", after: [], provider: "claude" },
+        { key: "b", title: "Two", description: "", after: [1], provider: "claude" },
+        { key: "c", title: "Three", description: "", after: [1, 2], provider: "claude" },
+      ],
+    };
+    expect(removePlanJob(plan, 0).jobs.map((job) => job.after)).toEqual([[], [1]]);
+    expect(removePlanJob(plan, 1).jobs.map((job) => job.after)).toEqual([[], [1]]);
+  });
+});

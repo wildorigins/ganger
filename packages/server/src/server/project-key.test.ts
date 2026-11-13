@@ -11,14 +11,16 @@ describe("deriveProjectKey", () => {
 
   test.each([
     "https://github.com/wildorigins/ganger.git",
-    "ssh://git@github.com/ganger/ganger.git",
-    "git@github.com:ganger/ganger.git",
+    "ssh://git@github.com/wildorigins/ganger.git",
+    "git@github.com:wildorigins/ganger.git",
   ])("normalizes common remote form %s", (remoteUrl) => {
-    expect(derive(remoteUrl)).toBe("remote:github.com/ganger/ganger");
+    expect(derive(remoteUrl)).toBe("remote:github.com/wildorigins/ganger");
   });
 
   test("normalizes GitHub casing", () => {
-    expect(derive("git@github.com:GetGanger/Ganger.git")).toBe("remote:github.com/ganger/ganger");
+    expect(derive("git@github.com:WildOrigins/Ganger.git")).toBe(
+      "remote:github.com/wildorigins/ganger",
+    );
   });
 
   test("preserves self-hosted paths and explicit ports", () => {
@@ -28,8 +30,8 @@ describe("deriveProjectKey", () => {
   });
 
   test("groups an SSH remote whether or not its default port is spelled out", () => {
-    expect(derive("ssh://git@github.com:22/ganger/ganger.git")).toBe(
-      derive("ssh://git@github.com/ganger/ganger.git"),
+    expect(derive("ssh://git@github.com:22/wildorigins/ganger.git")).toBe(
+      derive("ssh://git@github.com/wildorigins/ganger.git"),
     );
   });
 
@@ -75,11 +77,11 @@ describe("deriveProjectKey", () => {
 
   test("keeps a repository root distinct from one of its subprojects", () => {
     const worktreeRoot = path.resolve("host-a", "repo");
-    const remoteUrl = "git@github.com:ganger/ganger.git";
+    const remoteUrl = "git@github.com:wildorigins/ganger.git";
 
     expect(
       deriveProjectKey({ rootPath: worktreeRoot, remoteUrl, worktreeRoot, mainRepoRoot: null }),
-    ).toBe("remote:github.com/ganger/ganger");
+    ).toBe("remote:github.com/wildorigins/ganger");
     expect(
       deriveProjectKey({
         rootPath: path.join(worktreeRoot, "packages", "app"),
@@ -87,11 +89,11 @@ describe("deriveProjectKey", () => {
         worktreeRoot,
         mainRepoRoot: null,
       }),
-    ).toBe("remote:github.com/ganger/ganger#subdir:packages/app");
+    ).toBe("remote:github.com/wildorigins/ganger#subdir:packages/app");
   });
 
   test("groups the same subproject across different absolute checkout roots", () => {
-    const remoteUrl = "git@github.com:ganger/ganger.git";
+    const remoteUrl = "git@github.com:wildorigins/ganger.git";
     const deriveSubproject = (worktreeRoot: string) =>
       deriveProjectKey({
         rootPath: path.join(worktreeRoot, "packages", "app"),
@@ -111,10 +113,10 @@ describe("deriveProjectGroupingDisplayName", () => {
     expect(
       deriveProjectGroupingDisplayName({
         rootPath: path.resolve("repo"),
-        remoteUrl: "git@github.com:ganger/ganger.git",
+        remoteUrl: "git@github.com:wildorigins/ganger.git",
         worktreeRoot: path.resolve("repo"),
       }),
-    ).toBe("ganger/ganger");
+    ).toBe("wildorigins/ganger");
   });
 
   test("uses the selected directory name without a remote", () => {

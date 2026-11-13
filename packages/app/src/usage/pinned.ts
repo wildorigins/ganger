@@ -97,3 +97,11 @@ export function resolvePinnedUsage(
     return [{ key: entry.id, icon: entry.icon ?? null, windows }];
   });
 }
+
+/** The sidebar's one figure: the fullest window across every account, or null with none shown. */
+export function summarizePinnedUsage(sources: readonly PinnedUsageSource[]): string | null {
+  const windows = sources.flatMap((source) => source.windows);
+  if (windows.length === 0) return null;
+  const fullest = windows.reduce((top, window) => (window.percent > top.percent ? window : top));
+  return fullest.percentText;
+}

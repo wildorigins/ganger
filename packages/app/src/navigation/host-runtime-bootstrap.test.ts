@@ -408,6 +408,17 @@ describe("resolveHostIndexRoute", () => {
     ).toEqual("/open-project");
   });
 
+  it("opens the Board on the desktop layout, even with a remembered workspace", () => {
+    expect(
+      resolveHostIndexRoute({
+        serverId: "server-saved",
+        workspaceSelection: { serverId: "server-saved", workspaceId: "workspace-a" },
+        workspaceSelectionStatus: "exists",
+        opensOnBoard: true,
+      }),
+    ).toEqual("/board");
+  });
+
   it("opens global project selection when no workspace is remembered", () => {
     expect(
       resolveHostIndexRoute({
