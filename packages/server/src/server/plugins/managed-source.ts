@@ -1,4 +1,5 @@
 import {
+  PluginRegistryIdSchema,
   PluginRegistryIdentitySchema,
   parsePluginRegistryReference,
 } from "@getpaseo/protocol/plugin-registry";
@@ -154,6 +155,10 @@ export class ManagedPluginSources {
     target?: PluginUpdateTarget,
   ): Promise<ManagedPluginCandidate> {
     const registry = parsePluginRegistryReference(input.source, this.registryOptions.defaultUrl);
+    if (!registry && PluginRegistryIdSchema.safeParse(input.source).success)
+      throw new Error(
+        `No plugin registry is set, so ${input.source} cannot be looked up. Install from a local folder (./${input.source}), or give the registry with the plugin: registry.example/${input.source}.`,
+      );
     if (registry) {
       if (input.ref)
         throw new Error(

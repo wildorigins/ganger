@@ -74,11 +74,8 @@ describe("plugin source references", () => {
   });
 });
 
-it("addresses default and private registries without treating explicit sources as registry IDs", () => {
-  expect(parsePluginRegistryReference("omercnet/dracula")).toEqual({
-    url: "https://plugins.paseo.sh",
-    id: "omercnet/dracula",
-  });
+it("addresses configured and private registries without treating explicit sources as registry IDs", () => {
+  expect(parsePluginRegistryReference("omercnet/dracula")).toBeNull();
   expect(parsePluginRegistryReference("acme/plugin", "https://internal.example/registry/")).toEqual(
     { url: "https://internal.example/registry", id: "acme/plugin" },
   );

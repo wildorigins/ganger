@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { runGitCommand } from "../../utils/run-git-command.js";
 import { ManagedPluginSources } from "./managed-source.js";
 
@@ -358,12 +358,24 @@ describe("registry plugin sources", () => {
   it("explains how to choose a revision when --ref is used with a registry id", async () => {
     const home = await mkdtemp(path.join(tmpdir(), "paseo-registry-ref-home-"));
     roots.push(home);
-    const sources = new ManagedPluginSources(home);
+    const sources = new ManagedPluginSources(home, { defaultUrl: "https://registry.example" });
     await expect(
       sources.prepareInstall({ source: "fixture/example", ref: "main" }),
     ).rejects.toThrow(
       "Registry installs pin the reviewed revision. Drop --ref, or install from an explicit github:owner/repository source to choose a revision.",
     );
+  });
+
+  it("never looks up a bare registry id when no registry is set", async () => {
+    const home = await mkdtemp(path.join(tmpdir(), "paseo-registry-none-home-"));
+    roots.push(home);
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const sources = new ManagedPluginSources(home);
+    await expect(sources.prepareInstall({ source: "fixture/example" })).rejects.toThrow(
+      "No plugin registry is set, so fixture/example cannot be looked up.",
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 
   it("names the registry URL and recovery steps when the registry fetch fails", async () => {

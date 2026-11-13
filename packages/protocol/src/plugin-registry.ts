@@ -82,13 +82,17 @@ export const PluginRegistryIndexSchema = z.object({
 export type PluginRegistryIdentity = z.infer<typeof PluginRegistryIdentitySchema>;
 export type PluginRegistries = z.infer<typeof PluginRegistriesSchema>;
 
+/**
+ * Ganger has no default registry: a bare `owner/name` only resolves when the user
+ * has set one, so installing a plugin never reaches an address they did not choose.
+ */
 export function parsePluginRegistryReference(
   source: string,
-  defaultUrl = "https://plugins.paseo.sh",
+  defaultUrl?: string,
 ): PluginRegistryIdentity | null {
   const segments = source.split("/");
   if (segments.length === 2 && PluginRegistryIdSchema.safeParse(source).success)
-    return { url: defaultUrl.replace(/\/+$/, ""), id: source };
+    return defaultUrl ? { url: defaultUrl.replace(/\/+$/, ""), id: source } : null;
   const [host, ...rest] = segments;
   if (segments.length !== 3 || !host || !/[.:]/.test(host) || /[@?#\\]/.test(host)) return null;
   const id = rest.join("/");
