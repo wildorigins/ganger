@@ -1,11 +1,9 @@
 import { parseConnectionOfferFromUrl, type ConnectionOffer } from "./connection-offer.js";
 import {
   buildDaemonWebSocketUrl,
-  buildRelayWebSocketUrl,
+  buildSecureDaemonWebSocketUrl,
   normalizeHostPort,
   parseConnectionUri,
-  parseRelayConnectionUri,
-  shouldUseTlsForDefaultHostedRelay,
 } from "./daemon-endpoints.js";
 import { parseSshTransportUri, type SshTransportTarget } from "./ssh-transport.js";
 
@@ -39,12 +37,8 @@ function parse(input: string): HostTarget {
     return sshTarget(input);
   }
 
-  if (input.startsWith("relay://") || input.includes("#connect=")) {
-    const relay = parseRelayConnectionUri(input);
-    return relayTarget(relay.offer, relay.password);
-  }
   const offer = parseConnectionOfferFromUrl(input);
-  if (offer) return relayTarget(offer);
+  if (offer) return offerTarget(offer);
   if (
     input.startsWith("unix://") ||
     input.startsWith("pipe://") ||
@@ -71,19 +65,14 @@ function parse(input: string): HostTarget {
     description: `tcp://${endpoint}`,
   };
 }
-function relayTarget(offer: ConnectionOffer, password?: string): HostTarget {
-  const endpoint = validatedEndpoint(offer.relay.endpoint);
+/** A pairing link: the encrypted channel to this PC's first address, pinned to its key. */
+function offerTarget(offer: ConnectionOffer): HostTarget {
+  const endpoint = validatedEndpoint(offer.endpoints[0] ?? "");
   return {
     kind: "socket",
-    url: buildRelayWebSocketUrl({
-      endpoint,
-      serverId: offer.serverId,
-      role: "client",
-      useTls: offer.relay.useTls ?? shouldUseTlsForDefaultHostedRelay(offer.relay.endpoint),
-    }),
+    url: buildSecureDaemonWebSocketUrl(endpoint, { useTls: false }),
     offer,
-    password,
-    description: `relay://${endpoint}/${encodeURIComponent(offer.serverId)}`,
+    description: `pairing link for ${endpoint}`,
   };
 }
 

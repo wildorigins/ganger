@@ -175,7 +175,7 @@ export async function openAddHostFlow(page: Page): Promise<void> {
 
 export async function selectHostConnectionType(
   page: Page,
-  type: "direct" | "relay",
+  type: "direct" | "pairingLink",
 ): Promise<void> {
   const label = type === "direct" ? "Direct connection" : "Paste pairing link";
   await page.getByRole("button", { name: label }).click();

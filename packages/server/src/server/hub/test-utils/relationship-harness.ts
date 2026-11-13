@@ -1411,8 +1411,6 @@ export class HubRelationshipHarness {
         codex: this.codex,
       },
       agentStoragePath: path.join(this.paseoHome, "agents"),
-      relayEnabled: false,
-      relayEndpoint: "relay.paseo.sh:443",
       appBaseUrl: "https://app.paseo.sh",
     };
   }

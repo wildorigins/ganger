@@ -26,10 +26,10 @@ function makeHost(): HostProfile {
         useTls: true,
       },
       {
-        id: "relay:relay.secret.test:443",
-        type: "relay",
-        relayEndpoint: "relay.secret.test:443",
-        useTls: true,
+        id: "secure:192.168.77.20:6767",
+        type: "directTcp",
+        endpoint: "192.168.77.20:6767",
+        useTls: false,
         daemonPublicKeyB64: "daemon-public-key-secret",
       },
       {
@@ -49,11 +49,11 @@ function makeHost(): HostProfile {
 function makeSnapshot(host: HostProfile): HostRuntimeSnapshot {
   return {
     serverId: host.serverId,
-    activeConnectionId: "relay:relay.secret.test:443",
+    activeConnectionId: "secure:192.168.77.20:6767",
     activeConnection: {
-      type: "relay",
-      endpoint: "relay.secret.test:443",
-      display: "relay",
+      type: "directTcp",
+      endpoint: "192.168.77.20:6767",
+      display: "192.168.77.20:6767",
     },
     connectionStatus: "online",
     client: null,
@@ -64,7 +64,7 @@ function makeSnapshot(host: HostProfile): HostRuntimeSnapshot {
     hasEverLoadedAgentDirectory: true,
     probeByConnectionId: new Map([
       ["direct:secret.example.test:6767", { status: "available", latencyMs: 42 }],
-      ["relay:relay.secret.test:443", { status: "available", latencyMs: 8 }],
+      ["secure:192.168.77.20:6767", { status: "available", latencyMs: 8 }],
     ]),
     clientGeneration: 1,
     connectionEpoch: 1,
@@ -92,11 +92,10 @@ describe("app diagnostics report", () => {
 
     expect(report).toContain("Last online: 2026-06-25T00:00:00.000Z");
     expect(report).toContain("direct TCP");
-    expect(report).toContain("relay");
     expect(report).toContain("local socket");
     expect(report).toContain("local pipe");
     expect(report).not.toContain("secret.example.test");
-    expect(report).not.toContain("relay.secret.test");
+    expect(report).not.toContain("192.168.77.20");
     expect(report).not.toContain("daemon-public-key-secret");
     expect(report).not.toContain("/tmp/paseo-secret.sock");
     expect(report).not.toContain("tcp-password");
@@ -160,7 +159,7 @@ describe("app diagnostics report", () => {
       [
         "Desktop app log tail",
         "secret.example.test:6767",
-        "relay.secret.test:443",
+        "192.168.77.20:6767",
         "daemon-public-key-secret",
         "/tmp/paseo-secret.sock",
         "\\\\.\\pipe\\paseo-secret",
@@ -171,7 +170,7 @@ describe("app diagnostics report", () => {
     );
 
     expect(redacted).not.toContain("secret.example.test");
-    expect(redacted).not.toContain("relay.secret.test");
+    expect(redacted).not.toContain("192.168.77.20");
     expect(redacted).not.toContain("daemon-public-key-secret");
     expect(redacted).not.toContain("/tmp/paseo-secret.sock");
     expect(redacted).not.toContain("\\\\.\\pipe\\paseo-secret");

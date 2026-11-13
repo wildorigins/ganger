@@ -31,7 +31,6 @@ test("projects Codex child history and confines old-client degradation to the ch
   };
   const ctx = await createDaemonTestContext({
     pluginsEnabled: false,
-    relayEnabled: false,
     agentClients: { codex: provider },
   });
   const legacy = new DaemonClient({

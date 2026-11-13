@@ -88,7 +88,6 @@ async function fixture() {
   async function configure(home: string, listen: string) {
     for (const [field, value] of [
       ["daemon.listen", listen],
-      ["daemon.relay.enabled", "false"],
       ["features.webUi.enabled", "false"],
       ["features.dictation.enabled", "false"],
       ["features.voiceMode.enabled", "false"],
@@ -128,7 +127,6 @@ test("managed two-home restart retains its supervisor and never routes ordinary 
       PASEO_LISTEN: `127.0.0.1:${portA}`,
       PORT: String(portA),
       PASEO_WEB_UI_ENABLED: "true",
-      PASEO_RELAY_ENABLED: "true",
     };
     const launchB = await f.ok(["daemon", "start", "--home", b, "--timeout", "30"], poisoned);
     expect(launchA.listen).toBe(`127.0.0.1:${portA}`);
@@ -182,7 +180,7 @@ test("removed flags and ambiguous targets fail before side effects; observation 
     for (const args of [
       ["start", "--port", "12345"],
       ["start", "--foreground"],
-      ["daemon", "restart", "--no-relay"],
+      ["daemon", "restart", "--no-web-ui"],
     ]) {
       const result = await f.run(["--json", ...args, "--home", home]);
       expect(result.code).toBe(1);
@@ -289,7 +287,6 @@ test("worker restart preserves an already-running legacy supervisor's launch fla
       command: process.execPath,
       args: [
         path.join(repo, "packages/server/dist/scripts/supervisor-entrypoint.js"),
-        "--no-relay",
         "--no-web-ui",
       ],
       // The legacy CLI translated --port into PASEO_LISTEN before spawning.
@@ -422,7 +419,7 @@ test("empty explicit selectors never select the ambient daemon or create local s
       ["daemon", "stop", "--home", ""],
       ["daemon", "stop", "--host", ""],
       ["start", "--home", ""],
-      ["daemon", "config", "set", "daemon.relay.enabled", "true", "--home", ""],
+      ["daemon", "config", "set", "daemon.browserTools.enabled", "true", "--home", ""],
     ]) {
       const refused = await f.run(["--json", ...args], { PASEO_HOME: home });
       expect(refused.code).toBe(1);
@@ -570,7 +567,7 @@ test("foreground deployment retains environment until its owner ends the launch;
     await f.configure(home, fileEndpoint);
     deployment = spawn(process.execPath, [cli, "daemon", "run", "--home", home], {
       cwd: f.root,
-      env: { ...f.env, PASEO_LISTEN: deploymentEndpoint, PASEO_RELAY_ENABLED: "false" },
+      env: { ...f.env, PASEO_LISTEN: deploymentEndpoint },
       stdio: "ignore",
     });
     await expect

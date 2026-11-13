@@ -204,8 +204,6 @@ export async function startE2EWorker(
     process.env.E2E_SERVER_ID = daemon.serverId;
     process.env.E2E_PASEO_HOME = daemon.paseoHome;
     process.env.E2E_EDITOR_RECORD_PATH = editorRecordPath;
-    delete process.env.E2E_RELAY_PORT;
-    delete process.env.E2E_RELAY_DAEMON_PUBLIC_KEY;
 
     console.log(
       `[e2e] Worker ${workerIndex} daemon started on port ${daemon.port}, home: ${daemon.paseoHome}`,

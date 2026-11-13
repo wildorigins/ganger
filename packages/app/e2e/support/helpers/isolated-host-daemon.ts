@@ -25,13 +25,9 @@ export interface IsolatedHostDaemon {
 }
 
 export interface IsolatedHostDaemonOptions {
-  /** Written to the daemon's config.json; `mutableRelay` adds `daemon.relay` to it. */
+  /** Written to the daemon's config.json. */
   config?: { daemon?: Record<string, unknown>; [key: string]: unknown };
   environment?: NodeJS.ProcessEnv;
-  mutableRelay?: {
-    enabled: boolean;
-    endpoint?: string;
-  };
   paseoHome?: string;
   preserveHome?: boolean;
   publishedVersion?: string;
@@ -95,28 +91,6 @@ async function waitForServer(port: number, child: ChildProcess): Promise<void> {
   );
 }
 
-function withMutableRelay(
-  config: NonNullable<IsolatedHostDaemonOptions["config"]>,
-  relay: NonNullable<IsolatedHostDaemonOptions["mutableRelay"]>,
-): NonNullable<IsolatedHostDaemonOptions["config"]> {
-  const endpoint =
-    relay.endpoint ??
-    (process.env.E2E_RELAY_PORT ? `127.0.0.1:${process.env.E2E_RELAY_PORT}` : "127.0.0.1:9");
-  return {
-    ...config,
-    daemon: {
-      ...config.daemon,
-      relay: {
-        enabled: relay.enabled,
-        endpoint,
-        publicEndpoint: endpoint,
-        useTls: false,
-        publicUseTls: false,
-      },
-    },
-  };
-}
-
 export async function startIsolatedHostDaemon(
   serverId: string,
   options: IsolatedHostDaemonOptions = {},
@@ -162,9 +136,7 @@ export async function startIsolatedHostDaemon(
       throw error;
     }
   }
-  const config = options.mutableRelay
-    ? withMutableRelay(options.config ?? {}, options.mutableRelay)
-    : options.config;
+  const config = options.config;
   if (config) {
     await writeFile(
       path.join(paseoHome, "config.json"),
@@ -202,7 +174,6 @@ export async function startIsolatedHostDaemon(
         PASEO_SERVER_ID: serverId,
         PASEO_LISTEN: `127.0.0.1:${port}`,
         PASEO_CORS_ORIGINS: `http://localhost:${metroPort}`,
-        PASEO_RELAY_ENABLED: options.mutableRelay ? undefined : "0",
         PASEO_NODE_ENV: "development",
         NODE_ENV: "development",
       }),

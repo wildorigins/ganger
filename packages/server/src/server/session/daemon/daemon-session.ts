@@ -19,14 +19,6 @@ export interface DaemonRuntimeConfig {
   worktreesRoot?: string;
   appBaseUrl?: string;
   desktopManaged?: boolean;
-  getRelayConfig(): {
-    enabled: boolean;
-    endpoint: string;
-    publicEndpoint: string;
-    useTls: boolean;
-    publicUseTls: boolean;
-    requireProtectedSecurity?: boolean;
-  } | null;
 }
 
 export interface DaemonSessionHost {
@@ -62,7 +54,7 @@ export interface DaemonSessionOptions {
 
 /**
  * A client's read surface for the daemon process itself: its runtime status
- * (pid-lock start time, listen address, relay config, provider availability) and
+ * (pid-lock start time, listen address, provider availability) and
  * a fresh local pairing offer for connecting a new client. Owns the `daemon.*`
  * RPCs. Reaches no state beyond the never-mutated runtime values injected at
  * construction and the outbound channel.
@@ -202,7 +194,6 @@ export class DaemonSession {
           nodePath: process.execPath,
           startedAt: pidInfo?.startedAt ?? null,
           listen: this.daemonRuntimeConfig?.listen ?? null,
-          relay: this.daemonRuntimeConfig?.getRelayConfig() ?? null,
           providers,
           terminalCleanupUnconfirmed,
           ...(terminalsUnavailable ? { terminalsUnavailable } : {}),
@@ -220,7 +211,6 @@ export class DaemonSession {
           nodePath: process.execPath,
           startedAt: null,
           listen: null,
-          relay: null,
           providers: [],
           terminalCleanupUnconfirmed,
           ...(terminalsUnavailable ? { terminalsUnavailable } : {}),
@@ -233,16 +223,9 @@ export class DaemonSession {
     msg: Extract<SessionInboundMessage, { type: "daemon.get_pairing_offer.request" }>,
   ): Promise<void> {
     try {
-      const relay = this.daemonRuntimeConfig?.getRelayConfig();
       const pairing = await generateLocalPairingOffer({
         paseoHome: this.paseoHome,
-        relayEnabled: relay?.enabled ?? false,
-        relayEndpoint: relay?.endpoint,
-        relayPublicEndpoint: relay?.publicEndpoint,
-        relayUseTls: relay?.useTls,
-        relayPublicUseTls: relay?.publicUseTls,
-        relayRequireProtectedSecurity: relay?.requireProtectedSecurity ?? false,
-        appBaseUrl: this.daemonRuntimeConfig?.appBaseUrl,
+        listen: this.daemonRuntimeConfig?.listen ?? null,
         includeQr: true,
         logger: this.logger,
       });
@@ -252,7 +235,7 @@ export class DaemonSession {
           requestId: msg.requestId,
           url: pairing.url ?? "",
           qr: pairing.qr ?? null,
-          relayEnabled: pairing.relayEnabled,
+          available: pairing.available,
         },
       });
     } catch (error) {

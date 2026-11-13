@@ -1,4 +1,4 @@
-// Start on Settings > Host > Pair device with relay enabled in the Android app.
+// Start on Settings > Host > Pair device with home network pairing on in the Android app.
 // node packages/app/e2e/mobile/pair-device/android.mjs <agent-device-session>
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

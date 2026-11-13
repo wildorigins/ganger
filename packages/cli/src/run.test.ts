@@ -64,21 +64,14 @@ describe("runCli", () => {
     ).toEqual(["node", "paseo", "onboard"]);
   });
 
-  it("routes explicit root relay flags to onboard", () => {
+  it("routes the root home-network flag to onboard", () => {
     expect(
       createCliParseArgv({
-        argv: ["--relay"],
+        argv: ["--home-network"],
         cwd: process.cwd(),
         nodeArgv: ["node", "paseo"],
       }),
-    ).toEqual(["node", "paseo", "onboard", "--relay"]);
-    expect(
-      createCliParseArgv({
-        argv: ["--no-relay"],
-        cwd: process.cwd(),
-        nodeArgv: ["node", "paseo"],
-      }),
-    ).toEqual(["node", "paseo", "onboard", "--no-relay"]);
+    ).toEqual(["node", "paseo", "onboard", "--home-network"]);
   });
 
   it("preserves known CLI command argv", () => {

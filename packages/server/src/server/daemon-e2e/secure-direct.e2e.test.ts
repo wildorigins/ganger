@@ -1,7 +1,7 @@
 import os from "node:os";
 import { WebSocket } from "ws";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { exportPublicKey, generateKeyPair } from "@getpaseo/relay/e2ee";
+import { exportPublicKey, generateKeyPair } from "@getpaseo/secure-channel/e2ee";
 import {
   buildDaemonWebSocketUrl,
   buildSecureDaemonWebSocketUrl,

@@ -10,8 +10,8 @@ import {
   goToSetupStep,
   hostGivesAgentsPaseoTools,
   openAppAsNewUser,
-  openRelayPairingFromSetup,
-  closeRelayPairing,
+  openHomeNetworkPairingFromSetup,
+  closePairingFromSetup,
   emptyHome,
   loadingScreen,
   openTailscaleDocsFromSetup,
@@ -33,7 +33,7 @@ import {
   saveSkillSelection,
 } from "../support/helpers/agent-skills";
 import { installDaemonWebSocketGate } from "../support/helpers/daemon-websocket-gate";
-import { enableRelayAndExpectOffer } from "../support/helpers/pair-device";
+import { expectThisPcOnly } from "../support/helpers/pair-device";
 import { seedWorkspace } from "../support/helpers/seed-client";
 import { openSettingsHostSection } from "../support/helpers/settings";
 import { createTempDirectory, createTempGitRepo } from "../support/helpers/workspace";
@@ -337,10 +337,10 @@ test("an existing user only sees setup when they ask for it", async ({ page }) =
   }
 });
 
-test("setup choices carry over to Settings and the phone step pairs over relay", async ({
+test("setup choices carry over to Settings and the phone step explains home network pairing", async ({
   page,
 }, testInfo) => {
-  const host = await startSetupHost("phone", { mutableRelay: { enabled: false } });
+  const host = await startSetupHost("phone");
 
   try {
     await openAppAsNewUser(page, host);
@@ -353,17 +353,17 @@ test("setup choices carry over to Settings and the phone step pairs over relay",
       await continueSetup(page);
     });
 
-    await test.step("Phone offers Tailscale docs and pairs over relay in its own modal", async () => {
+    await test.step("Phone offers Tailscale docs and home network pairing in its own modal", async () => {
       await expectSetupStep(page, "Take your agents with you");
       await page.screenshot({ path: testInfo.outputPath("5-phone.png") });
       expect(await openTailscaleDocsFromSetup(page)).toBe(
         "https://paseo.sh/docs/connectivity#tailscale",
       );
-      const pairing = await openRelayPairingFromSetup(page);
-      await expect(pairing.getByText("Enable relay?", { exact: true })).toBeVisible();
-      await enableRelayAndExpectOffer(page);
-      await page.screenshot({ path: testInfo.outputPath("6-phone-qr.png") });
-      await closeRelayPairing(pairing);
+      // The setup daemon listens on loopback only, so the modal explains how to open it up.
+      const pairing = await openHomeNetworkPairingFromSetup(page);
+      await expectThisPcOnly(pairing);
+      await page.screenshot({ path: testInfo.outputPath("6-phone-this-pc-only.png") });
+      await closePairingFromSetup(pairing);
     });
 
     await test.step("Finish closes setup and Settings shows the same Paseo tools value", async () => {

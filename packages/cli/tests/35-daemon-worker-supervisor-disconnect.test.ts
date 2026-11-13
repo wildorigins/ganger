@@ -130,7 +130,6 @@ try {
         ...testEnv,
         PASEO_HOME: paseoHome,
         PASEO_LISTEN: `127.0.0.1:${port}`,
-        PASEO_RELAY_ENABLED: "false",
         CI: "true",
       },
       stdio: ["ignore", "pipe", "pipe"],

@@ -33,7 +33,7 @@ assert.ok(port !== 6767 && port !== 6768);
 await mkdir(path.join(root, "web"));
 await writeFile(path.join(root, "web/index.html"), "<html><body>Lifecycle web UI</body></html>");
 savePersistedConfig(home, {
-  daemon: { listen: `127.0.0.1:${port}`, relay: { enabled: false } },
+  daemon: { listen: `127.0.0.1:${port}` },
   features: {
     dictation: { enabled: false },
     voiceMode: { enabled: false },

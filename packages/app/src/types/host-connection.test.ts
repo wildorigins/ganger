@@ -4,9 +4,8 @@ import {
   createRemoteSshHostConnection,
   normalizeStoredHostProfile,
   orderHostsLocalFirst,
-  pinRelayProtectedSecurityInProfiles,
-  relayConnectionFromOffer,
   resolveActiveHostServerId,
+  secureConnectionsFromOffer,
   upsertHostConnectionInProfiles,
   type HostConnection,
   type HostProfile,
@@ -87,48 +86,42 @@ describe("normalizeStoredHostProfile", () => {
     expect(profile?.connections[0]).not.toHaveProperty("password");
   });
 
-  it("preserves legacy relay ids when TLS is absent", () => {
+  it("keeps a paired connection's key and address, never rewriting it to localhost", () => {
     const profile = normalizeStoredHostProfile({
-      serverId: "srv_relay",
+      serverId: "srv_paired",
       connections: [
         {
-          id: "relay:relay.example.com:80",
-          type: "relay",
-          relayEndpoint: "relay.example.com:80",
+          id: "direct:127.0.0.1:6767",
+          type: "directTcp",
+          endpoint: "127.0.0.1:6767",
+          daemonPublicKeyB64: " pubkey ",
+        },
+        {
+          type: "directTcp",
+          endpoint: "192.168.1.20:6767",
+          useTls: false,
           daemonPublicKeyB64: "pubkey",
         },
       ],
     });
 
-    expect(profile?.connections[0]).toEqual({
-      id: "relay:relay.example.com:80",
-      type: "relay",
-      relayEndpoint: "relay.example.com:80",
-      daemonPublicKeyB64: "pubkey",
-    });
-  });
-
-  it("namespaces relay ids only when TLS is true", () => {
-    const profile = normalizeStoredHostProfile({
-      serverId: "srv_relay",
-      connections: [
-        {
-          id: "relay:relay.example.com:443",
-          type: "relay",
-          relayEndpoint: "relay.example.com:443",
-          useTls: true,
-          daemonPublicKeyB64: "pubkey",
-        },
-      ],
-    });
-
-    expect(profile?.connections[0]).toEqual({
-      id: "relay:wss:relay.example.com:443",
-      type: "relay",
-      relayEndpoint: "relay.example.com:443",
-      useTls: true,
-      daemonPublicKeyB64: "pubkey",
-    });
+    expect(profile?.connections).toEqual([
+      {
+        id: "secure:127.0.0.1:6767",
+        type: "directTcp",
+        endpoint: "127.0.0.1:6767",
+        useTls: false,
+        daemonPublicKeyB64: "pubkey",
+      },
+      {
+        id: "secure:192.168.1.20:6767",
+        type: "directTcp",
+        endpoint: "192.168.1.20:6767",
+        useTls: false,
+        daemonPublicKeyB64: "pubkey",
+      },
+    ]);
+    expect(profile?.preferredConnectionId).toBe("secure:127.0.0.1:6767");
   });
 
   it("gives a host stored before appearance existed the default appearance", () => {
@@ -316,152 +309,54 @@ describe("upsertHostConnectionInProfiles", () => {
   });
 });
 
-describe("relay endpoint security pin", () => {
-  const pinned: HostConnection = {
-    id: "relay:wss:relay.example.com:443",
-    type: "relay",
-    relayEndpoint: "relay.example.com:443",
-    useTls: true,
-    daemonPublicKeyB64: "pk_a",
-    minimumSecurityMode: "protected",
-  };
-  const unpinned: HostConnection = {
-    id: pinned.id,
-    type: "relay",
-    relayEndpoint: "relay.example.com:443",
-    useTls: true,
-    daemonPublicKeyB64: "pk_a",
-  };
-
-  it("survives storage", () => {
-    const profile = normalizeStoredHostProfile({ serverId: "srv", connections: [pinned] });
-    expect(profile?.connections[0]).toEqual(pinned);
-  });
-
-  it("comes from a pairing offer that requires protected security", () => {
-    const offer: Parameters<typeof relayConnectionFromOffer>[0] = {
-      v: 2,
-      serverId: "srv",
-      daemonPublicKeyB64: "pk_a",
-      relay: { endpoint: "relay.example.com:443", useTls: true },
-      minimumSecurityMode: "protected",
-    };
-    expect(relayConnectionFromOffer(offer)).toEqual(pinned);
-    expect(relayConnectionFromOffer({ ...offer, minimumSecurityMode: undefined })).toEqual(
-      unpinned,
-    );
-  });
-
-  it("is kept when the same daemon identity is paired again without it", () => {
-    const profiles = upsertHostConnectionInProfiles({
-      profiles: [{ ...makeHost("srv"), connections: [pinned], preferredConnectionId: pinned.id }],
-      serverId: "srv",
-      connection: unpinned,
-    });
-    expect(profiles[0].connections).toEqual([pinned]);
-  });
-
-  it("is persisted when a strict offer re-imports an unpinned route", () => {
-    const profiles = [
-      { ...makeHost("srv"), connections: [unpinned], preferredConnectionId: unpinned.id },
-    ];
-    const next = upsertHostConnectionInProfiles({
-      profiles,
-      serverId: "srv",
-      connection: pinned,
-    });
-    expect(next).not.toBe(profiles);
-    expect(next[0].connections).toEqual([pinned]);
-  });
-
-  it("tightens every route to the same daemon identity when a strict offer arrives through another relay", () => {
-    const strictElsewhere: HostConnection = {
-      id: "relay:wss:other.example.com:443",
-      type: "relay",
-      relayEndpoint: "other.example.com:443",
-      useTls: true,
-      daemonPublicKeyB64: "pk_a",
-      minimumSecurityMode: "protected",
-    };
-    const profiles = upsertHostConnectionInProfiles({
-      profiles: [
-        { ...makeHost("srv"), connections: [unpinned], preferredConnectionId: unpinned.id },
-      ],
-      serverId: "srv",
-      connection: strictElsewhere,
-    });
-    expect(profiles[0].connections).toEqual([pinned, strictElsewhere]);
-  });
-
-  it("follows the daemon identity to a relay at another address", () => {
-    const elsewhere: HostConnection = {
-      id: "relay:wss:other.example.com:443",
-      type: "relay",
-      relayEndpoint: "other.example.com:443",
-      useTls: true,
-      daemonPublicKeyB64: "pk_a",
-    };
-    const profiles = upsertHostConnectionInProfiles({
-      profiles: [{ ...makeHost("srv"), connections: [pinned], preferredConnectionId: pinned.id }],
-      serverId: "srv",
-      connection: elsewhere,
-    });
-    expect(profiles[0].connections).toEqual([
-      pinned,
-      { ...elsewhere, minimumSecurityMode: "protected" },
+describe("secureConnectionsFromOffer", () => {
+  it("makes one keyed connection per address in the offer", () => {
+    expect(
+      secureConnectionsFromOffer({
+        v: 3,
+        serverId: "srv_paired",
+        daemonPublicKeyB64: " pubkey ",
+        endpoints: ["192.168.1.20:6767", "my-pc.local:6767"],
+      }),
+    ).toEqual([
+      {
+        id: "secure:192.168.1.20:6767",
+        type: "directTcp",
+        endpoint: "192.168.1.20:6767",
+        useTls: false,
+        daemonPublicKeyB64: "pubkey",
+      },
+      {
+        id: "secure:my-pc.local:6767",
+        type: "directTcp",
+        endpoint: "my-pc.local:6767",
+        useTls: false,
+        daemonPublicKeyB64: "pubkey",
+      },
     ]);
   });
 
-  it("does not carry over to a different daemon identity", () => {
-    const rotated: HostConnection = { ...unpinned, daemonPublicKeyB64: "pk_b" };
-    const profiles = upsertHostConnectionInProfiles({
-      profiles: [{ ...makeHost("srv"), connections: [pinned], preferredConnectionId: pinned.id }],
-      serverId: "srv",
-      connection: rotated,
+  it("keeps a re-paired host to one profile with the new address added", () => {
+    const [first, second] = secureConnectionsFromOffer({
+      v: 3,
+      serverId: "srv_paired",
+      daemonPublicKeyB64: "pubkey",
+      endpoints: ["192.168.1.20:6767", "192.168.1.21:6767"],
     });
-    expect(profiles[0].connections).toEqual([rotated]);
-  });
-
-  it("is learned for every relay route to the identity that negotiated protected security", () => {
-    const elsewhere: HostConnection = {
-      ...unpinned,
-      id: "relay:wss:other.example.com:443",
-      relayEndpoint: "other.example.com:443",
-    };
-    const rotated: HostConnection = {
-      ...unpinned,
-      id: "relay:wss:rotated.example.com:443",
-      relayEndpoint: "rotated.example.com:443",
-      daemonPublicKeyB64: "pk_b",
-    };
-    const profiles = [{ ...makeHost("srv"), connections: [unpinned, elsewhere, rotated] }];
-    const next = pinRelayProtectedSecurityInProfiles({
-      profiles,
-      serverId: "srv",
-      daemonPublicKeyB64: "pk_a",
-      now: "2026-02-01T00:00:00.000Z",
+    const once = upsertHostConnectionInProfiles({
+      profiles: [],
+      serverId: "srv_paired",
+      connection: first!,
     });
-    expect(next[0].connections).toEqual([
-      pinned,
-      { ...elsewhere, minimumSecurityMode: "protected" },
-      rotated,
-    ]);
-    expect(next[0].updatedAt).toBe("2026-02-01T00:00:00.000Z");
+    const twice = upsertHostConnectionInProfiles({
+      profiles: once,
+      serverId: "srv_paired",
+      connection: second!,
+    });
 
-    expect(
-      pinRelayProtectedSecurityInProfiles({
-        profiles: next,
-        serverId: "srv",
-        daemonPublicKeyB64: "pk_a",
-      }),
-    ).toBe(next);
-    expect(
-      pinRelayProtectedSecurityInProfiles({
-        profiles,
-        serverId: "srv",
-        daemonPublicKeyB64: "pk_other",
-      }),
-    ).toBe(profiles);
+    expect(twice).toHaveLength(1);
+    expect(twice[0]?.connections).toEqual([first, second]);
+    expect(twice[0]?.preferredConnectionId).toBe(first!.id);
   });
 });
 

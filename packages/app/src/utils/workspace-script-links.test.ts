@@ -124,13 +124,13 @@ describe("resolveWorkspaceScriptLink", () => {
     ]);
   });
 
-  it("keeps service routes available independently of a relay connection", () => {
-    const relay: ActiveConnection = {
-      type: "relay",
-      endpoint: "relay.paseo.sh:443",
-      display: "relay",
+  it("keeps service routes available over a connection without an HTTP endpoint", () => {
+    const ssh: ActiveConnection = {
+      type: "remoteSsh",
+      endpoint: "devbox.example.test",
+      display: "devbox.example.test",
     };
-    expect(resolveLink(relay)).toEqual({
+    expect(resolveLink(ssh)).toEqual({
       primary: {
         kind: "paseo",
         label: "web--feature--paseo.localhost:6767",
@@ -148,7 +148,7 @@ describe("resolveWorkspaceScriptLink", () => {
 
     const publicUrl = "https://web--feature--paseo.services.example.com";
     expect(
-      resolveLink(relay, { ...runningService, publicProxyUrl: publicUrl, proxyUrl: publicUrl }),
+      resolveLink(ssh, { ...runningService, publicProxyUrl: publicUrl, proxyUrl: publicUrl }),
     ).toEqual({
       primary: {
         kind: "public",
@@ -181,7 +181,7 @@ describe("resolveWorkspaceScriptLink", () => {
     const publicUrl = "https://web--feature--paseo.services.example.com";
     expect(
       resolveLink(
-        { type: "relay", endpoint: "relay.paseo.sh:443", display: "relay" },
+        { type: "remoteSsh", endpoint: "devbox.example.test", display: "devbox.example.test" },
         { ...legacyLocal, proxyUrl: publicUrl },
       ).primary,
     ).toEqual({

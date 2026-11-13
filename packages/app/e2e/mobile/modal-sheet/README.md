@@ -106,11 +106,9 @@ has no dependency on the host-confirmation feature.
 
 Use a fresh English app with notification permission granted and first-use keyboard prompts
 already dismissed. Load this checkout from an isolated Metro. Start an isolated password-protected
-daemon and a local Wrangler relay with `--var 'PASEO_RELAY_UPSTREAM:'`; the checked-in upstream
-setting otherwise forwards traffic to the hosted relay, which drops password rejection replies.
-Set `PAIRING_LINK` to the daemon's `relay://` URI with an intentionally incorrect `password` query
-parameter, and `PASSWORD` to its correct password. This exercises password retry even while the
-daemon accepts relay connections with no credential.
+daemon with home network pairing on, so the phone reaches it over the LAN.
+Set `PAIRING_LINK` to the daemon's `#offer=` pairing link and `PASSWORD` to its correct password.
+The link carries no password, so the host asks for one after Connect.
 
 ```sh
 agent-device replay packages/app/e2e/mobile/modal-sheet/stacked-pairing.ad \
@@ -122,13 +120,13 @@ agent-device replay packages/app/e2e/mobile/modal-sheet/stacked-pairing.ad \
 
 For Settings, first open Settings with Add host visible. With a saved host, open Switch host
 first. Use a second loopback spelling
-(`localhost` instead of `127.0.0.1`) for the same local relay so the saved host asks for confirmation
+(`localhost` instead of `127.0.0.1`) for the same daemon so the saved host asks for confirmation
 of its changed connection. Pass that link to `stacked-settings.ad` with the same arguments.
 For an app with no saved hosts, use the original link; Add host is visible directly in Settings.
 
 Android uses the same journeys: copy each script outside the repository, change its context's
 `platform=ios` to `platform=android`, and pass `--serial` instead of `--udid`. Reverse both Metro
-(including the port advertised by its manifest) and the local relay ports. Keep driver state,
+(including the port advertised by its manifest) and the daemon port. Keep driver state,
 artifacts, and sessions separate from other runs. These host-dependent journeys remain outside the
 default mobile suite, alongside the existing modal-sheet scripts.
 

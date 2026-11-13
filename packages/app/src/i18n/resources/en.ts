@@ -1763,7 +1763,7 @@ export const en = {
           connectDocs: "Docs",
           openConnectDocs: "Open connectivity documentation",
           recommended: "Recommended",
-          relay: { title: "Relay", hint: "End-to-end encrypted, scan a QR code" },
+          homeNetwork: { title: "This home network", hint: "Your phone connects straight to this PC, encrypted" },
           tailscale: { title: "Tailscale", hint: "Requires some setup" },
         },
       },
@@ -1852,7 +1852,7 @@ export const en = {
         "This link changes how you connect to this host. The host will be able to run code in this app and reach your other connected hosts. Only connect if you recognize it.",
       hostLabel: "Host",
       fingerprintLabel: "Key fingerprint",
-      relayLabel: "Relay",
+      addressLabel: "Address",
       connect: "Connect",
     },
     connectionMethods: {
@@ -1867,11 +1867,11 @@ export const en = {
       },
       scanQr: {
         title: "Scan QR code",
-        description: "Encrypted relay connection.",
+        description: "Encrypted, straight to the PC.",
       },
       pasteLink: {
         title: "Paste pairing link",
-        description: "Encrypted relay connection.",
+        description: "Encrypted, straight to the PC.",
       },
     },
     direct: {
@@ -1975,24 +1975,18 @@ export const en = {
     device: {
       loadingOffer: "Loading pairing offer...",
       failedToLoadOffer: "Failed to load pairing offer.",
-      relayDisabled: "Relay is not enabled. Enable relay to pair a device.",
-      enableTitle: "Enable relay?",
-      enableDescription:
-        "Relay lets this device connect from anywhere. Pairing traffic is end-to-end encrypted.",
-      relayDocs: "How relay works",
-      relayDocsAccessibility: "Read how Paseo relay works",
-      enableRelay: "Enable relay",
-      enablingRelay: "Enabling...",
+      thisPcOnlyTitle: "Only this PC can connect right now.",
+      thisPcOnlyDescription:
+        "To pair a phone, let devices on this home network reach this PC. Run paseo daemon pair --home-network on this PC, then restart the daemon.",
       notNow: "Not now",
       directConnectionHint:
-        "Without relay, connect directly over TCP, Tailscale, or another VPN. No QR code is created.",
+        "Over your own VPN, such as Tailscale or WireGuard, set the daemon to listen on this PC's VPN address. There is no relay.",
       tailscaleDocs: "Set up Tailscale",
       tailscaleDocsAccessibility: "Read how to connect over Tailscale",
-      updateRequired: "Update the host to enable relay from Paseo Desktop.",
       unavailable: "Pairing offer unavailable.",
       hint: "Scan this QR code with Paseo on your phone, or copy the link below.",
       securityWarning:
-        "Treat this pairing link like a password. Anyone with it can access this daemon.",
+        "Treat this pairing link like a password. Anyone who can reach this PC and has it can use this daemon.",
       qrUnavailable: "QR code unavailable.",
       qrAccessibility: "Pairing QR code",
       retry: "Retry",
@@ -2905,7 +2899,7 @@ export const en = {
       },
       notFound: "Host not found",
       badges: {
-        relay: "Relay",
+        encrypted: "Encrypted",
         local: "Local",
         remoteSsh: "Remote SSH",
       },

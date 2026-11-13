@@ -3,7 +3,6 @@ const ANSI_PATTERN = new RegExp(`${String.fromCharCode(0x1b)}\\[[0-9;]*m`, "g");
 interface PairingInstructions {
   url: string;
   qr: string | null;
-  connectionUri?: string | null;
   columns?: number;
 }
 
@@ -33,23 +32,14 @@ function formatQr(qr: string | null, columns: number | undefined): string {
   return qr;
 }
 
-function redactConnectionUri(uri: string): string {
-  try {
-    const parsed = new URL(uri);
-    if (parsed.searchParams.has("password")) {
-      parsed.searchParams.set("password", "[redacted]");
-    }
-    return parsed.toString();
-  } catch {
-    return "Invalid connection URI";
-  }
-}
+export function formatPairingInstructions({ url, qr, columns }: PairingInstructions): string {
+  return `
+Scan to pair:
+${formatQr(qr, columns)}
 
-export function formatPairingInstructions({
-  url,
-  qr,
-  columns,
-  connectionUri,
-}: PairingInstructions): string {
-  return `\nScan to pair:\n${formatQr(qr, columns)}\n\nPairing link:\n${url}${connectionUri ? `\n\nConnection URI:\n${redactConnectionUri(connectionUri)}` : ""}\n\nTreat this pairing link like a password. Anyone with it can access this daemon.\n`;
+Pairing link:
+${url}
+
+Treat this pairing link like a password. Anyone who can reach this PC and has it can use this daemon.
+`;
 }

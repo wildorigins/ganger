@@ -222,12 +222,12 @@ export default defineConfig({
     ],
     alias: [
       {
-        find: /^@getpaseo\/relay\/e2ee$/,
-        replacement: path.resolve(__dirname, "../relay/src/e2ee.ts"),
+        find: /^@getpaseo\/secure-channel\/e2ee$/,
+        replacement: path.resolve(__dirname, "../secure-channel/src/e2ee.ts"),
       },
       {
-        find: /^@getpaseo\/relay$/,
-        replacement: path.resolve(__dirname, "../relay/src/index.ts"),
+        find: /^@getpaseo\/secure-channel$/,
+        replacement: path.resolve(__dirname, "../secure-channel/src/index.ts"),
       },
       { find: "@", replacement: path.resolve(__dirname, "src") },
       // Keep keyboard-controller's imports in Vite so native aliases and platform extensions apply.

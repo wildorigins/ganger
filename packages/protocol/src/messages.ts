@@ -195,19 +195,9 @@ const MutableBrowserToolsConfigSchema = z
     enabled: z.boolean().default(false),
   })
   .passthrough();
-const MutableRelayConfigSchema = z
-  .object({
-    enabled: z.boolean(),
-    // COMPAT(relayProtectedSecurity): added in v0.13.0, keep optional while old daemons are supported.
-    // When true the daemon admits only relay sessions that negotiated protected endpoint security.
-    requireProtectedSecurity: z.boolean().optional(),
-  })
-  .passthrough();
 
 export const MutableDaemonConfigSchema = z
   .object({
-    // COMPAT(relayConfig): added in v0.2.6, remove after 2027-01-31 when old daemons are unsupported.
-    relay: MutableRelayConfigSchema.optional(),
     mcp: z
       .object({
         enabled: z.boolean().optional(),
@@ -257,7 +247,6 @@ export const MutableDaemonConfigSchema = z
 
 export const MutableDaemonConfigPatchSchema = z
   .object({
-    relay: MutableRelayConfigSchema.partial().optional(),
     mcp: z.object({ injectIntoAgents: z.boolean().optional() }).passthrough().optional(),
     usage: z.object({ enabled: z.boolean() }).optional(),
     browserTools: MutableBrowserToolsConfigSchema.partial().optional(),
@@ -3957,8 +3946,6 @@ export const ServerInfoStatusPayloadSchema = z
         daemonConfigReload: z.boolean().optional(),
         // COMPAT(speechSettings): added in v0.12.0, remove gate after 2027-04-18.
         speechSettings: z.boolean().optional(),
-        // COMPAT(relayConfig): added in v0.2.6, remove gate after 2027-01-31.
-        relayConfig: z.boolean().optional(),
         // COMPAT(pushTokenRevocation): added in v0.3.2, remove gate after 2027-02-10.
         pushTokenRevocation: z.boolean().optional(),
         // COMPAT(plugins): added in v0.3.0, remove gate after 2027-08-07.
@@ -4052,8 +4039,8 @@ export const ServerInfoStatusPayloadSchema = z
         workspaceMarkUnread: z.boolean().optional(),
         // COMPAT(hubRelationship): added in v0.1.X, drop the gate when floor >= v0.1.X.
         hubRelationship: z.boolean().optional(),
-        // COMPAT(relayProtectedSecurity): added in v0.13.0. A capable daemon always advertises
-        // it; relay clients that negotiated legacy security reject the connection on seeing it.
+        // The daemon always advertises it; a client that negotiated legacy security
+        // on the encrypted channel rejects the connection on seeing it.
         relayProtectedSecurity: z.boolean().optional(),
         // COMPAT(projectGithubClone): added in v0.1.108, remove gate after 2027-01-15.
         projectGithubClone: z.boolean().optional(),
@@ -5463,16 +5450,6 @@ export const DaemonGetStatusResponseSchema = z.object({
       nodePath: z.string(),
       startedAt: z.string().nullable().optional(),
       listen: z.string().nullable(),
-      relay: z
-        .object({
-          enabled: z.boolean(),
-          endpoint: z.string(),
-          publicEndpoint: z.string(),
-          useTls: z.boolean(),
-          publicUseTls: z.boolean(),
-        })
-        .nullable()
-        .optional(),
       providers: z.array(
         z.object({
           provider: z.string(),
@@ -5543,7 +5520,8 @@ export const DaemonGetPairingOfferResponseSchema = z.object({
       requestId: z.string(),
       url: z.string(),
       qr: z.string().nullable().optional(),
-      relayEnabled: z.boolean(),
+      /** False while only this PC can see Ganger; `url` is then empty. */
+      available: z.boolean(),
     })
     .passthrough(),
 });

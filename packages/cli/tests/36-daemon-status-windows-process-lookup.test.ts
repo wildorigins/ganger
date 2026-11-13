@@ -26,7 +26,6 @@ const env = {
 try {
   for (const [field, value] of [
     ["daemon.listen", `127.0.0.1:${port}`],
-    ["daemon.relay.enabled", "false"],
     ["features.dictation.enabled", "false"],
     ["features.voiceMode.enabled", "false"],
   ]) {

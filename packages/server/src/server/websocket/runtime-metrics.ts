@@ -14,7 +14,7 @@ export interface WebSocketRuntimeCounters {
   pendingMessageRejectedBeforeHello: number;
   missingConnectionForMessage: number;
   unexpectedHelloOnActiveConnection: number;
-  relayExternalSocketAttached: number;
+  secureSocketAttached: number;
   originRejected: number;
   hostRejected: number;
   applicationJsonRejected: number;
@@ -231,7 +231,7 @@ function createRuntimeCounters(): WebSocketRuntimeCounters {
     pendingMessageRejectedBeforeHello: 0,
     missingConnectionForMessage: 0,
     unexpectedHelloOnActiveConnection: 0,
-    relayExternalSocketAttached: 0,
+    secureSocketAttached: 0,
     originRejected: 0,
     hostRejected: 0,
     applicationJsonRejected: 0,

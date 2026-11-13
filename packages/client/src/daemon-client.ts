@@ -164,7 +164,6 @@ import type {
   MutableDaemonConfig,
   MutableDaemonConfigPatch,
 } from "@getpaseo/protocol/messages";
-import { isRelayClientWebSocketUrl } from "@getpaseo/protocol/daemon-endpoints";
 import {
   asUint8Array,
   decodeFileTransferFrame,
@@ -180,8 +179,8 @@ import {
   PluginFrameOpcode,
 } from "@getpaseo/protocol/binary-frames/index";
 import {
-  createRelayE2eeTransportFactory,
-  createRelayUpgradeTransportFactory,
+  createEncryptedTransportFactory,
+  createCredentialFreeUpgradeFactory,
   createWebSocketTransportFactory,
   decodeMessageData,
   defaultWebSocketFactory,
@@ -1491,7 +1490,7 @@ export class DaemonClient {
    * negotiates it, so a later reconnect cannot be downgraded to legacy.
    */
   private relaySecurityFloorValue: RelaySecurityMode | undefined;
-  private readonly logConnectionPath: "direct" | "relay";
+  private readonly logConnectionPath: "direct" | "encrypted";
   private readonly logServerId: string | null;
   private readonly logClientIdHash: string;
   private readonly logGeneration: number | null;
@@ -1507,7 +1506,7 @@ export class DaemonClient {
   constructor(private config: DaemonClientConfig) {
     this.logger = config.logger ?? consoleLogger;
     this.relaySecurityFloorValue = config.e2ee?.minimumMode;
-    this.logConnectionPath = isRelayClientWebSocketUrl(this.config.url) ? "relay" : "direct";
+    this.logConnectionPath = config.e2ee?.enabled === true ? "encrypted" : "direct";
     let parsedUrlForLog: URL | null = null;
     try {
       parsedUrlForLog = new URL(this.config.url);
@@ -1607,20 +1606,17 @@ export class DaemonClient {
       const baseTransportFactory =
         this.config.transportFactory ??
         createWebSocketTransportFactory(this.config.webSocketFactory ?? defaultWebSocketFactory);
-      const isRelayTransport = isRelayClientWebSocketUrl(this.config.url);
-      this.assertEncryptedRelayAuth(selected.helloAuth, isRelayTransport);
-
-      // Relay upgrades are routing only: credentials never reach the relay socket.
-      let transportFactory = isRelayTransport
-        ? createRelayUpgradeTransportFactory(baseTransportFactory)
+      const encrypted = this.config.e2ee?.enabled === true;
+      let transportFactory = encrypted
+        ? createCredentialFreeUpgradeFactory(baseTransportFactory)
         : baseTransportFactory;
       // Endpoint security is selected by configuration, never inferred from the URL.
       if (this.config.e2ee?.enabled === true) {
         const daemonPublicKeyB64 = this.config.e2ee.daemonPublicKeyB64;
         if (!daemonPublicKeyB64) {
-          throw new Error("daemonPublicKeyB64 is required for relay E2EE");
+          throw new Error("daemonPublicKeyB64 is required for the encrypted channel");
         }
-        transportFactory = createRelayE2eeTransportFactory({
+        transportFactory = createEncryptedTransportFactory({
           baseFactory: transportFactory,
           daemonPublicKeyB64,
           logger: this.logger,
@@ -1780,12 +1776,6 @@ export class DaemonClient {
       });
       this.rejectConnect(error instanceof Error ? error : new Error(message));
     }
-  }
-
-  private assertEncryptedRelayAuth(helloAuth: HelloAuth, isRelayTransport: boolean): void {
-    if (!isRelayTransport || !helloAuth || this.config.e2ee?.enabled === true) return;
-    this.setReconnectEnabled(false);
-    throw new Error("Relay credentials require E2EE");
   }
 
   private resolveConnect(): void {

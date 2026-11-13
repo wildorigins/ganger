@@ -1748,7 +1748,7 @@ export const ko: TranslationResources = {
           connectDocs: "문서",
           openConnectDocs: "연결 문서 열기",
           recommended: "권장",
-          relay: { title: "릴레이", hint: "엔드투엔드 암호화, QR 코드를 스캔하세요" },
+          homeNetwork: { title: "이 홈 네트워크", hint: "휴대폰이 이 PC에 직접, 암호화되어 연결됩니다" },
           tailscale: { title: "Tailscale", hint: "약간의 설정이 필요합니다" },
         },
       },
@@ -1837,7 +1837,7 @@ export const ko: TranslationResources = {
         "이 링크는 이 호스트에 연결하는 방식을 변경합니다. 호스트는 이 앱에서 코드를 실행하고 연결된 다른 호스트에 접근할 수 있게 됩니다. 알고 있는 호스트인 경우에만 연결하세요.",
       hostLabel: "호스트",
       fingerprintLabel: "키 지문",
-      relayLabel: "릴레이",
+      addressLabel: "주소",
       connect: "연결",
     },
     connectionMethods: {
@@ -1852,11 +1852,11 @@ export const ko: TranslationResources = {
       },
       scanQr: {
         title: "QR 코드 스캔",
-        description: "암호화된 릴레이 연결.",
+        description: "암호화되어 PC에 직접 연결됩니다.",
       },
       pasteLink: {
         title: "페어링 링크 붙여넣기",
-        description: "암호화된 릴레이 연결.",
+        description: "암호화되어 PC에 직접 연결됩니다.",
       },
     },
     direct: {
@@ -1959,25 +1959,18 @@ export const ko: TranslationResources = {
     device: {
       loadingOffer: "페어링 정보 불러오는 중...",
       failedToLoadOffer: "페어링 정보를 불러오지 못했습니다.",
-      relayDisabled:
-        "릴레이가 활성화되어 있지 않습니다. 기기를 페어링하려면 릴레이를 활성화하세요.",
-      enableTitle: "릴레이를 활성화하시겠습니까?",
-      enableDescription:
-        "릴레이를 사용하면 이 장치를 어디에서나 연결할 수 있습니다. 페어링 트래픽은 종단 간 암호화됩니다.",
-      relayDocs: "릴레이 작동 방식",
-      relayDocsAccessibility: "Paseo 릴레이 작동 방식 읽기",
-      enableRelay: "릴레이 활성화",
-      enablingRelay: "활성화 중...",
+      thisPcOnlyTitle: "지금은 이 PC만 연결할 수 있습니다.",
+      thisPcOnlyDescription:
+        "휴대폰을 페어링하려면 이 홈 네트워크의 기기가 이 PC에 연결할 수 있도록 허용하세요. 이 PC에서 paseo daemon pair --home-network를 실행한 다음 daemon을 다시 시작하세요.",
       notNow: "지금은 아님",
       directConnectionHint:
-        "릴레이 없이 TCP, Tailscale 또는 다른 VPN을 통해 직접 연결하세요. QR 코드가 생성되지 않습니다.",
+        "Tailscale이나 WireGuard 같은 자체 VPN에서는 daemon이 이 PC의 VPN 주소에서 수신하도록 설정하세요. 릴레이는 없습니다.",
       tailscaleDocs: "Tailscale 설정",
       tailscaleDocsAccessibility: "Tailscale로 연결하는 방법 읽기",
-      updateRequired: "Paseo 데스크톱에서 릴레이를 활성화하려면 호스트를 업데이트하세요.",
       unavailable: "페어링 정보를 사용할 수 없습니다.",
       hint: "휴대폰의 Paseo로 이 QR 코드를 스캔하거나 아래 링크를 복사하세요.",
       securityWarning:
-        "이 페어링 링크는 비밀번호처럼 취급하세요. 링크를 가진 사람은 누구나 이 데몬에 접근할 수 있습니다.",
+        "이 페어링 링크는 비밀번호처럼 다루세요. 이 PC에 연결할 수 있고 링크를 가진 사람은 누구나 이 daemon을 사용할 수 있습니다.",
       qrUnavailable: "QR 코드를 사용할 수 없습니다.",
       qrAccessibility: "페어링 QR 코드",
       retry: "다시 시도",
@@ -2793,7 +2786,7 @@ export const ko: TranslationResources = {
       },
       notFound: "호스트를 찾을 수 없습니다",
       badges: {
-        relay: "릴레이",
+        encrypted: "암호화됨",
         local: "로컬",
         remoteSsh: "원격 SSH",
       },

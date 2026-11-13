@@ -26,13 +26,7 @@ interface TestPaseoDaemonOptions {
   mcpEnabled?: boolean;
   mcpDebug?: boolean;
   isDev?: boolean;
-  relayEnabled?: boolean;
-  relayEndpoint?: string;
-  relayUseTls?: boolean;
-  relayPublicUseTls?: boolean;
-  relayRequireProtectedSecurity?: boolean;
   daemonStatusRpcCapability?: boolean;
-  relayConfigCapability?: boolean;
   agentClients?: Partial<Record<AgentProvider, AgentClient>>;
   providerOverrides?: PaseoDaemonConfig["providerOverrides"];
   paseoHomeRoot?: string;
@@ -111,7 +105,6 @@ export async function createTestPaseoDaemon(
       builtinPlugins: options.builtinPlugins ?? new BuiltinPluginLoader(undefined, []),
       serverFeatureOverrides: {
         daemonStatusRpc: options.daemonStatusRpcCapability,
-        relayConfig: options.relayConfigCapability,
       },
     });
     try {
@@ -200,11 +193,6 @@ async function prepareTestDaemonConfig(
     agentClients: options.agentClients ?? createTestAgentClients(),
     providerOverrides: options.providerOverrides,
     agentStoragePath: path.join(paseoHome, "agents"),
-    relayEnabled: options.relayEnabled ?? false,
-    relayEndpoint: options.relayEndpoint ?? "relay.paseo.sh:443",
-    relayUseTls: options.relayUseTls,
-    relayPublicUseTls: options.relayPublicUseTls,
-    relayRequireProtectedSecurity: options.relayRequireProtectedSecurity,
     appBaseUrl: "https://app.paseo.sh",
     auth: options.auth,
     pushNotificationSender: options.pushNotificationSender,

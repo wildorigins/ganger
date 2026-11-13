@@ -20,7 +20,7 @@ RUN set -eux; \
 RUN set -eux; \
     mkdir -p /tmp/paseo-packs; \
     npm pack --workspace=@getpaseo/highlight --pack-destination /tmp/paseo-packs; \
-    npm pack --workspace=@getpaseo/relay --pack-destination /tmp/paseo-packs; \
+    npm pack --workspace=@getpaseo/secure-channel --pack-destination /tmp/paseo-packs; \
     npm pack --workspace=@getpaseo/protocol --pack-destination /tmp/paseo-packs; \
     npm pack --workspace=@getpaseo/client --pack-destination /tmp/paseo-packs; \
     npm pack --workspace=@getpaseo/plugin --pack-destination /tmp/paseo-packs; \

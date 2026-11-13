@@ -24,7 +24,6 @@ import { AgentStorage, type StoredAgentRecord } from "./agent/agent-storage.js";
 import { ensureAgentLoaded } from "./agent/agent-loading.js";
 import { AgentManagerShuttingDownError } from "./agent/agent-manager.js";
 import { hashDaemonPassword } from "./auth.js";
-import { generateLocalPairingOffer } from "./pairing-offer.js";
 import { createTestPaseoDaemon } from "./test-utils/paseo-daemon.js";
 import { createTestAgentClients } from "./test-utils/fake-agent-client.js";
 import { DaemonClient } from "./test-utils/daemon-client.js";
@@ -153,7 +152,7 @@ describe("paseo daemon bootstrap", () => {
     }
   });
 
-  test("reload applies live HTTP, MCP, Git, provider, relay, and app policies", async () => {
+  test("reload applies live HTTP, MCP, Git, provider, and app policies", async () => {
     const paseoHomeRoot = await mkdtemp(path.join(os.tmpdir(), "paseo-config-reload-runtime-"));
     const paseoHome = path.join(paseoHomeRoot, ".paseo");
     const staticDir = await mkdtemp(path.join(os.tmpdir(), "paseo-static-"));
@@ -169,13 +168,6 @@ describe("paseo daemon bootstrap", () => {
         trustedProxies: [],
         mcp: { enabled: true, injectIntoAgents: false },
         git: { maxProcessesPerSecond: 64, maxProcessConcurrency: 8 },
-        relay: {
-          enabled: false,
-          endpoint: "127.0.0.1:9",
-          publicEndpoint: "127.0.0.1:9",
-          useTls: false,
-          publicUseTls: false,
-        },
       },
       app: { baseUrl: "https://before.example.test" },
     };
@@ -254,7 +246,6 @@ describe("paseo daemon bootstrap", () => {
           trustedProxies: true as const,
           mcp: { enabled: false, injectIntoAgents: false },
           git: { maxProcessesPerSecond: 5, maxProcessConcurrency: 1 },
-          relay: { ...initialPersisted.daemon.relay, enabled: true },
         },
         app: { baseUrl: "https://after.example.test" },
         agents: {
@@ -277,7 +268,6 @@ describe("paseo daemon bootstrap", () => {
           "daemon.git.maxProcessesPerSecond",
           "daemon.hostnames",
           "daemon.mcp.enabled",
-          "daemon.relay.enabled",
           "daemon.trustedProxies",
         ],
         restartRequiredPaths: [],
@@ -327,10 +317,7 @@ describe("paseo daemon bootstrap", () => {
           workspaceId: undefined,
         }),
       ).rejects.toThrow(/disabled/i);
-      expect((await client.getDaemonStatus()).relay?.enabled).toBe(true);
-      expect((await client.getDaemonPairingOffer()).url).toContain(
-        "https://after.example.test/#offer=",
-      );
+      expect((await client.getDaemonPairingOffer()).available).toBe(false);
     } finally {
       configureGitProcessPolicy(DEFAULT_GIT_PROCESS_POLICY);
       await client?.close().catch(() => undefined);
@@ -459,7 +446,6 @@ describe("paseo daemon bootstrap", () => {
       mcpDebug: false,
       agentClients: createTestAgentClients(),
       agentStoragePath: path.join(paseoHome, "agents"),
-      relayEnabled: false,
       appBaseUrl: "https://app.paseo.sh",
       openai: undefined,
       speech: undefined,
@@ -509,106 +495,6 @@ describe("paseo daemon bootstrap", () => {
     } finally {
       ws.close();
       await daemonHandle.close();
-    }
-  });
-
-  test("relay config changes during Hub enrollment reach the live runtime", async () => {
-    const paseoHomeRoot = await mkdtemp(path.join(os.tmpdir(), "paseo-relay-startup-"));
-    const paseoHome = path.join(paseoHomeRoot, ".paseo");
-    const staticDir = await mkdtemp(path.join(os.tmpdir(), "paseo-static-"));
-    await mkdir(paseoHome, { recursive: true });
-    await writeFile(
-      path.join(paseoHome, "hub-relationship.json"),
-      `${JSON.stringify({
-        version: 1,
-        state: "pending",
-        relationship: {
-          daemonId: "daemon-startup-race",
-          idempotencyKey: "enrollment-startup-race",
-          hubOrigin: "https://hub.test",
-          createdAt: "2026-07-31T00:00:00.000Z",
-          scopes: ["hub.execution.*"],
-        },
-        credential: { secret: "credential" },
-        enrollment: { token: "enrollment-token" },
-        identity: { serverId: "server-startup-race", daemonPublicKey: "public-key" },
-      })}\n`,
-      "utf-8",
-    );
-
-    let markEnrollmentStarted: () => void = () => undefined;
-    const enrollmentStarted = new Promise<void>((resolve) => {
-      markEnrollmentStarted = resolve;
-    });
-    let releaseEnrollment: () => void = () => undefined;
-    const enrollmentReleased = new Promise<void>((resolve) => {
-      releaseEnrollment = resolve;
-    });
-    const remote: HubRelationshipRemote = {
-      async enroll(input: HubEnrollment): Promise<HubEnrollmentResult> {
-        markEnrollmentStarted();
-        await enrollmentReleased;
-        return {
-          daemonId: input.daemonId,
-          permissions: input.permissions,
-          webSocketUrl: "wss://hub.test/daemon",
-        };
-      },
-      async updatePermissions(input) {
-        return { permissions: input.permissions };
-      },
-      async revoke(_input: HubRevocation): Promise<void> {},
-      openSocket(_input: HubSocketCredentials, _events: HubSocketEvents): HubSocketConnection {
-        return { close: () => undefined };
-      },
-    };
-    const config: PaseoDaemonConfig = {
-      listen: "127.0.0.1:0",
-      paseoHome,
-      corsAllowedOrigins: [],
-      hostnames: true,
-      mcpEnabled: false,
-      staticDir,
-      mcpDebug: false,
-      agentClients: createTestAgentClients(),
-      agentStoragePath: path.join(paseoHome, "agents"),
-      relayEnabled: false,
-      relayEndpoint: "127.0.0.1:9",
-      relayUseTls: false,
-      appBaseUrl: "https://app.paseo.sh",
-      openai: undefined,
-      speech: undefined,
-    };
-    const daemon = await createPaseoDaemon(config, pino({ level: "silent" }), {
-      hubRelationshipRemote: remote,
-    });
-    const starting = daemon.start();
-    let client: DaemonClient | null = null;
-
-    try {
-      await enrollmentStarted;
-      const listenTarget = daemon.getListenTarget();
-      if (!listenTarget || listenTarget.type !== "tcp") {
-        throw new Error("Expected daemon TCP listener during Hub enrollment");
-      }
-      client = new DaemonClient({
-        url: `ws://127.0.0.1:${listenTarget.port}/ws`,
-        appVersion: "0.1.82",
-      });
-      await client.connect();
-      await client.patchDaemonConfig({ relay: { enabled: true } });
-      releaseEnrollment();
-      await starting;
-
-      const status = await client.getDaemonStatus();
-      expect(status.relay?.enabled).toBe(true);
-    } finally {
-      releaseEnrollment();
-      await starting.catch(() => undefined);
-      await client?.close().catch(() => undefined);
-      await daemon.stop().catch(() => undefined);
-      await rm(paseoHomeRoot, { recursive: true, force: true });
-      await rm(staticDir, { recursive: true, force: true });
     }
   });
 
@@ -710,7 +596,6 @@ export default function contribute(plugin: unknown) {
       mcpDebug: false,
       agentClients: createTestAgentClients(),
       agentStoragePath: path.join(paseoHome, "agents"),
-      relayEnabled: false,
       appBaseUrl: "https://app.paseo.sh",
       openai: undefined,
       speech: undefined,
@@ -799,7 +684,6 @@ export default function contribute(plugin: unknown) {
       mcpDebug: false,
       agentClients: createTestAgentClients(),
       agentStoragePath: path.join(paseoHome, "agents"),
-      relayEnabled: false,
       appBaseUrl: "https://app.paseo.sh",
       openai: undefined,
       speech: {
@@ -913,58 +797,6 @@ export default function contribute(plugin: unknown) {
     });
   });
 
-  // POSIX-only: Unix socket listen paths are invalid Windows listen targets.
-  test.skipIf(isPlatform("win32"))(
-    "generates a relay pairing offer for unix socket listeners",
-    async () => {
-      const paseoHomeRoot = await mkdtemp(path.join(os.tmpdir(), "paseo-socket-relay-"));
-      const paseoHome = path.join(paseoHomeRoot, ".paseo");
-      const staticDir = await mkdtemp(path.join(os.tmpdir(), "paseo-static-"));
-      const socketPath = path.join(paseoHomeRoot, "run", "paseo.sock");
-      await mkdir(path.dirname(socketPath), { recursive: true });
-      await mkdir(paseoHome, { recursive: true });
-      const logger = pino({ level: "silent" });
-
-      const config: PaseoDaemonConfig = {
-        listen: socketPath,
-        paseoHome,
-        corsAllowedOrigins: [],
-        hostnames: true,
-        mcpEnabled: false,
-        staticDir,
-        mcpDebug: false,
-        agentClients: createTestAgentClients(),
-        agentStoragePath: path.join(paseoHome, "agents"),
-        relayEnabled: true,
-        relayEndpoint: "127.0.0.1:9",
-        relayPublicEndpoint: "127.0.0.1:9",
-        appBaseUrl: "https://app.paseo.sh",
-        openai: undefined,
-        speech: undefined,
-      };
-
-      const daemon = await createPaseoDaemon(config, logger);
-
-      try {
-        await daemon.start();
-        const pairing = await generateLocalPairingOffer({
-          paseoHome,
-          relayEnabled: true,
-          relayEndpoint: "127.0.0.1:9",
-          relayPublicEndpoint: "127.0.0.1:9",
-          appBaseUrl: "https://app.paseo.sh",
-          includeQr: false,
-        });
-        expect(pairing.relayEnabled).toBe(true);
-        expect(pairing.url?.startsWith("https://app.paseo.sh/#offer=")).toBe(true);
-      } finally {
-        await daemon.stop().catch(() => undefined);
-        await daemon.agentManager.flush().catch(() => undefined);
-        await rm(paseoHomeRoot, { recursive: true, force: true });
-        await rm(staticDir, { recursive: true, force: true });
-      }
-    },
-  );
 });
 
 function holdAgentClose(): HeldAgentClose {

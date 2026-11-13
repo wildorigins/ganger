@@ -4,14 +4,14 @@ import { getDesktopHost } from "@/desktop/host";
 function connectionListen(connection: HostConnection): string | null {
   switch (connection.type) {
     case "directTcp":
-      return connection.endpoint;
+      // A paired connection to another PC never carries this PC's credential.
+      return connection.daemonPublicKeyB64 ? null : connection.endpoint;
     case "directSocket":
       return `unix://${connection.path}`;
     case "directPipe":
       return `pipe://${connection.path}`;
     case "remoteSsh":
     case "routed":
-    case "relay":
       return null;
   }
 }

@@ -1,16 +1,13 @@
 import {
   buildDaemonWebSocketUrl,
-  buildRelayWebSocketUrl as buildSharedRelayWebSocketUrl,
+  buildSecureDaemonWebSocketUrl,
   deriveLabelFromEndpoint,
   extractHostPortFromWebSocketUrl,
   normalizeHostPort,
   parseConnectionUri,
-  parseRelayConnectionUri,
-  serializeRelayConnectionUri,
   parseHostPort,
   serializeConnectionUri,
   serializeConnectionUriForStorage,
-  shouldUseTlsForDefaultHostedRelay,
   type HostPortParts,
 } from "@getpaseo/protocol/daemon-endpoints";
 
@@ -20,22 +17,12 @@ export type { HostPortParts };
 
 export {
   buildDaemonWebSocketUrl,
+  buildSecureDaemonWebSocketUrl,
   deriveLabelFromEndpoint,
   extractHostPortFromWebSocketUrl,
   normalizeHostPort,
   parseConnectionUri,
-  parseRelayConnectionUri,
-  serializeRelayConnectionUri,
   parseHostPort,
   serializeConnectionUri,
   serializeConnectionUriForStorage,
-  shouldUseTlsForDefaultHostedRelay,
 };
-
-export function buildRelayWebSocketUrl(params: {
-  endpoint: string;
-  serverId: string;
-  useTls: boolean;
-}): string {
-  return buildSharedRelayWebSocketUrl({ ...params, role: "client" });
-}

@@ -21,7 +21,7 @@ interface RuntimeMetricsBucket {
 }
 
 interface RuntimeMetricsContext {
-  connectionPath: "direct" | "relay";
+  connectionPath: "direct" | "encrypted";
   serverId: string | null;
   getConnectionStatus: () => string;
 }

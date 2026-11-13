@@ -15,65 +15,42 @@ function encodeBase64UrlNoPadUtf8(input: string): string {
 }
 
 describe("connection offer", () => {
-  it("decodes base64url JSON payloads", () => {
-    const payload = {
-      v: 2,
-      serverId: "server-123",
-      daemonPublicKeyB64: "pubkey",
-      relay: { endpoint: "relay.paseo.sh:443" },
-    };
+  const offer = {
+    v: 3,
+    serverId: "server-123",
+    daemonPublicKeyB64: "pubkey",
+    endpoints: ["192.168.1.20:6767"],
+  };
 
-    expect(decodeOfferFragmentPayload(encodeBase64UrlNoPadUtf8(JSON.stringify(payload)))).toEqual(
-      payload,
+  it("decodes base64url JSON payloads", () => {
+    expect(decodeOfferFragmentPayload(encodeBase64UrlNoPadUtf8(JSON.stringify(offer)))).toEqual(
+      offer,
     );
   });
 
-  it("parses connection offers from QR-style URLs", () => {
-    const offer = ConnectionOfferSchema.parse({
-      v: 2,
-      serverId: "server-123",
-      daemonPublicKeyB64: "pubkey",
-      relay: { endpoint: "relay.paseo.sh:443" },
-    });
+  it("parses connection offers from pairing links that point at the PC", () => {
     const encoded = encodeBase64UrlNoPadUtf8(JSON.stringify(offer));
-
-    expect(parseConnectionOfferFromUrl(`https://app.paseo.sh/#offer=${encoded}`)).toEqual(offer);
+    expect(parseConnectionOfferFromUrl(`http://192.168.1.20:6767/#offer=${encoded}`)).toEqual(
+      offer,
+    );
   });
 
-  it("leaves relay TLS unset when absent", () => {
-    expect(
+  it("rejects an offer with no address to reach the PC", () => {
+    expect(() => ConnectionOfferSchema.parse({ ...offer, endpoints: [] })).toThrow();
+  });
+
+  it("rejects relay offers", () => {
+    expect(() =>
       ConnectionOfferSchema.parse({
         v: 2,
         serverId: "server-123",
         daemonPublicKeyB64: "pubkey",
-        relay: { endpoint: "relay.example.com:80" },
+        relay: { endpoint: "relay.example.com:443" },
       }),
-    ).toEqual({
-      v: 2,
-      serverId: "server-123",
-      daemonPublicKeyB64: "pubkey",
-      relay: { endpoint: "relay.example.com:80" },
-    });
-  });
-
-  it("round-trips relay TLS in offers without rejecting extra relay fields", () => {
-    const offer = ConnectionOfferSchema.parse({
-      v: 2,
-      serverId: "server-123",
-      daemonPublicKeyB64: "pubkey",
-      relay: { endpoint: "relay.example.com:443", useTls: true, extra: "future" },
-    });
-    const encoded = encodeBase64UrlNoPadUtf8(JSON.stringify(offer));
-
-    expect(parseConnectionOfferFromUrl(`https://app.paseo.sh/#offer=${encoded}`)).toEqual({
-      v: 2,
-      serverId: "server-123",
-      daemonPublicKeyB64: "pubkey",
-      relay: { endpoint: "relay.example.com:443", useTls: true },
-    });
+    ).toThrow();
   });
 
   it("returns null when the URL has no offer fragment", () => {
-    expect(parseConnectionOfferFromUrl("https://app.paseo.sh/pair")).toBeNull();
+    expect(parseConnectionOfferFromUrl("http://192.168.1.20:6767/pair")).toBeNull();
   });
 });

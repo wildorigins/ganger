@@ -276,7 +276,7 @@ test("PR routing declares stable behavior ownership", () => {
       "packages/app/*config.{cjs,js,ts}",
       "packages/app/package.json",
     ],
-    relay: ["packages/relay/**"],
+    relay: ["packages/secure-channel/**"],
     cli: ["packages/cli/**"],
   });
 });
@@ -444,9 +444,9 @@ test("quality preserves commands and routes each domain independently after fail
       "npm run lint",
       "node --test scripts/oxlint/paseo-plugin.test.mjs",
     ],
-    relay: ["npm run build:relay", "npm run test --workspace=@getpaseo/relay"],
+    relay: ["npm run build:secure-channel", "npm run test --workspace=@getpaseo/secure-channel"],
     sdk: [
-      "npm run build:relay && npm run build:client",
+      "npm run build:secure-channel && npm run build:client",
       "npm run build:plugin",
       "npm run test --workspace=@getpaseo/plugin",
       "npm run test --workspace=@getpaseo/protocol",

@@ -1,7 +1,7 @@
 {
-  "name": "@getpaseo/relay",
+  "name": "@getpaseo/secure-channel",
   "version": "0.16.0-beta.2",
-  "description": "Paseo relay for bridging daemon and client connections",
+  "description": "Encrypted channel between the daemon and the devices paired with it",
   "license": "Apache-2.0",
   "files": [
     "dist",
@@ -17,10 +17,6 @@
     "./e2ee": {
       "types": "./dist/e2ee.d.ts",
       "default": "./dist/e2ee.js"
-    },
-    "./cloudflare": {
-      "types": "./dist/cloudflare-adapter.d.ts",
-      "default": "./dist/cloudflare-adapter.js"
     }
   },
   "publishConfig": {

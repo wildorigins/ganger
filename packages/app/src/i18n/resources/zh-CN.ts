@@ -1719,7 +1719,7 @@ export const zhCN: TranslationResources = {
           connectDocs: "文档",
           openConnectDocs: "打开连接文档",
           recommended: "推荐",
-          relay: { title: "中继", hint: "端到端加密，扫描二维码" },
+          homeNetwork: { title: "本家庭网络", hint: "手机直接连接到这台电脑，全程加密" },
           tailscale: { title: "Tailscale", hint: "需要一些设置" },
         },
       },
@@ -1807,7 +1807,7 @@ export const zhCN: TranslationResources = {
         "此链接会改变你连接此主机的方式。该主机将能在此应用中运行代码，并访问你其他已连接的主机。仅在你认识它时才连接。",
       hostLabel: "主机",
       fingerprintLabel: "密钥指纹",
-      relayLabel: "中继",
+      addressLabel: "地址",
       connect: "连接",
     },
     connectionMethods: {
@@ -1822,11 +1822,11 @@ export const zhCN: TranslationResources = {
       },
       scanQr: {
         title: "扫描二维码",
-        description: "加密 relay 连接。",
+        description: "加密，直连电脑。",
       },
       pasteLink: {
         title: "粘贴配对链接",
-        description: "加密 relay 连接。",
+        description: "加密，直连电脑。",
       },
     },
     direct: {
@@ -1928,22 +1928,17 @@ export const zhCN: TranslationResources = {
     device: {
       loadingOffer: "正在加载配对 offer...",
       failedToLoadOffer: "加载配对 offer 失败。",
-      relayDisabled: "Relay 未启用。启用 relay 后才能配对设备。",
-      enableTitle: "启用中继？",
-      enableDescription: "中继让此设备可以从任何地方连接。配对流量采用端到端加密。",
-      relayDocs: "中继如何工作",
-      relayDocsAccessibility: "阅读 Paseo 中继的工作原理",
-      enableRelay: "启用中继",
-      enablingRelay: "正在启用...",
+      thisPcOnlyTitle: "目前只有这台电脑可以连接。",
+      thisPcOnlyDescription:
+        "要配对手机，请允许本家庭网络中的设备访问这台电脑。在这台电脑上运行 paseo daemon pair --home-network，然后重启 daemon。",
       notNow: "暂不",
       directConnectionHint:
-        "不使用中继时，请通过 TCP、Tailscale 或其他 VPN 直接连接。不会生成二维码。",
+        "使用你自己的 VPN（例如 Tailscale 或 WireGuard）时，请让 daemon 监听这台电脑的 VPN 地址。不经过中继。",
       tailscaleDocs: "设置 Tailscale",
       tailscaleDocsAccessibility: "了解如何通过 Tailscale 连接",
-      updateRequired: "请更新主机，以便从 Paseo Desktop 启用中继。",
       unavailable: "配对 offer 不可用。",
       hint: "用手机上的 Paseo 扫描此二维码，或复制下方链接。",
-      securityWarning: "请像保管密码一样保管此配对链接。任何获得此链接的人都可以访问此守护进程。",
+      securityWarning: "请像对待密码一样对待此配对链接。任何能访问这台电脑并持有该链接的人都可以使用此 daemon。",
       qrUnavailable: "二维码不可用。",
       qrAccessibility: "配对二维码",
       retry: "重试",
@@ -2749,7 +2744,7 @@ export const zhCN: TranslationResources = {
       },
       notFound: "Host 未找到",
       badges: {
-        relay: "Relay",
+        encrypted: "已加密",
         local: "本地",
         remoteSsh: "远程 SSH",
       },

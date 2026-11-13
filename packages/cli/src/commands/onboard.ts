@@ -14,15 +14,14 @@ import { launchLocalDaemon, parseTimeoutMs } from "./daemon/local-daemon.js";
 import { connectToDaemon } from "../utils/client.js";
 import { formatPairingInstructions } from "../output/pairing.js";
 import {
-  confirmRelayPairing,
-  printDirectConnectionGuidance,
+  printThisPcOnlyGuidance,
   resolveLocalPairingOffer,
 } from "./daemon/pair.js";
 
 interface OnboardOptions extends CommandOptions {
   port?: string;
   listen?: string;
-  relay?: boolean;
+  homeNetwork?: boolean;
   mcp?: boolean;
   hostnames?: string;
   timeout?: string;
@@ -153,8 +152,10 @@ export function onboardCommand(): Command {
     .description("Run first-time setup, start daemon, and print pairing instructions")
     .option("--listen <listen>", "Listen target (host:port, port, or unix socket path)")
     .option("--port <port>", "Port to listen on (default: 6767)")
-    .option("--relay", "Enable relay connection without prompting")
-    .option("--no-relay", "Disable relay connection")
+    .option(
+      "--home-network",
+      "Let devices on this home network pair with this PC over the encrypted channel",
+    )
     .option("--no-mcp", "Disable the Agent MCP HTTP endpoint")
     .option(
       "--hostnames <hosts>",
@@ -206,17 +207,16 @@ async function resolveAndPersistVoice(
 
 function persistSetupChoices(paseoHome: string, options: OnboardOptions): void {
   const persisted = loadPersistedConfig(paseoHome, { defaultsIfMissing: true });
+  const host = options.homeNetwork ? "0.0.0.0" : "127.0.0.1";
   if (options.listen || options.port) {
     persisted.daemon = {
       ...persisted.daemon,
-      listen: options.listen ?? `127.0.0.1:${options.port}`,
+      listen: options.listen ?? `${host}:${options.port}`,
     };
+  } else if (options.homeNetwork) {
+    const port = /:(\d+)$/.exec(persisted.daemon?.listen ?? "")?.[1] ?? "6767";
+    persisted.daemon = { ...persisted.daemon, listen: `${host}:${port}` };
   }
-  if (options.relay !== undefined)
-    persisted.daemon = {
-      ...persisted.daemon,
-      relay: { ...persisted.daemon?.relay, enabled: options.relay },
-    };
   if (options.mcp !== undefined)
     persisted.daemon = {
       ...persisted.daemon,
@@ -272,36 +272,12 @@ export async function runOnboard(options: OnboardOptions): Promise<void> {
   const ready = await waitForDaemonReady(paseoHome, { timeoutMs });
   log.message(`Daemon ready on ${ready.listen}`);
 
-  if (options.relay === false) {
-    log.message("Relay pairing skipped because --no-relay was provided.");
+  const pairing = await resolveLocalPairingOffer({ paseoHome });
+
+  if (!pairing.available || !pairing.url) {
+    printThisPcOnlyGuidance();
     printNextSteps(null, paseoHome, richUi);
-    if (richUi) outro("Paseo daemon is running.");
-    return;
-  }
-
-  let pairing = await resolveLocalPairingOffer({
-    paseoHome,
-    enableRelay: options.relay === true,
-  });
-
-  if (!pairing.relayEnabled) {
-    const shouldEnable = richUi ? await confirmRelayPairing() : false;
-    if (!shouldEnable) {
-      printDirectConnectionGuidance();
-      printNextSteps(null, paseoHome, richUi);
-      if (richUi) outro("Paseo daemon is running.");
-      return;
-    }
-    pairing = await resolveLocalPairingOffer({ paseoHome, enableRelay: true });
-    log.success("Relay enabled");
-  }
-
-  if (!pairing.url) {
-    log.warn("Relay pairing URL is unavailable for this daemon configuration.");
-    printNextSteps(null, paseoHome, richUi);
-    if (richUi) {
-      outro("Paseo daemon is running.");
-    }
+    if (richUi) outro("Daemon is running.");
     return;
   }
 

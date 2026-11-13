@@ -13,10 +13,10 @@ import {
   type LinkedHost,
 } from "../support/helpers/host-confirmation";
 
-// An unreachable relay: the link saves the host without connecting first.
+// An unreachable address: the link saves the host without connecting first.
 const linkedHost: LinkedHost = {
   serverId: "srv_link_confirmation",
-  relayEndpoint: "127.0.0.1:59998",
+  address: "127.0.0.1:59998",
   daemonPublicKeyB64: "bGlua0NvbmZpcm1hdGlvbktleQ",
 };
 

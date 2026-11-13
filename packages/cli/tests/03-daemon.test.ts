@@ -7,12 +7,12 @@
  *
  * Tests:
  * - daemon --help shows subcommands
- * - daemon pair does not create a relay offer without explicit consent
+ * - daemon pair offers nothing while only this PC can reach the daemon
  * - daemon status reports stopped when daemon not running
  * - daemon status --json outputs valid JSON
  * - daemon stop handles daemon not running gracefully
  * - daemon restart refuses to start a stopped daemon
- * - daemon status probes the live relay state over local IPC
+ * - daemon status and pairing answer over local IPC
  */
 
 import assert from "node:assert";
@@ -33,8 +33,8 @@ const port = 10000 + Math.floor(Math.random() * 50000);
 const paseoHome = await mkdtemp(join(tmpdir(), "paseo-test-home-"));
 const require = createRequire(import.meta.url);
 
-function daemonCommand(args: string[]) {
-  return runLocalPaseo(["daemon", ...args], { PASEO_HOME: paseoHome });
+function daemonCommand(args: string[], env: Record<string, string> = {}) {
+  return runLocalPaseo(["daemon", ...args], { PASEO_HOME: paseoHome, ...env });
 }
 
 async function stopChildProcess(child: ChildProcess): Promise<void> {
@@ -121,17 +121,17 @@ try {
     console.log("✓ daemon --help shows subcommands\n");
   }
 
-  // Test 2: non-interactive pairing keeps relay disabled by default
+  // Test 2: a daemon on loopback has nothing to pair with
   {
-    console.log("Test 2: daemon pair requires explicit relay consent");
+    console.log("Test 2: daemon pair offers nothing while only this PC can connect");
     const result = await daemonCommand(["pair"]);
-    assert.strictEqual(result.exitCode, 1, "daemon pair should require relay consent");
+    assert.strictEqual(result.exitCode, 1, "daemon pair should fail on a loopback daemon");
     assert(
-      result.stderr.includes("Relay pairing is disabled"),
-      "output should explain that relay pairing is disabled",
+      result.stderr.includes("Only this PC can reach the daemon"),
+      "output should explain that only this PC can connect",
     );
     assert(!result.stdout.includes("#offer="), "output should not include a pairing offer");
-    console.log("✓ daemon pair requires explicit relay consent\n");
+    console.log("✓ daemon pair offers nothing while only this PC can connect\n");
   }
 
   // Test 3: daemon status reports stopped when daemon not running
@@ -147,15 +147,15 @@ try {
 
   // Test 4: daemon pair --json exposes the machine-readable disabled state
   {
-    console.log("Test 4: daemon pair --json reports relay disabled");
+    console.log("Test 4: daemon pair --json reports this-PC-only");
     const result = await daemonCommand(["pair", "--json"]);
-    assert.strictEqual(result.exitCode, 1, "daemon pair --json should require relay consent");
+    assert.strictEqual(result.exitCode, 1, "daemon pair --json should fail on a loopback daemon");
     const errorLine = result.stderr.split("\n").find((line) => line.startsWith("{"));
     assert(errorLine, "stderr should include a structured error");
     const error = JSON.parse(errorLine);
-    assert.strictEqual(error.code, "RELAY_DISABLED", "error should identify relay state");
+    assert.strictEqual(error.code, "THIS_PC_ONLY", "error should say only this PC can connect");
     assert(!result.stdout.includes("#offer="), "output should not include a pairing offer");
-    console.log("✓ daemon pair --json reports relay disabled\n");
+    console.log("✓ daemon pair --json reports this-PC-only\n");
   }
 
   // Test 5: daemon status --json outputs valid JSON
@@ -205,9 +205,9 @@ try {
     assert.strictEqual(configured.exitCode, 0, configured.stderr);
   }
 
-  // Test 8: status uses the running daemon as relay authority over local IPC
+  // Test 8: status and pairing answer from the running daemon over local IPC
   {
-    console.log("Test 8: daemon status probes live relay state over local IPC");
+    console.log("Test 8: daemon status and pairing answer over local IPC");
     const listen =
       process.platform === "win32"
         ? `\\\\.\\pipe\\paseo-status-${process.pid}-${Date.now()}`
@@ -217,15 +217,14 @@ try {
     config.daemon = {
       ...config.daemon,
       listen,
-      relay: { ...config.daemon?.relay, enabled: false },
     };
     await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf-8");
     // A supervised daemon owns and heartbeats paseo.pid. Launch the worker
     // directly so this fixture naturally has a reachable daemon without a PID file.
     const workerEntry = resolveDaemonWorkerEntry();
     const workerArgs = workerEntry.endsWith(".ts")
-      ? ["--import", "tsx", workerEntry, "--relay"]
-      : [workerEntry, "--relay"];
+      ? ["--import", "tsx", workerEntry]
+      : [workerEntry];
     const worker = spawn(process.execPath, workerArgs, {
       cwd: join(import.meta.dirname, ".."),
       env: {
@@ -241,7 +240,7 @@ try {
     });
 
     try {
-      const relayProbe = await retryWhileWorkerRuns(
+      const ipcProbe = await retryWhileWorkerRuns(
         worker,
         async () => {
           const statusResult = await daemonCommand(["status", "--host", listen, "--json"]);
@@ -252,17 +251,16 @@ try {
         },
         (result) =>
           result.statusPayload?.connectedDaemon === "reachable" &&
-          result.statusPayload.relay !== "disabled" &&
-          result.pairingResult.exitCode === 0,
+          result.pairingResult.stderr.includes("THIS_PC_ONLY"),
         async (result) =>
           [
-            "IPC daemon did not expose live relay state",
+            "IPC daemon did not answer status and pairing",
             `status: ${result.statusResult.stdout || result.statusResult.stderr}`,
             `pairing: ${result.pairingResult.stdout || result.pairingResult.stderr}`,
             `daemon log:\n${await tailDaemonLog()}`,
           ].join("\n"),
       );
-      const { statusResult: status, statusPayload: payload, pairingResult: pairing } = relayProbe;
+      const { statusResult: status, statusPayload: payload, pairingResult: pairing } = ipcProbe;
 
       assert.strictEqual(status.exitCode, 0, `IPC daemon status should succeed: ${status.stderr}`);
       assert.strictEqual(payload.connectedDaemon, "reachable", "IPC daemon should be reachable");
@@ -271,15 +269,9 @@ try {
         undefined,
         "endpoint status must not invent local PID state",
       );
-      assert.notStrictEqual(payload.relay, "disabled", "status should use live relay state");
-      assert.strictEqual(
-        pairing.exitCode,
-        0,
-        `IPC daemon pairing should succeed: ${pairing.stderr}`,
-      );
-      const pairingPayload = JSON.parse(pairing.stdout);
-      assert.strictEqual(pairingPayload.relayEnabled, true, "pairing should use live relay state");
-      assert.match(pairingPayload.url, /#offer=/, "pairing should use the live daemon offer");
+      // A socket or pipe is reachable from this PC only, so there is no pairing link.
+      assert.strictEqual(pairing.exitCode, 1, "IPC daemon pairing has nothing to offer");
+      assert(!pairing.stdout.includes("#offer="));
 
       const reloadConfig = JSON.parse(await readFile(configPath, "utf-8"));
       reloadConfig.daemon = {
@@ -326,7 +318,7 @@ try {
       try {
         await writeFile(
           join(foreignHome, "config.json"),
-          `${JSON.stringify({ daemon: { listen, relay: { enabled: false } } }, null, 2)}\n`,
+          `${JSON.stringify({ daemon: { listen } }, null, 2)}\n`,
           "utf-8",
         );
         const foreignPairing = await runLocalPaseo(
@@ -334,7 +326,7 @@ try {
           { PASEO_HOME: foreignHome },
         );
         assert.strictEqual(foreignPairing.exitCode, 1);
-        assert.match(foreignPairing.stderr, /RELAY_DISABLED/);
+        assert.match(foreignPairing.stderr, /THIS_PC_ONLY/);
         assert(!foreignPairing.stdout.includes("#offer="));
       } finally {
         await rm(foreignHome, { recursive: true, force: true });
@@ -342,37 +334,23 @@ try {
     } finally {
       await stopChildProcess(worker);
     }
-    console.log("✓ daemon status probes live relay state over local IPC\n");
+    console.log("✓ daemon status and pairing answer over local IPC\n");
   }
 
-  // Test 9: explicit offline relay consent persists for subsequent pairing
+  // Test 9: opening the home network gives an offline pairing link to this PC
   {
-    console.log("Test 9: daemon pair --relay persists offline relay consent");
-    const configPath = join(paseoHome, "config.json");
-    const config = JSON.parse(await readFile(configPath, "utf-8"));
-    config.daemon = {
-      ...config.daemon,
-      relay: { ...config.daemon?.relay, enabled: false },
-    };
-    await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf-8");
-
-    const pairing = await daemonCommand(["pair", "--relay", "--json"]);
-
-    assert.strictEqual(
-      pairing.exitCode,
-      0,
-      `persisted relay pairing should succeed while stopped: ${pairing.stderr}`,
-    );
+    console.log("Test 9: daemon pair --home-network points the link at this PC");
+    const pairing = await daemonCommand(["pair", "--home-network", "--json"], {
+      PASEO_PRIMARY_LAN_IP: "192.168.1.12",
+    });
+    assert.strictEqual(pairing.exitCode, 0, `pairing should succeed while stopped: ${pairing.stderr}`);
     const payload = JSON.parse(pairing.stdout);
-    assert.strictEqual(payload.relayEnabled, true, "pairing should preserve persisted relay state");
-    assert.match(payload.url, /#offer=/, "pairing should include the offline offer");
-    const persistedRelay = await daemonCommand(["config", "get", "daemon.relay.enabled", "--json"]);
-    assert.strictEqual(persistedRelay.exitCode, 0, persistedRelay.stderr);
-    assert.strictEqual(JSON.parse(persistedRelay.stdout).value, true);
-    const subsequentPairing = await daemonCommand(["pair", "--json"]);
-    assert.strictEqual(subsequentPairing.exitCode, 0, subsequentPairing.stderr);
-    assert.match(JSON.parse(subsequentPairing.stdout).url, /#offer=/);
-    console.log("✓ daemon pair --relay persists offline consent for subsequent pairing\n");
+    assert.strictEqual(payload.available, true);
+    assert.match(payload.url, /^http:\/\/192\.168\.1\.12:\d+\/#offer=/);
+    const listen = await daemonCommand(["config", "get", "daemon.listen", "--json"]);
+    assert.strictEqual(listen.exitCode, 0, listen.stderr);
+    assert.match(JSON.parse(listen.stdout).value, /^0\.0\.0\.0:\d+$/);
+    console.log("✓ daemon pair --home-network points the link at this PC\n");
   }
 } finally {
   // Best-effort daemon cleanup in case assertions fail before explicit stop.

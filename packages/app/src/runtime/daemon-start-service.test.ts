@@ -43,21 +43,22 @@ function makeStatus(overrides: Partial<DesktopDaemonStatus> = {}): DesktopDaemon
   };
 }
 
-function makeRelayOnlyHost(serverId: string): HostProfile {
+function makeRemoteOnlyHost(serverId: string): HostProfile {
   return {
     serverId,
-    label: "Relay host",
+    label: "Remote host",
     appearance: defaultHostAppearance(),
     lifecycle: {},
     connections: [
       {
-        id: "relay:relay.example.com",
-        type: "relay",
-        relayEndpoint: "relay.example.com",
+        id: "secure:192.168.1.20:6767",
+        type: "directTcp",
+        endpoint: "192.168.1.20:6767",
+        useTls: false,
         daemonPublicKeyB64: "public-key",
       },
     ],
-    preferredConnectionId: "relay:relay.example.com",
+    preferredConnectionId: "secure:192.168.1.20:6767",
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
   };
@@ -317,7 +318,7 @@ describe("upsertDesktopDaemonConnection", () => {
   });
 
   it("does not add localhost when desktop bootstrap finds its server id already registered", async () => {
-    const fake = createFakeStore([makeRelayOnlyHost("srv_desktop")]);
+    const fake = createFakeStore([makeRemoteOnlyHost("srv_desktop")]);
 
     const result = await upsertDesktopDaemonConnection(fake.store, makeStatus());
 
@@ -326,7 +327,7 @@ describe("upsertDesktopDaemonConnection", () => {
   });
 
   it("keeps an already registered host without waiting for a listen address", async () => {
-    const fake = createFakeStore([makeRelayOnlyHost("srv_desktop")]);
+    const fake = createFakeStore([makeRemoteOnlyHost("srv_desktop")]);
 
     const result = await upsertDesktopDaemonConnection(fake.store, makeStatus({ listen: null }));
 

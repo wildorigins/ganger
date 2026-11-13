@@ -1,4 +1,4 @@
-import { confirm, isCancel, log } from "@clack/prompts";
+import { log } from "@clack/prompts";
 import { Command } from "commander";
 import chalk from "chalk";
 import { generateLocalPairingOffer } from "@getpaseo/server/pairing";
@@ -12,14 +12,12 @@ import { connectToDaemon } from "../../utils/client.js";
 import type { DaemonTarget } from "../../utils/daemon-target.js";
 import { addJsonAndDaemonHostOptions, withGlobalOptions } from "../../utils/command-options.js";
 import { formatPairingInstructions } from "../../output/pairing.js";
-import { parseConnectionOfferFromUrl } from "@getpaseo/protocol/connection-offer";
-import { serializeRelayConnectionUri } from "@getpaseo/protocol/daemon-endpoints";
 
 interface PairOptions {
   daemonTarget: DaemonTarget;
   home?: string;
   json?: boolean;
-  relay?: boolean;
+  homeNetwork?: boolean;
 }
 
 export interface PairCommandOutput {
@@ -31,13 +29,14 @@ export interface PairCommandOutput {
 }
 
 export interface PairingOffer {
-  relayEnabled: boolean;
+  /** False while only this PC can reach the daemon. */
+  available: boolean;
   url: string | null;
   qr: string | null;
 }
 
 const PAIRING_DAEMON_RPC_TIMEOUT_MS = 1500;
-const RELAY_DOCS_URL = "https://paseo.sh/docs/security";
+const DEFAULT_DAEMON_PORT = 6767;
 
 function createProcessOutput(): PairCommandOutput {
   return {
@@ -61,7 +60,10 @@ export function pairCommand(): Command {
   return addJsonAndDaemonHostOptions(
     new Command("pair").description("Print the daemon pairing QR code and link"),
   )
-    .option("--relay", "Enable relay without prompting")
+    .option(
+      "--home-network",
+      "Let devices on this home network reach this PC over the encrypted channel (restart the daemon to apply)",
+    )
     .action(
       withGlobalOptions((options: PairOptions, _command: Command) => runPairCommand(options)),
     );
@@ -69,39 +71,22 @@ export function pairCommand(): Command {
 
 export async function resolveLocalPairingOffer(options: {
   paseoHome: string;
-  enableRelay?: boolean;
 }): Promise<PairingOffer> {
   const instance = await readDaemonInstance(options.paseoHome);
-  if (instance)
-    return resolveDaemonPairingOffer(
-      { kind: "instance", home: options.paseoHome },
-      options.enableRelay,
-    );
-  if (options.enableRelay)
-    editPersistedConfig(options.paseoHome, "daemon.relay.enabled", { value: true });
+  if (instance) return resolveDaemonPairingOffer({ kind: "instance", home: options.paseoHome });
   const config = resolveConfigFromPersisted(
     options.paseoHome,
     readPersistedConfig(options.paseoHome, { defaultsIfMissing: true }),
     { env: {} },
   );
-
   return generateLocalPairingOffer({
     paseoHome: options.paseoHome,
-    relayEnabled: config.relayEnabled,
-    relayEndpoint: config.relayEndpoint,
-    relayPublicEndpoint: config.relayPublicEndpoint,
-    relayUseTls: config.relayUseTls,
-    relayPublicUseTls: config.relayPublicUseTls,
-    relayRequireProtectedSecurity: config.relayRequireProtectedSecurity,
-    appBaseUrl: config.appBaseUrl,
+    listen: config.listen,
     includeQr: true,
   });
 }
 
-async function resolveDaemonPairingOffer(
-  target: DaemonTarget,
-  enableRelay: boolean | undefined,
-): Promise<PairingOffer> {
+async function resolveDaemonPairingOffer(target: DaemonTarget): Promise<PairingOffer> {
   const client = await connectToDaemon({
     target,
     timeout: PAIRING_DAEMON_RPC_TIMEOUT_MS,
@@ -110,28 +95,11 @@ async function resolveDaemonPairingOffer(
   try {
     const serverInfo = client.getLastServerInfoMessage();
     if (serverInfo?.features?.daemonStatusRpc !== true) {
-      throw new Error("Update the Paseo daemon before pairing from this command.");
+      throw new Error("Update the daemon before pairing from this command.");
     }
-
-    let offer = await client.getDaemonPairingOffer({
-      timeout: PAIRING_DAEMON_RPC_TIMEOUT_MS,
-    });
-    if (!offer.relayEnabled && enableRelay) {
-      if (serverInfo.features.relayConfig !== true) {
-        throw new Error("Update the Paseo daemon before enabling relay from this command.");
-      }
-      await client.patchDaemonConfig({ relay: { enabled: true } });
-      try {
-        offer = await client.getDaemonPairingOffer({ timeout: PAIRING_DAEMON_RPC_TIMEOUT_MS });
-      } catch (error) {
-        throw new Error(
-          `Relay configuration was saved, but fetching the pairing offer failed: ${String(error)}`,
-          { cause: error },
-        );
-      }
-    }
+    const offer = await client.getDaemonPairingOffer({ timeout: PAIRING_DAEMON_RPC_TIMEOUT_MS });
     return {
-      relayEnabled: offer.relayEnabled,
+      available: offer.available,
       url: offer.url || null,
       qr: offer.qr ?? null,
     };
@@ -140,33 +108,48 @@ async function resolveDaemonPairingOffer(
   }
 }
 
-export async function confirmRelayPairing(): Promise<boolean> {
-  log.message("Your connection is end-to-end encrypted. Paseo cannot read your code or messages.");
-  log.message(`Learn how it works: ${RELAY_DOCS_URL}`);
-  const answer = await confirm({
-    message: "Enable relay to pair a device?",
-    initialValue: false,
-  });
-  return !isCancel(answer) && answer;
+/**
+ * Listens on every interface of this PC, keeping the port. Only the encrypted
+ * channel answers other devices; the daemon refuses everything else from them.
+ */
+export function openToHomeNetwork(paseoHome: string): string {
+  const persisted = readPersistedConfig(paseoHome, { defaultsIfMissing: true });
+  const current = persisted.daemon?.listen ?? `127.0.0.1:${DEFAULT_DAEMON_PORT}`;
+  const port = /:(\d+)$/.exec(current)?.[1] ?? String(DEFAULT_DAEMON_PORT);
+  const listen = `0.0.0.0:${port}`;
+  editPersistedConfig(paseoHome, "daemon.listen", { value: listen });
+  return listen;
 }
 
-export function printDirectConnectionGuidance(): void {
-  console.log("Daemon is running with relay off.");
+export function printThisPcOnlyGuidance(): void {
+  console.log("Only this PC can reach the daemon, so there is nothing to pair with yet.");
   console.log(
-    "To connect another device directly, use the daemon's TCP address over your LAN, Tailscale, or another VPN.",
+    "To pair a phone on this network, run: paseo daemon pair --home-network, then restart the daemon.",
   );
-  console.log(`Learn more: ${RELAY_DOCS_URL}#direct-connections`);
+  console.log("Over your own VPN (Tailscale or WireGuard), set daemon.listen to the VPN address.");
 }
 
 export async function runPairCommand(options: PairOptions): Promise<void> {
   const output = createProcessOutput();
   const target = options.daemonTarget;
-  const resolveOffer = (enableRelay: boolean) =>
-    target.kind === "instance"
-      ? resolveLocalPairingOffer({ paseoHome: target.home, enableRelay })
-      : resolveDaemonPairingOffer(target, enableRelay);
+
+  if (options.homeNetwork) {
+    if (target.kind !== "instance") {
+      output.writeStderr(`${chalk.red("--home-network only changes a daemon on this PC.")}\n`);
+      output.setExitCode(1);
+      return;
+    }
+    const listen = openToHomeNetwork(target.home);
+    output.writeStderr(
+      `Daemon will listen on ${listen}. Restart it to apply: paseo daemon restart\n`,
+    );
+  }
+
   const offline = target.kind === "instance" && !(await readDaemonInstance(target.home));
-  const pairing = await resolveOffer(options.relay === true);
+  const pairing =
+    target.kind === "instance"
+      ? await resolveLocalPairingOffer({ paseoHome: target.home })
+      : await resolveDaemonPairingOffer(target);
 
   if (offline)
     output.writeStderr(
@@ -181,33 +164,22 @@ function outputPairingResult(
   options: PairOptions,
   output: PairCommandOutput,
 ): void {
-  if (!pairing.relayEnabled || !pairing.url) {
+  if (!pairing.available || !pairing.url) {
+    const message = "Only this PC can reach the daemon, so there is nothing to pair with.";
+    const action = "Run paseo daemon pair --home-network, then restart the daemon.";
     if (options.json) {
-      output.writeStderr(
-        `${JSON.stringify({
-          code: "RELAY_DISABLED",
-          message: "Relay pairing is disabled for this daemon.",
-          action: "Run paseo daemon pair --relay --json to enable it explicitly.",
-        })}\n`,
-      );
+      output.writeStderr(`${JSON.stringify({ code: "THIS_PC_ONLY", message, action })}\n`);
     } else {
-      output.writeStderr(`${chalk.red("Relay pairing is disabled for this daemon.")}\n`);
-      output.writeStderr(`${chalk.yellow("Run paseo daemon pair --relay to enable it.")}\n`);
+      output.writeStderr(`${chalk.red(message)}\n`);
+      output.writeStderr(`${chalk.yellow(action)}\n`);
     }
     output.setExitCode(1);
     return;
   }
 
-  const offer = parseConnectionOfferFromUrl(pairing.url);
-  const connectionUri = offer ? serializeRelayConnectionUri({ offer }) : null;
-
   if (options.json) {
     output.writeStdout(
-      `${JSON.stringify(
-        { relayEnabled: pairing.relayEnabled, url: pairing.url, qr: pairing.qr, connectionUri },
-        null,
-        2,
-      )}\n`,
+      `${JSON.stringify({ available: pairing.available, url: pairing.url, qr: pairing.qr }, null, 2)}\n`,
     );
     return;
   }
@@ -216,7 +188,6 @@ function outputPairingResult(
     formatPairingInstructions({
       url: pairing.url,
       qr: pairing.qr,
-      connectionUri,
       columns: output.columns,
     }),
   );

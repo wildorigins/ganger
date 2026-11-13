@@ -172,7 +172,6 @@ function configureIsolatedDaemonHome(home, listen) {
         version: 1,
         daemon: {
           listen,
-          relay: { enabled: false },
           mcp: { enabled: false, injectIntoAgents: false },
         },
       },

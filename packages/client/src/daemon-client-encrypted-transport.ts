@@ -1,12 +1,12 @@
-import { maxSecuredPlaintextByteLength } from "@getpaseo/relay";
-import { MAX_RELAY_WEBSOCKET_MESSAGE_BYTES } from "@getpaseo/protocol/websocket-message-limit";
+import { maxSecuredPlaintextByteLength } from "@getpaseo/secure-channel";
+import { MAX_SECURE_CHANNEL_MESSAGE_BYTES } from "@getpaseo/protocol/websocket-message-limit";
 import {
   openClientSecureChannel,
   PROTECTED_HANDSHAKE_FAILED_CLOSE_CODE,
   type SecureChannel,
   type SecurityMode,
   type Transport as RelayTransport,
-} from "@getpaseo/relay/e2ee";
+} from "@getpaseo/secure-channel/e2ee";
 import type {
   DaemonTransport,
   DaemonTransportFactory,
@@ -23,7 +23,7 @@ type CloseHandler = (event?: unknown) => void;
 type ErrorHandler = (event?: unknown) => void;
 type MessageHandler = (data: unknown, isBinary: boolean) => void;
 
-export interface RelayE2eeTransportOptions {
+export interface EncryptedTransportOptions {
   daemonPublicKeyB64: string;
   logger: TransportLogger;
   assertOutboundCapacity?: (wireBytes: number) => void;
@@ -33,8 +33,8 @@ export interface RelayE2eeTransportOptions {
   onSecurityMode?: (mode: SecurityMode) => void;
 }
 
-export function createRelayE2eeTransportFactory(
-  args: RelayE2eeTransportOptions & { baseFactory: DaemonTransportFactory },
+export function createEncryptedTransportFactory(
+  args: EncryptedTransportOptions & { baseFactory: DaemonTransportFactory },
 ): DaemonTransportFactory {
   const { baseFactory, ...options } = args;
   return ({ url }) => createEncryptedTransport(baseFactory({ url }), options);
@@ -45,9 +45,6 @@ const DAEMON_REQUIRES_PROTECTED_REASON = "daemon requires protected endpoint sec
 /**
  * Returns a user-facing message when this client closed the session itself
  * because endpoint security could not be established, so reconnecting cannot help.
- *
- * The daemon's own policy close never reaches the client: both relays replace a
- * daemon-side close with their own code (1012 on the wrangler relay).
  */
 export function describeEndpointSecurityClose(event: unknown): string | null {
   if (!event || typeof event !== "object") return null;
@@ -84,10 +81,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Relay upgrades carry routing only. Daemon credentials and subprotocols must
- * never reach the relay; they travel inside the encrypted hello.
+ * The WebSocket upgrade travels before the encrypted channel exists, so it
+ * carries no credentials: a password goes inside the channel, in the hello.
  */
-export function createRelayUpgradeTransportFactory(
+export function createCredentialFreeUpgradeFactory(
   baseFactory: DaemonTransportFactory,
 ): DaemonTransportFactory {
   return ({ url }) => baseFactory({ url });
@@ -95,7 +92,7 @@ export function createRelayUpgradeTransportFactory(
 
 export function createEncryptedTransport(
   base: DaemonTransport,
-  options: RelayE2eeTransportOptions,
+  options: EncryptedTransportOptions,
 ): DaemonTransport {
   const { daemonPublicKeyB64, logger, minimumMode, onSecurityMode } = options;
   const assertOutboundCapacity = options.assertOutboundCapacity ?? (() => {});
@@ -225,7 +222,7 @@ export function createEncryptedTransport(
 
   return {
     supportsDrain: base.supportsDrain,
-    maxFrameBytes: maxSecuredPlaintextByteLength(MAX_RELAY_WEBSOCKET_MESSAGE_BYTES),
+    maxFrameBytes: maxSecuredPlaintextByteLength(MAX_SECURE_CHANNEL_MESSAGE_BYTES),
     send: (data) => {
       if (!channel) {
         throw new Error("Encrypted channel not ready");
@@ -233,8 +230,8 @@ export function createEncryptedTransport(
       const payload = normalizeTransportPayload(data);
       // Reject synchronously so the requesting operation fails without closing the transport.
       const wireBytes = channel.outboundWireByteLength(payload);
-      if (wireBytes > MAX_RELAY_WEBSOCKET_MESSAGE_BYTES) {
-        throw messageTooLargeError(wireBytes, MAX_RELAY_WEBSOCKET_MESSAGE_BYTES);
+      if (wireBytes > MAX_SECURE_CHANNEL_MESSAGE_BYTES) {
+        throw messageTooLargeError(wireBytes, MAX_SECURE_CHANNEL_MESSAGE_BYTES);
       }
       // Encryption and its transport handoff are synchronous up to send's first await.
       // Reject capacity failures here so a routed sender loses only its own channel.

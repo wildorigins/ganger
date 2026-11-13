@@ -1,54 +1,57 @@
+import net from "node:net";
 import os from "node:os";
 
-import { ConnectionOfferV2Schema, type ConnectionOffer } from "@getpaseo/protocol/connection-offer";
+import { ConnectionOfferSchema, type ConnectionOffer } from "@getpaseo/protocol/connection-offer";
 
 interface BuildOfferEndpointsArgs {
   listenHost: string;
   port: number;
 }
 
+/**
+ * This PC's addresses another device can use, best first. Empty while the
+ * daemon listens on this PC alone: then there is nothing to pair with.
+ */
 export function buildOfferEndpoints({ listenHost, port }: BuildOfferEndpointsArgs): string[] {
-  const endpoints: string[] = [];
+  const host = listenHost.replace(/^\[|\]$/g, "");
+  if (host === "localhost" || isLoopbackIp(host)) return [];
 
-  const isLoopbackHost = listenHost === "127.0.0.1" || listenHost === "localhost";
-  const isWildcardHost = listenHost === "0.0.0.0" || listenHost === "::" || listenHost === "[::]";
+  const isWildcardHost = host === "0.0.0.0" || host === "::";
+  if (!isWildcardHost) return [formatEndpoint(host, port)];
 
-  if (isWildcardHost) {
-    const lanIp = getPrimaryLanIp();
-    if (lanIp) {
-      endpoints.push(`${lanIp}:${port}`);
-    }
-  } else if (!isLoopbackHost) {
-    endpoints.push(`${listenHost}:${port}`);
-  }
-
-  endpoints.push(`localhost:${port}`);
-
-  return dedupePreserveOrder(endpoints);
+  const lanIp = getPrimaryLanIp();
+  return lanIp ? [formatEndpoint(lanIp, port)] : [];
 }
 
-export async function createConnectionOfferV2(args: {
+export function createConnectionOffer(args: {
   serverId: string;
   daemonPublicKeyB64: string;
-  relay: { endpoint: string; useTls?: boolean };
-  minimumSecurityMode?: "protected";
-}): Promise<ConnectionOffer> {
-  return ConnectionOfferV2Schema.parse({
-    v: 2,
+  endpoints: string[];
+}): ConnectionOffer {
+  return ConnectionOfferSchema.parse({
+    v: 3,
     serverId: args.serverId,
     daemonPublicKeyB64: args.daemonPublicKeyB64,
-    relay: args.relay,
-    ...(args.minimumSecurityMode ? { minimumSecurityMode: args.minimumSecurityMode } : {}),
+    endpoints: dedupePreserveOrder(args.endpoints),
   });
 }
 
-export function encodeOfferToFragmentUrl(args: {
-  offer: ConnectionOffer;
-  appBaseUrl: string;
-}): string {
-  const json = JSON.stringify(args.offer);
+/**
+ * The link points at this PC itself. The offer rides in the fragment, which a
+ * browser never sends, and the Ganger app reads it from the link or its QR code.
+ */
+export function encodeOfferToFragmentUrl(offer: ConnectionOffer): string {
+  const json = JSON.stringify(offer);
   const encoded = Buffer.from(json, "utf8").toString("base64url");
-  return `${args.appBaseUrl.replace(/\/$/, "")}/#offer=${encoded}`;
+  return `http://${offer.endpoints[0]}/#offer=${encoded}`;
+}
+
+function formatEndpoint(host: string, port: number): string {
+  return net.isIPv6(host) ? `[${host}]:${port}` : `${host}:${port}`;
+}
+
+function isLoopbackIp(host: string): boolean {
+  return host === "::1" || host.startsWith("127.");
 }
 
 function getPrimaryLanIp(): string | null {

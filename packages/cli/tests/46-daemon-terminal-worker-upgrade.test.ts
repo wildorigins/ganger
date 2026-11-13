@@ -389,7 +389,6 @@ try {
     // Let the listening daemon reserve its port atomically. Clients discover the
     // actual endpoint from this home's PID record after every start.
     ["daemon.listen", "127.0.0.1:0"],
-    ["daemon.relay.enabled", "false"],
     ["features.dictation.enabled", "false"],
     ["features.voiceMode.enabled", "false"],
   ] as const) {

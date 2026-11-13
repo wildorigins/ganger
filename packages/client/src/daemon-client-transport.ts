@@ -16,10 +16,10 @@ export {
 } from "./daemon-client-transport-utils.js";
 export {
   createEncryptedTransport,
-  createRelayE2eeTransportFactory,
-  createRelayUpgradeTransportFactory,
+  createEncryptedTransportFactory,
+  createCredentialFreeUpgradeFactory,
   describeEndpointSecurityClose,
-} from "./daemon-client-relay-e2ee-transport.js";
+} from "./daemon-client-encrypted-transport.js";
 export {
   bindWsHandler,
   createWebSocketTransportFactory,

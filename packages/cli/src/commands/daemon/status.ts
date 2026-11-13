@@ -102,7 +102,6 @@ async function probeDaemonStatus(
         workerPid: status.pid,
         daemonNode: status.nodePath,
         providers: status.providers,
-        relay: status.relay,
         ...(status.terminalsUnavailable ? { terminals: status.terminalsUnavailable } : {}),
       };
     }

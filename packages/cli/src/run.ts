@@ -26,7 +26,7 @@ export function createCliParseArgv(input: {
   }
 
   const nodeArgv = input.nodeArgv ?? ["paseo", "paseo"];
-  const isOnboardRootFlag = invocation.argv[0] === "--relay" || invocation.argv[0] === "--no-relay";
+  const isOnboardRootFlag = invocation.argv[0] === "--home-network";
   let cliArgv = invocation.argv;
   if (invocation.argv.length === 0) {
     cliArgv = ["onboard"];

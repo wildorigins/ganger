@@ -147,15 +147,15 @@ export async function finishSetup(page: Page): Promise<void> {
   await expect(setupModal(page)).toHaveCount(0);
 }
 
-/** Opens the Phone step's Relay row: the pair device modal, over setup. */
-export async function openRelayPairingFromSetup(page: Page): Promise<Locator> {
-  await setupModal(page).getByRole("button", { name: "Relay", exact: true }).click();
+/** Opens the Phone step's home network row: the pair device modal, over setup. */
+export async function openHomeNetworkPairingFromSetup(page: Page): Promise<Locator> {
+  await setupModal(page).getByTestId("onboarding-phone-home-network").click();
   const pairing = page.getByTestId("onboarding-pair-device-card");
   await expect(pairing).toBeVisible();
   return pairing;
 }
 
-export async function closeRelayPairing(pairing: Locator): Promise<void> {
+export async function closePairingFromSetup(pairing: Locator): Promise<void> {
   await pairing.getByRole("button", { name: "Close", exact: true }).click();
   await expect(pairing).toHaveCount(0);
 }
@@ -193,7 +193,6 @@ export async function startSetupHost(
   options: {
     claudeSessionsIn?: readonly string[];
     withBrokenProvider?: boolean;
-    mutableRelay?: IsolatedHostDaemonOptions["mutableRelay"];
   } = {},
 ): Promise<SetupHost> {
   const serverId = `srv_onboarding_${label}_${randomUUID().replaceAll("-", "").slice(0, 8)}`;
@@ -202,7 +201,6 @@ export async function startSetupHost(
   const daemon = await startIsolatedHostDaemon(serverId, {
     config: claudeOnlyConfig({ withBrokenProvider: options.withBrokenProvider ?? false }),
     environment: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: claudeConfigDir },
-    mutableRelay: options.mutableRelay,
   });
   return {
     serverId,

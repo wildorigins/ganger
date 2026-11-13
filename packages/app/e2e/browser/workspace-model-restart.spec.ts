@@ -246,7 +246,6 @@ async function startRestartDaemon(input: {
       PASEO_SERVER_ID: SERVER_ID,
       PASEO_LISTEN: `127.0.0.1:${port}`,
       PASEO_CORS_ORIGINS: input.origin,
-      PASEO_RELAY_ENABLED: "0",
       PASEO_NODE_ENV: "development",
       NODE_ENV: "development",
     }),

@@ -78,7 +78,6 @@ describe("bootstrap provider availability", () => {
       mcpDebug: false,
       agentClients: {},
       agentStoragePath,
-      relayEnabled: false,
       appBaseUrl: "https://app.paseo.sh",
       openai: undefined,
       speech: undefined,

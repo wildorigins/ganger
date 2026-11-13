@@ -12,7 +12,7 @@ on:
       - "packages/highlight/**"
       - "packages/plugin/**"
       - "packages/server/**"
-      - "packages/relay/**"
+      - "packages/secure-channel/**"
       - "packages/cli/**"
       - "scripts/update-nix.sh"
       - "scripts/fix-lockfile.mjs"

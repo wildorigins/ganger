@@ -82,9 +82,6 @@ export function parseTimeoutMs(raw: unknown, fallback = 600_000): number {
 const REMOVED_LAUNCH_FLAGS: Record<string, string> = {
   "--port <port>": "daemon.listen",
   "--listen <listen>": "daemon.listen",
-  "--relay": "daemon.relay.enabled",
-  "--no-relay": "daemon.relay.enabled",
-  "--relay-use-tls": "daemon.relay.useTls",
   "--no-mcp": "daemon.mcp.enabled",
   "--no-inject-mcp": "daemon.mcp.injectIntoAgents",
   "--web-ui": "features.webUi.enabled",

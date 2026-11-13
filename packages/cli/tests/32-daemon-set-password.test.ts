@@ -39,7 +39,6 @@ try {
           version: 1,
           daemon: {
             listen: "127.0.0.1:9999",
-            relay: { enabled: false },
           },
           app: { baseUrl: "https://app.paseo.sh" },
         },
@@ -57,7 +56,6 @@ try {
       `paseo daemon restart --home ${JSON.stringify(paseoHome)}`,
     );
     assert.strictEqual(config.daemon.listen, "127.0.0.1:9999");
-    assert.strictEqual(config.daemon.relay.enabled, false);
     assert.notStrictEqual(config.daemon.auth.password, "shared-secret");
     assert.match(config.daemon.auth.password, /^\$2[aby]\$12\$/);
     assert.strictEqual(

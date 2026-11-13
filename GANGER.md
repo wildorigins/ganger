@@ -10,24 +10,26 @@ Design: section 19 of the WildOS Desktop canvas (boards 19.1 to 19.7).
 
 | What | Before | Now |
 | --- | --- | --- |
-| Relay (`relay.paseo.sh`) | On unless config said otherwise | Off unless the user turns it on |
+| Relay (`relay.paseo.sh`) | Phones and other PCs connected through Paseo's hosted relay | Gone: the relay server, the daemon code that dialled it, relay connections, relay links (`relay://`, `#connect=`) and the relay settings |
+| Pairing links | `https://app.paseo.sh/#offer=...`, a relay offer | `http://<this PC>:<port>/#offer=...`, offer v3 with this PC's addresses and its key. Empty while the daemon listens on this PC only |
+| Other devices | Reached the daemon through the relay, or over plain WebSocket with a password | Only over the encrypted channel (`/ws?channel=secure`, Noise, pinned to the key from the pairing link, protected mode only). Plain WebSocket sessions, the HTTP API, MCP and service previews answer this PC alone |
+| Encryption code | Inside the relay package | `packages/secure-channel` (`@getpaseo/secure-channel`) |
 | Hosted web app (`app.paseo.sh`) talking to the daemon | Allowed by CORS | Not allowed |
 | Desktop auto-update (`electron-updater`) | Checked and downloaded on its own | Never checks. Updates come from the Wild OS Store. `GANGER_ALLOW_UPDATE_CHECKS=1` re-enables it for testing only |
-| Changelog | Fetched from GitHub on open | Not fetched |
+| Changelog | Fetched from GitHub on open | Bundled with the app at build time (`npm run build:changelog` in `packages/app`; a test fails if it drifts from `CHANGELOG.md`) |
+| Plugin registry | A short `owner/name` was looked up on `plugins.paseo.sh` | No default registry. A short name is refused with a clear message; local folders and sources the user types still work |
 | Phone push notifications | Sent through Expo's servers (`exp.host`) | Off. `GANGER_ALLOW_THIRD_PARTY_PUSH=1` re-enables it |
+
+Phone access today: `paseo daemon pair --home-network` sets `daemon.listen` to `0.0.0.0:<port>`, then restart the daemon. Over a VPN, set `daemon.listen` to the VPN address. The Network board's "Your phone and other PCs" switch replaces this when the interface is built.
 
 ## Still to remove
 
 Each of these is a separate commit, with tests passing before it is pushed.
 
-1. Delete the relay package and every code path that dials it, then the relay settings in the app.
-2. Delete the Hub (`hub.paseo.sh`): the CLI commands, the client and the server relationship code.
-3. Pairing links: point them at this PC's own address on the local network instead of `app.paseo.sh`.
-4. Plugin registry: drop the default `plugins.paseo.sh` source; local plugins only.
-5. Bundle `CHANGELOG.md` with the app and read it locally.
-6. Remove `electron-updater` and Expo push entirely once the Store packaging is in place.
-7. Replace every remaining `paseo.sh` docs link with Ganger's own docs, and rename the app (window titles, icons, `.desktop` file, config folder `~/.ganger`).
-8. Run the built app under OpenSnitch for a few days and confirm the only outbound connections are the ones on the Network list.
+1. Delete the Hub (`hub.paseo.sh`): the CLI commands, the client and the server relationship code.
+2. Remove `electron-updater` and Expo push entirely once the Store packaging is in place.
+3. Replace every remaining `paseo.sh` docs link with Ganger's own docs, and rename the app (window titles, icons, `.desktop` file, config folder `~/.ganger`). This includes the phone app store links, the `app.baseUrl` setting (now unused), `CHANGELOG.md` (still Paseo's history) and the Paseo docs that still describe the relay (`docs/relay-endpoint-security.md`, `public-docs`).
+4. Run the built app under OpenSnitch for a few days and confirm the only outbound connections are the ones on the Network list.
 
 ## Then the product
 

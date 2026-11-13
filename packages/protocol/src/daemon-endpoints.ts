@@ -1,5 +1,3 @@
-import type { ConnectionOfferV2 } from "./connection-offer.js";
-
 export interface HostPortParts {
   host: string;
   port: number;
@@ -12,92 +10,6 @@ export interface ConnectionUriParts extends HostPortParts {
 
 export interface ParsedConnectionUri extends ConnectionUriParts {
   password?: string;
-}
-
-export interface ParsedRelayConnectionUri {
-  offer: ConnectionOfferV2;
-  password?: string;
-}
-
-export function parseRelayConnectionUri(input: string): ParsedRelayConnectionUri {
-  const trimmed = input.trim();
-  const connectIndex = trimmed.indexOf("#connect=");
-  const uri =
-    connectIndex >= 0
-      ? decodeURIComponent(trimmed.slice(connectIndex + "#connect=".length))
-      : trimmed;
-  let url: URL;
-  try {
-    url = new URL(uri);
-  } catch {
-    throw new Error("Invalid relay connection URI");
-  }
-  if (url.protocol !== "relay:" || !url.hostname || !url.port || url.username || url.password) {
-    throw new Error("Invalid relay connection URI");
-  }
-  const serverId = decodeURIComponent(url.pathname.slice(1));
-  const key = url.searchParams.get("key");
-  if (!serverId || !key || serverId.includes("/")) {
-    throw new Error("Relay connection URI requires a server id and key");
-  }
-  const endpoint = normalizeHostPort(url.host);
-  const password = url.searchParams.get("password") || undefined;
-  const security = url.searchParams.get("security");
-  if (security !== null && security !== "protected") {
-    throw new Error("Relay connection URI has an unsupported security mode");
-  }
-  return {
-    offer: {
-      v: 2,
-      serverId,
-      daemonPublicKeyB64: key,
-      relay: { endpoint, useTls: url.searchParams.get("ssl") === "true" },
-      ...(security === "protected" ? { minimumSecurityMode: "protected" as const } : {}),
-    },
-    ...(password ? { password } : {}),
-  };
-}
-
-export function serializeRelayConnectionUri(parts: ParsedRelayConnectionUri): string {
-  const url = new URL(
-    `relay://${parts.offer.relay.endpoint}/${encodeURIComponent(parts.offer.serverId)}`,
-  );
-  url.searchParams.set("key", parts.offer.daemonPublicKeyB64);
-  if (parts.offer.relay.useTls) url.searchParams.set("ssl", "true");
-  if (parts.offer.minimumSecurityMode) {
-    url.searchParams.set("security", parts.offer.minimumSecurityMode);
-  }
-  if (parts.password) url.searchParams.set("password", parts.password);
-  return url.toString();
-}
-
-export type RelayRole = "server" | "client";
-export type RelayProtocolVersion = "1" | "2";
-
-export const CURRENT_RELAY_PROTOCOL_VERSION: RelayProtocolVersion = "2";
-export const DEFAULT_RELAY_ENDPOINT = "relay.paseo.sh:443";
-
-export function normalizeRelayProtocolVersion(
-  value: unknown,
-  fallback: RelayProtocolVersion = CURRENT_RELAY_PROTOCOL_VERSION,
-): RelayProtocolVersion {
-  if (value == null) {
-    return fallback;
-  }
-
-  let normalized = "";
-  if (typeof value === "string") {
-    normalized = value.trim();
-  } else if (typeof value === "number") {
-    normalized = String(value);
-  }
-  if (!normalized) {
-    return fallback;
-  }
-  if (normalized === "1" || normalized === "2") {
-    return normalized;
-  }
-  throw new Error('Relay version must be "1" or "2"');
 }
 
 function parsePort(portStr: string, context: string): number {
@@ -245,44 +157,6 @@ export function buildSecureDaemonWebSocketUrl(endpoint: string, opts: WebSocketU
   return url.toString();
 }
 
-export function buildRelayWebSocketUrl(params: {
-  endpoint: string;
-  useTls: boolean;
-  serverId: string;
-  role: RelayRole;
-  /**
-   * Per-connection routing identifier used by the daemon to open server data sockets.
-   * Clients should NOT provide this — the relay assigns a routing ID on connect.
-   */
-  connectionId?: string;
-  version?: RelayProtocolVersion | 1 | 2;
-}): string {
-  const { host, port, isIpv6 } = parseHostPort(params.endpoint);
-  const protocol = params.useTls ? "wss" : "ws";
-  const hostPart = isIpv6 ? `[${host}]` : host;
-  const url = new URL(`${protocol}://${hostPart}:${port}/ws`);
-  url.searchParams.set("serverId", params.serverId);
-  url.searchParams.set("role", params.role);
-  url.searchParams.set("v", normalizeRelayProtocolVersion(params.version));
-  if (params.connectionId) {
-    url.searchParams.set("connectionId", params.connectionId);
-  }
-  return url.toString();
-}
-
-/**
- * @deprecated Migration fallback for stored relay connections/offers that predate
- * explicit relay useTls. Delete after two release cycles.
- */
-export function shouldUseTlsForDefaultHostedRelay(endpoint: string): boolean {
-  try {
-    const { port } = parseHostPort(endpoint);
-    return port === 443;
-  } catch {
-    return false;
-  }
-}
-
 export function extractHostPortFromWebSocketUrl(wsUrl: string): string {
   const parsed = new URL(wsUrl);
   if (parsed.protocol !== "ws:" && parsed.protocol !== "wss:") {
@@ -310,13 +184,4 @@ export function extractHostPortFromWebSocketUrl(wsUrl: string): string {
 
   const isIpv6 = host.includes(":") && !host.startsWith("[") && !host.endsWith("]");
   return isIpv6 ? `[${host}]:${port}` : `${host}:${port}`;
-}
-
-export function isRelayClientWebSocketUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return parsed.searchParams.get("role") === "client" && parsed.searchParams.has("serverId");
-  } catch {
-    return false;
-  }
 }

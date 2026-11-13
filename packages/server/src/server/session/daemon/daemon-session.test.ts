@@ -187,7 +187,7 @@ describe("DaemonSession", () => {
     const { subsystem, emitted } = makeSubsystem({
       serverId: "srv-1",
       daemonVersion: "1.2.3",
-      daemonRuntimeConfig: { listen: "127.0.0.1:6767", getRelayConfig: () => null },
+      daemonRuntimeConfig: { listen: "127.0.0.1:6767" },
       listProviderAvailability: async () => [
         { provider: "claude", available: true, error: null },
         { provider: "codex", available: false, error: "boom" },
@@ -207,7 +207,6 @@ describe("DaemonSession", () => {
           nodePath: process.execPath,
           startedAt: null,
           listen: "127.0.0.1:6767",
-          relay: null,
           providers: [
             { provider: "claude", available: true, error: null },
             { provider: "codex", available: false, error: "boom" },
@@ -222,7 +221,7 @@ describe("DaemonSession", () => {
     const { subsystem, emitted } = makeSubsystem({
       serverId: "srv-1",
       daemonVersion: "1.2.3",
-      daemonRuntimeConfig: { listen: "127.0.0.1:6767", getRelayConfig: () => null },
+      daemonRuntimeConfig: { listen: "127.0.0.1:6767" },
       listProviderAvailability: async () => {
         throw new Error("provider listing failed");
       },
@@ -241,7 +240,6 @@ describe("DaemonSession", () => {
           nodePath: process.execPath,
           startedAt: null,
           listen: null,
-          relay: null,
           providers: [],
           terminalCleanupUnconfirmed: [],
         },
@@ -249,18 +247,9 @@ describe("DaemonSession", () => {
     ]);
   });
 
-  test("pairing offer is empty when relay is disabled", async () => {
+  test("pairing offer is empty while only this PC can connect", async () => {
     const { subsystem, emitted } = makeSubsystem({
-      daemonRuntimeConfig: {
-        listen: "127.0.0.1:6767",
-        getRelayConfig: () => ({
-          enabled: false,
-          endpoint: "relay.paseo.sh:443",
-          publicEndpoint: "relay.paseo.sh:443",
-          useTls: true,
-          publicUseTls: true,
-        }),
-      },
+      daemonRuntimeConfig: { listen: "127.0.0.1:6767" },
     });
 
     await subsystem.handleGetPairingOfferRequest({
@@ -271,95 +260,50 @@ describe("DaemonSession", () => {
     expect(emitted).toEqual([
       {
         type: "daemon.get_pairing_offer.response",
-        payload: { requestId: "p-1", url: "", qr: null, relayEnabled: false },
+        payload: { requestId: "p-1", url: "", qr: null, available: false },
       },
     ]);
   });
 
-  test("pairing offer mints a real connection URL when relay is enabled", async () => {
-    const { subsystem, emitted } = makeSubsystem({
-      daemonRuntimeConfig: {
-        listen: "127.0.0.1:6767",
-        appBaseUrl: "https://app.example.test",
-        getRelayConfig: () => ({
-          enabled: true,
-          endpoint: "relay.example.test:443",
-          publicEndpoint: "relay.example.test:443",
-          useTls: true,
-          publicUseTls: true,
-        }),
-      },
-    });
+  test("pairing offer points at this PC on the home network", async () => {
+    const previousLanIp = process.env.PASEO_PRIMARY_LAN_IP;
+    process.env.PASEO_PRIMARY_LAN_IP = "192.168.1.12";
+    try {
+      const { subsystem, emitted } = makeSubsystem({
+        daemonRuntimeConfig: { listen: "0.0.0.0:6767" },
+      });
 
-    await subsystem.handleGetPairingOfferRequest({
-      type: "daemon.get_pairing_offer.request",
-      requestId: "p-2",
-    });
+      await subsystem.handleGetPairingOfferRequest({
+        type: "daemon.get_pairing_offer.request",
+        requestId: "p-2",
+      });
 
-    expect(emitted).toHaveLength(1);
-    const message = emitted[0];
-    expect(message.type).toBe("daemon.get_pairing_offer.response");
-    if (message.type !== "daemon.get_pairing_offer.response") {
-      throw new Error("expected a pairing offer response");
+      expect(emitted).toHaveLength(1);
+      const message = emitted[0];
+      if (message?.type !== "daemon.get_pairing_offer.response") {
+        throw new Error("expected a pairing offer response");
+      }
+      expect(message.payload.available).toBe(true);
+      expect(message.payload.url.startsWith("http://192.168.1.12:6767/#offer=")).toBe(true);
+      const encoded = message.payload.url.slice(message.payload.url.indexOf("#offer=") + 7);
+      const offer = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+      expect(offer).toMatchObject({ v: 3, endpoints: ["192.168.1.12:6767"] });
+      expect(typeof message.payload.qr).toBe("string");
+    } finally {
+      if (previousLanIp === undefined) delete process.env.PASEO_PRIMARY_LAN_IP;
+      else process.env.PASEO_PRIMARY_LAN_IP = previousLanIp;
     }
-    expect(message.payload.requestId).toBe("p-2");
-    expect(message.payload.relayEnabled).toBe(true);
-    expect(message.payload.url.startsWith("https://app.example.test")).toBe(true);
-    expect(typeof message.payload.qr).toBe("string");
-  });
-
-  test("pairing offer reads relay state at request time", async () => {
-    let enabled = false;
-    const { subsystem, emitted } = makeSubsystem({
-      daemonRuntimeConfig: {
-        listen: "127.0.0.1:6767",
-        appBaseUrl: "https://app.example.test",
-        getRelayConfig: () => ({
-          enabled,
-          endpoint: "relay.example.test:443",
-          publicEndpoint: "relay.example.test:443",
-          useTls: true,
-          publicUseTls: true,
-        }),
-      },
-    });
-
-    await subsystem.handleGetPairingOfferRequest({
-      type: "daemon.get_pairing_offer.request",
-      requestId: "disabled",
-    });
-    enabled = true;
-    await subsystem.handleGetPairingOfferRequest({
-      type: "daemon.get_pairing_offer.request",
-      requestId: "enabled",
-    });
-
-    const pairingResponses = emitted.filter(
-      (message) => message.type === "daemon.get_pairing_offer.response",
-    );
-    expect(pairingResponses[0]?.payload.relayEnabled).toBe(false);
-    expect(pairingResponses[1]?.payload.relayEnabled).toBe(true);
-    expect(pairingResponses[1]?.payload.url).toContain("#offer=");
   });
 
   test("diagnostics includes a log tail and redacts connection secrets", async () => {
     const { subsystem, emitted, paseoHome } = makeSubsystem({
       serverId: "srv-1",
       daemonVersion: "1.2.3",
-      daemonRuntimeConfig: {
-        listen: "127.0.0.1:6767",
-        getRelayConfig: () => ({
-          enabled: true,
-          endpoint: "relay.secret.test:443",
-          publicEndpoint: "relay.secret.test:443",
-          useTls: true,
-          publicUseTls: true,
-        }),
-      },
+      daemonRuntimeConfig: { listen: "192.168.9.9:6767" },
     });
     writeFileSync(
       join(paseoHome, "daemon.log"),
-      "first line\nrelay.secret.test:443 token=super-secret paseo://pairing-secret\n",
+      "first line\n192.168.9.9:6767 token=super-secret paseo://pairing-secret\n",
     );
 
     await subsystem.handleDiagnosticsRequest({ type: "diagnostics.request", requestId: "d-1" });
@@ -373,7 +317,7 @@ describe("DaemonSession", () => {
     expect(message.payload.requestId).toBe("d-1");
     expect(message.payload.diagnostic).toContain("Daemon log tail");
     expect(message.payload.diagnostic).toContain("first line");
-    expect(message.payload.diagnostic).not.toContain("relay.secret.test:443");
+    expect(message.payload.diagnostic).not.toContain("192.168.9.9:6767");
     expect(message.payload.diagnostic).not.toContain("super-secret");
     expect(message.payload.diagnostic).not.toContain("pairing-secret");
   });
@@ -445,7 +389,7 @@ describe("DaemonSession", () => {
           pendingMessageRejectedBeforeHello: 0,
           missingConnectionForMessage: 0,
           unexpectedHelloOnActiveConnection: 0,
-          relayExternalSocketAttached: 0,
+          secureSocketAttached: 0,
           originRejected: 0,
           hostRejected: 0,
         },

@@ -1,5 +1,3 @@
-export type { ConnectionRole, RelaySessionAttachment } from "./types.js";
-
 export {
   generateKeyPair,
   exportPublicKey,

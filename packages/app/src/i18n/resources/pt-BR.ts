@@ -1769,7 +1769,7 @@ export const ptBR: TranslationResources = {
           connectDocs: "Docs",
           openConnectDocs: "Abrir documentação de conectividade",
           recommended: "Recomendado",
-          relay: { title: "Relay", hint: "Criptografia de ponta a ponta, escaneie um código QR" },
+          homeNetwork: { title: "Esta rede doméstica", hint: "Seu celular se conecta direto a este PC, com criptografia" },
           tailscale: { title: "Tailscale", hint: "Requer alguma configuração" },
         },
       },
@@ -1858,7 +1858,7 @@ export const ptBR: TranslationResources = {
         "Este link muda como você se conecta a este host. O host poderá executar código neste app e acessar seus outros hosts conectados. Conecte apenas se você o reconhecer.",
       hostLabel: "Host",
       fingerprintLabel: "Impressão da chave",
-      relayLabel: "Relay",
+      addressLabel: "Endereço",
       connect: "Conectar",
     },
     connectionMethods: {
@@ -1873,11 +1873,11 @@ export const ptBR: TranslationResources = {
       },
       scanQr: {
         title: "Escanear QR code",
-        description: "Conexão relay criptografada.",
+        description: "Criptografada, direto para o PC.",
       },
       pasteLink: {
         title: "Colar link de pareamento",
-        description: "Conexão relay criptografada.",
+        description: "Criptografada, direto para o PC.",
       },
     },
     direct: {
@@ -1983,24 +1983,18 @@ export const ptBR: TranslationResources = {
     device: {
       loadingOffer: "Carregando oferta de pareamento...",
       failedToLoadOffer: "Falha ao carregar oferta de pareamento.",
-      relayDisabled: "Relay não está ativado. Ative o relay para parear um dispositivo.",
-      enableTitle: "Ativar o relay?",
-      enableDescription:
-        "O relay permite conectar este dispositivo de qualquer lugar. O tráfego de pareamento é criptografado de ponta a ponta.",
-      relayDocs: "Como o relay funciona",
-      relayDocsAccessibility: "Leia como o relay do Paseo funciona",
-      enableRelay: "Ativar relay",
-      enablingRelay: "Ativando...",
+      thisPcOnlyTitle: "No momento, só este PC pode se conectar.",
+      thisPcOnlyDescription:
+        "Para parear um celular, permita que os dispositivos desta rede doméstica acessem este PC. Execute paseo daemon pair --home-network neste PC e reinicie o daemon.",
       notNow: "Agora não",
       directConnectionHint:
-        "Sem relay, conecte diretamente por TCP, Tailscale ou outra VPN. Nenhum código QR é criado.",
+        "Na sua própria VPN, como Tailscale ou WireGuard, faça o daemon escutar no endereço VPN deste PC. Não há retransmissor.",
       tailscaleDocs: "Configurar Tailscale",
       tailscaleDocsAccessibility: "Ler como conectar pelo Tailscale",
-      updateRequired: "Atualize o host para ativar o relay pelo Paseo Desktop.",
       unavailable: "Oferta de pareamento indisponível.",
       hint: "Escaneie este QR code com o Paseo no seu celular ou copie o link abaixo.",
       securityWarning:
-        "Trate este link de pareamento como uma senha. Qualquer pessoa com o link pode acessar este daemon.",
+        "Trate este link de pareamento como uma senha. Qualquer pessoa que consiga acessar este PC e tenha o link pode usar este daemon.",
       qrUnavailable: "QR code indisponível.",
       qrAccessibility: "Código QR de pareamento",
       retry: "Tentar novamente",
@@ -2819,7 +2813,7 @@ export const ptBR: TranslationResources = {
       },
       notFound: "Host não encontrado",
       badges: {
-        relay: "Relay",
+        encrypted: "Criptografada",
         local: "Local",
         remoteSsh: "SSH remoto",
       },

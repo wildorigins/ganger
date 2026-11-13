@@ -45,20 +45,20 @@ test("endpoint descriptions redact pairing material and credentials", () => {
     }),
   ).not.toMatch(/private|secret/);
   expect(
-    describeDaemonTarget({ kind: "endpoint", host: "https://app.paseo.sh/#offer=private" }),
+    describeDaemonTarget({ kind: "endpoint", host: "http://192.168.1.12:6767/#offer=private" }),
   ).not.toContain("private");
 });
 
 test("a pairing offer without a URL prefix still redacts its key", () => {
   const offer = {
-    v: 2,
+    v: 3,
     serverId: "srv_example",
     daemonPublicKeyB64: "example-secret",
-    relay: { endpoint: "localhost:6767", useTls: false },
+    endpoints: ["192.168.1.12:6767"],
   };
   const host = `#offer=${Buffer.from(JSON.stringify(offer)).toString("base64url")}`;
   expect(describeDaemonTarget({ kind: "endpoint", host })).toBe(
-    "relay://localhost:6767/srv_example",
+    "pairing link for 192.168.1.12:6767",
   );
 });
 

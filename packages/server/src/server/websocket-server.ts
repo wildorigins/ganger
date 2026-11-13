@@ -130,7 +130,7 @@ import {
 } from "./lifecycle-reasons.js";
 import { CLIENT_CAPS } from "@getpaseo/protocol/client-capabilities";
 
-import type { SecurityMode } from "@getpaseo/relay/e2ee";
+import type { SecurityMode } from "@getpaseo/secure-channel/e2ee";
 import type { BrowserToolsBroker } from "./browser-tools/broker.js";
 import type { DaemonRuntimeConfig } from "./session/daemon/daemon-session.js";
 import { DirectorySyncService } from "./directory-sync/index.js";
@@ -150,10 +150,9 @@ const WS_CLOSE_DAEMON_AUTH_FAILED = 4401;
 
 export interface ExternalSocketMetadata {
   /** `secure`: another device on this PC's network, over the encrypted channel. */
-  transport: "relay" | "hub" | "secure";
+  transport: "hub" | "secure";
   externalSessionKey?: string;
-  relayConnectionId?: string;
-  /** Negotiated endpoint security for relay-carried sockets. */
+  /** Negotiated endpoint security for sockets on the encrypted channel. */
   securityMode?: SecurityMode;
   hubDaemonId?: string;
 }
@@ -174,14 +173,13 @@ interface PendingConnection {
 
 interface WebSocketConnectionIdentity {
   connectionId: string;
-  transport: "direct" | "relay" | "hub" | "secure";
+  transport: "direct" | "hub" | "secure";
   peer: "loopback" | "local_ipc" | "external";
   browserOrigin: boolean;
   host?: string;
   origin?: string;
   userAgent?: string;
   remoteAddress?: string;
-  relayConnectionId?: string;
   securityMode?: SecurityMode;
   hubDaemonId?: string;
   clientId?: string;
@@ -195,7 +193,6 @@ interface WebSocketServerConfig {
   getAllowedOrigins?: () => Set<string>;
   getHostnames?: () => HostnamesConfig | undefined;
   daemonStatusRpc?: boolean;
-  relayConfig?: boolean;
   startPaused?: boolean;
   /** Runs the encrypted channel on a direct socket from another device, then admits it. */
   attachSecureChannel?: (ws: WebSocket, request: IncomingMessage) => void;
@@ -645,7 +642,6 @@ export class VoiceAssistantWebSocketServer {
   private readonly hubRelationships: HubRelationshipManagement | null;
   private connectionLifecycle: "starting" | "accepting" | "stopping" = "accepting";
   private readonly advertiseDaemonStatusRpc: boolean;
-  private readonly advertiseRelayConfig: boolean;
   private readonly directorySync = new DirectorySyncService();
   private readonly pluginRuntime: SessionOptions["pluginRuntime"];
   private readonly orchestrationSkills: SessionOptions["orchestrationSkills"];
@@ -720,7 +716,6 @@ export class VoiceAssistantWebSocketServer {
     this.logger = logger.child({ module: "websocket-server" });
     this.workspaceSetupRuntime = workspaceSetupRuntime;
     this.advertiseDaemonStatusRpc = wsConfig.daemonStatusRpc !== false;
-    this.advertiseRelayConfig = wsConfig.relayConfig !== false;
     this.connectionLifecycle = wsConfig.startPaused === true ? "starting" : "accepting";
     this.serverId = serverId;
     if (typeof daemonVersion !== "string" || daemonVersion.trim().length === 0) {
@@ -1114,8 +1109,8 @@ export class VoiceAssistantWebSocketServer {
     admission: SessionAdmission | null = null,
     initialHello?: WSHelloMessage,
   ): Promise<void> {
-    if (metadata?.transport === "relay") {
-      this.incrementRuntimeCounter("relayExternalSocketAttached");
+    if (metadata?.transport === "secure") {
+      this.incrementRuntimeCounter("secureSocketAttached");
     }
     await this.attachSocket(ws, undefined, metadata, false, admission, initialHello);
   }
@@ -1621,7 +1616,7 @@ export class VoiceAssistantWebSocketServer {
           return null;
         }
         if (source) return this.socketBufferedAmount(source as WebSocketLike);
-        // Relay-attached sockets are a WebSocketLike that doesn't expose
+        // Encrypted-channel sockets are a WebSocketLike that doesn't expose
         // bufferedAmount. Return null when no socket gives a signal so the
         // terminal fallback can't mistake "no signal" for "client keeping up";
         // a direct ws reports its real buffered bytes (0 when drained).
@@ -2047,7 +2042,7 @@ export class VoiceAssistantWebSocketServer {
       features: {
         connectedHosts: true,
         hostMultiplexing: true,
-        // COMPAT(relayProtectedSecurity): added in v0.13.0, remove gate after 2027-04-21.
+        // Clients on the encrypted channel treat this as proof the session was not downgraded.
         relayProtectedSecurity: true,
         usageSetting: true,
         usageSources: true,
@@ -2103,8 +2098,6 @@ export class VoiceAssistantWebSocketServer {
         daemonConfigReload: true,
         // COMPAT(speechSettings): added in v0.12.0, remove gate after 2027-04-18.
         speechSettings: true,
-        // COMPAT(relayConfig): added in v0.2.6, remove gate after 2027-01-31.
-        ...(this.advertiseRelayConfig ? { relayConfig: true } : {}),
         // COMPAT(pushTokenRevocation): added in v0.3.2, remove gate after 2027-02-10.
         pushTokenRevocation: true,
         // COMPAT(plugins): added in v0.3.0, remove gate after 2027-08-07.
@@ -3129,7 +3122,6 @@ function createWebSocketConnectionIdentity(
     ...(requestMetadata.origin ? { origin: requestMetadata.origin } : {}),
     ...(requestMetadata.userAgent ? { userAgent: requestMetadata.userAgent } : {}),
     ...(requestMetadata.remoteAddress ? { remoteAddress: requestMetadata.remoteAddress } : {}),
-    ...(metadata?.relayConnectionId ? { relayConnectionId: metadata.relayConnectionId } : {}),
     ...(metadata?.securityMode ? { securityMode: metadata.securityMode } : {}),
     ...(metadata?.hubDaemonId ? { hubDaemonId: metadata.hubDaemonId } : {}),
   };
@@ -3148,7 +3140,6 @@ function toConnectionLogFields(identity: WebSocketConnectionIdentity): Record<st
     ...(identity.origin ? { origin: identity.origin } : {}),
     ...(identity.userAgent ? { userAgent: identity.userAgent } : {}),
     ...(identity.remoteAddress ? { remoteAddress: identity.remoteAddress } : {}),
-    ...(identity.relayConnectionId ? { relayConnectionId: identity.relayConnectionId } : {}),
     ...(identity.securityMode ? { securityMode: identity.securityMode } : {}),
     ...(identity.hubDaemonId ? { hubDaemonId: identity.hubDaemonId } : {}),
     ...(identity.clientId ? { clientId: identity.clientId } : {}),

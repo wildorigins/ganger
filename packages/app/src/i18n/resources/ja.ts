@@ -1756,7 +1756,7 @@ export const ja: TranslationResources = {
           connectDocs: "ドキュメント",
           openConnectDocs: "接続のドキュメントを開く",
           recommended: "おすすめ",
-          relay: { title: "リレー", hint: "エンドツーエンド暗号化、QR コードをスキャン" },
+          homeNetwork: { title: "このホームネットワーク", hint: "スマートフォンがこのPCに直接、暗号化して接続します" },
           tailscale: { title: "Tailscale", hint: "少し設定が必要です" },
         },
       },
@@ -1845,7 +1845,7 @@ export const ja: TranslationResources = {
         "このリンクはこのホストへの接続方法を変更します。ホストはこのアプリ内でコードを実行し、接続中の他のホストにアクセスできるようになります。心当たりがある場合のみ接続してください。",
       hostLabel: "ホスト",
       fingerprintLabel: "鍵のフィンガープリント",
-      relayLabel: "リレー",
+      addressLabel: "アドレス",
       connect: "接続",
     },
     connectionMethods: {
@@ -1860,11 +1860,11 @@ export const ja: TranslationResources = {
       },
       scanQr: {
         title: "QRコードをスキャン",
-        description: "暗号化されたリレー接続。",
+        description: "暗号化され、PCに直接接続します。",
       },
       pasteLink: {
         title: "ペアリングリンクを貼り付け",
-        description: "暗号化されたリレー接続。",
+        description: "暗号化され、PCに直接接続します。",
       },
     },
     direct: {
@@ -1969,25 +1969,18 @@ export const ja: TranslationResources = {
     device: {
       loadingOffer: "ペアリングオファーを読み込み中...",
       failedToLoadOffer: "ペアリングオファーの読み込みに失敗しました。",
-      relayDisabled:
-        "リレーが有効になっていません。デバイスをペアリングするにはリレーを有効にしてください。",
-      enableTitle: "リレーを有効にしますか？",
-      enableDescription:
-        "リレーを使うと、このデバイスからどこでも接続できます。ペアリング通信はエンドツーエンドで暗号化されます。",
-      relayDocs: "リレーの仕組み",
-      relayDocsAccessibility: "Paseo リレーの仕組みを読む",
-      enableRelay: "リレーを有効にする",
-      enablingRelay: "有効化中...",
+      thisPcOnlyTitle: "現在、接続できるのはこのPCだけです。",
+      thisPcOnlyDescription:
+        "スマートフォンをペアリングするには、このホームネットワーク上のデバイスがこのPCに接続できるようにします。このPCで paseo daemon pair --home-network を実行し、daemon を再起動してください。",
       notNow: "今はしない",
       directConnectionHint:
-        "リレーを使わない場合は、TCP、Tailscale、または別の VPN で直接接続してください。QR コードは作成されません。",
+        "TailscaleやWireGuardなどの独自のVPNでは、daemon がこのPCのVPNアドレスで待ち受けるよう設定します。リレーはありません。",
       tailscaleDocs: "Tailscale を設定",
       tailscaleDocsAccessibility: "Tailscale で接続する方法を読む",
-      updateRequired: "Paseo Desktop からリレーを有効にするにはホストを更新してください。",
       unavailable: "ペアリングオファーが利用できません。",
       hint: "スマートフォンのPaseoでこのQRコードをスキャンするか、以下のリンクをコピーしてください。",
       securityWarning:
-        "このペアリングリンクはパスワードと同様に扱ってください。リンクを知っている人は誰でもこのデーモンにアクセスできます。",
+        "このペアリングリンクはパスワードと同様に扱ってください。このPCに接続でき、リンクを持っている人は誰でもこの daemon を使用できます。",
       qrUnavailable: "QRコードが利用できません。",
       qrAccessibility: "ペアリング QR コード",
       retry: "再試行",
@@ -2806,7 +2799,7 @@ export const ja: TranslationResources = {
       },
       notFound: "ホストが見つかりません",
       badges: {
-        relay: "リレー",
+        encrypted: "暗号化",
         local: "ローカル",
         remoteSsh: "リモート SSH",
       },

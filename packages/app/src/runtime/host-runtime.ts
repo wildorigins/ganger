@@ -18,10 +18,9 @@ import {
   connectionFromListen,
   createRemoteSshHostConnection,
   normalizeStoredHostProfile,
-  pinRelayProtectedSecurityInProfiles,
   upsertHostConnectionInProfiles,
   registryHasConnection,
-  relayConnectionFromOffer,
+  secureConnectionsFromOffer,
   StoredHostRegistrySchema,
   type HostConnection,
   type HostProfile,
@@ -29,11 +28,9 @@ import {
 import { defaultHostAppearance, type HostBadgeDisplay, type HostColor } from "@/hosts/appearance";
 import {
   buildDaemonWebSocketUrl,
-  buildRelayWebSocketUrl,
+  buildSecureDaemonWebSocketUrl,
   decodeOfferFragmentPayload,
   normalizeHostPort,
-  parseRelayConnectionUri,
-  shouldUseTlsForDefaultHostedRelay,
 } from "@/utils/daemon-endpoints";
 import { resolveAppVersion } from "@/utils/app-version";
 import { ConnectionOfferSchema, type ConnectionOffer } from "@getpaseo/protocol/connection-offer";
@@ -124,8 +121,7 @@ export type ActiveConnection =
   | { type: "directTcp"; endpoint: string; display: string }
   | { type: "directSocket"; endpoint: string; display: "socket" }
   | { type: "directPipe"; endpoint: string; display: "pipe" }
-  | { type: "remoteSsh"; endpoint: string; display: string }
-  | { type: "relay"; endpoint: string; display: "relay" };
+  | { type: "remoteSsh"; endpoint: string; display: string };
 
 export type HostRuntimeAgentDirectoryStatus =
   | "idle"
@@ -192,12 +188,6 @@ function hashForLog(value: string): string {
     hash = (hash * 31 + value.charCodeAt(index)) | 0;
   }
   return `h_${Math.abs(hash).toString(16)}`;
-}
-
-/** A daemon identity that negotiated protected relay security. */
-export interface RelaySecurityPin {
-  serverId: string;
-  daemonPublicKeyB64: string;
 }
 
 export interface HostRuntimeControllerDeps {
@@ -275,17 +265,10 @@ function toActiveConnection(connection: HostConnection): ActiveConnection {
       display: connection.host,
     };
   }
-  if (connection.type === "directTcp") {
-    return {
-      type: "directTcp",
-      endpoint: connection.endpoint,
-      display: connection.endpoint,
-    };
-  }
   return {
-    type: "relay",
-    endpoint: connection.relayEndpoint,
-    display: "relay",
+    type: "directTcp",
+    endpoint: connection.endpoint,
+    display: connection.endpoint,
   };
 }
 
@@ -512,26 +495,7 @@ function buildConnectionCandidates(host: HostProfile): ConnectionCandidate[] {
   }));
 }
 
-/**
- * A pin learned from the active client is already enforced by that client, so
- * it keeps running. A pin that arrived from elsewhere (a strict offer) while
- * the active client is still legacy needs a client that enforces it.
- */
-function connectionNeedsNewClient(
-  previous: HostConnection,
-  next: HostConnection,
-  activeClient: DaemonClient | null,
-): boolean {
-  if (previous.type === "relay" && next.type === "relay") {
-    const { minimumSecurityMode: previousPin, ...previousRest } = previous;
-    const { minimumSecurityMode: nextPin, ...nextRest } = next;
-    if (!equal(previousRest, nextRest)) return true;
-    return (
-      nextPin === "protected" &&
-      previousPin !== "protected" &&
-      activeClient?.relaySecurityFloor !== "protected"
-    );
-  }
+function connectionNeedsNewClient(previous: HostConnection, next: HostConnection): boolean {
   return !equal(previous, next);
 }
 
@@ -630,30 +594,27 @@ function createDefaultDeps(
           }),
         });
       }
-      if (connection.type === "directTcp") {
+      if (connection.daemonPublicKeyB64) {
+        // Another device: the encrypted channel, pinned to the key from the pairing link.
         return new DaemonClient({
           ...base,
           ...webSocketConfig,
-          url: buildDaemonWebSocketUrl(connection.endpoint, {
+          url: buildSecureDaemonWebSocketUrl(connection.endpoint, {
             useTls: connection.useTls ?? false,
           }),
+          e2ee: {
+            enabled: true,
+            daemonPublicKeyB64: connection.daemonPublicKeyB64,
+            minimumMode: "protected",
+          },
         });
       }
       return new DaemonClient({
         ...base,
         ...webSocketConfig,
-        url: buildRelayWebSocketUrl({
-          endpoint: connection.relayEndpoint,
-          useTls: connection.useTls ?? shouldUseTlsForDefaultHostedRelay(connection.relayEndpoint),
-          serverId: host.serverId,
+        url: buildDaemonWebSocketUrl(connection.endpoint, {
+          useTls: connection.useTls ?? false,
         }),
-        e2ee: {
-          enabled: true,
-          daemonPublicKeyB64: connection.daemonPublicKeyB64,
-          ...(connection.minimumSecurityMode
-            ? { minimumMode: connection.minimumSecurityMode }
-            : {}),
-        },
       });
     },
     connectToDaemon: async ({ host, connection, timeoutMs }) => {
@@ -718,7 +679,6 @@ export class HostRuntimeController {
   private host: HostProfile;
   private deps: HostRuntimeControllerDeps;
   private onReconcileServerId: ((oldId: string, newId: string) => void) | null;
-  private onRelayProtectedSecurityNegotiated: ((input: RelaySecurityPin) => void) | null;
   private connectionMachineState: HostRuntimeConnectionMachineState;
   private connectionEpoch = 0;
   private snapshot: HostRuntimeSnapshot;
@@ -743,12 +703,10 @@ export class HostRuntimeController {
     host: HostProfile;
     deps?: HostRuntimeControllerDeps;
     onReconcileServerId?: (oldId: string, newId: string) => void;
-    onRelayProtectedSecurityNegotiated?: (input: RelaySecurityPin) => void;
   }) {
     this.host = input.host;
     this.deps = input.deps ?? createDefaultDeps();
     this.onReconcileServerId = input.onReconcileServerId ?? null;
-    this.onRelayProtectedSecurityNegotiated = input.onRelayProtectedSecurityNegotiated ?? null;
     this.connectionMachineState = {
       tag: "booting",
     };
@@ -850,11 +808,7 @@ export class HostRuntimeController {
       activeConnectionId &&
       previousActiveConnection &&
       nextActiveConnection &&
-      (connectionNeedsNewClient(
-        previousActiveConnection,
-        nextActiveConnection,
-        this.activeClient,
-      ) ||
+      (connectionNeedsNewClient(previousActiveConnection, nextActiveConnection) ||
         passwordChanged)
     ) {
       this.connectionLastProbedAt.delete(activeConnectionId);
@@ -1072,7 +1026,7 @@ export class HostRuntimeController {
       // in this cycle and a heartbeat RTT from the socket that is active right now. Re-reading
       // the cached map at every ten-second active tick turned one idle-probe sample into three
       // "consecutive" wins, and a reconnected socket inherited its predecessor's RTT, so a
-      // working relay connection was replaced within seconds of coming online.
+      // working connection was replaced within seconds of coming online.
       const sampledCandidates = connectionsToProbe.filter(
         (connection) => connection.id !== currentActiveConnectionId,
       );
@@ -1526,7 +1480,6 @@ export class HostRuntimeController {
           void failConnection(new DaemonAuthenticationError(client.authFailureReason));
           return;
         }
-        if (state.status === "connected") this.learnRelaySecurity(client, connection.id);
         // Switch evidence belongs to the socket it was measured against.
         if (state.status !== "connected") this.resetSwitchCandidate();
         this.applyConnectionEvent({ type: "client_state", state, lastError: client.lastError });
@@ -1540,25 +1493,6 @@ export class HostRuntimeController {
     } catch (error) {
       await failConnection(error);
     }
-  }
-
-  // The active client is the one place every connection path meets: clients
-  // created here and probe clients adopted from `connectToDaemon` both land in
-  // `switchToConnection`. A protected handshake observed here becomes the
-  // persisted pin for that daemon identity.
-  private learnRelaySecurity(client: DaemonClient, connectionId: string): void {
-    const connection = findConnectionById(this.host, connectionId);
-    if (
-      connection?.type !== "relay" ||
-      connection.minimumSecurityMode === "protected" ||
-      client.relaySecurityFloor !== "protected"
-    ) {
-      return;
-    }
-    this.onRelayProtectedSecurityNegotiated?.({
-      serverId: this.host.serverId,
-      daemonPublicKeyB64: connection.daemonPublicKeyB64,
-    });
   }
 
   adoptReconciledServerId(newServerId: string): void {
@@ -1617,14 +1551,11 @@ function readConfiguredLocalDaemonOverride(): string | null {
 function isSameLinkedConnection(left: ConnectionOffer, right: ConnectionOffer): boolean {
   return (
     left.serverId === right.serverId &&
-    equal(relayConnectionFromOffer(left), relayConnectionFromOffer(right))
+    equal(secureConnectionsFromOffer(left), secureConnectionsFromOffer(right))
   );
 }
 
 function parseOfferConnectionUrl(input: string): { offer: ConnectionOffer; password?: string } {
-  if (input.trim().startsWith("relay://") || input.includes("#connect=")) {
-    return parseRelayConnectionUri(input);
-  }
   const marker = "#offer=";
   const idx = input.indexOf(marker);
   if (idx === -1) throw new Error("Missing #offer= fragment");
@@ -2044,9 +1975,6 @@ export class HostRuntimeStore {
     label?: string;
     timeoutMs?: number;
   }): Promise<{ profile: HostProfile; serverId: string; hostname: string | null }> {
-    if (input.connection.type === "relay") {
-      throw new Error("Cannot probe a relay connection without a server id.");
-    }
     const probeHost: HostProfile = {
       serverId: "",
       ...(input.password ? { password: input.password } : {}),
@@ -2110,8 +2038,7 @@ export class HostRuntimeStore {
   }
 
   // A pairing link (a URL, a QR code, or a pasted link) asks the user to
-  // confirm when it adds a new host or changes a saved host's key, relay, or
-  // TLS setting. The answer needs the saved hosts, so it waits for them to load.
+  // confirm when it adds a new host or changes a saved host's key or address. The answer needs the saved hosts, so it waits for them to load.
   private async confirmLink(offer: ConnectionOffer): Promise<boolean> {
     await this.loadRegistry();
     return this.hostConfirmations.confirmLink(offer, this.hosts);
@@ -2175,15 +2102,15 @@ export class HostRuntimeStore {
     label?: string,
     password?: string,
   ): Promise<HostProfile> {
-    const connection = relayConnectionFromOffer(offer);
-    if (!connection.daemonPublicKeyB64) {
+    const connections = secureConnectionsFromOffer(offer);
+    if (!offer.daemonPublicKeyB64.trim()) {
       throw new Error("daemonPublicKeyB64 is required");
     }
-    const profile = await this.upsertHostConnection({
-      serverId: offer.serverId,
-      label,
-      connection,
-    });
+    let profile: HostProfile | null = null;
+    for (const connection of connections) {
+      profile = await this.upsertHostConnection({ serverId: offer.serverId, label, connection });
+    }
+    if (!profile) throw new Error("The pairing link has no address for this PC");
     if (password) {
       await this.setHostPassword(profile.serverId, password);
       return this.hosts.find((host) => host.serverId === profile.serverId) ?? profile;
@@ -2195,7 +2122,8 @@ export class HostRuntimeStore {
     offer: ConnectionOffer,
     password: string | undefined,
   ): Promise<{ profile: HostProfile; serverId: string; hostname: string | null }> {
-    const connection = relayConnectionFromOffer(offer);
+    const [connection] = secureConnectionsFromOffer(offer);
+    if (!connection) throw new Error("The pairing link has no address for this PC");
     const probeHost: HostProfile = {
       serverId: offer.serverId,
       ...(password ? { password } : {}),
@@ -2232,13 +2160,6 @@ export class HostRuntimeStore {
       label: input.hostname ?? undefined,
       connection,
     });
-  }
-
-  private async pinRelayProtectedSecurity(input: RelaySecurityPin): Promise<void> {
-    const next = pinRelayProtectedSecurityInProfiles({ profiles: this.hosts, ...input });
-    if (next === this.hosts) return;
-    this.setHostsAndSync(next);
-    await this.persistHosts();
   }
 
   private async updateHost(
@@ -2450,7 +2371,6 @@ export class HostRuntimeStore {
         host,
         deps: this.deps,
         onReconcileServerId: (oldId, newId) => this.reconcileServerId(oldId, newId),
-        onRelayProtectedSecurityNegotiated: (pin) => void this.pinRelayProtectedSecurity(pin),
       });
       this.controllers.set(host.serverId, controller);
       useSessionStore.getState().initializeSession(host.serverId, null);

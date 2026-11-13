@@ -7,8 +7,8 @@ import { WebSocket } from "ws";
 import { parseHostTarget, type HostTarget } from "@getpaseo/protocol/host-target";
 import { createSshTunnel, type SshTunnel } from "./ssh-tunnel.js";
 import { createWebSocketTransportFactory } from "../daemon-client-websocket-transport.js";
-import { createRelayE2eeTransportFactory } from "../daemon-client-relay-e2ee-transport.js";
-import type { SecurityMode } from "@getpaseo/relay/e2ee";
+import { createEncryptedTransportFactory } from "../daemon-client-encrypted-transport.js";
+import type { SecurityMode } from "@getpaseo/secure-channel/e2ee";
 import type {
   DaemonTransport,
   DaemonTransportFactory,
@@ -31,10 +31,10 @@ export function createHostTransportFactory(
   options: HostTransportOptions = {},
 ): DaemonTransportFactory {
   const target = parseHostTarget(connection);
-  // Rises to "protected" once the daemon negotiates it, so a later attempt
-  // cannot be downgraded to legacy endpoint security.
+  // A pairing offer is only ever served over the protected channel, so a
+  // connection made from one never accepts the legacy construction.
   let securityFloor: SecurityMode | undefined =
-    target.kind === "socket" ? target.offer?.minimumSecurityMode : undefined;
+    target.kind === "socket" && target.offer ? "protected" : undefined;
   return (attemptOptions) => {
     const opens = new Set<() => void>();
     const closes = new Set<(event?: unknown) => void>();
@@ -129,7 +129,7 @@ export function createHostTransportFactory(
         return socket as unknown as WebSocketLike;
       });
       if (socketTarget.offer)
-        factory = createRelayE2eeTransportFactory({
+        factory = createEncryptedTransportFactory({
           baseFactory: factory,
           daemonPublicKeyB64: socketTarget.offer.daemonPublicKeyB64,
           ...(securityFloor ? { minimumMode: securityFloor } : {}),

@@ -1,61 +1,45 @@
 import type { Logger } from "pino";
 
-import { createConnectionOfferV2, encodeOfferToFragmentUrl } from "./connection-offer.js";
+import { parseListenString } from "./listen-target.js";
+import {
+  buildOfferEndpoints,
+  createConnectionOffer,
+  encodeOfferToFragmentUrl,
+} from "./connection-offer.js";
 import { loadOrCreateDaemonKeyPair } from "./daemon-keypair.js";
 import { renderPairingQr } from "./pairing-qr.js";
 import { getOrCreateServerId } from "./server-id.js";
 
 export interface LocalPairingOffer {
-  relayEnabled: boolean;
+  /** False while the daemon listens on this PC alone, so no other device can reach it. */
+  available: boolean;
   url: string | null;
   qr: string | null;
 }
 
 export async function generateLocalPairingOffer(args: {
   paseoHome: string;
-  relayEnabled?: boolean;
-  relayEndpoint?: string;
-  relayPublicEndpoint?: string;
-  relayUseTls?: boolean;
-  relayPublicUseTls?: boolean;
-  /** Stamp the offer so new clients require protected endpoint security from their first handshake. */
-  relayRequireProtectedSecurity?: boolean;
-  appBaseUrl?: string;
+  /** The daemon's listen address, such as `0.0.0.0:6767`. */
+  listen: string | null;
   includeQr?: boolean;
   logger?: Logger;
 }): Promise<LocalPairingOffer> {
-  const relayEnabled = args.relayEnabled ?? true;
-  if (!relayEnabled) {
-    return {
-      relayEnabled: false,
-      url: null,
-      qr: null,
-    };
+  const endpoints = resolveOfferEndpoints(args.listen);
+  if (endpoints.length === 0) {
+    return { available: false, url: null, qr: null };
   }
 
-  const relayEndpoint = args.relayEndpoint ?? "relay.paseo.sh:443";
-  const relayPublicEndpoint = args.relayPublicEndpoint ?? relayEndpoint;
-  const relayUseTls = args.relayUseTls ?? relayEndpoint === "relay.paseo.sh:443";
-  const relayPublicUseTls = args.relayPublicUseTls ?? relayUseTls;
-  const appBaseUrl = args.appBaseUrl ?? "https://app.paseo.sh";
   const serverId = getOrCreateServerId(args.paseoHome, { logger: args.logger });
   const daemonKeyPair = await loadOrCreateDaemonKeyPair(args.paseoHome, args.logger);
-  const offer = await createConnectionOfferV2({
+  const offer = createConnectionOffer({
     serverId,
     daemonPublicKeyB64: daemonKeyPair.publicKeyB64,
-    relay: { endpoint: relayPublicEndpoint, useTls: relayPublicUseTls },
-    ...(args.relayRequireProtectedSecurity === true
-      ? { minimumSecurityMode: "protected" as const }
-      : {}),
+    endpoints,
   });
-  const url = encodeOfferToFragmentUrl({ offer, appBaseUrl });
+  const url = encodeOfferToFragmentUrl(offer);
 
   if (args.includeQr === false) {
-    return {
-      relayEnabled: true,
-      url,
-      qr: null,
-    };
+    return { available: true, url, qr: null };
   }
 
   let qr: string | null = null;
@@ -65,9 +49,12 @@ export async function generateLocalPairingOffer(args: {
     args.logger?.debug({ error }, "Failed to render pairing QR");
   }
 
-  return {
-    relayEnabled: true,
-    url,
-    qr,
-  };
+  return { available: true, url, qr };
+}
+
+function resolveOfferEndpoints(listen: string | null): string[] {
+  if (!listen) return [];
+  const target = parseListenString(listen);
+  if (target.type !== "tcp") return [];
+  return buildOfferEndpoints({ listenHost: target.host, port: target.port });
 }

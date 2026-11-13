@@ -18,18 +18,11 @@ function usageEnabled(persisted: PersistedConfig): boolean {
   return persisted.daemon?.usage?.enabled !== false;
 }
 
-function reloadableConfig(
-  persisted: PersistedConfig,
-  options: { relayEnabledFallback?: boolean } = {},
-): MutableDaemonConfig {
+function reloadableConfig(persisted: PersistedConfig): MutableDaemonConfig {
   const daemon = persisted.daemon ?? {};
-  const relay = daemon.relay ?? {};
   const git = daemon.git ?? {};
   const agents = persisted.agents ?? {};
   return {
-    relay: {
-      enabled: relay.enabled ?? options.relayEnabledFallback ?? true,
-    },
     mcp: { enabled: true, injectIntoAgents: false },
     usage: { enabled: usageEnabled(persisted) },
     browserTools: { enabled: daemon.browserTools?.enabled ?? false },
@@ -110,62 +103,10 @@ describe("DaemonConfigStore", () => {
     }
   });
 
-  test("patch persists relay state and emits its field change", async () => {
-    const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
-    tempDirs.push(paseoHome);
-    const store = new DaemonConfigStore(paseoHome, {
-      relay: { enabled: false },
-      mcp: { injectIntoAgents: false },
-      browserTools: { enabled: false },
-      providers: {},
-      metadataGeneration: { providers: [] },
-      autoArchiveAfterMerge: false,
-      enableTerminalAgentHooks: false,
-      appendSystemPrompt: "",
-    });
-    const changes: unknown[] = [];
-    store.onFieldChange("relay.enabled", (value) => changes.push(value));
-
-    await store.patch({ relay: { enabled: true } });
-
-    expect(changes).toEqual([true]);
-    expect(loadPersistedConfig(paseoHome).daemon?.relay?.enabled).toBe(true);
-  });
-
-  test("patch persists the relay protected security requirement independently of relay enablement", async () => {
-    const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
-    tempDirs.push(paseoHome);
-    const store = new DaemonConfigStore(
-      paseoHome,
-      {
-        relay: { enabled: true },
-        mcp: { injectIntoAgents: false },
-        browserTools: { enabled: false },
-        providers: {},
-        metadataGeneration: { providers: [] },
-        autoArchiveAfterMerge: false,
-        enableTerminalAgentHooks: false,
-        appendSystemPrompt: "",
-      },
-      undefined,
-      // A launch override owns relay.enabled; the security requirement is still editable.
-      { relayEnabledMutable: false },
-    );
-    const changes: unknown[] = [];
-    store.onFieldChange("relay.requireProtectedSecurity", (value) => changes.push(value));
-
-    await store.patch({ relay: { requireProtectedSecurity: true } });
-
-    expect(changes).toEqual([true]);
-    expect(store.get().relay).toEqual({ enabled: true, requireProtectedSecurity: true });
-    expect(loadPersistedConfig(paseoHome).daemon?.relay?.requireProtectedSecurity).toBe(true);
-  });
-
   test("patch round-trips agent profiles through the strictly-parsed persisted config", async () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);
     const store = new DaemonConfigStore(paseoHome, {
-      relay: { enabled: false },
       mcp: { injectIntoAgents: false },
       browserTools: { enabled: false },
       providers: {},
@@ -211,7 +152,6 @@ describe("DaemonConfigStore", () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);
     const store = new DaemonConfigStore(paseoHome, {
-      relay: { enabled: false },
       mcp: { injectIntoAgents: false },
       browserTools: { enabled: false },
       providers: {},
@@ -254,7 +194,6 @@ describe("DaemonConfigStore", () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);
     const store = new DaemonConfigStore(paseoHome, {
-      relay: { enabled: false },
       mcp: { injectIntoAgents: false },
       browserTools: { enabled: false },
       providers: {},
@@ -407,7 +346,6 @@ describe("DaemonConfigStore", () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);
     const store = new DaemonConfigStore(paseoHome, {
-      relay: { enabled: false },
       mcp: { injectIntoAgents: false },
       browserTools: { enabled: false },
       providers: {},
@@ -442,7 +380,6 @@ describe("DaemonConfigStore", () => {
       const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
       tempDirs.push(paseoHome);
       return new DaemonConfigStore(paseoHome, {
-        relay: { enabled: false },
         mcp: { injectIntoAgents: false },
         browserTools: { enabled: false },
         providers: { "my-codex": { extends: "codex" } },
@@ -524,7 +461,6 @@ describe("DaemonConfigStore", () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);
     const store = new DaemonConfigStore(paseoHome, {
-      relay: { enabled: false },
       mcp: { injectIntoAgents: false },
       browserTools: { enabled: false },
       providers: {},
@@ -548,7 +484,6 @@ describe("DaemonConfigStore", () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);
     const store = new DaemonConfigStore(paseoHome, {
-      relay: { enabled: false },
       mcp: { injectIntoAgents: false },
       browserTools: { enabled: false },
       providers: {},
@@ -557,24 +492,23 @@ describe("DaemonConfigStore", () => {
       enableTerminalAgentHooks: false,
       appendSystemPrompt: "",
     });
-    store.onFieldChange("relay.enabled", (enabled) => {
+    store.onFieldChange("browserTools.enabled", (enabled) => {
       if (enabled === true) {
-        throw new Error("Relay transport failed to start");
+        throw new Error("Browser tools failed to start");
       }
     });
 
-    await expect(store.patch({ relay: { enabled: true } })).rejects.toThrow(
-      "Relay transport failed to start",
+    await expect(store.patch({ browserTools: { enabled: true } })).rejects.toThrow(
+      "Browser tools failed to start",
     );
-    expect(store.get().relay?.enabled).toBe(false);
-    expect(loadPersistedConfig(paseoHome).daemon?.relay?.enabled).toBe(false);
+    expect(store.get().browserTools.enabled).toBe(false);
+    expect(loadPersistedConfig(paseoHome).daemon?.browserTools?.enabled).toBeUndefined();
   });
 
   test("rolls back live owners when a later transactional owner fails", async () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);
     const store = new DaemonConfigStore(paseoHome, {
-      relay: { enabled: false },
       mcp: { injectIntoAgents: false },
       browserTools: { enabled: false },
       providers: {},
@@ -602,62 +536,6 @@ describe("DaemonConfigStore", () => {
     expect(loadPersistedConfig(paseoHome).daemon?.browserTools?.enabled).toBeUndefined();
   });
 
-  test("rejects relay patches when a launch override owns the setting", async () => {
-    const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
-    tempDirs.push(paseoHome);
-    const store = new DaemonConfigStore(
-      paseoHome,
-      {
-        relay: { enabled: false },
-        mcp: { injectIntoAgents: false },
-        browserTools: { enabled: false },
-        providers: {},
-        metadataGeneration: { providers: [] },
-        autoArchiveAfterMerge: false,
-        enableTerminalAgentHooks: false,
-        appendSystemPrompt: "",
-      },
-      undefined,
-      { relayEnabledMutable: false },
-    );
-
-    await expect(store.patch({ relay: { enabled: true } })).rejects.toThrow(
-      "Relay is controlled by a daemon launch override",
-    );
-  });
-
-  test("unrelated patches do not persist a one-launch relay override", async () => {
-    const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
-    tempDirs.push(paseoHome);
-    const persisted = loadPersistedConfig(paseoHome);
-    writeFileSync(
-      path.join(paseoHome, "config.json"),
-      `${JSON.stringify({
-        ...persisted,
-        daemon: { ...persisted.daemon, relay: { enabled: false } },
-      })}\n`,
-    );
-    const store = new DaemonConfigStore(
-      paseoHome,
-      {
-        relay: { enabled: true },
-        mcp: { injectIntoAgents: false },
-        browserTools: { enabled: false },
-        providers: {},
-        metadataGeneration: { providers: [] },
-        autoArchiveAfterMerge: false,
-        enableTerminalAgentHooks: false,
-        appendSystemPrompt: "",
-      },
-      undefined,
-      { relayEnabledMutable: false },
-    );
-
-    await store.patch({ browserTools: { enabled: true } });
-
-    expect(loadPersistedConfig(paseoHome).daemon?.relay?.enabled).toBe(false);
-  });
-
   test("unrelated patches persist only requested file intent", async () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);
@@ -665,7 +543,6 @@ describe("DaemonConfigStore", () => {
     const store = new DaemonConfigStore(
       paseoHome,
       {
-        relay: { enabled: true },
         mcp: { enabled: false, injectIntoAgents: false },
         hostnames: ["launch.example.test"],
         cors: { allowedOrigins: ["https://launch.example.test"] },
@@ -680,8 +557,6 @@ describe("DaemonConfigStore", () => {
         enableTerminalAgentHooks: false,
         appendSystemPrompt: "",
       },
-      undefined,
-      { relayEnabledMutable: false },
     );
 
     await store.patch({
@@ -1336,14 +1211,13 @@ describe("DaemonConfigStore reload", () => {
       );
     }
     const persisted = loadPersistedConfig(paseoHome);
-    const relayEnabledFallback = persisted.daemon?.relay?.enabled === undefined;
-    const initialMutable = reloadableConfig(persisted, { relayEnabledFallback });
+    const initialMutable = reloadableConfig(persisted);
     const store = new DaemonConfigStore(paseoHome, initialMutable, undefined, {
       reloadSource: {
         resolve: (nextPersisted) => {
-          const mutable = reloadableConfig(nextPersisted, { relayEnabledFallback });
-          if (options.overrideControlledPaths?.includes("daemon.relay.enabled")) {
-            mutable.relay = initialMutable.relay;
+          const mutable = reloadableConfig(nextPersisted);
+          if (options.overrideControlledPaths?.includes("daemon.browserTools.enabled")) {
+            mutable.browserTools = initialMutable.browserTools;
           }
           return {
             mutable,
@@ -1481,17 +1355,17 @@ describe("DaemonConfigStore reload", () => {
     writeConfig(paseoHome, {
       version: 1,
       daemon: {
-        relay: {
-          enabled: false,
-          endpoint: "relay.example.test:443",
-          useTls: true,
+        browserTools: { enabled: true },
+        serviceProxy: {
+          listen: "127.0.0.1:7788",
+          publicBaseUrl: "https://services.example.test",
         },
       },
     });
 
     expect(await store.reload()).toEqual({
-      appliedPaths: ["daemon.relay.enabled"],
-      restartRequiredPaths: ["daemon.relay.endpoint", "daemon.relay.useTls"],
+      appliedPaths: ["daemon.browserTools.enabled"],
+      restartRequiredPaths: ["daemon.serviceProxy.listen", "daemon.serviceProxy.publicBaseUrl"],
       overrideControlledPaths: [],
     });
   });
@@ -1503,11 +1377,6 @@ describe("DaemonConfigStore reload", () => {
         daemon: {
           listen: "127.0.0.1:7777",
           browserTools: { enabled: true },
-          relay: {
-            enabled: false,
-            endpoint: "relay.example.test:443",
-            useTls: true,
-          },
           serviceProxy: {
             listen: "127.0.0.1:7788",
             publicBaseUrl: "https://services.example.test",
@@ -1521,32 +1390,31 @@ describe("DaemonConfigStore reload", () => {
       appliedPaths: ["daemon.browserTools.enabled"],
       restartRequiredPaths: [
         "daemon.listen",
-        "daemon.relay.endpoint",
-        "daemon.relay.useTls",
         "daemon.serviceProxy.listen",
         "daemon.serviceProxy.publicBaseUrl",
       ],
       overrideControlledPaths: [],
     });
-    expect(store.get().relay?.enabled).toBe(false);
+    expect(store.get().browserTools.enabled).toBe(false);
   });
 
   test("keeps overridden leaves separate from restart-required siblings", async () => {
     const { paseoHome, store } = createReloadableStore({
       initialPersisted: { version: 1 },
-      overrideControlledPaths: ["daemon.relay.enabled"],
+      overrideControlledPaths: ["daemon.browserTools.enabled"],
     });
     writeConfig(paseoHome, {
       version: 1,
       daemon: {
-        relay: { enabled: false, endpoint: "relay.example.test:443" },
+        browserTools: { enabled: true },
+        serviceProxy: { listen: "127.0.0.1:7788" },
       },
     });
 
     expect(await store.reload()).toEqual({
       appliedPaths: [],
-      restartRequiredPaths: ["daemon.relay.endpoint"],
-      overrideControlledPaths: ["daemon.relay.enabled"],
+      restartRequiredPaths: ["daemon.serviceProxy.listen"],
+      overrideControlledPaths: ["daemon.browserTools.enabled"],
     });
   });
 
@@ -1622,59 +1490,56 @@ describe("DaemonConfigStore reload", () => {
 
   test("reports a launch-controlled edit without changing live state", async () => {
     const { paseoHome, store, persisted } = createReloadableStore({
-      overrideControlledPaths: ["daemon.relay.enabled"],
+      overrideControlledPaths: ["daemon.browserTools.enabled"],
     });
-    const initialRelay = store.get().relay?.enabled;
+    const initialBrowserTools = store.get().browserTools.enabled;
     writeConfig(paseoHome, {
       ...persisted,
-      daemon: { ...persisted.daemon, relay: { enabled: !initialRelay } },
+      daemon: { ...persisted.daemon, browserTools: { enabled: !initialBrowserTools } },
     });
 
     expect(await store.reload()).toEqual({
       appliedPaths: [],
       restartRequiredPaths: [],
-      overrideControlledPaths: ["daemon.relay.enabled"],
+      overrideControlledPaths: ["daemon.browserTools.enabled"],
     });
-    expect(store.get().relay?.enabled).toBe(initialRelay);
+    expect(store.get().browserTools.enabled).toBe(initialBrowserTools);
   });
 
   test("an unrelated patch does not mark a manual override-owned edit as applied", async () => {
     const { paseoHome, store, persisted } = createReloadableStore({
-      overrideControlledPaths: ["daemon.relay.enabled"],
+      overrideControlledPaths: ["daemon.browserTools.enabled"],
     });
     writeConfig(paseoHome, {
       ...persisted,
-      daemon: { ...persisted.daemon, relay: { enabled: true } },
+      daemon: { ...persisted.daemon, browserTools: { enabled: true } },
     });
     await store.patch({ appendSystemPrompt: "patched elsewhere" });
 
     expect(await store.reload()).toEqual({
       appliedPaths: [],
       restartRequiredPaths: [],
-      overrideControlledPaths: ["daemon.relay.enabled"],
+      overrideControlledPaths: ["daemon.browserTools.enabled"],
     });
   });
 
   test("reports startup-only launch overrides instead of restart warnings", async () => {
     const { paseoHome, store, persisted } = createReloadableStore({
-      overrideControlledPaths: ["daemon.listen", "daemon.relay.endpoint"],
+      overrideControlledPaths: ["daemon.listen", "daemon.serviceProxy.listen"],
     });
     writeConfig(paseoHome, {
       ...persisted,
       daemon: {
         ...persisted.daemon,
         listen: "127.0.0.1:7777",
-        relay: {
-          ...persisted.daemon?.relay,
-          endpoint: "relay.example.test:443",
-        },
+        serviceProxy: { listen: "127.0.0.1:7788" },
       },
     });
 
     expect(await store.reload()).toEqual({
       appliedPaths: [],
       restartRequiredPaths: [],
-      overrideControlledPaths: ["daemon.listen", "daemon.relay.endpoint"],
+      overrideControlledPaths: ["daemon.listen", "daemon.serviceProxy.listen"],
     });
   });
 

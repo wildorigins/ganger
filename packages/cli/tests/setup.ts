@@ -130,7 +130,6 @@ export async function startDaemon(port: number, paseoHome: string): Promise<Proc
     env: {
       ...testEnvironment(paseoHome),
       PASEO_LISTEN: `127.0.0.1:${port}`,
-      PASEO_RELAY_ENABLED: "false",
       CI: "true",
     },
   })`paseo daemon run`.nothrow();

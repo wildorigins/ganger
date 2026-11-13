@@ -19,7 +19,7 @@ function readBuiltEncryptedChannel(): string {
   return readFileSync(DIST_ENCRYPTED_CHANNEL_PATH, "utf8");
 }
 
-describe("relay dist handshake parity", () => {
+describe("secure-channel dist handshake parity", () => {
   it("keeps Node dist handshake message types in sync with src", () => {
     const distCode = readBuiltEncryptedChannel();
 

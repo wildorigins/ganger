@@ -5,9 +5,9 @@ import {
   exportPublicKey,
   generateKeyPair,
   openClientSecureChannel,
-} from "@getpaseo/relay/e2ee";
-import type { Transport } from "@getpaseo/relay/e2ee";
-import { admitSecuredRelaySocket, type SecuredRelaySocket } from "./secure-relay-ingress.js";
+} from "@getpaseo/secure-channel/e2ee";
+import type { Transport } from "@getpaseo/secure-channel/e2ee";
+import { admitSecuredSocket, type SecuredSocket } from "./secure-channel-ingress.js";
 
 type Listener = (...args: unknown[]) => void;
 
@@ -110,7 +110,7 @@ test("terminates a relay socket whose peer never completes the handshake", async
   vi.useFakeTimers();
   const socket = new FakeIngressSocket();
   let attachments = 0;
-  const admitted = admitSecuredRelaySocket(
+  const admitted = admitSecuredSocket(
     socket,
     { daemonKeyPair: generateKeyPair(), logger, ...allowLegacy },
     async () => {
@@ -126,8 +126,8 @@ test("terminates a relay socket whose peer never completes the handshake", async
 test("admits the secured socket with its negotiated security mode", async () => {
   const socket = new FakeIngressSocket();
   const daemonKeyPair = generateKeyPair();
-  let secured: SecuredRelaySocket | null = null;
-  const admitted = admitSecuredRelaySocket(
+  let secured: SecuredSocket | null = null;
+  const admitted = admitSecuredSocket(
     socket,
     { daemonKeyPair, logger, ...allowLegacy },
     async (next) => {
@@ -144,8 +144,8 @@ test("admits the secured socket with its negotiated security mode", async () => 
 test("admits a legacy client while protected mode is not required", async () => {
   const socket = new FakeIngressSocket();
   const daemonKeyPair = generateKeyPair();
-  let secured: SecuredRelaySocket | null = null;
-  const admitted = admitSecuredRelaySocket(
+  let secured: SecuredSocket | null = null;
+  const admitted = admitSecuredSocket(
     socket,
     { daemonKeyPair, logger, ...allowLegacy },
     async (next) => {
@@ -161,7 +161,7 @@ test("rejects a legacy client with a policy close when protected mode is require
   const socket = new FakeIngressSocket();
   const daemonKeyPair = generateKeyPair();
   let attachments = 0;
-  const admitted = admitSecuredRelaySocket(
+  const admitted = admitSecuredSocket(
     socket,
     { daemonKeyPair, logger, requireProtectedMode: () => true },
     async () => {
@@ -179,7 +179,7 @@ test("reads the policy when the hello arrives, not when the socket was accepted"
   const daemonKeyPair = generateKeyPair();
   let required = false;
   let attachments = 0;
-  const admitted = admitSecuredRelaySocket(
+  const admitted = admitSecuredSocket(
     socket,
     { daemonKeyPair, logger, requireProtectedMode: () => required },
     async () => {
@@ -201,8 +201,8 @@ test("delivers records received before admission completes, in order, after atta
     releaseAttach = resolve;
   });
   const received: unknown[] = [];
-  let secured: SecuredRelaySocket | null = null;
-  const admitted = admitSecuredRelaySocket(
+  let secured: SecuredSocket | null = null;
+  const admitted = admitSecuredSocket(
     socket,
     { daemonKeyPair, logger, ...allowLegacy },
     async (next) => {
@@ -232,11 +232,11 @@ test("encrypted sends wait for the physical socket send callback", async () => {
   const socket = new FakeIngressSocket();
   const daemonKeyPair = generateKeyPair();
   socket.deferSendCompletion = true;
-  let resolveAttached: ((secured: SecuredRelaySocket) => void) | undefined;
-  const attached = new Promise<SecuredRelaySocket>((resolve) => {
+  let resolveAttached: ((secured: SecuredSocket) => void) | undefined;
+  const attached = new Promise<SecuredSocket>((resolve) => {
     resolveAttached = resolve;
   });
-  void admitSecuredRelaySocket(socket, { daemonKeyPair, logger, ...allowLegacy }, async (next) =>
+  void admitSecuredSocket(socket, { daemonKeyPair, logger, ...allowLegacy }, async (next) =>
     resolveAttached?.(next),
   );
   let resolveClientOpen: (() => void) | undefined;

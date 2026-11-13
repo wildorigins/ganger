@@ -26,7 +26,7 @@ function openUrl(url: string) {
   void openExternalUrl(url).catch(console.error);
 }
 
-/** Get the app, then connect it: the relay pairs in a modal, Tailscale is a docs page away. */
+/** Get the app, then connect it: the home network pairs in a modal, a VPN is a docs page away. */
 export function PhoneStep({ serverId }: { serverId: string }) {
   const { t } = useTranslation();
   const [isPairing, setIsPairing] = useState(false);
@@ -67,11 +67,11 @@ export function PhoneStep({ serverId }: { serverId: string }) {
       <SettingsSection title={t("onboarding.setup.steps.phone.connectTitle")} link={docsLink}>
         <SettingsCard>
           <SettingsDetailRow
-            label={t("onboarding.setup.steps.phone.relay.title")}
+            label={t("onboarding.setup.steps.phone.homeNetwork.title")}
             labelAccessory={recommendedBadge}
-            hint={t("onboarding.setup.steps.phone.relay.hint")}
+            hint={t("onboarding.setup.steps.phone.homeNetwork.hint")}
             onPress={openPairing}
-            testID="onboarding-phone-relay"
+            testID="onboarding-phone-home-network"
           />
           <SettingsDetailRow
             label={t("onboarding.setup.steps.phone.tailscale.title")}

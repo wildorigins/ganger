@@ -1783,7 +1783,7 @@ export const fr: TranslationResources = {
           connectDocs: "Docs",
           openConnectDocs: "Ouvrir la documentation sur la connectivité",
           recommended: "Recommandé",
-          relay: { title: "Relais", hint: "Chiffré de bout en bout, scannez un QR code" },
+          homeNetwork: { title: "Ce réseau domestique", hint: "Votre téléphone se connecte directement à ce PC, de façon chiffrée" },
           tailscale: { title: "Tailscale", hint: "Demande un peu de configuration" },
         },
       },
@@ -1872,7 +1872,7 @@ export const fr: TranslationResources = {
         "Ce lien modifie la façon dont vous vous connectez à cet hôte. L’hôte pourra exécuter du code dans cette app et accéder à vos autres hôtes connectés. Ne vous connectez que si vous le reconnaissez.",
       hostLabel: "Hôte",
       fingerprintLabel: "Empreinte de la clé",
-      relayLabel: "Relais",
+      addressLabel: "Adresse",
       connect: "Se connecter",
     },
     connectionMethods: {
@@ -1887,11 +1887,11 @@ export const fr: TranslationResources = {
       },
       scanQr: {
         title: "Scanner le code QR",
-        description: "Connexion chiffrée via le relais.",
+        description: "Chiffrée, directement vers le PC.",
       },
       pasteLink: {
         title: "Coller le lien d’association",
-        description: "Connexion chiffrée via le relais.",
+        description: "Chiffrée, directement vers le PC.",
       },
     },
     direct: {
@@ -1997,24 +1997,18 @@ export const fr: TranslationResources = {
     device: {
       loadingOffer: "Chargement de l’offre d’association…",
       failedToLoadOffer: "Impossible de charger l’offre d’association.",
-      relayDisabled: "Le relais n’est pas activé. Activez-le pour associer un appareil.",
-      enableTitle: "Activer le relais ?",
-      enableDescription:
-        "Le relais permet à cet appareil de se connecter depuis n’importe où. Le trafic d’association est chiffré de bout en bout.",
-      relayDocs: "Fonctionnement du relais",
-      relayDocsAccessibility: "Découvrir le fonctionnement du relais Paseo",
-      enableRelay: "Activer le relais",
-      enablingRelay: "Activation…",
+      thisPcOnlyTitle: "Pour l’instant, seul ce PC peut se connecter.",
+      thisPcOnlyDescription:
+        "Pour associer un téléphone, autorisez les appareils de ce réseau domestique à joindre ce PC. Exécutez paseo daemon pair --home-network sur ce PC, puis redémarrez le daemon.",
       notNow: "Pas maintenant",
       directConnectionHint:
-        "Sans relais, connectez-vous directement via TCP, Tailscale ou un autre VPN. Aucun code QR n’est créé.",
+        "Avec votre propre VPN, comme Tailscale ou WireGuard, faites écouter le daemon sur l’adresse VPN de ce PC. Il n’y a pas de relais.",
       tailscaleDocs: "Configurer Tailscale",
       tailscaleDocsAccessibility: "Lire comment se connecter via Tailscale",
-      updateRequired: "Mettez à jour l’hôte pour activer le relais depuis Paseo Desktop.",
       unavailable: "Offre d’association indisponible.",
       hint: "Scannez ce code QR avec Paseo sur votre téléphone, ou copiez le lien ci-dessous.",
       securityWarning:
-        "Traitez ce lien d’association comme un mot de passe. Toute personne qui le possède peut accéder à ce daemon.",
+        "Traitez ce lien d’association comme un mot de passe. Toute personne qui peut joindre ce PC et qui le possède peut utiliser ce daemon.",
       qrUnavailable: "Code QR indisponible.",
       qrAccessibility: "Code QR d’association",
       retry: "Réessayer",
@@ -2842,7 +2836,7 @@ export const fr: TranslationResources = {
       },
       notFound: "Hôte introuvable",
       badges: {
-        relay: "Relais",
+        encrypted: "Chiffrée",
         local: "Local",
         remoteSsh: "SSH distant",
       },

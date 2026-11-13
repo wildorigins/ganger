@@ -10,11 +10,7 @@ import { createAppWebSocketFactory } from "@/runtime/websocket-factory";
 import { createHostLogger } from "@/runtime/host-logger";
 import { getOrCreateClientId } from "./client-id";
 import { resolveAppVersion } from "./app-version";
-import {
-  buildDaemonWebSocketUrl,
-  buildRelayWebSocketUrl,
-  shouldUseTlsForDefaultHostedRelay,
-} from "./daemon-endpoints";
+import { buildDaemonWebSocketUrl, buildSecureDaemonWebSocketUrl } from "./daemon-endpoints";
 import {
   buildDesktopDaemonTransportUrl,
   createDesktopDaemonTransportFactory,
@@ -191,29 +187,23 @@ export async function buildClientConfig(
     });
   }
 
-  if (connection.type === "directTcp") {
+  if (connection.daemonPublicKeyB64) {
     return {
       ...base,
-      url: buildDaemonWebSocketUrl(connection.endpoint, { useTls: connection.useTls ?? false }),
+      url: buildSecureDaemonWebSocketUrl(connection.endpoint, {
+        useTls: connection.useTls ?? false,
+      }),
+      e2ee: {
+        enabled: true,
+        daemonPublicKeyB64: connection.daemonPublicKeyB64,
+        minimumMode: "protected",
+      },
     };
-  }
-
-  if (!serverId) {
-    throw new Error("serverId is required to probe a relay connection");
   }
 
   return {
     ...base,
-    url: buildRelayWebSocketUrl({
-      endpoint: connection.relayEndpoint,
-      useTls: connection.useTls ?? shouldUseTlsForDefaultHostedRelay(connection.relayEndpoint),
-      serverId,
-    }),
-    e2ee: {
-      enabled: true,
-      daemonPublicKeyB64: connection.daemonPublicKeyB64,
-      ...(connection.minimumSecurityMode ? { minimumMode: connection.minimumSecurityMode } : {}),
-    },
+    url: buildDaemonWebSocketUrl(connection.endpoint, { useTls: connection.useTls ?? false }),
   };
 }
 
@@ -300,7 +290,7 @@ interface ProbeOptions {
 
 function resolveTimeout(connection: HostConnection, options?: ProbeOptions): number {
   if (options?.timeoutMs) return options.timeoutMs;
-  if (connection.type === "relay") return 10_000;
+  if (connection.type === "directTcp" && connection.daemonPublicKeyB64) return 10_000;
   if (connection.type === "remoteSsh") return 15_000;
   return 6_000;
 }

@@ -1784,7 +1784,7 @@ export const es: TranslationResources = {
           connectDocs: "Docs",
           openConnectDocs: "Abrir la documentación de conectividad",
           recommended: "Recomendado",
-          relay: { title: "Relé", hint: "Cifrado de extremo a extremo, escanea un código QR" },
+          homeNetwork: { title: "Esta red doméstica", hint: "Tu teléfono se conecta directamente a este PC, cifrado" },
           tailscale: { title: "Tailscale", hint: "Requiere algo de configuración" },
         },
       },
@@ -1873,7 +1873,7 @@ export const es: TranslationResources = {
         "Este enlace cambia cómo te conectas a este host. El host podrá ejecutar código en esta app y acceder a tus otros hosts conectados. Conéctate solo si lo reconoces.",
       hostLabel: "Host",
       fingerprintLabel: "Huella de la clave",
-      relayLabel: "Relay",
+      addressLabel: "Dirección",
       connect: "Conectar",
     },
     connectionMethods: {
@@ -1888,11 +1888,11 @@ export const es: TranslationResources = {
       },
       scanQr: {
         title: "Escanea el códigoQR",
-        description: "Conexión de retransmisión cifrada.",
+        description: "Cifrada, directa al PC.",
       },
       pasteLink: {
         title: "Pegar enlace de emparejamiento",
-        description: "Conexión de retransmisión cifrada.",
+        description: "Cifrada, directa al PC.",
       },
     },
     direct: {
@@ -1998,24 +1998,18 @@ export const es: TranslationResources = {
     device: {
       loadingOffer: "Cargando oferta de maridaje...",
       failedToLoadOffer: "No se pudo cargar la oferta de emparejamiento.",
-      relayDisabled: "El relé no está habilitado. Habilite el relé para emparejar un dispositivo.",
-      enableTitle: "¿Habilitar el relé?",
-      enableDescription:
-        "El relé permite conectar este dispositivo desde cualquier lugar. El tráfico de emparejamiento está cifrado de extremo a extremo.",
-      relayDocs: "Cómo funciona el relé",
-      relayDocsAccessibility: "Leer cómo funciona el relé de Paseo",
-      enableRelay: "Habilitar relé",
-      enablingRelay: "Habilitando...",
+      thisPcOnlyTitle: "Ahora mismo solo este PC puede conectarse.",
+      thisPcOnlyDescription:
+        "Para emparejar un teléfono, permite que los dispositivos de esta red doméstica lleguen a este PC. Ejecuta paseo daemon pair --home-network en este PC y reinicia el daemon.",
       notNow: "Ahora no",
       directConnectionHint:
-        "Sin relé, conéctese directamente por TCP, Tailscale u otra VPN. No se crea ningún código QR.",
+        "Con tu propia VPN, como Tailscale o WireGuard, haz que el daemon escuche en la dirección VPN de este PC. No hay relé.",
       tailscaleDocs: "Configurar Tailscale",
       tailscaleDocsAccessibility: "Leer cómo conectarse con Tailscale",
-      updateRequired: "Actualice el host para habilitar el relé desde Paseo Desktop.",
       unavailable: "Oferta de maridaje no disponible.",
       hint: "Escanee este códigoQRconPaseoen su teléfono o copie el enlace a continuación.",
       securityWarning:
-        "Trata este enlace de emparejamiento como una contraseña. Cualquiera que lo tenga puede acceder a este daemon.",
+        "Trata este enlace de emparejamiento como una contraseña. Cualquiera que pueda llegar a este PC y lo tenga puede usar este daemon.",
       qrUnavailable: "CódigoQRno disponible.",
       qrAccessibility: "Código QR de emparejamiento",
       retry: "Rever",
@@ -2838,7 +2832,7 @@ export const es: TranslationResources = {
       },
       notFound: "Hostno encontrado",
       badges: {
-        relay: "Relé",
+        encrypted: "Cifrada",
         local: "Local",
         remoteSsh: "SSH remoto",
       },

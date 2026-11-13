@@ -3,7 +3,6 @@ import { Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import * as QRCode from "qrcode";
 import { SvgXml } from "react-native-svg";
-import { useMutation } from "@tanstack/react-query";
 import { Check, Copy, Network, RotateCw, ShieldCheck } from "lucide-react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
@@ -13,7 +12,6 @@ import { ExternalLink } from "@/components/ui/external-link";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useFetchQuery } from "@/data/query";
 import { daemonPairingOfferQueryKey } from "@/data/daemon-pairing";
-import { useDaemonConfig } from "@/hooks/use-daemon-config";
 import { useHostRuntimeClient, useHostRuntimeSnapshot } from "@/runtime/host-runtime";
 import type { Theme } from "@/styles/theme";
 import {
@@ -21,7 +19,6 @@ import {
   type EditingTextInputHandle,
 } from "@/components/ui/text-input";
 
-const RELAY_DOCS_URL = "https://paseo.sh/docs/security";
 export const CONNECTIVITY_DOCS_URL = "https://paseo.sh/docs/connectivity";
 export const TAILSCALE_DOCS_URL = `${CONNECTIVITY_DOCS_URL}#tailscale`;
 const FLEX_ONE_STYLE = { flex: 1 } as const;
@@ -46,11 +43,9 @@ export function PairDeviceSection({ serverId, onClose }: PairDeviceSectionProps)
   const isDisconnected =
     runtimeSnapshot?.connectionStatus === "offline" ||
     runtimeSnapshot?.connectionStatus === "error";
-  const { patchConfig } = useDaemonConfig(serverId);
   const [copied, setCopied] = useState(false);
   const serverFeatures = client?.getLastServerInfoMessage()?.features;
   const supportsPairingRpc = serverFeatures?.daemonStatusRpc === true;
-  const canConfigureRelay = supportsPairingRpc && serverFeatures?.relayConfig === true;
 
   const pairingQuery = useFetchQuery({
     queryKey: daemonPairingOfferQueryKey(serverId),
@@ -62,17 +57,6 @@ export function PairDeviceSection({ serverId, onClose }: PairDeviceSectionProps)
     dataShape: "value",
     staleTimeMs: 5 * 60 * 1000,
     retry: 1,
-  });
-
-  const enableRelay = useMutation({
-    mutationFn: async () => {
-      if (client?.getLastServerInfoMessage()?.features?.relayConfig !== true) {
-        throw new Error(t("pairing.device.updateRequired"));
-      }
-      const config = await patchConfig({ relay: { enabled: true } });
-      if (!config) throw new Error(t("workspace.terminal.hostDisconnected"));
-      return pairingQuery.refetch();
-    },
   });
 
   const qrQuery = useFetchQuery({
@@ -100,9 +84,6 @@ export function PairDeviceSection({ serverId, onClose }: PairDeviceSectionProps)
   const handleRetry = useCallback(() => {
     void pairingQuery.refetch();
   }, [pairingQuery]);
-  const handleEnableRelay = useCallback(() => {
-    enableRelay.mutate();
-  }, [enableRelay]);
 
   const qrSvg = useMemo(() => qrQuery.data ?? null, [qrQuery.data]);
 
@@ -113,14 +94,10 @@ export function PairDeviceSection({ serverId, onClose }: PairDeviceSectionProps)
         isDisconnected={isDisconnected}
         error={pairingQuery.error}
         offer={pairingQuery.data}
-        canConfigureRelay={canConfigureRelay}
-        enablePending={enableRelay.isPending}
-        enableError={enableRelay.error}
         qrSvg={qrSvg}
         qrError={qrQuery.isError}
         copied={copied}
         onRetry={handleRetry}
-        onEnableRelay={handleEnableRelay}
         onClose={onClose}
         onCopy={handleCopyPress}
       />
@@ -132,15 +109,11 @@ interface PairDeviceBodyProps {
   isPending: boolean;
   isDisconnected: boolean;
   error: Error | null;
-  offer: { relayEnabled: boolean; url: string } | undefined;
-  canConfigureRelay: boolean;
-  enablePending: boolean;
-  enableError: Error | null;
+  offer: { available: boolean; url: string } | undefined;
   qrSvg: string | null;
   qrError: boolean;
   copied: boolean;
   onRetry: () => void;
-  onEnableRelay: () => void;
   onClose: () => void;
   onCopy: () => void;
 }
@@ -158,8 +131,8 @@ function PairDeviceBody(props: PairDeviceBodyProps) {
   if (props.error) {
     return <OfferLoadError message={props.error.message} onRetry={props.onRetry} />;
   }
-  if (!props.offer?.relayEnabled) {
-    return <RelayConsent {...props} />;
+  if (!props.offer?.available) {
+    return <ThisPcOnly onClose={props.onClose} />;
   }
   if (!props.offer.url) {
     return <Text style={styles.stateLine}>{t("pairing.device.unavailable")}</Text>;
@@ -178,46 +151,22 @@ function OfferLoadError({ message, onRetry }: { message: string; onRetry: () => 
   );
 }
 
-function RelayConsent(props: PairDeviceBodyProps) {
+/** Shown while the daemon listens on this PC alone, as the Network board's "Off". */
+function ThisPcOnly({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  let enableButtonLabel = t("pairing.device.enableRelay");
-  if (props.enablePending) {
-    enableButtonLabel = t("pairing.device.enablingRelay");
-  } else if (props.enableError) {
-    enableButtonLabel = t("pairing.device.retry");
-  }
   return (
     <View style={styles.consent}>
       <View style={styles.hero}>
-        <RelayHeroBadge />
-        <Text style={styles.consentTitle}>{t("pairing.device.enableTitle")}</Text>
-        <Text style={styles.consentDescription}>{t("pairing.device.enableDescription")}</Text>
-        <ExternalLink
-          href={RELAY_DOCS_URL}
-          label={t("pairing.device.relayDocs")}
-          accessibilityLabel={t("pairing.device.relayDocsAccessibility")}
-        />
+        <View style={styles.heroBadge}>
+          <ThemedShieldCheck size={20} uniProps={accentBrightColorMapping} />
+        </View>
+        <Text style={styles.consentTitle}>{t("pairing.device.thisPcOnlyTitle")}</Text>
+        <Text style={styles.consentDescription}>{t("pairing.device.thisPcOnlyDescription")}</Text>
       </View>
-      {props.enableError ? (
-        <Alert size="sm" variant="error" description={props.enableError.message} />
-      ) : null}
-      {!props.canConfigureRelay ? (
-        <Alert size="sm" variant="warning" description={t("pairing.device.updateRequired")} />
-      ) : null}
       <View style={styles.actions}>
-        <Button variant="secondary" style={FLEX_ONE_STYLE} onPress={props.onClose}>
+        <Button variant="secondary" style={FLEX_ONE_STYLE} onPress={onClose}>
           {t("pairing.device.notNow")}
         </Button>
-        {props.canConfigureRelay ? (
-          <Button
-            variant="default"
-            style={FLEX_ONE_STYLE}
-            loading={props.enablePending}
-            onPress={props.onEnableRelay}
-          >
-            {enableButtonLabel}
-          </Button>
-        ) : null}
       </View>
       <View style={styles.directRow}>
         <ThemedNetwork size={14} style={styles.directIcon} />
@@ -230,14 +179,6 @@ function RelayConsent(props: PairDeviceBodyProps) {
           />
         </View>
       </View>
-    </View>
-  );
-}
-
-function RelayHeroBadge() {
-  return (
-    <View style={styles.heroBadge}>
-      <ThemedShieldCheck size={20} uniProps={accentBrightColorMapping} />
     </View>
   );
 }

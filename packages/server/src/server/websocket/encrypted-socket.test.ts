@@ -2,9 +2,9 @@ import { EventEmitter } from "node:events";
 import { expect, test } from "vitest";
 import { MAX_PHYSICAL_SOCKET_BUFFERED_BYTES } from "./physical-socket.js";
 import {
-  createEncryptedRelaySocket,
+  createEncryptedSocket,
   type EncryptedRelayChannel,
-} from "./encrypted-relay-socket.js";
+} from "./encrypted-socket.js";
 
 class BlockingChannel implements EncryptedRelayChannel {
   readonly sent: Array<string | ArrayBuffer> = [];
@@ -37,7 +37,7 @@ test("negotiated binary ciphertext accepts the exact hard bound and rejects one 
   const channel = new BlockingChannel();
   let terminations = 0;
   let transportBufferedAmount = 0;
-  const socket = createEncryptedRelaySocket({
+  const socket = createEncryptedSocket({
     channel,
     emitter: new EventEmitter(),
     getTransportBufferedAmount: () => transportBufferedAmount,
@@ -66,7 +66,7 @@ test("negotiated binary ciphertext accepts the exact hard bound and rejects one 
 test("underlying relay backpressure rejects binary before encryption and terminates physically", async () => {
   const channel = new BlockingChannel();
   let terminations = 0;
-  const socket = createEncryptedRelaySocket({
+  const socket = createEncryptedSocket({
     channel,
     emitter: new EventEmitter(),
     getTransportBufferedAmount: () => MAX_PHYSICAL_SOCKET_BUFFERED_BYTES - 1,
@@ -86,7 +86,7 @@ test("underlying relay backpressure rejects binary before encryption and termina
 test("explicit encrypted-socket termination forcibly terminates the relay transport", () => {
   const channel = new BlockingChannel();
   let terminations = 0;
-  const socket = createEncryptedRelaySocket({
+  const socket = createEncryptedSocket({
     channel,
     emitter: new EventEmitter(),
     getTransportBufferedAmount: () => 0,
@@ -104,7 +104,7 @@ test("explicit encrypted-socket termination forcibly terminates the relay transp
 
 test("encrypted sends report physical completion through the returned promise", async () => {
   const channel = new BlockingChannel();
-  const socket = createEncryptedRelaySocket({
+  const socket = createEncryptedSocket({
     channel,
     emitter: new EventEmitter(),
     getTransportBufferedAmount: () => 0,
@@ -127,7 +127,7 @@ test("encrypted sends report physical completion through the returned promise", 
 test("encrypted sockets do not double-count bytes already buffered by the transport", () => {
   const channel = new BlockingChannel();
   let transportBufferedAmount = 0;
-  const socket = createEncryptedRelaySocket({
+  const socket = createEncryptedSocket({
     channel,
     emitter: new EventEmitter(),
     getTransportBufferedAmount: () => transportBufferedAmount,
@@ -143,12 +143,12 @@ test("encrypted sockets do not double-count bytes already buffered by the transp
 
 test("50 MiB logical text and routed binary cross encrypted relay frames in both directions", async () => {
   const { ChunkedTransport } = await import("@getpaseo/protocol/chunked-transport");
-  const { openClientSecureChannel, openDaemonSecureChannel } = await import("@getpaseo/relay/e2ee");
+  const { openClientSecureChannel, openDaemonSecureChannel } = await import("@getpaseo/secure-channel/e2ee");
   const { generateKeyPair, exportPublicKey, maxSecuredPlaintextByteLength } =
-    await import("@getpaseo/relay");
+    await import("@getpaseo/secure-channel");
   const { encodeHostRouteFrame, decodeHostRouteFrame } =
     await import("@getpaseo/protocol/binary-frames/index");
-  type Transport = import("@getpaseo/relay/e2ee").Transport;
+  type Transport = import("@getpaseo/secure-channel/e2ee").Transport;
   const limit = 32 * 1024 * 1024;
   const wireSizes: number[] = [];
   const endpoint = (): Transport => ({

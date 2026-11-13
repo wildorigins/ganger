@@ -934,13 +934,13 @@ test("passes password as HTTP bearer header and WebSocket subprotocol", async ()
   });
 });
 
-test("keeps relay upgrade credentials out of the socket request", async () => {
+test("keeps upgrade credentials out of the socket request on the encrypted channel", async () => {
   const mock = createMockTransport();
   const requests: Array<{ url: string; headers?: Record<string, string>; protocols?: string[] }> =
     [];
   const client = new DaemonClient({
-    url: "ws://relay.test/ws?role=client&serverId=srv_test&v=2",
-    clientId: "clsk_relay_auth_test",
+    url: "ws://192.168.1.20:6767/ws?channel=secure",
+    clientId: "clsk_secure_auth_test",
     password: "shared-secret",
     authHeader: "Bearer shared-secret",
     e2ee: { enabled: true, daemonPublicKeyB64: "daemon-public-key" },
@@ -954,50 +954,9 @@ test("keeps relay upgrade credentials out of the socket request", async () => {
   const connecting = client.connect();
   void connecting.catch(() => {});
   await vi.waitFor(() => expect(requests).toHaveLength(1));
-  expect(requests[0]).toEqual({ url: "ws://relay.test/ws?role=client&serverId=srv_test&v=2" });
+  expect(requests[0]).toEqual({ url: "ws://192.168.1.20:6767/ws?channel=secure" });
   await client.close();
   await expect(connecting).rejects.toThrow("Daemon client closed");
-});
-
-test("keeps relay upgrade credentials out of the socket request without E2EE", async () => {
-  const mock = createMockTransport();
-  const requests: Array<{ url: string; headers?: Record<string, string>; protocols?: string[] }> =
-    [];
-  const client = new DaemonClient({
-    url: "ws://relay.test/ws?role=client&serverId=srv_test&v=2",
-    clientId: "clsk_relay_header_test",
-    authHeader: "Bearer synthetic-review-token",
-    reconnect: { enabled: false },
-    transportFactory: (request) => {
-      requests.push(request);
-      return mock.transport;
-    },
-  });
-  clients.push(client);
-  const connecting = client.connect();
-  void connecting.catch(() => {});
-  await vi.waitFor(() => expect(requests).toHaveLength(1));
-  expect(requests[0]).toEqual({ url: "ws://relay.test/ws?role=client&serverId=srv_test&v=2" });
-  await client.close();
-  await expect(connecting).rejects.toThrow("Daemon client closed");
-});
-
-test("refuses relay password auth without an encrypted hello", async () => {
-  const requests: unknown[] = [];
-  const client = new DaemonClient({
-    url: "ws://relay.test/ws?role=client&serverId=srv_test&v=2",
-    clientId: "clsk_unencrypted_relay_test",
-    password: "shared-secret",
-    connectTimeoutMs: 50,
-    reconnect: { enabled: false },
-    transportFactory: (request) => {
-      requests.push(request);
-      return createMockTransport().transport;
-    },
-  });
-  clients.push(client);
-  await expect(client.connect()).rejects.toThrow("Relay credentials require E2EE");
-  expect(requests).toEqual([]);
 });
 
 test("stops reconnecting after a password rejection on an established connection", async () => {
@@ -5135,7 +5094,7 @@ test("reconnects after relay close with replaced-by-new-connection reason", asyn
     let transportIndex = 0;
 
     const client = new DaemonClient({
-      url: "ws://relay.test/ws?role=client&serverId=srv_test&v=2",
+      url: "ws://192.168.1.20:6767/ws?channel=secure",
       clientId: "clsk_test",
       logger,
       reconnect: {
@@ -5177,7 +5136,7 @@ test("stops reconnecting after the transport closes for an endpoint security fai
     let attempts = 0;
     const mock = createMockTransport();
     const client = new DaemonClient({
-      url: "ws://relay.test/ws?role=client&serverId=srv_test&v=2",
+      url: "ws://192.168.1.20:6767/ws?channel=secure",
       clientId: "clsk_security_close_test",
       e2ee: { enabled: true, daemonPublicKeyB64: "daemon-public-key" },
       reconnect: { enabled: true, baseDelayMs: 1, maxDelayMs: 1 },
@@ -5206,7 +5165,7 @@ test("stops reconnecting after the transport closes for an endpoint security fai
 test("requires non-empty clientId", () => {
   expect(() => {
     const _client = new DaemonClient({
-      url: "ws://relay.test/ws?role=client&serverId=srv_test&v=2",
+      url: "ws://192.168.1.20:6767/ws?channel=secure",
       clientId: "",
       reconnect: { enabled: false },
     });
@@ -8909,7 +8868,7 @@ import {
   openDaemonSecureChannel,
   type SecureChannel,
   type Transport as RelayWire,
-} from "@getpaseo/relay/e2ee";
+} from "@getpaseo/secure-channel/e2ee";
 
 /**
  * An in-memory socket pair: the client side is a DaemonTransport, the daemon
@@ -9034,7 +8993,7 @@ test("connects in legacy mode to a daemon that only speaks the legacy constructi
   const keys = generateKeyPair();
   const modes: string[] = [];
   const client = new DaemonClient({
-    url: "ws://relay.test/ws?role=client&serverId=srv_test&v=2",
+    url: "ws://192.168.1.20:6767/ws?channel=secure",
     clientId: "clsk_security_legacy_daemon",
     e2ee: {
       enabled: true,
@@ -9069,7 +9028,7 @@ test("refuses legacy endpoint security on reconnect once the daemon negotiated p
   const links: ReturnType<typeof createRelayLink>[] = [];
   const legacyReceived: unknown[] = [];
   const client = new DaemonClient({
-    url: "ws://relay.test/ws?role=client&serverId=srv_test&v=2",
+    url: "ws://192.168.1.20:6767/ws?channel=secure",
     clientId: "clsk_security_latch",
     e2ee: {
       enabled: true,
@@ -9118,7 +9077,7 @@ test("closes before admission when a protected-capable daemon is reached in lega
   const daemonReceived: unknown[] = [];
   let attempts = 0;
   const client = new DaemonClient({
-    url: "ws://relay.test/ws?role=client&serverId=srv_test&v=2",
+    url: "ws://192.168.1.20:6767/ws?channel=secure",
     clientId: "clsk_security_downgrade",
     e2ee: { enabled: true, daemonPublicKeyB64: exportPublicKey(keys.publicKey) },
     reconnect: { enabled: true, baseDelayMs: 1, maxDelayMs: 1 },

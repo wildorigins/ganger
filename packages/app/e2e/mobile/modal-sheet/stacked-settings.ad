@@ -14,7 +14,7 @@ press "id=\"direct-host-advanced-toggle\""
 wait stable
 fill "id=\"direct-host-uri-input\"" "${PAIRING_LINK}"
 wait stable
-screenshot "${OUT}/11-add-host-relay-input.png"
+screenshot "${OUT}/11-add-host-link-input.png"
 press "id=\"direct-host-submit\""
 wait stable
 wait "id=\"host-confirmation-connect\"" 10000

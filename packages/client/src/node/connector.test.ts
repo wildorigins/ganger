@@ -81,7 +81,7 @@ import {
   generateKeyPair,
   exportPublicKey,
   type Transport,
-} from "@getpaseo/relay/e2ee";
+} from "@getpaseo/secure-channel/e2ee";
 test("encrypted connector rejects overload synchronously and preserves the physical link for sibling traffic", async () => {
   const server = await endpoint();
   const keys = generateKeyPair();
@@ -106,16 +106,19 @@ test("encrypted connector rejects overload synchronously and preserves the physi
         isBinary,
       });
     });
-    ready = createDaemonChannel(wire, keys, {
-      onmessage: (data) => {
-        received.push(data);
+    ready = openDaemonSecureChannel(wire, {
+      daemonKeyPair: keys,
+      events: {
+        onmessage: (data) => {
+          received.push(data);
+        },
       },
     });
   });
   const port = new URL(server.url).port;
   const budget = new HostTransportBudget(4 * 1024 * 1024);
   const transport = createHostTransportFactory(
-    `relay://127.0.0.1:${port}/srv_slow?key=${encodeURIComponent(exportPublicKey(keys.publicKey))}`,
+    pairingLink(port, "srv_slow", keys),
     budget,
   )({ url: server.url });
   cleanup.push(async () => transport.close());
@@ -160,7 +163,7 @@ test("encrypted connector rejects overload synchronously and preserves the physi
   expect(server.wss.clients.size).toBe(1);
 });
 
-import { openDaemonSecureChannel } from "@getpaseo/relay/e2ee";
+import { openDaemonSecureChannel } from "@getpaseo/secure-channel/e2ee";
 test("encrypted connector refuses legacy endpoint security on a later attempt once protected was negotiated", async () => {
   const server = await endpoint();
   const keys = generateKeyPair();
@@ -188,7 +191,7 @@ test("encrypted connector refuses legacy endpoint security on a later attempt on
     if (connections === 1) {
       void openDaemonSecureChannel(wire, { daemonKeyPair: keys }).catch(() => {});
     } else {
-      // The daemon behind the relay now only speaks the legacy construction.
+      // The daemon now only speaks the legacy construction.
       void createDaemonChannel(wire, keys, {
         onmessage: (data) => legacyReceived.push(data),
       }).catch(() => {});
@@ -196,7 +199,7 @@ test("encrypted connector refuses legacy endpoint security on a later attempt on
   });
   const port = new URL(server.url).port;
   const factory = createHostTransportFactory(
-    `relay://127.0.0.1:${port}/srv_latch?key=${encodeURIComponent(exportPublicKey(keys.publicKey))}`,
+    pairingLink(port, "srv_latch", keys),
   );
 
   const first = factory({ url: server.url });
@@ -215,3 +218,13 @@ test("encrypted connector refuses legacy endpoint security on a later attempt on
   expect(opened).toBe(false);
   expect(legacyReceived).toEqual([]);
 });
+
+function pairingLink(port: string, serverId: string, keys: { publicKey: Uint8Array }): string {
+  const offer = {
+    v: 3,
+    serverId,
+    daemonPublicKeyB64: exportPublicKey(keys.publicKey),
+    endpoints: [`127.0.0.1:${port}`],
+  };
+  return `http://127.0.0.1:${port}/#offer=${Buffer.from(JSON.stringify(offer)).toString("base64url")}`;
+}

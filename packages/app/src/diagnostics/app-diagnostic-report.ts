@@ -98,8 +98,6 @@ export function describeConnectionKind(type: HostConnection["type"] | string): s
       return "local socket";
     case "directPipe":
       return "local pipe";
-    case "relay":
-      return "relay";
     case "routed":
       return "routed";
     default:
@@ -132,9 +130,7 @@ function collectSensitiveHostValues(hosts: HostProfile[]): string[] {
       values.add(connection.id);
       if (connection.type === "directTcp") {
         values.add(connection.endpoint);
-      } else if (connection.type === "relay") {
-        values.add(connection.relayEndpoint);
-        values.add(connection.daemonPublicKeyB64);
+        if (connection.daemonPublicKeyB64) values.add(connection.daemonPublicKeyB64);
       } else if (connection.type === "directSocket" || connection.type === "directPipe") {
         values.add(connection.path);
       }

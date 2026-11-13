@@ -10,26 +10,25 @@ import {
 import type {
   DirectTcpHostConnection,
   HostProfile,
-  RelayHostConnection,
+  RemoteSshHostConnection,
 } from "@/types/host-connection";
 
-const FILE_BYTES = new TextEncoder().encode("relay download payload");
+const FILE_BYTES = new TextEncoder().encode("session download payload");
 const FILE_PATH = "reports/données été.bin";
 const FILE_NAME = "données été.bin";
 const MIME_TYPE = "application/octet-stream";
 
-const relayConnection: RelayHostConnection = {
-  id: "relay:relay.paseo.sh:443",
-  type: "relay",
-  relayEndpoint: "relay.paseo.sh:443",
-  daemonPublicKeyB64: "cHVibGljLWtleQ==",
+const sshConnection: RemoteSshHostConnection = {
+  id: "ssh:devbox.example.test::",
+  type: "remoteSsh",
+  host: "devbox.example.test",
 };
 
-// The #3753 shape: the relay hostname stored as a directTcp entry that nothing can reach.
+// The #3753 shape: a hostname stored as a directTcp entry that nothing can reach.
 const staleTcpConnection: DirectTcpHostConnection = {
-  id: "direct:relay.paseo.sh:443",
+  id: "direct:devbox.example.test:443",
   type: "directTcp",
-  endpoint: "relay.paseo.sh:443",
+  endpoint: "devbox.example.test:443",
 };
 
 const localTcpConnection: DirectTcpHostConnection = {
@@ -118,7 +117,7 @@ describe("download store transport selection", () => {
     useDownloadStore.setState({ downloads: new Map(), activeDownloadId: null });
   });
 
-  it("downloads over the session when the active connection is the relay", async () => {
+  it("downloads over the session when the active connection has no HTTP route", async () => {
     const token = createTokenRequest();
     const reader = createFileReader(async () => ({
       bytes: FILE_BYTES,
@@ -127,8 +126,8 @@ describe("download store transport selection", () => {
     const saver = createFileSaver();
 
     const download = await startDownload({
-      profile: profileWith([relayConnection]),
-      activeConnectionId: relayConnection.id,
+      profile: profileWith([sshConnection]),
+      activeConnectionId: sshConnection.id,
       token,
       reader,
       saver,
@@ -150,8 +149,8 @@ describe("download store transport selection", () => {
       scopeId: "workspace-1",
       fileName: FILE_NAME,
       path: FILE_PATH,
-      daemonProfile: profileWith([relayConnection]),
-      activeConnectionId: relayConnection.id,
+      daemonProfile: profileWith([sshConnection]),
+      activeConnectionId: sshConnection.id,
       requestFileDownloadToken: createTokenRequest(1).request,
       readFile: async (path: string, maxBytes: number) => {
         readRequests.push({ path, maxBytes });
@@ -173,8 +172,8 @@ describe("download store transport selection", () => {
     const saver = createFileSaver();
 
     const download = await startDownload({
-      profile: profileWith([staleTcpConnection, relayConnection]),
-      activeConnectionId: relayConnection.id,
+      profile: profileWith([staleTcpConnection, sshConnection]),
+      activeConnectionId: sshConnection.id,
       reader,
       saver,
     });
@@ -192,7 +191,7 @@ describe("download store transport selection", () => {
     const saver = createFileSaver();
 
     const download = await startDownload({
-      profile: profileWith([localTcpConnection, relayConnection]),
+      profile: profileWith([localTcpConnection, sshConnection]),
       activeConnectionId: localTcpConnection.id,
       reader,
       saver,
@@ -210,8 +209,8 @@ describe("download store transport selection", () => {
     const saver = createFileSaver();
 
     const download = await startDownload({
-      profile: profileWith([relayConnection]),
-      activeConnectionId: relayConnection.id,
+      profile: profileWith([sshConnection]),
+      activeConnectionId: sshConnection.id,
       reader,
       saver,
     });
@@ -229,8 +228,8 @@ describe("download store transport selection", () => {
     const saver = createFileSaver();
 
     const download = await startDownload({
-      profile: profileWith([relayConnection]),
-      activeConnectionId: relayConnection.id,
+      profile: profileWith([sshConnection]),
+      activeConnectionId: sshConnection.id,
       token,
       reader,
       saver,
@@ -250,8 +249,8 @@ describe("download store transport selection", () => {
     const saver = createFileSaver();
 
     const download = await startDownload({
-      profile: profileWith([relayConnection]),
-      activeConnectionId: relayConnection.id,
+      profile: profileWith([sshConnection]),
+      activeConnectionId: sshConnection.id,
       reader,
       saver,
     });

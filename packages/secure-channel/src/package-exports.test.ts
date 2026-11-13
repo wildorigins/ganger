@@ -5,22 +5,22 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
-const RELAY_PACKAGE_ROOT = path.resolve(THIS_DIR, "..");
+const PACKAGE_ROOT = path.resolve(THIS_DIR, "..");
 
 interface PackageManifest {
   exports: Record<string, Record<string, string>>;
 }
 
 function readManifest(): PackageManifest {
-  return JSON.parse(readFileSync(path.join(RELAY_PACKAGE_ROOT, "package.json"), "utf8"));
+  return JSON.parse(readFileSync(path.join(PACKAGE_ROOT, "package.json"), "utf8"));
 }
 
 function listPublishedFiles(): Set<string> {
-  if (!existsSync(path.join(RELAY_PACKAGE_ROOT, "dist/index.js"))) {
-    execFileSync("npm", ["run", "build"], { cwd: RELAY_PACKAGE_ROOT, stdio: "inherit" });
+  if (!existsSync(path.join(PACKAGE_ROOT, "dist/index.js"))) {
+    execFileSync("npm", ["run", "build"], { cwd: PACKAGE_ROOT, stdio: "inherit" });
   }
   const output = execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {
-    cwd: RELAY_PACKAGE_ROOT,
+    cwd: PACKAGE_ROOT,
     encoding: "utf8",
   });
   const [pack] = JSON.parse(output) as Array<{ files: Array<{ path: string }> }>;
@@ -37,7 +37,7 @@ function listExportTargets(manifest: PackageManifest): Array<{ label: string; fi
   return targets;
 }
 
-describe("published relay package", () => {
+describe("published secure-channel package", () => {
   it("ships every file its exports map resolves to, for every condition", () => {
     const published = listPublishedFiles();
     const missing = listExportTargets(readManifest())

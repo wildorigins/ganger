@@ -72,23 +72,6 @@ describe("PersistedConfigSchema daemon browser tools config", () => {
   });
 });
 
-describe("PersistedConfigSchema daemon relay config", () => {
-  test("accepts optional relay TLS setting", () => {
-    const parsed = PersistedConfigSchema.parse({
-      daemon: {
-        relay: {
-          enabled: true,
-          endpoint: "relay.example.com:443",
-          publicEndpoint: "public.example.com:443",
-          useTls: true,
-        },
-      },
-    });
-
-    expect(parsed.daemon?.relay?.useTls).toBe(true);
-  });
-});
-
 describe("PersistedConfigSchema daemon trusted proxy config", () => {
   test("accepts optional trusted proxy ranges", () => {
     const parsed = PersistedConfigSchema.parse({
@@ -702,15 +685,6 @@ describe("PersistedConfigSchema voice mode config", () => {
 });
 
 describe("loadPersistedConfig", () => {
-  test("materializes relay disabled for a new Paseo home", () => {
-    const home = createTempHome();
-    try {
-      const config = loadPersistedConfig(home);
-      expect(config.daemon?.relay?.enabled).toBe(false);
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
-  });
 
   test("accepts the documented config schema marker", () => {
     const home = createTempHome();

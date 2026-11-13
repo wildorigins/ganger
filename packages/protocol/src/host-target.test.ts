@@ -58,19 +58,35 @@ test("encoded SSH usernames cannot leak into the target description", () => {
   );
 });
 
-test("pairing offers cannot publish a credential-bearing or malformed relay authority", () => {
+test("pairing offers cannot publish a credential-bearing or malformed authority", () => {
   for (const endpoint of [
     "alice:example-secret@localhost:6767",
     "localhost/path:6767",
     "localhost?token=example-secret:6767",
   ]) {
     const offer = {
-      v: 2,
+      v: 3,
       serverId: "srv_test",
       daemonPublicKeyB64: "private-key",
-      relay: { endpoint, useTls: false },
+      endpoints: [endpoint],
     };
-    const url = `https://app.paseo.sh/#offer=${Buffer.from(JSON.stringify(offer)).toString("base64url")}`;
+    const url = `http://192.168.1.20:6767/#offer=${Buffer.from(JSON.stringify(offer)).toString("base64url")}`;
     expect(() => parseHostTarget(url)).toThrow("Invalid host connection");
   }
+});
+
+test("a pairing link opens the encrypted channel to the PC's first address", () => {
+  const offer = {
+    v: 3,
+    serverId: "srv_test",
+    daemonPublicKeyB64: "daemon-key",
+    endpoints: ["192.168.1.20:6767", "100.64.0.7:6767"],
+  };
+  const url = `http://192.168.1.20:6767/#offer=${Buffer.from(JSON.stringify(offer)).toString("base64url")}`;
+  expect(parseHostTarget(url)).toEqual({
+    kind: "socket",
+    url: "ws://192.168.1.20:6767/ws?channel=secure",
+    offer,
+    description: "pairing link for 192.168.1.20:6767",
+  });
 });

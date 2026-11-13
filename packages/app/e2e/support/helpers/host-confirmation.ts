@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 export interface LinkedHost {
   serverId: string;
-  relayEndpoint: string;
+  address: string;
   daemonPublicKeyB64: string;
 }
 
@@ -13,10 +13,10 @@ export interface LinkedHost {
  */
 export function buildPairingLink(host: LinkedHost): string {
   const offer = {
-    v: 2,
+    v: 3,
     serverId: host.serverId,
     daemonPublicKeyB64: host.daemonPublicKeyB64,
-    relay: { endpoint: host.relayEndpoint, useTls: false },
+    endpoints: [host.address],
   };
   const encoded = Buffer.from(JSON.stringify(offer), "utf8").toString("base64url");
   return `/settings/general#offer=${encoded}`;
@@ -52,7 +52,7 @@ export async function expectHostConfirmationFor(page: Page, host: LinkedHost): P
     timeout: 30_000,
   });
   await expect(sheet.getByTestId("host-confirmation-server-id")).toHaveText(host.serverId);
-  await expect(sheet.getByTestId("host-confirmation-relay")).toHaveText(host.relayEndpoint);
+  await expect(sheet.getByTestId("host-confirmation-address")).toHaveText(host.address);
 }
 
 export async function cancelHostConfirmation(page: Page): Promise<void> {

@@ -2,16 +2,11 @@ import { describe, expect, test } from "vitest";
 
 import {
   buildDaemonWebSocketUrl,
-  buildRelayWebSocketUrl,
-  CURRENT_RELAY_PROTOCOL_VERSION,
+  buildSecureDaemonWebSocketUrl,
   extractHostPortFromWebSocketUrl,
-  normalizeRelayProtocolVersion,
   parseConnectionUri,
-  parseRelayConnectionUri,
-  serializeRelayConnectionUri,
   serializeConnectionUri,
   serializeConnectionUriForStorage,
-  shouldUseTlsForDefaultHostedRelay,
 } from "./daemon-endpoints.js";
 
 describe("connection URI parsing", () => {
@@ -98,174 +93,16 @@ describe("daemon websocket URLs", () => {
   });
 });
 
-describe("relay websocket URL versioning", () => {
-  test("defaults relay URLs to v2", () => {
-    const url = new URL(
-      buildRelayWebSocketUrl({
-        endpoint: "relay.paseo.sh:443",
-        useTls: true,
-        serverId: "srv_test",
-        role: "client",
-      }),
+describe("secure daemon websocket URLs", () => {
+  test("asks for the encrypted channel on the daemon socket path", () => {
+    expect(buildSecureDaemonWebSocketUrl("192.168.1.20:6767", { useTls: false })).toBe(
+      "ws://192.168.1.20:6767/ws?channel=secure",
     );
-
-    expect(url.searchParams.get("v")).toBe(CURRENT_RELAY_PROTOCOL_VERSION);
-    expect(url.searchParams.has("connectionId")).toBe(false);
   });
 
-  test("includes connectionId when provided (server data sockets)", () => {
-    const url = new URL(
-      buildRelayWebSocketUrl({
-        endpoint: "relay.paseo.sh:443",
-        useTls: true,
-        serverId: "srv_test",
-        role: "server",
-        connectionId: "conn_abc123",
-      }),
+  test("brackets IPv6 endpoints", () => {
+    expect(buildSecureDaemonWebSocketUrl("[fd00::5]:6767", { useTls: false })).toBe(
+      "ws://[fd00::5]:6767/ws?channel=secure",
     );
-
-    expect(url.searchParams.get("connectionId")).toBe("conn_abc123");
-  });
-
-  test("allows explicitly requesting v1 relay URLs", () => {
-    const url = new URL(
-      buildRelayWebSocketUrl({
-        endpoint: "relay.paseo.sh:443",
-        useTls: true,
-        serverId: "srv_test",
-        role: "server",
-        version: "1",
-      }),
-    );
-
-    expect(url.searchParams.get("v")).toBe("1");
-  });
-
-  test("normalizes numeric relay versions", () => {
-    expect(normalizeRelayProtocolVersion(2)).toBe("2");
-    expect(normalizeRelayProtocolVersion(1)).toBe("1");
-  });
-
-  test("rejects unsupported relay versions", () => {
-    expect(() => normalizeRelayProtocolVersion("3")).toThrow('Relay version must be "1" or "2"');
-  });
-});
-
-describe("relay websocket URLs", () => {
-  test("uses ws for port 443 when TLS is disabled", () => {
-    const url = new URL(
-      buildRelayWebSocketUrl({
-        endpoint: "relay.paseo.sh:443",
-        useTls: false,
-        serverId: "srv_test",
-        role: "client",
-      }),
-    );
-
-    expect(url.protocol).toBe("ws:");
-  });
-
-  test("uses wss for non-443 ports when TLS is enabled", () => {
-    const url = new URL(
-      buildRelayWebSocketUrl({
-        endpoint: "relay.paseo.sh:6767",
-        useTls: true,
-        serverId: "srv_test",
-        role: "client",
-      }),
-    );
-
-    expect(url.protocol).toBe("wss:");
-  });
-
-  test("round-trips IPv6 relay endpoints with TLS enabled", () => {
-    const wsUrl = buildRelayWebSocketUrl({
-      endpoint: "[::1]:443",
-      useTls: true,
-      serverId: "srv_test",
-      role: "client",
-    });
-    const url = new URL(wsUrl);
-
-    expect(url.protocol).toBe("wss:");
-    expect(extractHostPortFromWebSocketUrl(wsUrl)).toBe("[::1]:443");
-  });
-});
-
-describe("shouldUseTlsForDefaultHostedRelay", () => {
-  test("returns true for the hosted Paseo relay on port 443", () => {
-    expect(shouldUseTlsForDefaultHostedRelay("relay.paseo.sh:443")).toBe(true);
-  });
-
-  test("returns true for any self-hosted relay on port 443", () => {
-    expect(shouldUseTlsForDefaultHostedRelay("relay.example.com:443")).toBe(true);
-  });
-
-  test("returns true for an IPv6 relay on port 443", () => {
-    expect(shouldUseTlsForDefaultHostedRelay("[::1]:443")).toBe(true);
-  });
-
-  test("returns false for a relay on a non-443 port", () => {
-    expect(shouldUseTlsForDefaultHostedRelay("relay.example.com:8080")).toBe(false);
-  });
-
-  test("returns false for malformed endpoints", () => {
-    expect(shouldUseTlsForDefaultHostedRelay("not-an-endpoint")).toBe(false);
-  });
-});
-
-describe("relay connection URI", () => {
-  test("round-trips the offer and password through a direct URI and connect wrapper", () => {
-    const parts = {
-      offer: {
-        v: 2 as const,
-        serverId: "srv_test",
-        daemonPublicKeyB64: "abc+/=",
-        relay: { endpoint: "relay.paseo.sh:443", useTls: true },
-      },
-      password: "two words",
-    };
-    const uri = serializeRelayConnectionUri(parts);
-    expect(parseRelayConnectionUri(uri)).toEqual(parts);
-    expect(
-      parseRelayConnectionUri(`https://app.paseo.sh/#connect=${encodeURIComponent(uri)}`),
-    ).toEqual(parts);
-  });
-});
-
-describe("relay connection URI security mode", () => {
-  test("round-trips a protected minimum security mode", () => {
-    const uri = serializeRelayConnectionUri({
-      offer: {
-        v: 2,
-        serverId: "srv_test",
-        daemonPublicKeyB64: "key",
-        relay: { endpoint: "relay.example.com:443", useTls: true },
-        minimumSecurityMode: "protected",
-      },
-    });
-
-    expect(new URL(uri).searchParams.get("security")).toBe("protected");
-    expect(parseRelayConnectionUri(uri).offer.minimumSecurityMode).toBe("protected");
-  });
-
-  test("omits the security parameter when the offer has no minimum", () => {
-    const uri = serializeRelayConnectionUri({
-      offer: {
-        v: 2,
-        serverId: "srv_test",
-        daemonPublicKeyB64: "key",
-        relay: { endpoint: "relay.example.com:443", useTls: true },
-      },
-    });
-
-    expect(new URL(uri).searchParams.has("security")).toBe(false);
-    expect(parseRelayConnectionUri(uri).offer).not.toHaveProperty("minimumSecurityMode");
-  });
-
-  test("rejects an unknown security mode instead of silently downgrading", () => {
-    expect(() =>
-      parseRelayConnectionUri("relay://relay.example.com:443/srv_test?key=k&security=legacy"),
-    ).toThrow("unsupported security mode");
   });
 });

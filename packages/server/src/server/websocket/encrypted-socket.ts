@@ -1,5 +1,5 @@
-import { maxSecuredPlaintextByteLength } from "@getpaseo/relay";
-import { MAX_RELAY_WEBSOCKET_MESSAGE_BYTES } from "@getpaseo/protocol/websocket-message-limit";
+import { maxSecuredPlaintextByteLength } from "@getpaseo/secure-channel";
+import { MAX_SECURE_CHANNEL_MESSAGE_BYTES } from "@getpaseo/protocol/websocket-message-limit";
 import { EventEmitter } from "node:events";
 import { MAX_PHYSICAL_SOCKET_BUFFERED_BYTES } from "./physical-socket.js";
 
@@ -9,7 +9,7 @@ export interface EncryptedRelayChannel {
   close: (code?: number, reason?: string) => void;
 }
 
-export interface EncryptedRelaySocket {
+export interface EncryptedSocket {
   readonly maxFrameBytes: number;
   readonly readyState: number;
   readonly bufferedAmount: number;
@@ -20,12 +20,12 @@ export interface EncryptedRelaySocket {
   once: (event: "close" | "error", listener: (...args: unknown[]) => void) => void;
 }
 
-export function createEncryptedRelaySocket(params: {
+export function createEncryptedSocket(params: {
   channel: EncryptedRelayChannel;
   emitter: EventEmitter;
   getTransportBufferedAmount: () => number | undefined;
   terminateTransport: () => void;
-}): EncryptedRelaySocket {
+}): EncryptedSocket {
   const { channel, emitter, getTransportBufferedAmount, terminateTransport } = params;
   let readyState = 1;
 
@@ -46,7 +46,7 @@ export function createEncryptedRelaySocket(params: {
   });
 
   return {
-    maxFrameBytes: maxSecuredPlaintextByteLength(MAX_RELAY_WEBSOCKET_MESSAGE_BYTES),
+    maxFrameBytes: maxSecuredPlaintextByteLength(MAX_SECURE_CHANNEL_MESSAGE_BYTES),
     get readyState() {
       return readyState;
     },

@@ -284,22 +284,6 @@ export const PersistedConfigSchema = z
           })
           .strict()
           .optional(),
-        relay: z
-          .object({
-            enabled: z.boolean().optional(),
-            requireProtectedSecurity: z
-              .boolean()
-              .optional()
-              .describe(
-                "Admit only relay clients that negotiate protected endpoint security (replay protection). Defaults to false; older clients still connect while it is off.",
-              ),
-            endpoint: z.string().optional(),
-            publicEndpoint: z.string().optional(),
-            useTls: z.boolean().optional(),
-            publicUseTls: z.boolean().optional(),
-          })
-          .strict()
-          .optional(),
         serviceProxy: z
           .object({
             // COMPAT(serviceProxyEnabled): added 2026-06-02, remove after 2026-12-02.
@@ -385,9 +369,6 @@ const DEFAULT_PERSISTED_CONFIG = PersistedConfigSchema.parse({
     listen: "127.0.0.1:6767",
     cors: {
       allowedOrigins: [],
-    },
-    relay: {
-      enabled: false,
     },
   },
   app: {

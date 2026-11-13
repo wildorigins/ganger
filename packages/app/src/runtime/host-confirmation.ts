@@ -1,13 +1,13 @@
 import type { ConnectionOffer } from "@getpaseo/protocol/connection-offer";
 import {
   hostHasConnection,
-  relayConnectionFromOffer,
+  secureConnectionsFromOffer,
   type HostProfile,
 } from "@/types/host-connection";
 
 /**
  * The question shown before a pairing link adds a host that is not saved, or
- * changes the key, relay, or TLS setting of a saved one.
+ * changes the key or address of a saved one.
  */
 export interface HostConfirmationRequest {
   /** Identifies this question, so an answer shown for it never answers a newer one. */
@@ -15,7 +15,8 @@ export interface HostConfirmationRequest {
   serverId: string;
   /** Grouped daemon public key the user can compare with the one their daemon shows. */
   keyFingerprint: string;
-  relayEndpoint: string;
+  /** This PC's address from the link, as the device will reach it. */
+  address: string;
   kind: "newHost" | "changedConnection";
 }
 
@@ -56,14 +57,19 @@ export class HostConfirmations {
 
   /** Resolves true without asking when the link matches a saved host exactly. */
   confirmLink(offer: ConnectionOffer, savedHosts: HostProfile[]): Promise<boolean> {
-    const connection = relayConnectionFromOffer(offer);
+    const connections = secureConnectionsFromOffer(offer);
     const savedHost = savedHosts.find((host) => host.serverId === offer.serverId);
-    if (savedHost && hostHasConnection(savedHost, connection)) return Promise.resolve(true);
+    if (
+      savedHost &&
+      connections.every((connection) => hostHasConnection(savedHost, connection))
+    ) {
+      return Promise.resolve(true);
+    }
     return this.ask({
       id: this.nextRequestId++,
       serverId: offer.serverId,
-      keyFingerprint: formatDaemonKeyFingerprint(connection.daemonPublicKeyB64),
-      relayEndpoint: connection.relayEndpoint,
+      keyFingerprint: formatDaemonKeyFingerprint(offer.daemonPublicKeyB64),
+      address: connections[0]?.endpoint ?? "",
       kind: savedHost ? "changedConnection" : "newHost",
     });
   }

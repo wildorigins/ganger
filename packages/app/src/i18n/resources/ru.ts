@@ -1768,7 +1768,7 @@ export const ru: TranslationResources = {
           connectDocs: "Документация",
           openConnectDocs: "Открыть документацию по подключению",
           recommended: "Рекомендуется",
-          relay: { title: "Ретранслятор", hint: "Сквозное шифрование, отсканируйте QR-код" },
+          homeNetwork: { title: "Эта домашняя сеть", hint: "Телефон подключается напрямую к этому ПК, с шифрованием" },
           tailscale: { title: "Tailscale", hint: "Требует небольшой настройки" },
         },
       },
@@ -1857,7 +1857,7 @@ export const ru: TranslationResources = {
         "Эта ссылка меняет способ подключения к этому хосту. Хост сможет выполнять код в приложении и обращаться к другим вашим подключённым хостам. Подключайтесь, только если узнаёте его.",
       hostLabel: "Хост",
       fingerprintLabel: "Отпечаток ключа",
-      relayLabel: "Реле",
+      addressLabel: "Адрес",
       connect: "Подключить",
     },
     connectionMethods: {
@@ -1872,11 +1872,11 @@ export const ru: TranslationResources = {
       },
       scanQr: {
         title: "Сканировать QR-код",
-        description: "Зашифрованное подключение через ретранслятор.",
+        description: "Зашифровано, напрямую к ПК.",
       },
       pasteLink: {
         title: "Вставить ссылку для сопряжения",
-        description: "Зашифрованное подключение через ретранслятор.",
+        description: "Зашифровано, напрямую к ПК.",
       },
     },
     direct: {
@@ -1982,25 +1982,18 @@ export const ru: TranslationResources = {
     device: {
       loadingOffer: "Загрузка данных для сопряжения...",
       failedToLoadOffer: "Не удалось загрузить данные для сопряжения.",
-      relayDisabled:
-        "Ретранслятор не включён. Включите его, чтобы выполнить сопряжение устройства.",
-      enableTitle: "Включить ретранслятор?",
-      enableDescription:
-        "Ретранслятор позволяет этому устройству подключаться откуда угодно. Трафик сопряжения защищён сквозным шифрованием.",
-      relayDocs: "Как работает ретранслятор",
-      relayDocsAccessibility: "Узнать, как работает ретранслятор Paseo",
-      enableRelay: "Включить ретранслятор",
-      enablingRelay: "Включение ретранслятора...",
+      thisPcOnlyTitle: "Сейчас подключиться может только этот ПК.",
+      thisPcOnlyDescription:
+        "Чтобы связать телефон, разрешите устройствам этой домашней сети подключаться к этому ПК. Выполните paseo daemon pair --home-network на этом ПК и перезапустите daemon.",
       notNow: "Не сейчас",
       directConnectionHint:
-        "Без ретранслятора подключайтесь напрямую через TCP, Tailscale или другую VPN. QR-код создаваться не будет.",
+        "Через собственный VPN, например Tailscale или WireGuard, настройте daemon на адрес этого ПК в VPN. Ретранслятора нет.",
       tailscaleDocs: "Настроить Tailscale",
       tailscaleDocsAccessibility: "Узнать, как подключиться через Tailscale",
-      updateRequired: "Обновите хост, чтобы включить ретранслятор из Paseo Desktop.",
       unavailable: "Данные для сопряжения недоступны.",
       hint: "Отсканируйте этот QR-код с помощью Paseo на телефоне или скопируйте ссылку ниже.",
       securityWarning:
-        "Обращайтесь с этой ссылкой для сопряжения как с паролем. Любой, у кого она есть, может получить доступ к этому демону.",
+        "Относитесь к этой ссылке как к паролю. Любой, кто может подключиться к этому ПК и знает ссылку, может пользоваться этим daemon.",
       qrUnavailable: "QR-код недоступен.",
       qrAccessibility: "QR-код сопряжения",
       retry: "Повторить попытку",
@@ -2826,7 +2819,7 @@ export const ru: TranslationResources = {
       },
       notFound: "Хост не найден",
       badges: {
-        relay: "Ретранслятор",
+        encrypted: "Зашифровано",
         local: "Локальный",
         remoteSsh: "Удалённый SSH",
       },

@@ -82,7 +82,7 @@ browser:
   - "packages/app/package.json"
 
 relay:
-  - "packages/relay/**"
+  - "packages/secure-channel/**"
 
 cli:
   - "packages/cli/**"

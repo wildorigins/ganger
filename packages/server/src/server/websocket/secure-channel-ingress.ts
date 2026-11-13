@@ -1,11 +1,11 @@
 /// <reference lib="dom" />
 /**
- * Endpoint security boundary for relay-carried daemon sessions.
+ * Endpoint security boundary for sessions from other devices.
  *
- * A relay data socket arrives here as plaintext bytes. This module runs the
- * shared secure channel over it and hands the secured socket to session
- * admission, together with the negotiated security mode. Relay routing lives in
- * `relay-transport.ts`; credentials and authorization live in admission.
+ * A direct socket from another device arrives here as plaintext bytes. This
+ * module runs the shared secure channel over it and hands the secured socket
+ * to session admission, together with the negotiated security mode.
+ * Credentials and authorization live in admission.
  */
 import { EventEmitter } from "node:events";
 import type pino from "pino";
@@ -15,12 +15,12 @@ import {
   type KeyPair,
   type SecurityMode,
   type Transport as RelayTransport,
-} from "@getpaseo/relay/e2ee";
-import { createEncryptedRelaySocket, type EncryptedRelaySocket } from "./encrypted-relay-socket.js";
+} from "@getpaseo/secure-channel/e2ee";
+import { createEncryptedSocket, type EncryptedSocket } from "./encrypted-socket.js";
 
 const HANDSHAKE_TIMEOUT_MS = 15_000;
 
-export interface RelayIngressSocket {
+export interface IngressSocket {
   readyState: number;
   bufferedAmount?: number;
   send: (data: string | Uint8Array | ArrayBuffer, callback?: (error?: Error) => void) => void;
@@ -29,12 +29,12 @@ export interface RelayIngressSocket {
   on: (event: "message" | "close" | "error", listener: (...args: unknown[]) => void) => void;
 }
 
-export interface SecuredRelaySocket {
-  socket: EncryptedRelaySocket;
+export interface SecuredSocket {
+  socket: EncryptedSocket;
   securityMode: SecurityMode;
 }
 
-export interface SecureRelayIngressOptions {
+export interface SecureIngressOptions {
   daemonKeyPair: KeyPair;
   logger: pino.Logger;
   /**
@@ -51,10 +51,10 @@ export interface SecureRelayIngressOptions {
  * A peer that never completes the handshake is terminated after
  * {@link HANDSHAKE_TIMEOUT_MS}; a failed handshake closes the socket.
  */
-export async function admitSecuredRelaySocket(
-  socket: RelayIngressSocket,
-  options: SecureRelayIngressOptions,
-  attach: (secured: SecuredRelaySocket) => Promise<void>,
+export async function admitSecuredSocket(
+  socket: IngressSocket,
+  options: SecureIngressOptions,
+  attach: (secured: SecuredSocket) => Promise<void>,
 ): Promise<void> {
   const { logger } = options;
   const handshakeTimeout = setTimeout(() => {
@@ -86,7 +86,7 @@ export async function admitSecuredRelaySocket(
       },
     });
     clearTimeout(handshakeTimeout);
-    const encryptedSocket = createEncryptedRelaySocket({
+    const encryptedSocket = createEncryptedSocket({
       channel,
       emitter,
       getTransportBufferedAmount: () => socket.bufferedAmount,
@@ -120,7 +120,7 @@ export async function admitSecuredRelaySocket(
 }
 
 function createRelayTransportAdapter(
-  socket: RelayIngressSocket,
+  socket: IngressSocket,
   logger: pino.Logger,
 ): RelayTransport {
   const relayTransport: RelayTransport = {

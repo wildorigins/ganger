@@ -38,9 +38,9 @@ export function HostConfirmationSheet() {
           showBorder
         />
         <DetailRow
-          label={t("pairing.hostConfirmation.relayLabel")}
-          value={pending.relayEndpoint}
-          testID="host-confirmation-relay"
+          label={t("pairing.hostConfirmation.addressLabel")}
+          value={pending.address}
+          testID="host-confirmation-address"
           showBorder
         />
       </View>

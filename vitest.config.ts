@@ -35,11 +35,11 @@ export default defineConfig({
     alias: [
       {
         find: /^@getpaseo\/relay\/e2ee$/,
-        replacement: path.resolve(__dirname, "packages/relay/src/e2ee.ts"),
+        replacement: path.resolve(__dirname, "packages/secure-channel/src/e2ee.ts"),
       },
       {
         find: /^@getpaseo\/relay$/,
-        replacement: path.resolve(__dirname, "packages/relay/src/index.ts"),
+        replacement: path.resolve(__dirname, "packages/secure-channel/src/index.ts"),
       },
       { find: "@", replacement: path.resolve(appDir, "src") },
       // The website's `~/` path alias, as in packages/website/tsconfig.json.

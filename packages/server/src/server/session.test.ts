@@ -2118,7 +2118,7 @@ describe("daemon status + pairing RPC", () => {
       paseoHome: makeHome(),
       serverId: "srv-test",
       daemonVersion: "9.9.9",
-      daemonRuntimeConfig: { listen: "127.0.0.1:6767", getRelayConfig: () => null },
+      daemonRuntimeConfig: { listen: "127.0.0.1:6767" },
       agentManager: {
         listProviderAvailability: vi.fn().mockResolvedValue([
           { provider: "claude", available: true },
@@ -2140,7 +2140,6 @@ describe("daemon status + pairing RPC", () => {
           nodePath: process.execPath,
           startedAt: null,
           listen: "127.0.0.1:6767",
-          relay: null,
           providers: [
             { provider: "claude", available: true, error: null },
             { provider: "codex", available: false, error: "boom" },
@@ -2178,7 +2177,7 @@ describe("daemon status + pairing RPC", () => {
       paseoHome,
       serverId: "srv-test",
       daemonVersion: "9.9.9",
-      daemonRuntimeConfig: { listen: "127.0.0.1:6767", getRelayConfig: () => null },
+      daemonRuntimeConfig: { listen: "127.0.0.1:6767" },
       agentManager: { listProviderAvailability: vi.fn().mockResolvedValue([]) },
     });
 
@@ -2203,7 +2202,7 @@ describe("daemon status + pairing RPC", () => {
       paseoHome,
       serverId: "srv-test",
       daemonVersion: "9.9.9",
-      daemonRuntimeConfig: { listen: "127.0.0.1:6767", getRelayConfig: () => null },
+      daemonRuntimeConfig: { listen: "127.0.0.1:6767" },
       agentManager: { listProviderAvailability: vi.fn().mockResolvedValue([]) },
     });
 
@@ -2230,7 +2229,7 @@ describe("daemon status + pairing RPC", () => {
       paseoHome: makeHome(),
       serverId: "srv-test",
       daemonVersion: "9.9.9",
-      daemonRuntimeConfig: { listen: "127.0.0.1:6767", getRelayConfig: () => null },
+      daemonRuntimeConfig: { listen: "127.0.0.1:6767" },
       agentManager: {
         listProviderAvailability: vi.fn().mockRejectedValue(new Error("provider listing failed")),
       },
@@ -2252,7 +2251,6 @@ describe("daemon status + pairing RPC", () => {
           nodePath: process.execPath,
           startedAt: null,
           listen: null,
-          relay: null,
           providers: [],
           terminalCleanupUnconfirmed: [],
         },
@@ -2260,21 +2258,12 @@ describe("daemon status + pairing RPC", () => {
     ]);
   });
 
-  test("daemon.get_pairing_offer.request returns an empty offer when relay is disabled", async () => {
+  test("daemon.get_pairing_offer.request returns an empty offer while only this PC can connect", async () => {
     const messages: unknown[] = [];
     const session = createSessionForTest({
       messages,
       paseoHome: makeHome(),
-      daemonRuntimeConfig: {
-        listen: "127.0.0.1:6767",
-        getRelayConfig: () => ({
-          enabled: false,
-          endpoint: "relay.paseo.sh:443",
-          publicEndpoint: "relay.paseo.sh:443",
-          useTls: true,
-          publicUseTls: true,
-        }),
-      },
+      daemonRuntimeConfig: { listen: "127.0.0.1:6767" },
     });
 
     await session.handleMessage({
@@ -2289,7 +2278,7 @@ describe("daemon status + pairing RPC", () => {
           requestId: "pairing-1",
           url: "",
           qr: null,
-          relayEnabled: false,
+          available: false,
         },
       },
     ]);

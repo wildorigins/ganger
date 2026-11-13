@@ -1737,7 +1737,7 @@ export const ar: TranslationResources = {
           connectDocs: "الوثائق",
           openConnectDocs: "افتح وثائق الاتصال",
           recommended: "موصى به",
-          relay: { title: "التتابع", hint: "مشفّر من طرف إلى طرف، امسح رمز QR" },
+          homeNetwork: { title: "هذه الشبكة المنزلية", hint: "يتصل هاتفك مباشرة بهذا الحاسوب، بشكل مشفّر" },
           tailscale: { title: "Tailscale", hint: "يتطلب بعض الإعداد" },
         },
       },
@@ -1826,7 +1826,7 @@ export const ar: TranslationResources = {
         "يغيّر هذا الرابط طريقة اتصالك بهذا المضيف. سيتمكن المضيف من تشغيل تعليمات برمجية في هذا التطبيق والوصول إلى مضيفيك الآخرين المتصلين. اتصل فقط إذا كنت تعرفه.",
       hostLabel: "المضيف",
       fingerprintLabel: "بصمة المفتاح",
-      relayLabel: "المُرحّل",
+      addressLabel: "العنوان",
       connect: "اتصال",
     },
     connectionMethods: {
@@ -1841,11 +1841,11 @@ export const ar: TranslationResources = {
       },
       scanQr: {
         title: "مسح رمز QR",
-        description: "اتصال التتابع المشفر.",
+        description: "مشفّر، مباشرة إلى الحاسوب.",
       },
       pasteLink: {
         title: "الصق رابط الاقتران",
-        description: "اتصال التتابع المشفر.",
+        description: "مشفّر، مباشرة إلى الحاسوب.",
       },
     },
     direct: {
@@ -1949,24 +1949,18 @@ export const ar: TranslationResources = {
     device: {
       loadingOffer: "جارٍ تحميل عرض الإقران...",
       failedToLoadOffer: "فشل تحميل عرض الاقتران.",
-      relayDisabled: "لم يتم تمكين التتابع. تمكين التتابع لإقران جهاز.",
-      enableTitle: "تمكين التتابع؟",
-      enableDescription:
-        "يتيح التتابع لهذا الجهاز الاتصال من أي مكان. حركة مرور الإقران مشفرة من طرف إلى طرف.",
-      relayDocs: "كيفية عمل التتابع",
-      relayDocsAccessibility: "اقرأ كيفية عمل تتابع Paseo",
-      enableRelay: "تمكين التتابع",
-      enablingRelay: "جارٍ التمكين...",
+      thisPcOnlyTitle: "يمكن لهذا الحاسوب فقط الاتصال حاليًا.",
+      thisPcOnlyDescription:
+        "لإقران هاتف، اسمح للأجهزة على هذه الشبكة المنزلية بالوصول إلى هذا الحاسوب. شغّل paseo daemon pair --home-network على هذا الحاسوب، ثم أعد تشغيل daemon.",
       notNow: "ليس الآن",
       directConnectionHint:
-        "بدون التتابع، اتصل مباشرة عبر TCP أو Tailscale أو شبكة VPN أخرى. لن يتم إنشاء رمز QR.",
+        "عبر شبكة VPN خاصة بك مثل Tailscale أو WireGuard، اجعل daemon يستمع على عنوان VPN لهذا الحاسوب. لا يوجد مرحّل.",
       tailscaleDocs: "إعداد Tailscale",
       tailscaleDocsAccessibility: "اقرأ كيفية الاتصال عبر Tailscale",
-      updateRequired: "حدّث المضيف لتمكين التتابع من Paseo Desktop.",
       unavailable: "عرض الاقتران غير متاح.",
       hint: "قم بمسح رمز QR هذا باستخدام Paseo على هاتفك، أو انسخ الرابط أدناه.",
       securityWarning:
-        "تعامل مع رابط الاقتران هذا ككلمة مرور. يمكن لأي شخص يملكه الوصول إلى هذا البرنامج الخفي.",
+        "تعامل مع رابط الإقران هذا ككلمة مرور. يمكن لأي شخص يستطيع الوصول إلى هذا الحاسوب ويملك الرابط استخدام هذا daemon.",
       qrUnavailable: "رمز QR غير متاح.",
       qrAccessibility: "رمز QR للإقران",
       retry: "أعد المحاولة",
@@ -2815,7 +2809,7 @@ export const ar: TranslationResources = {
       },
       notFound: "لم يتم العثور على Host",
       badges: {
-        relay: "تتابع",
+        encrypted: "مشفّر",
         local: "محلي",
         remoteSsh: "SSH عن بُعد",
       },

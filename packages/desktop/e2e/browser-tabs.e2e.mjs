@@ -126,7 +126,6 @@ function seedPaseoHome(paseoHome, listen, workspaceRoot) {
     version: 1,
     daemon: {
       listen,
-      relay: { enabled: false },
       mcp: { enabled: true, injectIntoAgents: true },
       browserTools: { enabled: true },
       cors: { allowedOrigins: ["*"] },

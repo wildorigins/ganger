@@ -120,20 +120,16 @@ describe("server config", () => {
       env: {
         PASEO_LISTEN: "127.0.0.1:7000",
         PASEO_PASSWORD: "secret",
-        PASEO_RELAY_ENDPOINT: "relay.example.test:443",
         PASEO_TRUSTED_PROXIES: "true",
         PASEO_WEB_UI_ENABLED: "true",
         PASEO_LOG_FILE_PATH: "custom.log",
         PASEO_VOICE_LLM_PROVIDER: "codex",
       },
-      cli: { relayUseTls: false },
     });
 
     expect(config.configReload?.overrideControlledPaths).toEqual([
       "daemon.auth.password",
       "daemon.listen",
-      "daemon.relay.endpoint",
-      "daemon.relay.useTls",
       "daemon.trustedProxies",
       "features.voiceMode.llm.provider",
       "features.webUi.enabled",

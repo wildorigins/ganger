@@ -1,28 +1,24 @@
 import { z } from "zod";
 
 /**
- * Relay-only pairing offer.
+ * Pairing offer for a device that reaches this PC directly: over the home
+ * network, or over the user's own VPN. There is no relay.
  *
- * `serverId` is a stable daemon identifier scoped to `PASEO_HOME`, and is also
- * used as the relay session identifier.
+ * `endpoints` are this PC's addresses as `host:port`, best first. The device
+ * opens the encrypted channel to one of them and pins `daemonPublicKeyB64`, so
+ * only this daemon can complete the handshake.
  */
-export const ConnectionOfferV2Schema = z.object({
-  v: z.literal(2),
+export const ConnectionOfferV3Schema = z.object({
+  v: z.literal(3),
   serverId: z.string().min(1),
   daemonPublicKeyB64: z.string().min(1),
-  relay: z.object({
-    endpoint: z.string().min(1),
-    useTls: z.boolean().optional(),
-  }),
-  // COMPAT(relayProtectedSecurity): added in v0.13.0. Present when the daemon requires
-  // protected endpoint security; clients pin it before their first handshake.
-  minimumSecurityMode: z.literal("protected").optional(),
+  endpoints: z.array(z.string().min(1)).min(1),
 });
 
-export type ConnectionOfferV2 = z.infer<typeof ConnectionOfferV2Schema>;
+export type ConnectionOfferV3 = z.infer<typeof ConnectionOfferV3Schema>;
 
-export const ConnectionOfferSchema = ConnectionOfferV2Schema;
-export type ConnectionOffer = ConnectionOfferV2;
+export const ConnectionOfferSchema = ConnectionOfferV3Schema;
+export type ConnectionOffer = ConnectionOfferV3;
 
 function decodeBase64UrlToUtf8(input: string): string {
   const base64 = input.replace(/-/g, "+").replace(/_/g, "/");
@@ -49,7 +45,7 @@ function extractOfferFragmentEncoded(input: string): string | null {
 }
 
 /**
- * Parse a pairing-offer URL of the form `https://app.paseo.sh/#offer=<base64url>`.
+ * Parse a pairing-offer URL of the form `http://<this PC>:<port>/#offer=<base64url>`.
  *
  * Returns `null` if the input has no `#offer=` fragment. Throws if the fragment
  * exists but the payload is malformed or fails schema validation.
