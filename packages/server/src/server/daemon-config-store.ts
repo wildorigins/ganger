@@ -391,7 +391,7 @@ export class DaemonConfigStore {
   private readonly applyListeners = new Set<ConfigApplyListener>();
   private readonly fieldChangeHandlers = new Map<string, Set<FieldChangeHandler>>();
   private readonly reloadSource: DaemonConfigReloadSource | undefined;
-  private readonly startupPersisted: PersistedConfig;
+  private startupPersisted: PersistedConfig;
   private readonly speechOwner: SpeechSettingsOwner | undefined;
   private lastKnownPersisted: PersistedConfig;
 
@@ -409,7 +409,8 @@ export class DaemonConfigStore {
     this.logger = getLogger(logger);
     this.reloadSource = options.reloadSource;
     this.speechOwner = options.speech;
-    this.startupPersisted = options.startupPersisted ?? loadPersistedConfig(gangerHome, this.logger);
+    this.startupPersisted =
+      options.startupPersisted ?? loadPersistedConfig(gangerHome, this.logger);
     this.lastKnownPersisted = this.startupPersisted;
     this.current = MutableDaemonConfigSchema.parse({
       ...foldConfigProfiles({ config: initial, providers: initial.providers, source: "stored" }),
@@ -435,6 +436,23 @@ export class DaemonConfigStore {
         ),
       ),
     );
+  }
+
+  /**
+   * Saves a listen address the daemon has already moved to. The startup copy
+   * changes with it, so a reload does not report the address as needing a restart.
+   */
+  public persistDaemonListen(listen: string): Promise<void> {
+    return this.enqueue(async () => {
+      const withListen = (config: PersistedConfig): PersistedConfig => ({
+        ...config,
+        daemon: { ...config.daemon, listen },
+      });
+      const persisted = await loadPersistedConfigAsync(this.gangerHome, this.logger);
+      await savePersistedConfigAsync(this.gangerHome, withListen(persisted), this.logger);
+      this.lastKnownPersisted = withListen(this.lastKnownPersisted);
+      this.startupPersisted = withListen(this.startupPersisted);
+    });
   }
 
   public setAgentSkillSelection(selection: AgentSkillSelection): Promise<MutableDaemonConfig> {

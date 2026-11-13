@@ -121,6 +121,10 @@ import type {
   DaemonGetStatusResponse,
   DaemonGetPairingOfferResponse,
   DaemonConfigReloadResponse,
+  DaemonNetworkSetDeviceAccessResponse,
+  DeviceAccessMode,
+  DeviceAccessStatePayload,
+  LocalModelRuntimePayload,
   DiagnosticsResponse,
   AgentRewindResponseMessage,
   ListTerminalsResponse,
@@ -6024,6 +6028,63 @@ export class DaemonClient {
     });
   }
 
+  async getDeviceAccess(): Promise<DeviceAccessStatePayload> {
+    this.requireFeature("deviceAccess", "Update the host to change who can reach it.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.network.get_device_access.response",
+      DeviceAccessStatePayload
+    >({
+      message: { type: "daemon.network.get_device_access.request" },
+      selectPayload: (payload) => payload.access,
+    });
+  }
+
+  /** Moves the daemon to the addresses the mode needs. Resolves with `error` set when it could not. */
+  async setDeviceAccess(input: {
+    mode: DeviceAccessMode;
+    vpnAddress?: string | null;
+  }): Promise<DaemonNetworkSetDeviceAccessResponse["payload"]> {
+    this.requireFeature("deviceAccess", "Update the host to change who can reach it.");
+    return this.sendNamespacedCorrelatedSessionRequest<"daemon.network.set_device_access.response">(
+      {
+        message: {
+          type: "daemon.network.set_device_access.request",
+          mode: input.mode,
+          vpnAddress: input.vpnAddress ?? null,
+        },
+        timeout: 20_000,
+      },
+    );
+  }
+
+  async listOpenAiCompatibleModels(input: {
+    baseUrl: string;
+    apiKey?: string;
+    providerId?: string;
+  }): Promise<{ models: string[]; error: string | null }> {
+    this.requireFeature("apiKeyConnections", "Update the host to add API key connections.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "providers.openai_compatible.list_models.response",
+      { models: string[]; error: string | null }
+    >({
+      message: { type: "providers.openai_compatible.list_models.request", ...input },
+      timeout: 30_000,
+      selectPayload: (payload) => ({ models: payload.models, error: payload.error }),
+    });
+  }
+
+  async listLocalModelRuntimes(): Promise<LocalModelRuntimePayload[]> {
+    this.requireFeature("apiKeyConnections", "Update the host to find models on this PC.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "providers.local.list_runtimes.response",
+      LocalModelRuntimePayload[]
+    >({
+      message: { type: "providers.local.list_runtimes.request" },
+      timeout: 15_000,
+      selectPayload: (payload) => payload.runtimes,
+    });
+  }
+
   async getDaemonPairingOffer(
     options?: DaemonPairingOfferOptions,
   ): Promise<DaemonPairingOfferPayload> {
@@ -7195,6 +7256,11 @@ export class DaemonClient {
 
   getLastServerInfoMessage(): ServerInfoStatusPayload | null {
     return this.lastServerInfoMessage;
+  }
+
+  private requireFeature(feature: "deviceAccess" | "apiKeyConnections", message: string): void {
+    // COMPAT(deviceAccess, apiKeyConnections): added in v0.16.0, remove gate after 2027-11-13.
+    if (this.lastServerInfoMessage?.features?.[feature] !== true) throw new Error(message);
   }
 
   private requireDaemonConfigReloadSupport(): void {

@@ -24,26 +24,9 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { Logger } from "pino";
 import { z } from "zod";
 import { createBranchChangeRouteHandler } from "./script-route-branch-handler.js";
-
-function resolveBoundListenTarget(
-  listenTarget: ListenTarget,
-  httpServer: ReturnType<typeof createHTTPServer>,
-): ListenTarget {
-  if (listenTarget.type !== "tcp") {
-    return listenTarget;
-  }
-
-  const address = httpServer.address();
-  if (!address || typeof address === "string") {
-    throw new Error("HTTP server did not expose a TCP address after listening");
-  }
-
-  return {
-    type: "tcp",
-    host: listenTarget.host,
-    port: address.port,
-  };
-}
+import { DaemonListener } from "./daemon-listener.js";
+import { DeviceAccessController } from "./device-access-controller.js";
+import type { DaemonRuntimeConfig } from "./session/daemon/daemon-session.js";
 
 export function formatListenTarget(listenTarget: ListenTarget | null): string | null {
   if (!listenTarget) {
@@ -847,6 +830,24 @@ export async function createGangerDaemon(
   });
 
   const httpServer = createHTTPServer(app);
+  const daemonListener = new DaemonListener(httpServer);
+  const deviceAccess = new DeviceAccessController({
+    listener: daemonListener,
+    persistListen: (listen) => daemonConfigStore.persistDaemonListen(listen),
+    listenOverridden:
+      config.configReload?.overrideControlledPaths.includes("daemon.listen") ?? false,
+    onListenChanged: (listen) => {
+      daemonRuntimeConfig.listen = listen;
+      boundListenTarget = daemonListener.localTarget;
+    },
+    logger,
+  });
+  const daemonRuntimeConfig: DaemonRuntimeConfig = {
+    listen: formatListenTarget(listenTarget),
+    worktreesRoot: config.worktreesRoot,
+    desktopManaged: config.desktopManaged === true,
+    deviceAccess,
+  };
 
   // Script proxy WebSocket upgrade handler — must be registered before the
   // VoiceAssistantWebSocketServer attaches its own "upgrade" listener so that
@@ -1605,15 +1606,12 @@ export async function createGangerDaemon(
 
       // Start main HTTP server
       await new Promise<void>((resolve, reject) => {
-        const onError = (err: Error) => {
-          httpServer.off("listening", onListening);
-          reject(err);
-        };
         const onListening = () => {
-          httpServer.off("error", onError);
           mainStarted = true;
           const logAndResolve = async () => {
-            boundListenTarget = resolveBoundListenTarget(listenTarget, httpServer);
+            boundListenTarget = daemonListener.localTarget;
+            if (!boundListenTarget) throw new Error("The daemon stopped listening during startup");
+            daemonRuntimeConfig.listen = formatListenTarget(daemonListener.target);
             const mcpBaseUrl = createAgentMcpBaseUrl(boundListenTarget);
             agentMcpBaseUrl =
               !mcpEnabled || config.mcpInjectIntoAgents === false ? null : mcpBaseUrl;
@@ -1722,11 +1720,7 @@ export async function createGangerDaemon(
               workspaceGitService,
               github,
               providerSnapshotManager,
-              {
-                listen: formatListenTarget(boundListenTarget ?? listenTarget),
-                worktreesRoot: config.worktreesRoot,
-                desktopManaged: config.desktopManaged === true,
-              },
+              daemonRuntimeConfig,
               serviceProxyPublicBaseUrl,
               browserToolsBroker,
               workspaceSetupRuntime,
@@ -1744,17 +1738,7 @@ export async function createGangerDaemon(
 
           logAndResolve().then(resolve, reject);
         };
-        httpServer.once("error", onError);
-        httpServer.once("listening", onListening);
-
-        if (listenTarget.type === "tcp") {
-          httpServer.listen(listenTarget.port, listenTarget.host);
-        } else {
-          if (listenTarget.type === "socket" && existsSync(listenTarget.path)) {
-            unlinkSync(listenTarget.path);
-          }
-          httpServer.listen(listenTarget.path);
-        }
+        daemonListener.listen(listenTarget).then(onListening, reject);
       });
 
       // Start speech service after listening so synchronous Sherpa native
@@ -1770,6 +1754,7 @@ export async function createGangerDaemon(
       await serviceProxy.stopStandalone().catch(() => undefined);
       await agentProviderRuntime.shutdown().catch(() => undefined);
       if (mainStarted) {
+        await daemonListener.close();
         httpServer.closeAllConnections();
         await new Promise<void>((resolve) => httpServer.close(() => resolve()));
       }
@@ -1835,6 +1820,7 @@ export async function createGangerDaemon(
     // upgraded WS sockets in the closing handshake, or HTTP keep-alive
     // sockets in CLOSE_WAIT). closeIdleConnections() does not catch
     // upgraded sockets, so we use closeAllConnections() here.
+    await daemonListener.close();
     httpServer.closeAllConnections();
     await new Promise<void>((resolve) => {
       httpServer.close(() => resolve());
@@ -1858,7 +1844,7 @@ export async function createGangerDaemon(
     browserToolsBroker,
     start,
     stop,
-    getListenTarget: () => boundListenTarget,
+    getListenTarget: () => daemonListener.localTarget,
     getServerId: () => serverId,
   };
 }

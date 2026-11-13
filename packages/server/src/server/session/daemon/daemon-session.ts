@@ -4,6 +4,7 @@ import type { SessionInboundMessage, SessionOutboundMessage } from "../../messag
 import { getPidLockInfo } from "../../pid-lock.js";
 import { readUnconfirmedTerminalCleanup } from "../../../terminal/terminal-worker-reaper.js";
 import { generateLocalPairingOffer } from "../../pairing-offer.js";
+import type { DeviceAccessController, DeviceAccessState } from "../../device-access-controller.js";
 import {
   collectDaemonDiagnostics,
   type DaemonWebSocketRuntimeDiagnosticSnapshot,
@@ -14,9 +15,11 @@ import type { PersistedProjectRecord, PersistedWorkspaceRecord } from "../../wor
 import type { DaemonConfigReloadResult } from "../../daemon-config-store.js";
 
 export interface DaemonRuntimeConfig {
+  /** Changes when the user moves the daemon to another address while it runs. */
   listen: string | null;
   worktreesRoot?: string;
   desktopManaged?: boolean;
+  deviceAccess?: DeviceAccessController;
 }
 
 export interface DaemonSessionHost {
@@ -52,9 +55,8 @@ export interface DaemonSessionOptions {
 /**
  * A client's read surface for the daemon process itself: its runtime status
  * (pid-lock start time, listen address, provider availability) and
- * a fresh local pairing offer for connecting a new client. Owns the `daemon.*`
- * RPCs. Reaches no state beyond the never-mutated runtime values injected at
- * construction and the outbound channel.
+ * a fresh local pairing offer for connecting a new client, and which devices
+ * can reach this PC. Owns the `daemon.*` RPCs.
  */
 export class DaemonSession {
   private readonly host: DaemonSessionHost;
@@ -181,6 +183,55 @@ export class DaemonSession {
         },
       });
     }
+  }
+
+  async handleGetDeviceAccessRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.network.get_device_access.request" }>,
+  ): Promise<void> {
+    const deviceAccess = this.daemonRuntimeConfig?.deviceAccess;
+    if (!deviceAccess) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    this.host.emit({
+      type: "daemon.network.get_device_access.response",
+      payload: { requestId: msg.requestId, access: deviceAccess.getState() },
+    });
+  }
+
+  async handleSetDeviceAccessRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.network.set_device_access.request" }>,
+  ): Promise<void> {
+    const deviceAccess = this.daemonRuntimeConfig?.deviceAccess;
+    if (!deviceAccess) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    let access: DeviceAccessState;
+    let error: string | null = null;
+    try {
+      access = await deviceAccess.set({ mode: msg.mode, vpnAddress: msg.vpnAddress ?? null });
+    } catch (cause) {
+      this.logger.warn({ err: cause, mode: msg.mode }, "Failed to change device access");
+      error = cause instanceof Error ? cause.message : String(cause);
+      access = deviceAccess.getState();
+    }
+    this.host.emit({
+      type: "daemon.network.set_device_access.response",
+      payload: { requestId: msg.requestId, access, error },
+    });
+  }
+
+  private emitUnsupported(requestId: string, requestType: SessionInboundMessage["type"]): void {
+    this.host.emit({
+      type: "rpc_error",
+      payload: {
+        requestId,
+        requestType,
+        error: "This host cannot change who can reach it.",
+        code: "handler_error",
+      },
+    });
   }
 
   async handleConfigReloadRequest(

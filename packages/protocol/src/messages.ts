@@ -1526,6 +1526,36 @@ export const DaemonConfigReloadRequestSchema = z.object({
   requestId: z.string(),
 });
 
+export const DeviceAccessModeSchema = z.enum(["this_pc", "home_network", "vpn"]);
+
+export const DaemonNetworkGetDeviceAccessRequestSchema = z.object({
+  type: z.literal("daemon.network.get_device_access.request"),
+  requestId: z.string(),
+});
+
+export const DaemonNetworkSetDeviceAccessRequestSchema = z.object({
+  type: z.literal("daemon.network.set_device_access.request"),
+  requestId: z.string(),
+  mode: DeviceAccessModeSchema,
+  /** This PC's address on the user's VPN, required for `vpn`. */
+  vpnAddress: z.string().nullable().optional(),
+});
+
+export const ProvidersOpenAiCompatibleListModelsRequestSchema = z.object({
+  type: z.literal("providers.openai_compatible.list_models.request"),
+  requestId: z.string(),
+  /** The service's API address, such as `https://openrouter.ai/api/v1`. */
+  baseUrl: z.string(),
+  apiKey: z.string().optional(),
+  /** Reuse the key saved for this provider when `apiKey` is left out. */
+  providerId: z.string().optional(),
+});
+
+export const ProvidersLocalListRuntimesRequestSchema = z.object({
+  type: z.literal("providers.local.list_runtimes.request"),
+  requestId: z.string(),
+});
+
 export const DiagnosticsRequestSchema = z.object({
   type: z.literal("diagnostics.request"),
   requestId: z.string(),
@@ -3415,6 +3445,10 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   DaemonGetStatusRequestSchema,
   DaemonGetPairingOfferRequestSchema,
   DaemonConfigReloadRequestSchema,
+  DaemonNetworkGetDeviceAccessRequestSchema,
+  DaemonNetworkSetDeviceAccessRequestSchema,
+  ProvidersOpenAiCompatibleListModelsRequestSchema,
+  ProvidersLocalListRuntimesRequestSchema,
   DiagnosticsRequestSchema,
   PluginCatalogGetRequestSchema,
   PluginListRequestSchema,
@@ -3814,6 +3848,10 @@ export const ServerInfoStatusPayloadSchema = z
         daemonStatusRpc: z.boolean().optional(),
         // COMPAT(daemonConfigReload): added in v0.4.0, remove gate after 2027-02-14.
         daemonConfigReload: z.boolean().optional(),
+        // COMPAT(deviceAccess): added in v0.16.0, remove gate after 2027-11-13.
+        deviceAccess: z.boolean().optional(),
+        // COMPAT(apiKeyConnections): added in v0.16.0, remove gate after 2027-11-13.
+        apiKeyConnections: z.boolean().optional(),
         // COMPAT(speechSettings): added in v0.12.0, remove gate after 2027-04-18.
         speechSettings: z.boolean().optional(),
         // COMPAT(plugins): added in v0.3.0, remove gate after 2027-08-07.
@@ -5352,6 +5390,74 @@ export const DaemonGetPairingOfferResponseSchema = z.object({
       qr: z.string().nullable().optional(),
       /** False while only this PC can see Ganger; `url` is then empty. */
       available: z.boolean(),
+    })
+    .passthrough(),
+});
+
+const DeviceAccessStateSchema = z.object({
+  mode: DeviceAccessModeSchema,
+  vpnAddress: z.string().nullable(),
+  /** What `daemon.listen` is now, such as `0.0.0.0:6767`. */
+  listen: z.string().nullable(),
+  /** The addresses a pairing link offers, empty while only this PC can connect. */
+  endpoints: z.array(z.string()),
+  /** This PC's addresses on VPN interfaces such as Tailscale or WireGuard, best first. */
+  vpnCandidates: z.array(z.object({ address: z.string(), interfaceName: z.string() })),
+  /** Why the daemon cannot change who can reach it, or null when it can. */
+  locked: z.string().nullable(),
+});
+
+export const DaemonNetworkGetDeviceAccessResponseSchema = z.object({
+  type: z.literal("daemon.network.get_device_access.response"),
+  payload: z
+    .object({
+      requestId: z.string(),
+      access: DeviceAccessStateSchema,
+    })
+    .passthrough(),
+});
+
+export const DaemonNetworkSetDeviceAccessResponseSchema = z.object({
+  type: z.literal("daemon.network.set_device_access.response"),
+  payload: z
+    .object({
+      requestId: z.string(),
+      access: DeviceAccessStateSchema,
+      /** Why the change did not happen; `access` then shows what is still in effect. */
+      error: z.string().nullable(),
+    })
+    .passthrough(),
+});
+
+export const ProvidersOpenAiCompatibleListModelsResponseSchema = z.object({
+  type: z.literal("providers.openai_compatible.list_models.response"),
+  payload: z
+    .object({
+      requestId: z.string(),
+      models: z.array(z.string()),
+      error: z.string().nullable(),
+    })
+    .passthrough(),
+});
+
+const LocalModelRuntimeSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  /** OpenAI-compatible address on this PC, such as `http://127.0.0.1:11434/v1`. */
+  baseUrl: z.string(),
+  /** Whether its program is on this PC. */
+  installed: z.boolean(),
+  /** Whether its server answered on this PC just now. */
+  running: z.boolean(),
+  models: z.array(z.string()),
+});
+
+export const ProvidersLocalListRuntimesResponseSchema = z.object({
+  type: z.literal("providers.local.list_runtimes.response"),
+  payload: z
+    .object({
+      requestId: z.string(),
+      runtimes: z.array(LocalModelRuntimeSchema),
     })
     .passthrough(),
 });
@@ -7183,6 +7289,10 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   DaemonGetStatusResponseSchema,
   DaemonGetPairingOfferResponseSchema,
   DaemonConfigReloadResponseSchema,
+  DaemonNetworkGetDeviceAccessResponseSchema,
+  DaemonNetworkSetDeviceAccessResponseSchema,
+  ProvidersOpenAiCompatibleListModelsResponseSchema,
+  ProvidersLocalListRuntimesResponseSchema,
   DiagnosticsResponseSchema,
   GetDaemonConfigResponseMessageSchema,
   SetDaemonConfigResponseMessageSchema,
@@ -7443,6 +7553,12 @@ export type ListProviderFeaturesResponseMessage = z.infer<
 export type ListAvailableProvidersResponse = z.infer<typeof ListAvailableProvidersResponseSchema>;
 export type DaemonGetStatusResponse = z.infer<typeof DaemonGetStatusResponseSchema>;
 export type DaemonGetPairingOfferResponse = z.infer<typeof DaemonGetPairingOfferResponseSchema>;
+export type DeviceAccessMode = z.infer<typeof DeviceAccessModeSchema>;
+export type DeviceAccessStatePayload = z.infer<typeof DeviceAccessStateSchema>;
+export type DaemonNetworkSetDeviceAccessResponse = z.infer<
+  typeof DaemonNetworkSetDeviceAccessResponseSchema
+>;
+export type LocalModelRuntimePayload = z.infer<typeof LocalModelRuntimeSchema>;
 export type DaemonConfigReloadResponse = z.infer<typeof DaemonConfigReloadResponseSchema>;
 export type DiagnosticsResponse = z.infer<typeof DiagnosticsResponseSchema>;
 export type GetProvidersSnapshotResponseMessage = z.infer<
