@@ -47,6 +47,7 @@ interface TestPaseoDaemonOptions {
   resumeOnStartup?: boolean;
   resumePrompt?: string;
   pluginsEnabled?: PaseoDaemonConfig["pluginsEnabled"];
+  usageEnabled?: boolean;
   builtinPlugins?: BuiltinPluginLoader;
   plugins?: PaseoDaemonConfig["plugins"];
 }
@@ -215,6 +216,7 @@ async function prepareTestDaemonConfig(
     resumeOnStartup: options.resumeOnStartup,
     resumePrompt: options.resumePrompt,
     pluginsEnabled: options.pluginsEnabled,
+    usageEnabled: options.usageEnabled,
     plugins: options.plugins,
   };
   return { config, paseoHomeRoot, paseoHome, staticDir, createdDirs };

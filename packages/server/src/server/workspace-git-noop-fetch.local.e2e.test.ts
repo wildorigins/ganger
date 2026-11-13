@@ -200,7 +200,6 @@ async function measureFetchScenario(
   );
 
   try {
-    await fetchStarted.promise;
     await waitForCondition(
       "all sibling workspace snapshots to warm before the measured fetch runs",
       () =>
@@ -209,6 +208,8 @@ async function measureFetchScenario(
         service.getMetrics().workspaceRefreshInFlightCount === 0 &&
         service.getMetrics().workspaceRefreshQueuedCount === 0,
     );
+    void service.fetchRemote(fixture.worktrees[0]!);
+    await fetchStarted.promise;
 
     beforeFetch();
 
@@ -267,17 +268,9 @@ async function measureExternalFetchScenario(
   operations: Record<string, number>;
   snapshotUpdates: number;
 }> {
-  const initialFetchCompleted = createDeferred<void>();
   const service = new WorkspaceGitServiceImpl({
     logger: pino({ level: "silent" }),
     paseoHome: fixture.paseoHome,
-    deps: {
-      runGitFetch: async (cwd, observer) => {
-        const result = await fetchWorkspaceGitRemote(cwd, observer);
-        initialFetchCompleted.resolve();
-        return result;
-      },
-    },
   });
   const snapshotCounts = new Map(fixture.worktrees.map((cwd) => [cwd, 0]));
   const subscriptions = fixture.worktrees.map((cwd) =>
@@ -287,12 +280,21 @@ async function measureExternalFetchScenario(
   );
 
   try {
-    await initialFetchCompleted.promise;
     await waitForCondition(
       "all sibling workspace snapshots to warm before the external fetch runs",
       () =>
         [...snapshotCounts.values()].every((count) => count >= 1) &&
         service.getMetrics().repositoryWorkspaceLinkCount === SIBLING_COUNT &&
+        service.getMetrics().workspaceRefreshInFlightCount === 0 &&
+        service.getMetrics().workspaceRefreshQueuedCount === 0,
+    );
+    // Seed the daemon's view of the remote refs the way a user's refresh would, and let the
+    // refreshes it causes finish before measuring.
+    await service.fetchRemote(fixture.worktrees[0]!);
+    await waitForCondition(
+      "the seeding fetch's refreshes to settle",
+      () =>
+        service.getMetrics().fetchInFlightCount === 0 &&
         service.getMetrics().workspaceRefreshInFlightCount === 0 &&
         service.getMetrics().workspaceRefreshQueuedCount === 0,
     );

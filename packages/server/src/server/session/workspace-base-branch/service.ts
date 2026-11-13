@@ -55,7 +55,7 @@ export function createWorkspaceBaseBranchService(deps: Dependencies) {
           record.workspaceId === input.workspaceId ||
           resolve(record.worktreeRoot ?? record.cwd) === root,
       );
-      await deps.workspaceGitService.getSnapshot(root);
+      await deps.workspaceGitService.getSnapshot(root, { includeForge: false });
       const metadata = await readPaseoWorktreeMetadata(root);
       const baseRef = await setCheckoutBaseBranch({
         cwd: root,

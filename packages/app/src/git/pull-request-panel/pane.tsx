@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import {
   CircleCheck,
@@ -730,6 +730,7 @@ function kebabSlotStyle(visible: boolean) {
   return visible ? styles.kebabSlot : styles.kebabSlotHidden;
 }
 
+// Initials only: loading the forge's avatar image would tell its CDN who is reading the PR.
 function ActivityAvatar({ activity, size }: { activity: PrPaneActivity; size: number }) {
   const frameStyle = useMemo(
     () => [
@@ -743,18 +744,9 @@ function ActivityAvatar({ activity, size }: { activity: PrPaneActivity; size: nu
     ],
     [activity.avatarColor, size],
   );
-  const imageStyle = useMemo(() => ({ width: size, height: size, borderRadius: size / 2 }), [size]);
-  const imageSource = useMemo(
-    () => (activity.avatarUrl ? { uri: activity.avatarUrl } : null),
-    [activity.avatarUrl],
-  );
   return (
     <View style={frameStyle}>
-      {imageSource ? (
-        <Image source={imageSource} style={imageStyle} />
-      ) : (
-        <Text style={styles.avatarText}>{activity.author.slice(0, 1).toUpperCase()}</Text>
-      )}
+      <Text style={styles.avatarText}>{activity.author.slice(0, 1).toUpperCase()}</Text>
     </View>
   );
 }

@@ -179,8 +179,8 @@ function buildVoiceFeatureReadiness(params: {
   realtimeVoice: SpeechReadinessState;
   dictation: SpeechReadinessState;
   missingLocalModelIds: LocalSpeechModelId[];
-  backgroundDownloadInProgress: boolean;
-  backgroundDownloadError: string | null;
+  downloadInProgress: boolean;
+  downloadError: string | null;
 }): SpeechReadinessState {
   const enabled = params.realtimeVoice.enabled || params.dictation.enabled;
   if (!enabled) {
@@ -196,22 +196,22 @@ function buildVoiceFeatureReadiness(params: {
 
   if (params.missingLocalModelIds.length > 0) {
     const missingModelIds = [...params.missingLocalModelIds];
-    if (params.backgroundDownloadInProgress) {
+    if (params.downloadInProgress) {
       return {
         enabled: true,
         available: false,
         reasonCode: "model_download_in_progress",
-        message: `Voice features are unavailable while models download in the background (${joinModelIds(missingModelIds)}).`,
+        message: `Voice features are unavailable while models download (${joinModelIds(missingModelIds)}).`,
         retryable: true,
         missingModelIds,
       };
     }
-    if (params.backgroundDownloadError) {
+    if (params.downloadError) {
       return {
         enabled: true,
         available: false,
         reasonCode: "model_download_failed",
-        message: `Voice features are unavailable: model download failed (${params.backgroundDownloadError}).`,
+        message: `Voice features are unavailable: model download failed (${params.downloadError}).`,
         retryable: false,
         missingModelIds,
       };
@@ -220,7 +220,7 @@ function buildVoiceFeatureReadiness(params: {
       enabled: true,
       available: false,
       reasonCode: "models_missing",
-      message: `Voice features are unavailable: missing local models (${joinModelIds(missingModelIds)}).`,
+      message: `Voice features need local models that are not downloaded yet (${joinModelIds(missingModelIds)}). Download them in voice settings.`,
       retryable: true,
       missingModelIds,
     };
@@ -377,9 +377,9 @@ export function createSpeechService(
   let localVoiceTtsProvider: TextToSpeechProvider | null = null;
 
   let missingLocalModelIds: LocalSpeechModelId[] = [];
-  let backgroundDownloadInProgress = false;
-  let backgroundDownloadPromise: Promise<void> | null = null;
-  let backgroundDownloadError: string | null = null;
+  // Models only download when the user asks for one; nothing here fetches on its own.
+  const pendingDownloads = new Set<Promise<void>>();
+  let downloadError: string | null = null;
   let stopped = false;
   let monitorTimeout: ReturnType<typeof setTimeout> | null = null;
   let reconcileQueue: Promise<void> = Promise.resolve();
@@ -410,16 +410,16 @@ export function createSpeechService(
       realtimeVoice,
       dictation,
       missingLocalModelIds,
-      backgroundDownloadInProgress,
-      backgroundDownloadError,
+      downloadInProgress: pendingDownloads.size > 0,
+      downloadError,
     });
     return {
       generatedAt: new Date().toISOString(),
       requiredLocalModelIds: localModelConfig?.defaultModelIds ?? [],
       missingLocalModelIds: [...missingLocalModelIds],
       download: {
-        inProgress: backgroundDownloadInProgress,
-        error: backgroundDownloadError,
+        inProgress: pendingDownloads.size > 0,
+        error: downloadError,
       },
       realtimeVoice: {
         ...realtimeVoice,
@@ -568,54 +568,6 @@ export function createSpeechService(
     }, SPEECH_RUNTIME_MONITOR_INTERVAL_MS);
   };
 
-  const startBackgroundDownload = (): void => {
-    if (stopped || backgroundDownloadInProgress || !modelLibrary) {
-      return;
-    }
-    const modelsDir = modelLibrary.getModelsDir();
-    const modelIds = [...missingLocalModelIds];
-    if (modelIds.length === 0) {
-      return;
-    }
-
-    backgroundDownloadInProgress = true;
-    backgroundDownloadError = null;
-    publishReadinessIfChanged();
-
-    logger.info(
-      {
-        modelsDir,
-        modelIds,
-      },
-      "Starting background download for missing local speech models",
-    );
-
-    backgroundDownloadPromise = (async () => {
-      try {
-        await Promise.all(modelIds.map((modelId) => modelLibrary.download(modelId)));
-        await runReconcile();
-        backgroundDownloadError = null;
-      } catch (error) {
-        backgroundDownloadError = error instanceof Error ? error.message : String(error);
-        publishReadinessIfChanged();
-        logger.error(
-          {
-            err: error,
-            modelIds,
-          },
-          "Background local speech model download failed",
-        );
-      } finally {
-        backgroundDownloadInProgress = false;
-        await refreshMissingLocalModels().catch((error) => {
-          logger.warn({ err: error }, "Failed to refresh local speech model status after download");
-        });
-        publishReadinessIfChanged();
-        scheduleMonitor();
-      }
-    })();
-  };
-
   const runMonitorTick = async (): Promise<void> => {
     if (stopped) {
       return;
@@ -627,17 +579,9 @@ export function createSpeechService(
         snapshot.voiceFeature.enabled &&
         !snapshot.voiceFeature.available &&
         missingLocalModelIds.length === 0 &&
-        !backgroundDownloadInProgress
+        pendingDownloads.size === 0
       ) {
         await runReconcile();
-      }
-
-      if (
-        missingLocalModelIds.length > 0 &&
-        !backgroundDownloadInProgress &&
-        !backgroundDownloadError
-      ) {
-        startBackgroundDownload();
       }
     } catch (error) {
       logger.warn({ err: error }, "Speech runtime monitor tick failed");
@@ -647,13 +591,12 @@ export function createSpeechService(
     }
   };
 
-  const reconcileAndFetchMissingModels = async (): Promise<void> => {
+  // Missing models are reported, never fetched. The monitor only rereads the models
+  // directory, so voice comes up once the user downloads or copies the models in.
+  const reconcileAndWatchMissingModels = async (): Promise<void> => {
     await runReconcile();
     const snapshot = computeReadinessSnapshot();
     if (snapshot.voiceFeature.enabled && !snapshot.voiceFeature.available) {
-      if (missingLocalModelIds.length > 0) {
-        startBackgroundDownload();
-      }
       scheduleMonitor();
     }
   };
@@ -663,13 +606,13 @@ export function createSpeechService(
     openaiConfig = next.openaiConfig;
     providers = resolveRequestedSpeechProviders(speechConfig);
     requestedProviders = describeRequestedProviders(providers);
-    // A failure for the previous selection must not block downloading the new one.
-    backgroundDownloadError = null;
+    // A failure for the previous selection says nothing about the new one.
+    downloadError = null;
     logReconciliationStart();
     if (!started || stopped) {
       return;
     }
-    void reconcileAndFetchMissingModels().catch((error) => {
+    void reconcileAndWatchMissingModels().catch((error) => {
       logger.error({ err: error }, "Speech runtime failed to apply new configuration");
     });
   };
@@ -688,12 +631,23 @@ export function createSpeechService(
   };
 
   const downloadLocalModel = (modelId: LocalSpeechModelId): void => {
-    void requireModelLibrary()
+    const library = requireModelLibrary();
+    downloadError = null;
+    const download: Promise<void> = library
       .download(modelId)
-      .then(() => runMonitorTick())
-      .catch((error) => {
-        logger.warn({ err: error, modelId }, "Local speech model download failed");
-      });
+      .then(
+        () => undefined,
+        (error: unknown) => {
+          downloadError = error instanceof Error ? error.message : String(error);
+          logger.warn({ err: error, modelId }, "Local speech model download failed");
+        },
+      )
+      .finally(() => {
+        pendingDownloads.delete(download);
+      })
+      .then(() => runMonitorTick());
+    pendingDownloads.add(download);
+    publishReadinessIfChanged();
   };
 
   const deleteLocalModel = async (modelId: LocalSpeechModelId): Promise<void> => {
@@ -710,7 +664,7 @@ export function createSpeechService(
     started = true;
     void (async () => {
       try {
-        await reconcileAndFetchMissingModels();
+        await reconcileAndWatchMissingModels();
         if (!readySettled) {
           readySettled = true;
           resolveReady();
@@ -733,8 +687,7 @@ export function createSpeechService(
     }
     localCleanup();
     await modelLibrary?.stop();
-    await backgroundDownloadPromise?.catch(() => undefined);
-    backgroundDownloadPromise = null;
+    await Promise.allSettled(pendingDownloads);
   };
 
   return {

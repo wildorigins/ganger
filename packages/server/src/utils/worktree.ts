@@ -1873,9 +1873,9 @@ async function resolveBaseBranchForWorktree(
 // answers (a VPN-only host while off the VPN) must fall back to the cached ref well before that.
 const REMOTE_BASE_REFRESH_TIMEOUT_MS = 15_000;
 
-// A remote-tracking base is only as fresh as the last fetch, and the background fetch only runs
-// while a workspace of the repository is observed. Refresh the one base branch so the new branch
-// starts at the remote tip; when the fetch fails (offline, auth) the cached ref is still usable.
+// A remote-tracking base is only as fresh as the last fetch, and Ganger never fetches on its own.
+// Creating a branch from it is an explicit request, so refresh the one base branch here so the new
+// branch starts at the remote tip; when the fetch fails (offline, auth) the cached ref is still usable.
 async function refreshRemoteTrackingBaseRef(cwd: string, baseRef: string): Promise<void> {
   if (!baseRef.startsWith("refs/remotes/")) {
     return;

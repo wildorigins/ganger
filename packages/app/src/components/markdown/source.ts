@@ -120,6 +120,39 @@ export interface MarkdownImage {
   title: string | null;
   start: number;
   end: number;
+  /** A link cannot contain the placeholder's own load link, so linked images get the label only. */
+  inLink: boolean;
+}
+
+/** Images that would be fetched from the internet by the device showing the Markdown. */
+export function isRemoteMarkdownImage(source: string): boolean {
+  return /^https?:/i.test(source.trim());
+}
+
+// The query string keeps the assistant file link parser from reading this as a path.
+const LOAD_IMAGE_URL_PREFIX = "ganger-image:load?src=";
+
+export function markdownImageLoadUrl(source: string): string {
+  return `${LOAD_IMAGE_URL_PREFIX}${encodeURIComponent(source)}`;
+}
+
+export function parseMarkdownImageLoadUrl(url: string): string | null {
+  if (!url.startsWith(LOAD_IMAGE_URL_PREFIX)) return null;
+  try {
+    return decodeURIComponent(url.slice(LOAD_IMAGE_URL_PREFIX.length));
+  } catch {
+    return null;
+  }
+}
+
+function remoteImageLabel(image: MarkdownImage): string {
+  const alt = image.alt.trim();
+  if (alt) return alt;
+  try {
+    return new URL(image.source.trim()).hostname || image.source;
+  } catch {
+    return image.source;
+  }
 }
 
 function workspaceHoverTitle(link: Link, markup: string, workspaceRoot?: string): string | null {
@@ -195,6 +228,7 @@ export function prepareMarkdownSource(
         title: target.title ?? null,
         start,
         end,
+        inLink: linkDepth > 0,
       });
   }
   // Line boundaries already turned into paragraph breaks, by offset of their newline.
@@ -236,6 +270,7 @@ export function prepareMarkdownSource(
       if (lineEnd < end) split(lineEnd);
     }
   }
+  let linkDepth = 0;
   function visit(node: Nodes, previous?: Nodes) {
     const position = node.position;
     if (position?.start.offset !== undefined && position.end.offset !== undefined) {
@@ -282,8 +317,12 @@ export function prepareMarkdownSource(
         if (text !== source.slice(start, end)) edits.push({ start, end, text });
       }
     }
-    if ("children" in node)
+    if ("children" in node) {
+      const isLink = node.type === "link" || node.type === "linkReference";
+      if (isLink) linkDepth += 1;
       node.children.forEach((child, index) => visit(child, node.children[index - 1]));
+      if (isLink) linkDepth -= 1;
+    }
   }
   visit(getTree());
   return {
@@ -293,9 +332,24 @@ export function prepareMarkdownSource(
       urls: ReadonlyMap<string, string> = new Map(),
       unavailableImages: ReadonlySet<string> = new Set(),
       pendingImages: ReadonlySet<string> = new Set(),
+      deferredImages: { sources: ReadonlySet<string>; loadLabel: string } = {
+        sources: new Set(),
+        loadLabel: "",
+      },
     ) {
       const replacements = [...edits];
       for (const image of images) {
+        if (deferredImages.sources.has(image.source)) {
+          const label = `*${escapeMarkdownText(remoteImageLabel(image))}*`;
+          replacements.push({
+            start: image.start,
+            end: image.end,
+            text: image.inLink
+              ? label
+              : `${label} · [${escapeMarkdownText(deferredImages.loadLabel)}](<${markdownImageLoadUrl(image.source)}>)`,
+          });
+          continue;
+        }
         const unavailable = unavailableImages.has(image.source);
         const pending = pendingImages.has(image.source);
         if (!unavailable && !pending && /^(https?:|data:|blob:)/i.test(image.source)) continue;

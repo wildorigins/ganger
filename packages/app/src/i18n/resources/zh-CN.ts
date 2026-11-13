@@ -354,6 +354,7 @@ export const zhCN: TranslationResources = {
       imageUnavailable: "图片不可用",
       imagePreviewUnavailable: "图片预览不可用。",
       imagePreviewLoadFailed: "无法加载图片预览。",
+      loadRemoteImage: "加载图片",
       review: "审查",
       commentsOne: "1 条评论",
       commentsMany: "{{count}} 条评论",

@@ -359,6 +359,7 @@ export const fr: TranslationResources = {
       imageUnavailable: "Image indisponible",
       imagePreviewUnavailable: "Aperçu de l’image indisponible.",
       imagePreviewLoadFailed: "Impossible de charger l’aperçu de l’image.",
+      loadRemoteImage: "Charger l’image",
       review: "Revue",
       commentsOne: "1 commentaire",
       commentsMany: "{{count}} commentaires",

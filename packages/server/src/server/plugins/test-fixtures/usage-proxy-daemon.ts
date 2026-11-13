@@ -10,6 +10,7 @@ const sources = ["claude-usage-source", "codex-usage-source"];
 // Built-ins run inside the daemon; directory plugins initialize their own subprocess network.
 if (mode === "builtin") initializeEnvironmentProxy();
 const daemon = await createTestPaseoDaemon({
+  usageEnabled: true,
   pluginsEnabled: mode === "directory",
   builtinPlugins: new BuiltinPluginLoader(
     resolveBuiltinPluginsRoot(),

@@ -208,7 +208,7 @@ async function withAuthenticatedRemote(
 }
 
 test.skipIf(process.platform === "win32")(
-  "background fetches never invoke askpass when credentials are missing",
+  "requested fetches never invoke askpass when credentials are missing",
   async () => {
     await withAuthenticatedRemote(async ({ cwd, run, root }) => {
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -223,7 +223,7 @@ test.skipIf(process.platform === "win32")(
 );
 
 test.skipIf(process.platform === "win32")(
-  "background fetches still use stored credentials",
+  "requested fetches still use stored credentials",
   async () => {
     await withAuthenticatedRemote(async ({ cwd, run, root, origin, expectedOid }) => {
       const credentials = join(root, "credentials");

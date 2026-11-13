@@ -351,6 +351,7 @@ export const en = {
       imageUnavailable: "Image unavailable",
       imagePreviewUnavailable: "Image preview unavailable.",
       imagePreviewLoadFailed: "Unable to load image preview.",
+      loadRemoteImage: "Load image",
       review: "Review",
       commentsOne: "1 comment",
       commentsMany: "{{count}} comments",

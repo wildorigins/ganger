@@ -1,4 +1,5 @@
 import { memo, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { EnrichedMarkdownText, type LinkPressEvent } from "react-native-enriched-markdown";
 import { withUnistyles } from "react-native-unistyles";
 import {
@@ -16,7 +17,7 @@ import { density, resolveDensity } from "@/styles/density";
 import { MarkdownBlockStack } from "./block-stack";
 import { WEB_RENDERERS } from "./renderers";
 import { createMarkdownStyles } from "./styles";
-import { PENDING_MARKDOWN_IMAGE } from "./source";
+import { PENDING_MARKDOWN_IMAGE, parseMarkdownImageLoadUrl } from "./source";
 import { splitStreamingMarkdown } from "./streaming";
 import { useMarkdownSource, type MarkdownImageContext } from "./images";
 
@@ -54,6 +55,15 @@ export interface MarkdownRendererProps extends MarkdownImageContext {
   agentCommands?: boolean;
 }
 
+// Remote images the user chose to load this session, so a message scrolled out of a
+// virtualized list and back does not ask again.
+const loadedRemoteImages = new Set<string>();
+
+interface RemoteImageProps {
+  loadedImages: ReadonlySet<string>;
+  onLoadImage: (source: string) => void;
+}
+
 /** All Markdown surfaces share the same engine and source adaptation. */
 export const MarkdownRenderer = memo(function MarkdownRenderer(props: MarkdownRendererProps) {
   const streaming = !isWeb && !!props.streaming;
@@ -63,17 +73,38 @@ export const MarkdownRenderer = memo(function MarkdownRenderer(props: MarkdownRe
     () => splitStreamingMarkdown(completeLines, true).head.length,
     [completeLines],
   );
+  // Held above the streaming split so a loaded image stays loaded when it moves between parts.
+  const [loadedImages, setLoadedImages] = useState<ReadonlySet<string>>(
+    () => new Set(loadedRemoteImages),
+  );
+  const onLoadImage = useStableEvent((source: string) => {
+    loadedRemoteImages.add(source);
+    setLoadedImages((current) => (current.has(source) ? current : new Set(current).add(source)));
+  });
   const Part = props.agentCommands ? CommandMarkdownPart : MarkdownPart;
-  if (!streaming || boundary === 0) return <Part {...props} />;
+  if (!streaming || boundary === 0)
+    return <Part {...props} loadedImages={loadedImages} onLoadImage={onLoadImage} />;
   return (
     <MarkdownBlockStack>
-      <Part {...props} text={props.text.slice(0, boundary)} />
-      <Part {...props} text={props.text.slice(boundary)} />
+      <Part
+        {...props}
+        text={props.text.slice(0, boundary)}
+        loadedImages={loadedImages}
+        onLoadImage={onLoadImage}
+      />
+      <Part
+        {...props}
+        text={props.text.slice(boundary)}
+        loadedImages={loadedImages}
+        onLoadImage={onLoadImage}
+      />
     </MarkdownBlockStack>
   );
 });
 
-const CommandMarkdownPart = memo(function CommandMarkdownPart(props: MarkdownRendererProps) {
+const CommandMarkdownPart = memo(function CommandMarkdownPart(
+  props: MarkdownRendererProps & RemoteImageProps,
+) {
   const commandHints = useAgentCommandHints();
   return <MarkdownPart {...props} commandHints={commandHints} />;
 });
@@ -87,8 +118,11 @@ const MarkdownPart = memo(function MarkdownPart({
   onLinkPress,
   agentCommands: _agentCommands,
   commandHints = null,
+  loadedImages,
+  onLoadImage,
   ...imageContext
-}: MarkdownRendererProps & { commandHints?: CommandHints | null }) {
+}: MarkdownRendererProps & RemoteImageProps & { commandHints?: CommandHints | null }) {
+  const { t } = useTranslation();
   const environment = useAssistantFileLinkEnvironment();
   const actions = useAssistantFileLinkActions();
   const forgeShorthand = useForgeShorthand();
@@ -106,9 +140,15 @@ const MarkdownPart = memo(function MarkdownPart({
       client,
     },
     { commandNames: commandHints?.names, forgeReferencePattern: forgeShorthand?.pattern },
+    { loaded: loadedImages, loadLabel: t("message.attachments.loadRemoteImage") },
   );
   const [image, setImage] = useState<ImageLightboxSource | null>(null);
   const pressLink = useStableEvent(({ url, sourceType }: LinkPressEvent) => {
+    const imageToLoad = parseMarkdownImageLoadUrl(url);
+    if (imageToLoad !== null) {
+      onLoadImage(imageToLoad);
+      return;
+    }
     const command = commandHints && matchCommandLink(url, sourceType, commandHints.names);
     if (command) {
       commandHints.insert(command);

@@ -18,6 +18,8 @@ export function decodeMarkdownImage(uri: string, decode: ImageDecoder): Promise<
 }
 
 interface MarkdownImageLoadState {
+  /** A remote image the user has not chosen to load yet. */
+  deferred?: boolean;
   canAcquire: boolean;
   url: string | undefined;
   acquisitionFailed: boolean;
@@ -27,7 +29,8 @@ interface MarkdownImageLoadState {
 
 export function getMarkdownImageStatus(
   state: MarkdownImageLoadState,
-): "pending" | "ready" | "unavailable" {
+): "deferred" | "pending" | "ready" | "unavailable" {
+  if (state.deferred) return "deferred";
   const cannotResolve = !state.canAcquire && state.url === undefined;
   if (cannotResolve || state.acquisitionFailed || state.decodeFailed) return "unavailable";
   return state.decoded ? "ready" : "pending";

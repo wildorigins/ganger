@@ -75,12 +75,14 @@ import { checkoutLiteFromGitSnapshot } from "./workspace-registry-model.js";
 import { createWatcherLivenessCanary } from "./watcher-liveness-canary.js";
 
 const WORKSPACE_GIT_WATCH_DEBOUNCE_MS = 1_000;
-export const BACKGROUND_GIT_FETCH_INTERVAL_MS = 180_000;
 const FETCH_METADATA_ECHO_TTL_MS = 5_000;
 export const WORKSPACE_GIT_OBSERVATION_REENSURE_INTERVAL_MS = 60_000;
 const FORGE_PR_STATUS_POLL_FAST_INTERVAL_MS = 20_000;
 const FORGE_PR_STATUS_POLL_SLOW_INTERVAL_MS = 120_000;
 const FORGE_PR_STATUS_POLL_ERROR_BACKOFF_CAP_MS = 300_000;
+// Without background polling, a client read re-asks the forge once the cached status is this old.
+// It matches the fast poll cadence so a PR panel left open sees roughly the same freshness.
+export const FORGE_ON_DEMAND_MAX_AGE_MS = FORGE_PR_STATUS_POLL_FAST_INTERVAL_MS;
 const DEGRADED_GIT_POLL_INTERVAL_MS = 5_000;
 // Degraded polling shells out a full Git refresh per tick, and the repositories that defeat the
 // recursive watcher are the ones where that refresh is expensive. At a fixed cadence the daemon
@@ -257,6 +259,11 @@ export interface WorkspaceGitService {
   scheduleRefreshForCwd(cwd: string): void;
   onWorkspaceStateMayHaveChanged(cwd: string): void;
   invalidateForge(cwd: string): void;
+  /**
+   * Runs `git fetch origin --prune` for the checkout. Ganger never fetches on its own, so remote
+   * ahead/behind state only moves when a user action calls this (or runs pull/push).
+   */
+  fetchRemote(cwd: string): Promise<void>;
   getMetrics(): WorkspaceGitServiceMetrics;
   dispose(): Promise<void>;
 }
@@ -426,6 +433,12 @@ interface WorkspaceGitServiceOptions {
   worktreesRoot?: string;
   fileObserver?: FileObserver;
   deps?: Partial<WorkspaceGitServiceDependencies>;
+  /**
+   * Whether the daemon may contact the forge (gh/glab/tea) on its own: PR status polling, forge
+   * reads on watch start and after agent turns. Off by default so forge traffic only follows a
+   * client request. Auto-archive after merge turns it on because it has to notice merges.
+   */
+  isBackgroundForgePollingEnabled?: () => boolean;
 }
 
 class WorkspaceGitServiceDisposedError extends Error {
@@ -483,7 +496,6 @@ interface RepoGitTarget {
   fallbackPollTimer: NodeJS.Timeout | null;
   fallbackPollQuietTickCount: number;
   recovery: WatchRecoveryState;
-  intervalId: NodeJS.Timeout | null;
   fetchInFlight: boolean;
   bufferedFetchMetadataEvents: FileChange[];
   recentFetchRemoteRefChanges: Map<
@@ -635,6 +647,7 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
   private readonly fileObserver: FileObserver;
   private readonly deps: WorkspaceGitServiceDependencies;
   private readonly forgeResolver: ForgeResolver;
+  private readonly isBackgroundForgePollingEnabled: () => boolean;
   private readonly workspaceRefreshLimit = pLimit({
     concurrency: WORKSPACE_GIT_REFRESH_CONCURRENCY,
     rejectOnClear: true,
@@ -689,6 +702,7 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
       this.fileObserver.subscribe.bind(this.fileObserver),
       options.deps,
     );
+    this.isBackgroundForgePollingEnabled = options.isBackgroundForgePollingEnabled ?? (() => false);
     this.forgeResolver = createForgeResolver({
       createService: (forge) => this.deps.forgeOverrides?.[forge] ?? createForgeService(forge),
     });
@@ -799,7 +813,24 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
     const request = this.normalizeRefreshRequest(options, "getSnapshot");
     const target = this.ensureWorkspaceTarget(cwd);
     if (!request.force && target.latestSnapshot) {
-      return target.latestSnapshot;
+      if (!request.includeForge || !this.needsOnDemandForgeRefresh(target)) {
+        return target.latestSnapshot;
+      }
+      if (target.refreshState.status === "in-flight") {
+        // A refresh loop that has already decided to exit drops anything queued onto it, so wait
+        // for it to finish and then ask for the forge read in a refresh of its own.
+        await target.refreshState.promise.catch(() => undefined);
+        if (!this.needsOnDemandForgeRefresh(target) && target.latestSnapshot) {
+          return target.latestSnapshot;
+        }
+      }
+      return this.requestWorkspaceSnapshot(target, {
+        ...request,
+        refreshStructure: false,
+        refreshWorktree: false,
+        // A forge-only read runs no Git commands, so the Git shell-out throttle does not apply.
+        queueIfBusy: true,
+      });
     }
     if (target.folderMissing) {
       await this.resumeWorkspaceIfFolderRestored(target);
@@ -1092,6 +1123,11 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
       return;
     }
     this.invalidateForge(normalizedCwd);
+    const includeForge = this.isBackgroundForgePollingEnabled();
+    if (!includeForge) {
+      // The agent may have pushed or opened a PR. Let the next client read ask the forge again.
+      target.latestForgeLoadedAtMs = null;
+    }
     if (target.folderMissing) {
       void this.resumeWorkspaceIfFolderRestored(target);
       return;
@@ -1099,9 +1135,34 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
     this.scheduleWorkspaceRefresh(target, {
       origin: "demand",
       force: true,
-      includeForge: true,
+      includeForge,
       reason: "external-state-change",
     });
+  }
+
+  /**
+   * Re-evaluates forge polling for every watched workspace after the background forge setting
+   * changes, so turning auto-archive on or off takes effect without a restart.
+   */
+  refreshBackgroundForgePolling(): void {
+    if (this.disposed) {
+      return;
+    }
+    for (const target of this.workspaceTargets.values()) {
+      if (target.listeners.size > 0) {
+        this.updateForgePrStatusPollForTarget(target);
+      }
+    }
+  }
+
+  private needsOnDemandForgeRefresh(target: WorkspaceGitTarget): boolean {
+    if (target.forgePrStatusPollSubscription) {
+      return false;
+    }
+    if (target.latestForge === null || target.latestForgeLoadedAtMs === null) {
+      return true;
+    }
+    return this.deps.now().getTime() - target.latestForgeLoadedAtMs >= FORGE_ON_DEMAND_MAX_AGE_MS;
   }
 
   /**
@@ -1112,6 +1173,38 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
   invalidateForge(cwd: string): void {
     this.assertNotDisposed();
     this.forgeResolver.invalidate(resolve(cwd));
+  }
+
+  async fetchRemote(cwd: string): Promise<void> {
+    this.assertNotDisposed();
+    const normalizedCwd = resolve(cwd);
+    const workspaceTarget = this.workspaceTargets.get(normalizedCwd);
+    const facts = workspaceTarget?.latestFacts;
+    const hasOrigin =
+      facts?.isGit === true
+        ? facts.remoteUrl !== null
+        : await this.deps.hasOriginRemote(normalizedCwd);
+    if (!hasOrigin) {
+      return;
+    }
+    const repoTarget = workspaceTarget?.repoGitRoot
+      ? this.repoTargets.get(workspaceTarget.repoGitRoot)
+      : undefined;
+    if (repoTarget && !repoTarget.closed) {
+      await this.runRepoFetch(repoTarget, normalizedCwd);
+      return;
+    }
+    // Nothing observes this repository's refs, so the caller's forced snapshot read is what
+    // picks up the fetched remote state.
+    try {
+      await this.deps.runGitFetch(
+        normalizedCwd,
+        { onRefSnapshot: () => {} },
+        createRunGitCommand("requested-fetch"),
+      );
+    } catch (error) {
+      this.logger.warn({ err: error, cwd: normalizedCwd }, "Requested git fetch failed");
+    }
   }
 
   dispose(): Promise<void> {
@@ -1330,7 +1423,7 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
         force: false,
         refreshStructure: true,
         refreshWorktree: true,
-        includeForge: true,
+        includeForge: this.isBackgroundForgePollingEnabled(),
         reason: "initial",
         queueIfBusy: false,
         movedRemoteRefs: new Set(),
@@ -2411,7 +2504,6 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
       fallbackPollTimer: null,
       fallbackPollQuietTickCount: 0,
       recovery: { attemptCount: 0, timer: null, establishedAt: null },
-      intervalId: null,
       fetchInFlight: false,
       bufferedFetchMetadataEvents: [],
       recentFetchRemoteRefChanges: new Map(),
@@ -2420,35 +2512,6 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
     };
     this.repoTargets.set(repoGitRoot, repoTarget);
     await this.startRepoMetadataObservation(repoTarget);
-    if (repoTarget.closed || this.repoTargets.get(repoGitRoot) !== repoTarget) {
-      return;
-    }
-
-    const fetchWorkspaceTarget = Array.from(repoTarget.workspaceKeys)
-      .map((workspaceKey) => this.workspaceTargets.get(workspaceKey))
-      .find(
-        (candidate): candidate is WorkspaceGitTarget =>
-          candidate !== undefined && this.isActiveObservedWorkspaceTarget(candidate),
-      );
-    if (!fetchWorkspaceTarget) {
-      return;
-    }
-    repoTarget.cwd = fetchWorkspaceTarget.cwd;
-    const facts = fetchWorkspaceTarget.latestFacts;
-    const hasOrigin =
-      facts?.isGit === true
-        ? facts.remoteUrl !== null
-        : await this.deps.hasOriginRemote(fetchWorkspaceTarget.cwd);
-    if (repoTarget.closed || this.repoTargets.get(repoGitRoot) !== repoTarget) {
-      return;
-    }
-    if (!hasOrigin) {
-      return;
-    }
-    repoTarget.intervalId = setInterval(() => {
-      void this.runRepoFetch(repoTarget);
-    }, BACKGROUND_GIT_FETCH_INTERVAL_MS);
-    void this.runRepoFetch(repoTarget);
   }
 
   private async startRepoMetadataObservation(
@@ -3057,7 +3120,7 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
   }
 
   private updateForgePrStatusPollForTarget(target: WorkspaceGitTarget): void {
-    if (!this.isActiveObservedWorkspaceTarget(target)) {
+    if (!this.isActiveObservedWorkspaceTarget(target) || !this.isBackgroundForgePollingEnabled()) {
       this.stopForgePrStatusPollForTarget(target);
       return;
     }
@@ -3708,7 +3771,8 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
 
     if (previousForgePrStatusPollKey !== this.getForgePrStatusPollKey(target)) {
       target.latestForge = buildForgeUnavailableSnapshot();
-      target.latestForgeLoadedAtMs = target.latestGitLoadedAtMs;
+      // A placeholder, not a forge answer: the next client read should fetch the new head's PR.
+      target.latestForgeLoadedAtMs = null;
     }
     return facts;
   }
@@ -3835,16 +3899,14 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
     }
   }
 
-  private async runRepoFetch(target: RepoGitTarget): Promise<void> {
+  private async runRepoFetch(target: RepoGitTarget, cwd: string): Promise<void> {
     if (target.fetchInFlight) {
       return;
     }
 
     target.fetchInFlight = true;
-    this.logger.debug(
-      { repoGitRoot: target.repoGitRoot, cwd: target.cwd },
-      "Running background git fetch",
-    );
+    target.cwd = cwd;
+    this.logger.debug({ repoGitRoot: target.repoGitRoot, cwd }, "Running requested git fetch");
 
     let result: WorkspaceGitFetchResult | null = null;
     const eventsBeforeFetchSnapshot: FileChange[] = [];
@@ -3860,12 +3922,12 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
               }
             },
           },
-          createRunGitCommand("background-fetch", { priority: "background" }),
+          createRunGitCommand("requested-fetch"),
         );
       } catch (error) {
         this.logger.warn(
           { err: error, repoGitRoot: target.repoGitRoot, cwd: target.cwd },
-          "Background git fetch failed",
+          "Requested git fetch failed",
         );
       }
       this.applyRepoFetchResult(target, result, eventsBeforeFetchSnapshot);
@@ -3887,7 +3949,7 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
       if (result) {
         this.logger.warn(
           { err: result.error, repoGitRoot: target.repoGitRoot, cwd: target.cwd },
-          "Background git fetch ref classification failed; using structural refresh",
+          "Git fetch ref classification failed; using structural refresh",
         );
       }
       this.scheduleRepoMetadataRefresh(target, "repo-fetch-unclassified", false);
@@ -3896,7 +3958,7 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
     if (result.error) {
       this.logger.warn(
         { err: result.error, repoGitRoot: target.repoGitRoot, cwd: target.cwd },
-        "Background git fetch completed with errors after changing refs",
+        "Git fetch completed with errors after changing refs",
       );
     }
     const expiresAtMs = this.deps.now().getTime() + FETCH_METADATA_ECHO_TTL_MS;
@@ -4083,10 +4145,6 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
 
   private closeRepoTarget(target: RepoGitTarget): void {
     target.closed = true;
-    if (target.intervalId) {
-      clearInterval(target.intervalId);
-      target.intervalId = null;
-    }
     if (target.fallbackPollTimer) {
       clearTimeout(target.fallbackPollTimer);
       target.fallbackPollTimer = null;

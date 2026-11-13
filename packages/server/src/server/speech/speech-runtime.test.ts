@@ -204,11 +204,63 @@ describe("createSpeechService readiness", () => {
     });
     runtime.start();
     await runtime.ready;
+    runtime.downloadLocalModel("parakeet-tdt-0.6b-v2-int8");
     expect(ensureSherpaOnnxModelMock).toHaveBeenCalledOnce();
+    expect(runtime.getReadiness().voiceFeature.reasonCode).toBe("model_download_in_progress");
 
     await runtime.stop();
 
     expect(downloadSignal?.aborted).toBe(true);
+  });
+
+  it("reports missing models without downloading them when voice is enabled", async () => {
+    vi.useFakeTimers();
+    try {
+      initializeLocalSpeechServicesMock.mockResolvedValue({
+        turnDetectionService: null,
+        sttService: null,
+        ttsService: null,
+        dictationSttService: null,
+        localVoiceTtsProvider: null,
+        localModelConfig: {
+          modelsDir: "/tmp/missing-local-speech-models",
+          defaultModelIds: ["parakeet-tdt-0.6b-v2-int8"],
+        },
+        availability: {
+          configured: true,
+          modelsDir: "/tmp/missing-local-speech-models",
+        },
+        cleanup: () => {},
+      });
+
+      const voiceConfig = createSpeechConfig({
+        dictationStt: { provider: "local", enabled: true, explicit: true },
+        voiceTurnDetection: { provider: "local", enabled: true, explicit: true },
+        voiceStt: { provider: "local", enabled: true, explicit: true },
+        voiceTts: { provider: "local", enabled: true, explicit: true },
+      });
+      const runtime = createSpeechService({
+        logger: pino({ level: "silent" }),
+        speechConfig: voiceConfig,
+      });
+      runtime.start();
+      await runtime.ready;
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+
+      expect(ensureSherpaOnnxModelMock).not.toHaveBeenCalled();
+      const readiness = runtime.getReadiness();
+      expect(readiness.voiceFeature.reasonCode).toBe("models_missing");
+      expect(readiness.voiceFeature.missingModelIds).toEqual(["parakeet-tdt-0.6b-v2-int8"]);
+      expect(readiness.download.inProgress).toBe(false);
+
+      runtime.reconfigure({ speechConfig: voiceConfig });
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(ensureSherpaOnnxModelMock).not.toHaveBeenCalled();
+
+      await runtime.stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -5,23 +5,20 @@ description: Build and manage trusted local Ganger plugins. Use when the user as
 
 # Ganger plugins
 
-Build or manage the requested plugin directly. Use the current public docs to catch contract changes, but keep working from this skill if the network is unavailable.
+Build or manage the requested plugin directly from this skill and the SDK types installed in the plugin project.
 
 Use the user's request and current conversation as input, including any arguments supplied with the skill invocation.
 
-## Check current documentation
+## Check the current contract
 
-Fetch [https://paseo.sh/llms.txt](https://paseo.sh/llms.txt) first. Select and fetch the current plugin Markdown pages from that index before changing a plugin:
-
-- [Plugin quickstart](https://paseo.sh/docs/plugins.md) ([browser page](https://paseo.sh/docs/plugins))
-- [Publishing](https://paseo.sh/docs/plugins/publishing.md): npm package contents, dependencies, Git preparation, and private registries.
-- [Plugin reference](https://paseo.sh/docs/plugins/reference.md) ([browser page](https://paseo.sh/docs/plugins/reference))
-
-Use the deployed docs when they disagree with this skill. Do not send the user away to read them instead of completing the work.
+Ganger has no hosted documentation and makes no network calls of its own, so do not fetch plugin docs from the internet. The type declarations of the installed `@getpaseo/plugin` package (`node_modules/@getpaseo/plugin/dist`) are the current contract: read them before relying on an API, and trust them when they disagree with this skill.
 
 In the Ganger repository, use `public-docs/plugins/reference.md` for the checkout's API, including
 unreleased changes. Use `docs/plugins.md` for maintainer guidance. Complete contracts belong in the
 public docs; this skill indexes the references and examples.
+
+`reference.md`, `publishing.md` and `plugin-examples/` below are files in the Ganger repository
+(`public-docs/plugins/` and `plugin-examples/`). Outside a checkout, rely on the SDK types.
 
 ## What a plugin can contribute
 
@@ -39,18 +36,18 @@ Pick the contribution that matches the request. Each row names the registration,
 | Timeline row              | `paseo.agents.ref(id).timeline.append(...)`                 | Push a plugin-owned row into an agent timeline from a server handler and update it later                                                                         | reference.md → Append a timeline row from the daemon                                                       |
 | Attachment source         | `client.addAttachmentSource` + `server.handle`              | Let the user attach a searchable external resource, such as an issue, to a prompt                                                                                | reference.md → Add a composer attachment source; `plugin-examples/linear`                                  |
 | Theme                     | `addTheme`                                                  | A light or dark palette under Settings → Appearance                                                                                                              | reference.md → Contribute a theme; `plugin-examples/catppuccin`                                            |
-| Plugin RPC                | `defineRpc` + `server.handle` + `useRpc`                    | Daemon-side work that is not a normal Ganger operation: vendor APIs, credentials, local files                                                                     | reference.md → Add plugin-specific backend behavior                                                        |
+| Plugin RPC                | `defineRpc` + `server.handle` + `useRpc`                    | Daemon-side work that is not a normal Ganger operation: vendor APIs, credentials, local files                                                                    | reference.md → Add plugin-specific backend behavior                                                        |
 | Plugin subscription       | `defineSubscription` + `server.handle` + `useSubscription`  | A daemon handler that pushes events while a surface listens: watchers, tails, live media; a top-level `Uint8Array` rides as binary                               | reference.md → Stream events from the daemon; `plugin-examples/diff-watch`, `plugin-examples/media-stream` |
-| Lifecycle events          | `server.on`                                                 | Observe agent/workspace lifecycle, inspect ended turns, and answer permission requests                                                                           | [Lifecycle hooks](https://paseo.sh/docs/plugins/reference.md#lifecycle-hooks)                              |
-| Creation and launch hooks | `server.before`                                             | `agent.create` edits saved config; `agent.session_open` contributes launch-only `env`, `tools`, `mcpServers` on every open; `workspace.create` chooses isolation | [Before hooks](https://paseo.sh/docs/plugins/reference.md#before-hooks)                                    |
-| Ganger SDK                 | `usePaseo()` / handler `{ paseo }`                          | Normal Ganger operations: workspaces, agents, providers, config                                                                                                   | reference.md → Use the Ganger SDK                                                                           |
+| Lifecycle events          | `server.on`                                                 | Observe agent/workspace lifecycle, inspect ended turns, and answer permission requests                                                                           | reference.md → Lifecycle hooks                                                                             |
+| Creation and launch hooks | `server.before`                                             | `agent.create` edits saved config; `agent.session_open` contributes launch-only `env`, `tools`, `mcpServers` on every open; `workspace.create` chooses isolation | reference.md → Before hooks                                                                                |
+| Ganger SDK                | `usePaseo()` / handler `{ paseo }`                          | Normal Ganger operations: workspaces, agents, providers, config                                                                                                  | reference.md → Use the Ganger SDK                                                                          |
 
-| Lifecycle task                                                         | Example                                                                                                |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Log all eleven hooks                                                   | [lifecycle-logger](https://github.com/getpaseo/paseo/tree/main/plugin-examples/lifecycle-logger)       |
-| Follow-ups, permissions, environment, provider switching, worktrees    | [lifecycle-actions](https://github.com/getpaseo/paseo/tree/main/plugin-examples/lifecycle-actions)     |
-| Inject launch-only MCP servers and save Codex sandbox/approval options | [agent-configuration](https://github.com/getpaseo/paseo/tree/main/plugin-examples/agent-configuration) |
-| Attach a tool to selected agents                                       | [agent-tools](https://github.com/getpaseo/paseo/tree/main/plugin-examples/agent-tools)                 |
+| Lifecycle task                                                         | Example                               |
+| ---------------------------------------------------------------------- | ------------------------------------- |
+| Log all eleven hooks                                                   | `plugin-examples/lifecycle-logger`    |
+| Follow-ups, permissions, environment, provider switching, worktrees    | `plugin-examples/lifecycle-actions`   |
+| Inject launch-only MCP servers and save Codex sandbox/approval options | `plugin-examples/agent-configuration` |
+| Attach a tool to selected agents                                       | `plugin-examples/agent-tools`         |
 
 ## Create the project
 
@@ -88,7 +85,7 @@ by the CLI version. Raise the minimum when adopting newer APIs; add an upper bou
 Ganger release is incompatible. Use npm semver ranges and explicitly include beta versions when
 targeting betas. Missing requirements mean `<0.8.0`; complete the 0.8 entry migration before adding
 `>=0.8.0`. Verify compatibility with both the daemon and the app running client contributions.
-See [requirements](https://paseo.sh/docs/plugins/reference#requirements).
+See reference.md → Requirements.
 
 Each runtime has its own optional entry. A plugin must have at least one. Both entries accept
 `.ts` or `.tsx`; use `.tsx` when an entry imports components.
@@ -258,10 +255,10 @@ export default function contribute(client: PluginClientContext) {
 }
 ```
 
-Icons are Lucide icon names, inline SVG (`{ svg }`), or components; see [Icons](https://paseo.sh/docs/plugins/reference.md#icons). `theme` is a typed `PluginTheme` on every screen and panel. Primary text uses `theme.colors.foreground`; labels use `theme.colors.foregroundMuted`; the root view uses `theme.colors.surface0`. `layout.compact` is true on mobile and narrow windows. Ganger owns the route, header, host picker, close action, error boundary, and per-installation query client.
+Icons are Lucide icon names, inline SVG (`{ svg }`), or components; see reference.md → Icons. `theme` is a typed `PluginTheme` on every screen and panel. Primary text uses `theme.colors.foreground`; labels use `theme.colors.foregroundMuted`; the root view uses `theme.colors.surface0`. `layout.compact` is true on mobile and narrow windows. Ganger owns the route, header, host picker, close action, error boundary, and per-installation query client.
 
 Before writing imports, classify each module as shared, client, or server. Follow the
-[SDK import boundaries](https://paseo.sh/docs/plugins/reference.md#runtime-modules), including
+reference.md → SDK import boundaries, including
 transitive and type dependencies. The root is shared-only; hooks and client contexts belong to
 `@getpaseo/plugin/client`, server contexts to `/server`, and host UI to `/client/ui`.
 Install dependencies locally for typechecking; Ganger supplies host runtime modules. JSX uses the
@@ -322,7 +319,7 @@ function PullRequestAction() {
 }
 ```
 
-The API covers workspaces, agents, providers, and daemon config. It omits connection lifecycle because Ganger owns the connection. Consult the current [SDK reference](https://paseo.sh/docs/sdk/reference.md) for method details.
+The API covers workspaces, agents, providers, and daemon config. It omits connection lifecycle because Ganger owns the connection. Read the `PaseoApi` type in the installed SDK for method details.
 
 ### Add daemon-side behavior
 
@@ -375,7 +372,7 @@ function Greeting() {
 }
 ```
 
-Inputs and outputs are validated on both sides. A top-level `Uint8Array` input or output (declared `z.instanceof(Uint8Array)`) crosses as binary; a nested one fails validation. For a stream of events, use `defineSubscription` and `useSubscription`; see [subscriptions](https://paseo.sh/docs/plugins/reference.md#subscriptions). Backend handlers receive the same `PaseoApi` as `{ paseo }`; their IPC-backed daemon session lives exactly as long as the subprocess. Backend code can use Node APIs and installed dependencies. Keep credentials, filesystem access, shell commands, and vendor API calls in the handler rather than the client surface.
+Inputs and outputs are validated on both sides. A top-level `Uint8Array` input or output (declared `z.instanceof(Uint8Array)`) crosses as binary; a nested one fails validation. For a stream of events, use `defineSubscription` and `useSubscription`; see reference.md → Subscriptions. Backend handlers receive the same `PaseoApi` as `{ paseo }`; their IPC-backed daemon session lives exactly as long as the subprocess. Backend code can use Node APIs and installed dependencies. Keep credentials, filesystem access, shell commands, and vendor API calls in the handler rather than the client surface.
 
 Use TanStack Query for async request state, caching, and mutations.
 
@@ -399,9 +396,9 @@ server.before("agent.session_open", ({ request }) => {
 
 `tools` and `mcpServers` start empty for each plugin and accumulate across its own callbacks.
 They are launch-only. Use `agent.create` to edit configuration that should be saved with the agent.
-See [Attach tools to agents](https://paseo.sh/docs/plugins/reference.md#attach-tools-to-agents)
+See reference.md → Attach tools to agents
 for `defineAgentTool` and targeting, and
-[Inject MCP servers](https://paseo.sh/docs/plugins/reference.md#inject-mcp-servers) for server configuration and collisions.
+reference.md → Inject MCP servers for server configuration and collisions.
 
 Starting, stopping, or reloading a plugin with a session-open hook marks open agent sessions stale.
 Each reopens before its next idle prompt without interrupting a running turn.
@@ -710,7 +707,7 @@ or lists of absent features. Keep only what helps someone choose the plugin.
 If your plugin is an unchanged imported record, you can propose an author-written overview
 to replace the registry stopgap. Do not add import credit to your own `OVERVIEW.md`.
 
-See [Your listing page](https://paseo.sh/docs/plugins/publishing.md#your-listing-page).
+See publishing.md → Your listing page.
 
 ## Typecheck and manage
 
@@ -735,14 +732,14 @@ ganger plugin remove my-plugin
 
 For npm, ensure npm is on the daemon's `PATH`; use that host's registry configuration and credentials. Install selectors choose
 content once; they do not pin updates. `install` and `add` are aliases. Follow the
-[publishing guide](https://paseo.sh/docs/plugins/publishing.md) for Ganger's package contents and
+publishing guide (`public-docs/plugins/publishing.md` in the Ganger repository) for Ganger's package contents and
 preparation requirements; standard npm publishing commands apply.
 
 Use `--host <url>` when managing a daemon other than the CLI default. A Git source that must install or generate something declares `build` in `paseo-plugin.json` as a list of argv arrays; Ganger runs them without a shell on install and update and keeps the old version if one fails. Plugin source edits require `ganger plugin reload`; config changes to the global switch require `ganger reload`. A failed plugin reload stays failed; inspect `ganger plugin ls` for the load error and `ganger plugin logs <id>` for subprocess output, fix the source, typecheck, and reload again. `remove` keeps local source directories and deletes managed Git/npm installations.
 
 Do not restart the daemon to load source changes. Restarting it can kill the agent performing the work.
 
-For an old mixed entry, follow the standalone [runtime-entry migration guide](https://paseo.sh/docs/plugins/migration) mechanically.
+For an old mixed entry, follow the runtime-entry migration guide (`public-docs/plugins/migration.md` in the Ganger repository) mechanically.
 
 ## Verify the outcome
 

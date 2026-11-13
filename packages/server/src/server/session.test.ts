@@ -2466,7 +2466,9 @@ describe("session checkout merge handling", () => {
       requestId: "request-1",
     });
 
-    expect(workspaceGitService.getSnapshot).toHaveBeenCalledWith("/tmp/request-worktree");
+    expect(workspaceGitService.getSnapshot).toHaveBeenCalledWith("/tmp/request-worktree", {
+      includeForge: false,
+    });
     expect(checkoutGitMocks.getCheckoutStatus).not.toHaveBeenCalled();
     expect(checkoutGitMocks.mergeToBase).toHaveBeenCalledWith(
       "/tmp/request-worktree",
@@ -2515,7 +2517,9 @@ describe("session checkout merge handling", () => {
       requestId: "request-merge-from-base",
     });
 
-    expect(workspaceGitService.getSnapshot).toHaveBeenCalledWith("/tmp/request-worktree");
+    expect(workspaceGitService.getSnapshot).toHaveBeenCalledWith("/tmp/request-worktree", {
+      includeForge: false,
+    });
     expect(messages).toContainEqual({
       type: "checkout_merge_from_base_response",
       payload: {
@@ -3916,10 +3920,13 @@ describe("session checkout pull and push handling", () => {
 });
 
 describe("session checkout refresh handling", () => {
-  test("forces a git, GitHub, and diff refresh on demand", async () => {
+  test("a manual refresh fetches the remote, then forces a git, GitHub, and diff refresh", async () => {
     const messages: unknown[] = [];
     const github = { invalidate: vi.fn() };
-    const workspaceGitService = { getSnapshot: vi.fn().mockResolvedValue({}) };
+    const workspaceGitService = {
+      getSnapshot: vi.fn().mockResolvedValue({}),
+      fetchRemote: vi.fn().mockResolvedValue(undefined),
+    };
     const checkoutDiffManager = { scheduleRefreshForCwd: vi.fn() };
     const session = createSessionForTest({
       github,
@@ -3935,6 +3942,10 @@ describe("session checkout refresh handling", () => {
     });
 
     expect(github.invalidate).toHaveBeenCalledWith({ cwd: "/tmp/request-worktree" });
+    expect(workspaceGitService.fetchRemote).toHaveBeenCalledWith("/tmp/request-worktree");
+    expect(workspaceGitService.fetchRemote.mock.invocationCallOrder[0]).toBeLessThan(
+      workspaceGitService.getSnapshot.mock.invocationCallOrder[0],
+    );
     expect(workspaceGitService.getSnapshot).toHaveBeenCalledWith("/tmp/request-worktree", {
       force: true,
       includeForge: true,
@@ -3957,6 +3968,7 @@ describe("session checkout refresh handling", () => {
     const github = { invalidate: vi.fn() };
     const workspaceGitService = {
       getSnapshot: vi.fn().mockRejectedValue(new Error("not a git repository")),
+      fetchRemote: vi.fn().mockResolvedValue(undefined),
     };
     const checkoutDiffManager = { scheduleRefreshForCwd: vi.fn() };
     const session = createSessionForTest({

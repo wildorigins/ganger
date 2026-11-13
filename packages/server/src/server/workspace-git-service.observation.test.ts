@@ -251,6 +251,22 @@ function createService(
   });
 }
 
+// Ganger never fetches on its own, so these tests start the fetch the way a user's refresh does,
+// once the repository watcher exists to observe the ref changes it causes.
+async function requestFetchOnceObserved(
+  service: WorkspaceGitServiceImpl,
+  watcher: ReturnType<typeof createWatcherHarness>,
+  cwd: string = REPO_CWD,
+  gitDir: string = GIT_DIR,
+): Promise<void> {
+  await vi.waitFor(() => {
+    expect(getWatcherRecordsForDirectory(watcher, gitDir)).toHaveLength(1);
+    expect(service.getMetrics().workspaceObservationSetupInFlightCount).toBe(0);
+    expect(service.getMetrics().workspaceRefreshInFlightCount).toBe(0);
+  });
+  void service.fetchRemote(cwd);
+}
+
 async function flushPromises(): Promise<void> {
   for (let index = 0; index < 8; index += 1) {
     await Promise.resolve();
@@ -604,6 +620,7 @@ describe("WorkspaceGitService checkout observation", () => {
     const listener = vi.fn();
     const subscription = service.registerWorkspace({ cwd: REPO_CWD }, listener);
     await service.getSnapshot(REPO_CWD);
+    await requestFetchOnceObserved(service, watcher);
     await vi.waitFor(() => {
       expect(runGitFetch).toHaveBeenCalledTimes(1);
       expect(service.getMetrics().fetchInFlightCount).toBe(1);
@@ -669,9 +686,10 @@ describe("WorkspaceGitService checkout observation", () => {
       }),
     });
     const subscription = service.registerWorkspace({ cwd: REPO_CWD }, vi.fn());
+    await requestFetchOnceObserved(service, watcher);
     await fetchWindowOpen.promise;
     await vi.waitFor(() => {
-      expect(getCheckoutSnapshotFacts).toHaveBeenCalledTimes(1);
+      expect(getCheckoutSnapshotFacts).toHaveBeenCalledTimes(2);
     });
 
     watcher.records
@@ -722,9 +740,9 @@ describe("WorkspaceGitService checkout observation", () => {
         runGitFetch,
       });
       const subscription = service.registerWorkspace({ cwd: REPO_CWD }, vi.fn());
+      await requestFetchOnceObserved(service, watcher);
       await vi.waitFor(() => {
         expect(runGitFetch).toHaveBeenCalledTimes(1);
-        expect(getWatcherRecordsForDirectory(watcher, GIT_DIR)).toHaveLength(1);
       });
       if (phase === "after") await afterSnapshot.promise;
 
@@ -772,9 +790,10 @@ describe("WorkspaceGitService checkout observation", () => {
       }),
     });
     const subscription = service.registerWorkspace({ cwd: REPO_CWD }, vi.fn());
+    await requestFetchOnceObserved(service, watcher);
     await afterSnapshot.promise;
     await vi.waitFor(() => {
-      expect(getCheckoutSnapshotFacts).toHaveBeenCalledTimes(1);
+      expect(getCheckoutSnapshotFacts).toHaveBeenCalledTimes(2);
     });
 
     watcher.records
@@ -835,6 +854,7 @@ describe("WorkspaceGitService checkout observation", () => {
         }),
       });
       const subscription = service.registerWorkspace({ cwd: REPO_CWD }, vi.fn());
+      await requestFetchOnceObserved(service, watcher);
       await vi.waitFor(() => {
         // An idle fetch count also holds before observation setup starts.
         expect(fetchStarted).toBe(true);
@@ -913,6 +933,7 @@ describe("WorkspaceGitService checkout observation", () => {
     const subscription = service.registerWorkspace({ cwd: REPO_CWD }, vi.fn());
 
     await service.getSnapshot(REPO_CWD);
+    await requestFetchOnceObserved(service, watcher);
     await vi.waitFor(() => {
       expect(runGitFetch).toHaveBeenCalledTimes(1);
       expect(service.getMetrics().fetchInFlightCount).toBe(0);
@@ -974,6 +995,7 @@ describe("WorkspaceGitService checkout observation", () => {
     const workspaceRuntimeStore = createWorkspaceRuntimeStore();
     service.onSnapshotUpdated((snapshot) => workspaceRuntimeStore.set(snapshot));
     const subscription = service.registerWorkspace({ cwd: REPO_CWD }, vi.fn());
+    await requestFetchOnceObserved(service, watcher);
     await fetchSnapshotRead.promise;
     // Observation setup also reads facts. Wait for the initial snapshot to be
     // published before injecting an event that must produce a second refresh.
@@ -981,7 +1003,7 @@ describe("WorkspaceGitService checkout observation", () => {
       expect(workspaceRuntimeStore.get(REPO_CWD)?.git.currentBranch).toBe("feature");
       expect(service.getMetrics().workspaceRefreshInFlightCount).toBe(0);
     });
-    expect(getCheckoutSnapshotFacts).toHaveBeenCalledTimes(1);
+    expect(getCheckoutSnapshotFacts).toHaveBeenCalledTimes(2);
 
     await vi.waitFor(() => {
       expect(getWatcherRecordsForDirectory(watcher, GIT_DIR)).toHaveLength(1);
@@ -1032,10 +1054,8 @@ describe("WorkspaceGitService checkout observation", () => {
     });
 
     releaseInitialFacts.resolve();
+    await requestFetchOnceObserved(service, watcher);
     await vi.waitFor(() => {
-      expect(getWatcherRecordsForDirectory(watcher, GIT_DIR)).toHaveLength(1);
-      expect(service.getMetrics().workspaceRefreshInFlightCount).toBe(0);
-      expect(service.getMetrics().workspaceObservationSetupInFlightCount).toBe(0);
       expect(service.getMetrics().fetchInFlightCount).toBe(0);
       expect(runGitFetch).toHaveBeenCalledTimes(1);
     });
@@ -1427,7 +1447,7 @@ describe("WorkspaceGitService checkout observation", () => {
     service.dispose();
   });
 
-  test("ten worktrees share one repository metadata and fetch observer while retaining checkout state", async () => {
+  test("ten worktrees share one repository metadata observer and requested fetch while retaining checkout state", async () => {
     const watcher = createWatcherHarness();
     const fetch = createDeferred<void>();
     const runGitFetch = vi.fn(async () => {
@@ -1465,6 +1485,12 @@ describe("WorkspaceGitService checkout observation", () => {
     await vi.waitFor(() => {
       expect(service.getMetrics().workspaceObservationSetupInFlightCount).toBe(0);
       expect(service.getMetrics().workingTreeWatchSetupInFlightCount).toBe(0);
+    });
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(runGitFetch).not.toHaveBeenCalled();
+    void service.fetchRemote(worktrees[0]!);
+    void service.fetchRemote(worktrees[2]!);
+    await vi.waitFor(() => {
       expect(runGitFetch).toHaveBeenCalledTimes(1);
     });
 
@@ -1484,10 +1510,8 @@ describe("WorkspaceGitService checkout observation", () => {
     await vi.waitFor(() => {
       expect(service.getMetrics().fetchInFlightCount).toBe(0);
     });
-    await vi.advanceTimersByTimeAsync(180_000);
-    await vi.waitFor(() => {
-      expect(runGitFetch).toHaveBeenCalledTimes(2);
-    });
+    await service.fetchRemote(worktrees[1]!);
+    expect(runGitFetch).toHaveBeenCalledTimes(2);
     expect(runGitFetch).toHaveBeenLastCalledWith(
       worktrees[1],
       expect.anything(),

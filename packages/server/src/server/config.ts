@@ -443,7 +443,7 @@ function resolveAppendSystemPrompt(persisted: ReturnType<typeof loadPersistedCon
 }
 
 function resolveUsageEnabled(persisted: ReturnType<typeof loadPersistedConfig>): boolean {
-  return persisted.daemon?.usage?.enabled !== false;
+  return persisted.daemon?.usage?.enabled === true;
 }
 
 function resolveBrowserToolsEnabled(persisted: ReturnType<typeof loadPersistedConfig>): boolean {

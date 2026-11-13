@@ -204,11 +204,19 @@ export class PluginService {
     return [...this.providers.values()].sort((left, right) => left.id.localeCompare(right.id));
   }
 
-  listUsageReports(options?: ListUsageReportsOptions) {
+  // Usage sources call vendor APIs with the user's stored logins, so nothing reaches them
+  // until the user turns usage on, whichever caller asks.
+  private usageEnabled(): boolean {
+    return this.configStore.get().usage?.enabled === true;
+  }
+
+  async listUsageReports(options?: ListUsageReportsOptions) {
+    if (!this.usageEnabled()) return [];
     return this.usageSources.listReports(options);
   }
 
-  listLegacyUsage() {
+  async listLegacyUsage() {
+    if (!this.usageEnabled()) return { fetchedAt: new Date().toISOString(), providers: [] };
     return this.usageSources.listLegacyUsage();
   }
 

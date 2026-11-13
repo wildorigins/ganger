@@ -304,7 +304,7 @@ describe("mapPrPaneData", () => {
     expect(data?.activity.map((item) => item.author)).toEqual(["alice", "bob"]);
   });
 
-  it("maps timeline author avatar URLs and inline comment location metadata", () => {
+  it("drops timeline author avatar URLs and maps inline comment location metadata", () => {
     const data = mapPrPaneData(
       baseStatus,
       timeline({
@@ -340,7 +340,6 @@ describe("mapPrPaneData", () => {
         author: "inline-reviewer",
         authorUrl: "https://github.com/inline-reviewer",
         avatarColor: deriveAvatarColor("inline-reviewer"),
-        avatarUrl: "https://avatars.githubusercontent.com/u/3?v=4",
         body: "This should include line context.",
         age: "1h ago",
         url: "https://github.com/getpaseo/paseo/pull/42#discussion_r1",
@@ -354,6 +353,32 @@ describe("mapPrPaneData", () => {
         },
       },
     ]);
+    // The pane draws initials; a carried URL would let a renderer fetch the forge's avatar CDN.
+    expect(data?.activity[0]).not.toHaveProperty("avatarUrl");
+  });
+
+  it("never carries review author avatar URLs into the pane", () => {
+    const data = mapPrPaneData(
+      baseStatus,
+      timeline({
+        items: [
+          {
+            id: "review-1",
+            kind: "review",
+            author: "alice",
+            avatarUrl: "https://avatars.githubusercontent.com/u/1?v=4",
+            reviewState: "approved",
+            body: "Looks good.",
+            createdAt: Date.UTC(2026, 0, 1, 11, 0, 0),
+            url: "https://github.com/getpaseo/paseo/pull/42#pullrequestreview-1",
+          },
+        ],
+      }),
+      Date.UTC(2026, 0, 1, 12, 0, 0),
+    );
+
+    expect(data?.activity).toHaveLength(1);
+    expect(data?.activity[0]).not.toHaveProperty("avatarUrl");
   });
 
   it("maps a top-level threadId onto general (non-file) discussion comments", () => {

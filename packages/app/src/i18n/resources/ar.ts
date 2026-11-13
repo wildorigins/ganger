@@ -354,6 +354,7 @@ export const ar: TranslationResources = {
       imageUnavailable: "الصورة غير متاحة",
       imagePreviewUnavailable: "معاينة الصورة غير متاحة.",
       imagePreviewLoadFailed: "غير قادر على تحميل معاينة الصورة.",
+      loadRemoteImage: "تحميل الصورة",
       review: "مراجعة",
       commentsOne: "تعليق واحد",
       commentsMany: "{{count}} تعليقات",

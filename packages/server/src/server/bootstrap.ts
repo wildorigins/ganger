@@ -509,7 +509,7 @@ function createInitialMutableDaemonConfig(config: ResolvedDaemonSettings): Mutab
     ...(config.providerCatalogRefreshTimeoutMs !== undefined
       ? { catalogRefreshTimeoutMs: config.providerCatalogRefreshTimeoutMs }
       : {}),
-    usage: { enabled: config.usageEnabled !== false },
+    usage: { enabled: config.usageEnabled === true },
     browserTools: { enabled: config.browserToolsEnabled ?? false },
     providers,
     metadataGeneration: {
@@ -885,6 +885,10 @@ export async function createPaseoDaemon(
     deps: {
       forgeOverrides: { github },
     },
+    isBackgroundForgePollingEnabled: () => daemonConfigStore.get().autoArchiveAfterMerge === true,
+  });
+  daemonConfigStore.onFieldChange("autoArchiveAfterMerge", () => {
+    workspaceGitService.refreshBackgroundForgePolling();
   });
   const workspaceRuntimeStore = createWorkspaceRuntimeStore();
   workspaceGitService.onSnapshotUpdated((snapshot) => workspaceRuntimeStore.set(snapshot));

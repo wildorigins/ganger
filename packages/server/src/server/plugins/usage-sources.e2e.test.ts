@@ -18,6 +18,7 @@ const subprocessDirectory = fileURLToPath(
 
 test("lists built-in and subprocess usage; validates input and isolates fetch errors", async () => {
   const daemon = await createTestPaseoDaemon({
+    usageEnabled: true,
     daemonVersion: "0.9.2",
     pluginsEnabled: false,
     builtinPlugins: new BuiltinPluginLoader(fixtureRoot, ["usage-source"]),
@@ -119,6 +120,7 @@ export default function contribute(server) {
     path.join(root, "app.asar", packagePath, "server", "plugins", "builtin", "index.js"),
   );
   const daemon = await createTestPaseoDaemon({
+    usageEnabled: true,
     daemonVersion: "0.9.2",
     pluginsEnabled: false,
     builtinPlugins: new BuiltinPluginLoader(resolveBuiltinPluginsRoot(moduleUrl), ["listed"]),
@@ -238,6 +240,7 @@ export default function contribute(server) {
     );
   }
   const daemon = await createTestPaseoDaemon({
+    usageEnabled: true,
     pluginsEnabled: false,
     builtinPlugins: new BuiltinPluginLoader(plugins, ["codex-usage-source", "claude-usage-source"]),
   });
@@ -298,6 +301,7 @@ test("a killed discovery subprocess logs kimi once and produces no provider card
   const log = path.join(root, "daemon.log");
   const destination = pino.destination({ dest: log, sync: true });
   const daemon = await createTestPaseoDaemon({
+    usageEnabled: true,
     daemonVersion: "0.9.2",
     pluginsEnabled: true,
     logger: pino({ level: "warn" }, destination),

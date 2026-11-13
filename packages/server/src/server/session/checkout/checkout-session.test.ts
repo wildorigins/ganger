@@ -400,7 +400,8 @@ describe("CheckoutSession", () => {
   });
 
   describe("refresh", () => {
-    it("forces a github-inclusive snapshot, nudges diffs, and confirms success", async () => {
+    it("fetches the remote, forces a github-inclusive snapshot, nudges diffs, and confirms success", async () => {
+      const calls: string[] = [];
       const snapshotCalls: Array<{ cwd: string; options: unknown }> = [];
       const { subscriber, refreshedCwds } = createFakeDiffSubscriber({
         cwd: "",
@@ -409,7 +410,11 @@ describe("CheckoutSession", () => {
       });
       const { checkout, emitted } = makeCheckoutSession({
         git: {
+          fetchRemote: async (cwd) => {
+            calls.push(`fetch ${cwd}`);
+          },
           getSnapshot: async (cwd, snapshotOptions) => {
+            calls.push(`snapshot ${cwd}`);
             snapshotCalls.push({ cwd, options: snapshotOptions });
             return createNoGitWorkspaceRuntimeSnapshot(cwd);
           },
@@ -423,6 +428,7 @@ describe("CheckoutSession", () => {
         requestId: "r7",
       });
 
+      expect(calls).toEqual(["fetch /repo", "snapshot /repo"]);
       expect(snapshotCalls).toEqual([
         { cwd: "/repo", options: { force: true, includeForge: true, reason: "manual-refresh" } },
       ]);
@@ -444,6 +450,7 @@ describe("CheckoutSession", () => {
       });
       const { checkout } = makeCheckoutSession({
         git: {
+          fetchRemote: async () => {},
           getSnapshot: async (cwd) => {
             snapshotCalls.push(cwd);
             return createNoGitWorkspaceRuntimeSnapshot(cwd);

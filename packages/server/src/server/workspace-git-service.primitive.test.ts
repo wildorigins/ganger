@@ -23,6 +23,7 @@ import {
   snapshotGitCommandRuntimeMetrics,
 } from "../utils/run-git-command.js";
 import {
+  FORGE_ON_DEMAND_MAX_AGE_MS,
   getWorkspaceGitSelfHealPhaseMs,
   WorkspaceGitServiceImpl,
   type WorkspaceGitRuntimeSnapshot,
@@ -334,6 +335,7 @@ interface CreateServiceOptions {
   runGitCommand?: ReturnType<typeof vi.fn>;
   now?: () => Date;
   getWorkspaceGitSelfHealPhaseMs?: (cwd: string) => number;
+  backgroundForgePolling?: boolean | (() => boolean);
 }
 
 function buildDefaultServiceDeps() {
@@ -407,10 +409,15 @@ function buildServiceDeps(options?: CreateServiceOptions) {
 }
 
 function createService(options?: CreateServiceOptions) {
+  const backgroundForgePolling = options?.backgroundForgePolling ?? false;
   return new WorkspaceGitServiceImpl({
     logger: createLogger() as never,
     paseoHome: "/tmp/paseo-test",
     deps: buildServiceDeps(options),
+    isBackgroundForgePollingEnabled:
+      typeof backgroundForgePolling === "function"
+        ? backgroundForgePolling
+        : () => backgroundForgePolling,
   });
 }
 
@@ -704,19 +711,12 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
 
     refreshStatus.resolve(createCheckoutStatus(REPO_CWD, { currentBranch: "feature" }));
     await refresh;
-    expect(await service.getSnapshot(REPO_CWD)).toEqual(
-      createSnapshot(REPO_CWD, {
-        git: {
-          currentBranch: "feature",
-          diffStat: { additions: 4, deletions: 2 },
-        },
-        forge: {
-          featuresEnabled: false,
-          pullRequest: null,
-          error: null,
-        },
-      }),
-    );
+    // The branch change left a placeholder forge state, so the client read asks the forge for the
+    // new branch's PR without re-running Git.
+    expect(await service.getSnapshot(REPO_CWD)).toMatchObject({
+      git: { currentBranch: "feature", diffStat: { additions: 4, deletions: 2 } },
+      forge: { featuresEnabled: true, pullRequest: { headRefName: "feature" } },
+    });
     expect(getCheckoutStatus).toHaveBeenCalledTimes(2);
     expect(getCheckoutShortstat).toHaveBeenCalledTimes(2);
 
@@ -918,7 +918,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
     service.dispose();
   });
 
-  test("quiet observed workspaces do not refresh git on the observation re-ensure timer", async () => {
+  test("quiet observed workspaces do not refresh git or contact the forge on the observation re-ensure timer", async () => {
     let nowMs = 0;
     const getCheckoutStatus = vi.fn(async (cwd: string) => createCheckoutStatus(cwd));
     const getPullRequestStatus = vi.fn(async () => createPullRequestStatusResult());
@@ -938,13 +938,126 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
     await flushPromises();
 
     expect(getCheckoutStatus).toHaveBeenCalledTimes(1);
-    expect(getPullRequestStatus).toHaveBeenCalledTimes(1);
+    expect(getPullRequestStatus).not.toHaveBeenCalled();
+
+    subscription.unsubscribe();
+    service.dispose();
+  });
+
+  test("with background forge polling on, the initial watch read includes the forge", async () => {
+    const getPullRequestStatus = vi.fn(async () => createPullRequestStatusResult());
+    const service = createService({ getPullRequestStatus, backgroundForgePolling: true });
+    const initialSnapshotReady = createDeferred<void>();
+    const subscription = service.registerWorkspace({ cwd: REPO_CWD }, () => {
+      initialSnapshotReady.resolve();
+    });
+    await initialSnapshotReady.promise;
+
     expect(getPullRequestStatus).toHaveBeenCalledWith(
       REPO_CWD,
       expect.anything(),
       { force: false, reason: "initial" },
       expect.anything(),
     );
+
+    subscription.unsubscribe();
+    service.dispose();
+  });
+
+  test("a watched workspace never polls the forge while background forge polling is off", async () => {
+    let nowMs = 0;
+    const github = createGitHubServiceStub();
+    const getCheckoutStatus = vi.fn(async (cwd: string) =>
+      createCheckoutStatus(cwd, { currentBranch: "feature" }),
+    );
+    const getPullRequestStatus = vi.fn(async () => createPullRequestStatusResult());
+    const service = createService({
+      getCheckoutStatus,
+      getPullRequestStatus,
+      github,
+      now: () => new Date(nowMs),
+    });
+    const subscription = service.registerWorkspace({ cwd: REPO_CWD }, vi.fn());
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+
+    nowMs = 30 * 60_000;
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    await flushPromises();
+
+    expect(getPullRequestStatus).not.toHaveBeenCalled();
+    expect(github.getCurrentPullRequestStatus).not.toHaveBeenCalled();
+    expect(github.retainCurrentPullRequestStatusPoll).not.toHaveBeenCalled();
+
+    subscription.unsubscribe();
+    service.dispose();
+  });
+
+  test("a client read fetches forge status on demand and reuses it for a short while", async () => {
+    let nowMs = 0;
+    const getCheckoutStatus = vi.fn(async (cwd: string) =>
+      createCheckoutStatus(cwd, { currentBranch: "feature" }),
+    );
+    const getPullRequestStatus = vi.fn(async () => createPullRequestStatusResult());
+    const service = createService({
+      getCheckoutStatus,
+      getPullRequestStatus,
+      now: () => new Date(nowMs),
+    });
+    const initialSnapshotReady = createDeferred<void>();
+    const subscription = service.registerWorkspace({ cwd: REPO_CWD }, () => {
+      initialSnapshotReady.resolve();
+    });
+    await initialSnapshotReady.promise;
+    expect(getPullRequestStatus).not.toHaveBeenCalled();
+
+    const snapshot = await service.getSnapshot(REPO_CWD);
+    expect(snapshot.forge.pullRequest).not.toBeNull();
+    expect(getPullRequestStatus).toHaveBeenCalledTimes(1);
+    expect(getCheckoutStatus).toHaveBeenCalledTimes(1);
+
+    nowMs = FORGE_ON_DEMAND_MAX_AGE_MS - 1;
+    await service.getSnapshot(REPO_CWD);
+    expect(getPullRequestStatus).toHaveBeenCalledTimes(1);
+
+    nowMs = FORGE_ON_DEMAND_MAX_AGE_MS;
+    await service.getSnapshot(REPO_CWD);
+    expect(getPullRequestStatus).toHaveBeenCalledTimes(2);
+    await service.getSnapshot(REPO_CWD, { includeForge: false });
+    expect(getPullRequestStatus).toHaveBeenCalledTimes(2);
+
+    subscription.unsubscribe();
+    service.dispose();
+  });
+
+  test("turning background forge polling on and off starts and stops the poll", async () => {
+    let pollingEnabled = false;
+    const github = createGitHubServiceStub();
+    const getCheckoutStatus = vi.fn(async (cwd: string) =>
+      createCheckoutStatus(cwd, { currentBranch: "feature" }),
+    );
+    const service = createService({
+      getCheckoutStatus,
+      github,
+      backgroundForgePolling: () => pollingEnabled,
+    });
+    const subscription = service.registerWorkspace({ cwd: REPO_CWD }, vi.fn());
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+    expect(github.retainCurrentPullRequestStatusPoll).not.toHaveBeenCalled();
+
+    pollingEnabled = true;
+    service.refreshBackgroundForgePolling();
+    expect(github.retainCurrentPullRequestStatusPoll).toHaveBeenCalledTimes(1);
+    const poll = vi.mocked(github.retainCurrentPullRequestStatusPoll!).mock.results[0]?.value as {
+      unsubscribe: ReturnType<typeof vi.fn>;
+    };
+
+    pollingEnabled = false;
+    service.refreshBackgroundForgePolling();
+    expect(poll.unsubscribe).toHaveBeenCalledTimes(1);
 
     subscription.unsubscribe();
     service.dispose();
@@ -1038,7 +1151,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
     service.dispose();
   });
 
-  test("stale GitHub poll callbacks do not refresh after unsubscribe", async () => {
+  test("with background forge polling on, stale GitHub poll callbacks do not refresh after unsubscribe", async () => {
     let pollStatus: (() => void) | null = null;
     const pollUnsubscribe = vi.fn();
     const github = {
@@ -1050,6 +1163,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
     };
     const getCheckoutStatus = vi.fn(async (cwd: string) => createCheckoutStatus(cwd));
     const service = createService({
+      backgroundForgePolling: true,
       getCheckoutStatus,
       github,
     });
@@ -1072,7 +1186,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
     service.dispose();
   });
 
-  test("subscription starts GitHub self-heal reads within the fast poll window", async () => {
+  test("with background forge polling on, subscription starts GitHub self-heal reads within the fast poll window", async () => {
     let nowMs = 0;
     const githubReadCalls: Array<{ reason: string | undefined; tickMs: number }> = [];
     const github = createGitHubService({
@@ -1099,6 +1213,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
       createCheckoutStatus(cwd, { currentBranch: "feature" }),
     );
     const service = createService({
+      backgroundForgePolling: true,
       getCheckoutStatus,
       github,
       now: () => new Date(nowMs),
@@ -1134,7 +1249,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
     github.dispose?.();
   });
 
-  test("GitHub self-heal polling uses the fork PR head branch instead of the owner-prefixed local branch", async () => {
+  test("with background forge polling on, gitHub self-heal polling uses the fork PR head branch instead of the owner-prefixed local branch", async () => {
     const retainCurrentPullRequestStatusPoll = vi.fn(() => ({ unsubscribe: vi.fn() }));
     const github = {
       ...createGitHubServiceStub(),
@@ -1158,6 +1273,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
       }),
     );
     const service = createService({
+      backgroundForgePolling: true,
       getCheckoutSnapshotFacts,
       getCheckoutStatus,
       github,
@@ -1180,7 +1296,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
     service.dispose();
   });
 
-  test("settled GitHub self-heal reads stay on the slow poll window without refreshing git", async () => {
+  test("with background forge polling on, settled GitHub self-heal reads stay on the slow poll window without refreshing git", async () => {
     let nowMs = 0;
     const githubReadCalls: Array<{ reason: string | undefined; tickMs: number }> = [];
     const runner = vi.fn(async () => ({
@@ -1206,6 +1322,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
       createCheckoutStatus(cwd, { currentBranch: "feature" }),
     );
     const service = createService({
+      backgroundForgePolling: true,
       getCheckoutStatus,
       github,
       now: () => new Date(nowMs),
@@ -1246,7 +1363,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
     github.dispose?.();
   });
 
-  test("subscription self-heal polls a resolved non-GitHub forge for PR status", async () => {
+  test("with background forge polling on, subscription self-heal polls a resolved non-GitHub forge for PR status", async () => {
     const forge = {
       ...createGitHubServiceStub(),
       // A non-GitHub forge has no retained poll, so it uses the generic poll path.
@@ -1274,6 +1391,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
       }),
     );
     const service = createService({
+      backgroundForgePolling: true,
       getCheckoutSnapshotFacts,
       getCheckoutStatus,
     });
@@ -1310,7 +1428,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
     }
   });
 
-  test("generic forge self-heal uses the fast poll window while checks are pending", async () => {
+  test("with background forge polling on, generic forge self-heal uses the fast poll window while checks are pending", async () => {
     const forge = {
       ...createGitHubServiceStub(),
       retainCurrentPullRequestStatusPoll: undefined,
@@ -1328,6 +1446,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
       pendingResult.status.checks = [{ name: "ci", status: "pending" }];
     }
     const service = createService({
+      backgroundForgePolling: true,
       getCheckoutSnapshotFacts: vi.fn(async (cwd: string) =>
         createCheckoutFacts(cwd, {
           currentBranch: "feature",
@@ -1358,7 +1477,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
     }
   });
 
-  test("generic forge poll refreshes immediately when checkout HEAD changes", async () => {
+  test("with background forge polling on, generic forge poll refreshes immediately when checkout HEAD changes", async () => {
     let nowMs = 0;
     let headSha = "1111111111111111111111111111111111111111";
     const forge = {
@@ -1371,6 +1490,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
       matchesHost: (host) => host === "forge-head-change.test",
     });
     const service = createService({
+      backgroundForgePolling: true,
       now: () => new Date(nowMs),
       getCheckoutSnapshotFacts: vi.fn(async (cwd: string) =>
         createCheckoutFacts(cwd, {
@@ -1481,7 +1601,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
     service.dispose();
   });
 
-  test("subscription starts GitHub self-heal polling for ssh.github.com remotes", async () => {
+  test("with background forge polling on, subscription starts GitHub self-heal polling for ssh.github.com remotes", async () => {
     const retainCurrentPullRequestStatusPoll = vi.fn(() => ({ unsubscribe: vi.fn() }));
     const github = {
       ...createGitHubServiceStub(),
@@ -1493,6 +1613,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
       }),
     );
     const service = createService({
+      backgroundForgePolling: true,
       getCheckoutStatus,
       github,
     });
@@ -2200,11 +2321,12 @@ describe("WorkspaceGitServiceImpl D2 read methods", () => {
     }
   });
 
-  test("onWorkspaceStateMayHaveChanged invalidates github cache and schedules a forced github-inclusive refresh", async () => {
+  test("with background forge polling on, onWorkspaceStateMayHaveChanged invalidates github cache and schedules a forced github-inclusive refresh", async () => {
     const github = createGitHubServiceStub();
     const getCheckoutStatus = vi.fn(async (cwd: string) => createCheckoutStatus(cwd));
     const getPullRequestStatus = vi.fn(async () => createPullRequestStatusResult());
     const service = createService({
+      backgroundForgePolling: true,
       getCheckoutStatus,
       getPullRequestStatus,
       github,
@@ -2226,11 +2348,12 @@ describe("WorkspaceGitServiceImpl D2 read methods", () => {
     await service.dispose();
   });
 
-  test("onWorkspaceStateMayHaveChanged preserves includeForge when a file watcher fires within the debounce window", async () => {
+  test("with background forge polling on, onWorkspaceStateMayHaveChanged preserves includeForge when a file watcher fires within the debounce window", async () => {
     const github = createGitHubServiceStub();
     const getCheckoutStatus = vi.fn(async (cwd: string) => createCheckoutStatus(cwd));
     const getPullRequestStatus = vi.fn(async () => createPullRequestStatusResult());
     const service = createService({
+      backgroundForgePolling: true,
       getCheckoutStatus,
       getPullRequestStatus,
       github,
@@ -2251,6 +2374,33 @@ describe("WorkspaceGitServiceImpl D2 read methods", () => {
     // Should still refresh GitHub because the first signal asked for it
     expect(getPullRequestStatus).toHaveBeenCalledTimes(2);
     service.dispose();
+  });
+
+  test("with background forge polling off, onWorkspaceStateMayHaveChanged refreshes git only and the next read asks the forge", async () => {
+    const github = createGitHubServiceStub();
+    const getCheckoutStatus = vi.fn(async (cwd: string) => createCheckoutStatus(cwd));
+    const getPullRequestStatus = vi.fn(async () => createPullRequestStatusResult());
+    const service = createService({
+      getCheckoutStatus,
+      getPullRequestStatus,
+      github,
+    });
+
+    await service.getSnapshot(REPO_CWD);
+    expect(getPullRequestStatus).toHaveBeenCalledTimes(1);
+
+    service.onWorkspaceStateMayHaveChanged(REPO_CWD);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await flushPromises();
+
+    expect(github.invalidate).toHaveBeenCalledWith({ cwd: REPO_CWD });
+    expect(getCheckoutStatus).toHaveBeenCalledTimes(2);
+    expect(getPullRequestStatus).toHaveBeenCalledTimes(1);
+
+    await service.getSnapshot(REPO_CWD);
+    expect(getPullRequestStatus).toHaveBeenCalledTimes(2);
+
+    await service.dispose();
   });
 
   test("onWorkspaceStateMayHaveChanged is a no-op for unknown cwds", () => {

@@ -58,6 +58,10 @@ import { registerEditorTargetHandlers } from "./features/editor-targets/ipc.js";
 import { resolveAppIconPath } from "./features/stamped-icon.js";
 import { setupApplicationMenu } from "./features/menu.js";
 import {
+  disableBuiltinSpellcheckerDownloads,
+  isBuiltinSpellcheckerAllowed,
+} from "./features/spellcheck.js";
+import {
   BROWSER_NEW_TAB_REQUEST_EVENT,
   decideBrowserWindowOpenRequest,
   getPaseoBrowserIdForWebContents,
@@ -238,6 +242,7 @@ function getBrowserPopupWindowOptions(
       webSecurity: true,
       webviewTag: false,
       allowRunningInsecureContent: false,
+      spellcheck: BUILTIN_SPELLCHECK,
     },
   };
 }
@@ -342,6 +347,13 @@ if (electronFlags) {
   }
   log.info("[electron-flags]", electronFlags);
 }
+
+const BUILTIN_SPELLCHECK = isBuiltinSpellcheckerAllowed(process.platform);
+disableBuiltinSpellcheckerDownloads({
+  onSessionCreated: (listener) => app.on("session-created", listener),
+  platform: process.platform,
+  warn: (message) => log.warn(message),
+});
 
 if (process.platform === "linux") {
   // Keep the desktop/dock identity independent of the wrapped Electron filename.
@@ -704,6 +716,7 @@ async function createWindow(
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: true,
+      spellcheck: BUILTIN_SPELLCHECK,
     },
   });
   applyDesktopWindowChromeMode({ win: mainWindow, mode: DESKTOP_WINDOW_CHROME_MODE });
@@ -752,6 +765,7 @@ async function createWindow(
     webPreferences.webSecurity = true;
     webPreferences.webviewTag = false;
     webPreferences.allowRunningInsecureContent = false;
+    webPreferences.spellcheck = BUILTIN_SPELLCHECK;
     delete webPreferences.preload;
     delete params.preload;
     delete (webPreferences as { preloadURL?: string }).preloadURL;

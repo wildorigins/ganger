@@ -15,7 +15,7 @@ import type { PersistedConfig } from "./persisted-config.js";
 import type { MutableDaemonConfig } from "@getpaseo/protocol/messages";
 
 function usageEnabled(persisted: PersistedConfig): boolean {
-  return persisted.daemon?.usage?.enabled !== false;
+  return persisted.daemon?.usage?.enabled === true;
 }
 
 function reloadableConfig(persisted: PersistedConfig): MutableDaemonConfig {
@@ -1783,6 +1783,22 @@ describe("DaemonConfigStore speech settings", () => {
     expect(other.get().envOverrides).toEqual({ "features.voiceMode.stt.model": "STT_MODEL" });
     expect(JSON.stringify(other.get())).not.toContain("secret");
   });
+});
+
+test("usage is off until the user turns it on", () => {
+  const paseoHome = mkdtempSync(path.join(tmpdir(), "usage-default-"));
+  try {
+    expect(loadConfig(paseoHome, { env: {} }).usageEnabled).toBe(false);
+    writeFileSync(path.join(paseoHome, "config.json"), JSON.stringify({ daemon: {} }));
+    expect(loadConfig(paseoHome, { env: {} }).usageEnabled).toBe(false);
+    writeFileSync(
+      path.join(paseoHome, "config.json"),
+      JSON.stringify({ daemon: { usage: { enabled: true } } }),
+    );
+    expect(loadConfig(paseoHome, { env: {} }).usageEnabled).toBe(true);
+  } finally {
+    rmSync(paseoHome, { recursive: true, force: true });
+  }
 });
 
 test("usage policy persists across restart and live reload", async () => {

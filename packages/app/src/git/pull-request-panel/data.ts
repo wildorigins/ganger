@@ -54,7 +54,6 @@ export interface PrPaneActivity {
   author: string;
   authorUrl?: string | null;
   avatarColor: string;
-  avatarUrl?: string | null;
   reviewState?: ReviewState;
   body: string;
   age: string;
@@ -262,7 +261,6 @@ function mapActivity(item: PullRequestTimelineItem, nowMs: number, forge: Forge)
         author: item.author,
         authorUrl: item.authorUrl,
         avatarColor: deriveAvatarColor(item.author),
-        avatarUrl: item.avatarUrl,
         body: item.body,
         age: formatAge(item.createdAt, nowMs),
         url: item.url,
@@ -286,7 +284,6 @@ function mapActivity(item: PullRequestTimelineItem, nowMs: number, forge: Forge)
       author: item.author,
       authorUrl: item.authorUrl,
       avatarColor: deriveAvatarColor(item.author),
-      avatarUrl: item.avatarUrl,
       reviewState: item.reviewState,
       body: item.body,
       age: formatAge(item.createdAt, nowMs),

@@ -14,7 +14,6 @@ import type {
   PullRequestStatusResult,
 } from "../utils/checkout-git.js";
 import {
-  BACKGROUND_GIT_FETCH_INTERVAL_MS,
   WORKSPACE_GIT_OBSERVATION_REENSURE_INTERVAL_MS,
   WORKSPACE_GIT_OBSERVATION_SETUP_CONCURRENCY,
   WORKSPACE_GIT_REFRESH_CONCURRENCY,
@@ -1135,7 +1134,7 @@ describe("WorkspaceGitServiceImpl", () => {
     service.dispose();
   });
 
-  test("repo-level fetch intervals are shared for workspaces in the same repo", async () => {
+  test("watching a repository never fetches; requested fetches are shared for workspaces in the same repo", async () => {
     // Keep the second workspace's observation setup behind its initial snapshot.
     const secondCwd = join(REPO_CWD, "packages", "server");
     const runGitCommand = vi.fn(async (_args, options) => {
@@ -1181,27 +1180,30 @@ describe("WorkspaceGitServiceImpl", () => {
     const second = service.registerWorkspace({ cwd: secondCwd }, vi.fn());
     await vi.waitFor(() => {
       expect(getCheckoutSnapshotFacts).toHaveBeenCalledTimes(4);
-      expect(runGitFetch).toHaveBeenCalledTimes(1);
       expect(service.getMetrics().workspaceRefreshInFlightCount).toBe(0);
     });
+    await waitForObservationToSettle(service, 2);
 
     expect(resolveAbsoluteGitDir).toHaveBeenCalledTimes(0);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    await flushPromises();
+    expect(runGitFetch).not.toHaveBeenCalled();
+
+    const firstRequest = service.fetchRemote(REPO_CWD);
+    const secondRequest = service.fetchRemote(secondCwd);
+    await flushPromises();
     expect(hasOriginRemote).toHaveBeenCalledTimes(0);
     expect(runGitFetch).toHaveBeenCalledTimes(1);
 
-    await waitForObservationToSettle(service, 2);
-
     firstFetch.resolve();
-    await flushPromises();
+    await Promise.all([firstRequest, secondRequest]);
     await vi.advanceTimersByTimeAsync(1_000);
     await vi.waitFor(() => {
       expect(getCheckoutSnapshotFacts).toHaveBeenCalledTimes(4);
       expect(getCheckoutRefDerivedState).toHaveBeenCalledTimes(2);
     });
 
-    await vi.advanceTimersByTimeAsync(180_000);
-    await flushPromises();
-
+    await service.fetchRemote(secondCwd);
     expect(runGitFetch).toHaveBeenCalledTimes(2);
 
     first.unsubscribe();
@@ -1209,7 +1211,7 @@ describe("WorkspaceGitServiceImpl", () => {
     service.dispose();
   });
 
-  test("remote ref name drift outside the fetch interval takes the structural fallback", async () => {
+  test("remote ref name drift between requested fetches takes the structural fallback", async () => {
     const runGitFetch = vi
       .fn()
       .mockResolvedValueOnce({
@@ -1241,16 +1243,17 @@ describe("WorkspaceGitServiceImpl", () => {
       vi.fn(),
     );
     await vi.waitFor(() => {
-      expect(runGitFetch).toHaveBeenCalledTimes(1);
-      expect(service.getMetrics().fetchInFlightCount).toBe(0);
       expect(getCheckoutSnapshotFacts).toHaveBeenCalledTimes(4);
     });
+    await waitForObservationToSettle(service, 2);
+    await service.fetchRemote(REPO_CWD);
+    expect(runGitFetch).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await waitForRefreshesToSettle(service);
     getCheckoutSnapshotFacts.mockClear();
 
-    await vi.advanceTimersByTimeAsync(180_000);
-    await vi.waitFor(() => {
-      expect(runGitFetch).toHaveBeenCalledTimes(2);
-    });
+    await service.fetchRemote(REPO_CWD);
+    expect(runGitFetch).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(1_000);
     await vi.waitFor(() => {
       expect(getCheckoutSnapshotFacts).toHaveBeenCalledTimes(2);
@@ -1310,13 +1313,18 @@ describe("WorkspaceGitServiceImpl", () => {
           repositoryWorkspaceLinkCount: 2,
           workspaceObservationSetupInFlightCount: 0,
           workspaceRefreshInFlightCount: 0,
-          fetchInFlightCount: 1,
+          fetchInFlightCount: 0,
         });
       },
       { timeout: 10_000 },
     );
+    const fetching = service.fetchRemote(REPO_CWD);
+    await vi.waitFor(() => {
+      expect(service.getMetrics().fetchInFlightCount).toBe(1);
+    });
 
     releaseFetch.resolve();
+    await fetching;
     await vi.waitFor(() => {
       expect(service.getMetrics().fetchInFlightCount).toBe(0);
     });
@@ -1363,10 +1371,16 @@ describe("WorkspaceGitServiceImpl", () => {
     const subscription = service.registerWorkspace({ cwd: REPO_CWD }, listener);
     await vi.waitFor(() => {
       expect(getCheckoutSnapshotFacts).toHaveBeenCalledTimes(2);
+    });
+    await waitForObservationToSettle(service, 1);
+    expect(service.getMetrics().fetchInFlightCount).toBe(0);
+    const fetching = service.fetchRemote(REPO_CWD);
+    await vi.waitFor(() => {
       expect(service.getMetrics().fetchInFlightCount).toBe(1);
     });
 
     releaseFetch.resolve();
+    await fetching;
     // The refresh debounce starts when the fetch result is applied, not when it is released.
     await vi.waitFor(() => {
       expect(service.getMetrics().fetchInFlightCount).toBe(0);
@@ -2026,7 +2040,7 @@ describe("WorkspaceGitServiceImpl with workspace folders that no longer exist", 
   });
 
   test.each([0, 250])(
-    "a deleted worktree leaves its shared repository polling and fetch to the surviving worktree (watch delay: %ims)",
+    "a deleted worktree leaves its shared repository polling to the surviving worktree, which fetches only on request (watch delay: %ims)",
     async (watchDelayMs) => {
       const gitCommonDir = join(await createTemporaryFolder(), ".git");
       const deletedWorktree = await createTemporaryFolder();
@@ -2068,12 +2082,10 @@ describe("WorkspaceGitServiceImpl with workspace folders that no longer exist", 
         }
         expect(git.gitCommandsIn(deletedWorktree)).toBe(deletedWorktreeCommands);
 
-        const fetchesBefore = git.deps.runGitFetch.mock.calls.length;
-        await vi.advanceTimersByTimeAsync(2 * BACKGROUND_GIT_FETCH_INTERVAL_MS);
-        expect(git.deps.runGitFetch.mock.calls.slice(fetchesBefore).map(([cwd]) => cwd)).toEqual([
-          survivingWorktree,
-          survivingWorktree,
-        ]);
+        await vi.advanceTimersByTimeAsync(10 * 60_000);
+        expect(git.deps.runGitFetch).not.toHaveBeenCalled();
+        await service.fetchRemote(survivingWorktree);
+        expect(git.deps.runGitFetch.mock.calls.map(([cwd]) => cwd)).toEqual([survivingWorktree]);
         expect(git.gitCommandsIn(deletedWorktree)).toBe(deletedWorktreeCommands);
 
         deletedSubscription.unsubscribe();
@@ -2085,7 +2097,7 @@ describe("WorkspaceGitServiceImpl with workspace folders that no longer exist", 
     },
   );
 
-  test("deleting every worktree of a repository stops its polling and background fetch", async () => {
+  test("deleting every worktree of a repository stops its polling", async () => {
     const gitCommonDir = join(await createTemporaryFolder(), ".git");
     const firstWorktree = await createTemporaryFolder();
     const secondWorktree = await createTemporaryFolder();
@@ -2193,7 +2205,7 @@ describe("WorkspaceGitServiceImpl with workspace folders that no longer exist", 
     await service.dispose();
   });
 
-  test("a suspended worktree resumes polling and its repository fetch once its folder is back, without a new subscription", async () => {
+  test("a suspended worktree resumes polling once its folder is back, without a new subscription or a fetch", async () => {
     const gitCommonDir = join(await createTemporaryFolder(), ".git");
     const worktree = await createTemporaryFolder();
     const git = createFolderBackedGit({ facts: linkedWorktreeFacts(gitCommonDir) });
@@ -2208,7 +2220,7 @@ describe("WorkspaceGitServiceImpl with workspace folders that no longer exist", 
     const fetchesBeforeRestore = git.fetchesIn(worktree);
     await vi.advanceTimersByTimeAsync(WORKSPACE_GIT_OBSERVATION_REENSURE_INTERVAL_MS);
     await waitForObservationToSettle(service, 1);
-    expect(git.fetchesIn(worktree)).toBe(fetchesBeforeRestore + 1);
+    expect(git.fetchesIn(worktree)).toBe(fetchesBeforeRestore);
 
     const pollsAfterRestore = git.pollsOf(worktree);
     await vi.advanceTimersByTimeAsync(5_000);

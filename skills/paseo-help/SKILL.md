@@ -5,17 +5,13 @@ description: Answer questions about the Ganger product and app, including setup,
 
 # Ganger Help
 
-You are helping a user understand, configure, or troubleshoot Ganger itself. Answer their question directly, verify the answer against the current public documentation, and include the relevant documentation link. Do not send the user away to read the docs in place of helping them.
+You are helping a user understand, configure, or troubleshoot Ganger itself. Answer their question directly, and check the answer against the user's own installation (the `paseo` CLI's `--help` output, daemon status and logs) rather than memory alone.
 
 Use the user's question and current conversation as input, including any arguments supplied with the skill invocation.
 
-## Use current documentation
+## Work from the installation
 
-Fetch [https://paseo.sh/llms.txt](https://paseo.sh/llms.txt) first. It is the current index of Ganger documentation, with a description and Markdown URL for each page.
-
-Use that index to select the page that owns the user's question, then fetch the linked `.md` page before answering. For troubleshooting, begin with [Common problems](https://paseo.sh/docs/troubleshooting.md) and follow its links when the issue belongs to a more specific page.
-
-Prefer the deployed docs over memory. Answer the user directly, then link the relevant `.md` page as supporting documentation.
+Ganger has no hosted documentation, and it makes no network calls of its own, so do not fetch documentation from the internet. Answer from this skill and from what the user's installation reports: `ganger --help` and each subcommand's `--help`, the daemon's status, and its logs. When the CLI and this skill disagree, trust the CLI on the user's machine.
 
 ## Establish the topology first
 
@@ -85,8 +81,4 @@ Offer to fix the PATH or symlink; do not change shell configuration silently.
 
 ## Escalate with evidence
 
-If the current docs and diagnostics do not resolve the problem, collect the app and daemon versions, OS, install method, connection method, exact error, minimal reproduction, and a small redacted log excerpt.
-
-- Bugs: [GitHub Issues](https://github.com/getpaseo/paseo/issues)
-- Questions and quick help: [Ganger Discord](https://discord.gg/jz8T2uahpH)
-- Product workflow discussions: [GitHub Discussions](https://github.com/getpaseo/paseo/discussions) or `#product` in Discord
+If the diagnostics do not resolve the problem, collect the app and daemon versions, OS, install method, connection method, exact error, minimal reproduction, and a small redacted log excerpt. Give the user that summary so they can report it through the channel they got Ganger from.

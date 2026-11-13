@@ -494,6 +494,9 @@ export class CheckoutSession {
 
     try {
       (await this.resolveForgeService(resolvedCwd))?.service.invalidate({ cwd: resolvedCwd });
+      // The daemon no longer fetches in the background, so a manual refresh is where remote
+      // ahead/behind gets brought up to date.
+      await this.workspaceGitService.fetchRemote(resolvedCwd);
       await this.workspaceGitService.getSnapshot(resolvedCwd, {
         force: true,
         includeForge: true,
@@ -794,7 +797,7 @@ export class CheckoutSession {
     const { cwd, requestId } = msg;
 
     try {
-      const snapshot = await this.workspaceGitService.getSnapshot(cwd);
+      const snapshot = await this.workspaceGitService.getSnapshot(cwd, { includeForge: false });
       if (!snapshot.git.isGit) {
         throw new Error(`Not a git repository: ${cwd}`);
       }
@@ -856,7 +859,7 @@ export class CheckoutSession {
 
     try {
       if (msg.requireCleanTarget ?? true) {
-        const snapshot = await this.workspaceGitService.getSnapshot(cwd);
+        const snapshot = await this.workspaceGitService.getSnapshot(cwd, { includeForge: false });
         if (snapshot.git.isDirty) {
           throw new Error("Working directory has uncommitted changes.");
         }

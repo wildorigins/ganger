@@ -14,7 +14,7 @@ import { resolveAssistantImageSource } from "@/utils/assistant-image-source";
 import type { DaemonClient } from "@getpaseo/client/internal/daemon-client";
 import type { AttachmentMetadata } from "@/attachments/types";
 import { resolveMarkdownPreviewImageSource } from "./image-source";
-import { prepareMarkdownSource } from "./source";
+import { isRemoteMarkdownImage, prepareMarkdownSource } from "./source";
 import { decodeMarkdownImage, getMarkdownImageStatus } from "./image-decoding";
 
 const urls = createAssistantImageAcquisitionCache<{ uri: string; attachment: AttachmentMetadata }>({
@@ -39,6 +39,10 @@ export function useMarkdownSource(
   text: string,
   context: MarkdownImageContext,
   links: { commandNames?: ReadonlySet<string>; forgeReferencePattern?: string } = {},
+  remoteImages: { loaded: ReadonlySet<string>; loadLabel: string } = {
+    loaded: new Set(),
+    loadLabel: "",
+  },
 ) {
   const occurrenceKey = useId();
   const { commandNames, forgeReferencePattern } = links;
@@ -52,7 +56,12 @@ export function useMarkdownSource(
     [text, context.workspaceRoot, commandNames, forgeReferencePattern],
   );
   const sources = [...new Set(prepared.images.map((image) => image.source))];
-  const acquisitions = sources.map((source) => {
+  // Fetching a remote image tells its host who is reading, so it waits for the user's click.
+  const deferred = sources.map(
+    (source) => isRemoteMarkdownImage(source) && !remoteImages.loaded.has(source),
+  );
+  const acquisitions = sources.map((source, index) => {
+    if (deferred[index]) return null;
     const resolved = resolveMarkdownPreviewImageSource({
       source,
       markdownPath: context.filePath ?? "",
@@ -103,9 +112,10 @@ export function useMarkdownSource(
   results.forEach((result, index) => {
     if (result.data) resolved.set(sources[index]!, result.data.uri);
   });
-  const displayUrls = sources.map(
-    (source) =>
-      resolved.get(source) ?? (/^(https?:|data:|blob:)/i.test(source) ? source : undefined),
+  const displayUrls = sources.map((source, index) =>
+    deferred[index]
+      ? undefined
+      : (resolved.get(source) ?? (/^(https?:|data:|blob:)/i.test(source) ? source : undefined)),
   );
   const decoded = useFetchQueries(
     displayUrls.map((uri, index) => ({
@@ -123,6 +133,7 @@ export function useMarkdownSource(
   );
   const statuses = sources.map((_source, index) =>
     getMarkdownImageStatus({
+      deferred: deferred[index],
       canAcquire: acquisitions[index] !== null,
       url: displayUrls[index],
       acquisitionFailed: results[index].isError,
@@ -134,8 +145,14 @@ export function useMarkdownSource(
     sources.filter((_source, index) => statuses[index] === "unavailable"),
   );
   const pendingImages = new Set(sources.filter((_source, index) => statuses[index] === "pending"));
+  const deferredImages = new Set(
+    sources.filter((_source, index) => statuses[index] === "deferred"),
+  );
   return {
-    markdown: prepared.render(resolved, unavailableImages, pendingImages),
+    markdown: prepared.render(resolved, unavailableImages, pendingImages, {
+      sources: deferredImages,
+      loadLabel: remoteImages.loadLabel,
+    }),
     linkRecognition: prepared.linkRecognition,
     linkSource: prepared.linkSource,
     imageSources: Object.fromEntries([...resolved].map(([source, url]) => [url, source])),

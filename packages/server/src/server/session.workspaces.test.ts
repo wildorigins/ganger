@@ -10091,6 +10091,8 @@ test("workspace PR status survives session cleanup and reconnect", async () => {
     subscribe: { subscriptionId: "sub-1" },
   });
   expect(filterByType(emitted1, "rpc_error")).toEqual([]);
+  // Watching makes no forge request by default; the PR panel opening is what asks for it.
+  await gitService.getSnapshot(cwd);
   const prUrlFrom = (m: SessionOutboundMessage) =>
     m.type === "workspace_update" && m.payload.kind === "upsert"
       ? (m.payload.workspace.githubRuntime?.pullRequest?.url ?? null)
