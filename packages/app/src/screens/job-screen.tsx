@@ -6,6 +6,7 @@ import {
   GitBranch,
   GitCompare,
   Globe,
+  MessageSquare,
   Square,
   SquareTerminal,
   type LucideIcon,
@@ -22,6 +23,8 @@ import {
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { Button } from "@/components/ui/button";
+import { CompactHeader } from "@/components/headers/compact-header";
+import { useIsCompactFormFactor } from "@/constants/layout";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { getIsElectron } from "@/constants/platform";
 import { useToast } from "@/contexts/toast-api-context";
@@ -47,20 +50,34 @@ import { buildWorkspaceTabPersistenceKey, type WorkspaceTabTarget } from "@/work
 import { buildBoardRoute } from "@/utils/host-routes";
 import type { Theme } from "@/styles/theme";
 
-type JobTab = "preview" | "changes" | "terminal" | "files";
+type JobTab = "chat" | "preview" | "changes" | "terminal" | "files";
 
-const JOB_TABS: readonly { id: JobTab; label: string; icon: LucideIcon }[] = [
+interface JobTabEntry {
+  id: JobTab;
+  label: string;
+  icon: LucideIcon;
+}
+
+const JOB_TABS: readonly JobTabEntry[] = [
   { id: "preview", label: "Preview", icon: Globe },
   { id: "changes", label: "Changes", icon: GitCompare },
   { id: "terminal", label: "Terminal", icon: SquareTerminal },
   { id: "files", label: "Files", icon: FileText },
 ];
 
+// A phone shows the chat as one more tab, since there is no room beside it.
+const COMPACT_JOB_TABS: readonly JobTabEntry[] = [
+  { id: "chat", label: "Chat", icon: MessageSquare },
+  ...JOB_TABS,
+];
+
 const ThemedBranch = withUnistyles(GitBranch);
 const mutedIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
 const secondaryIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundSecondary });
 const foregroundIconMapping = (theme: Theme) => ({ color: theme.colors.foreground });
-const TAB_ICONS = new Map(JOB_TABS.map((tab) => [tab.id, withUnistyles(tab.icon)] as const));
+const TAB_ICONS = new Map(
+  COMPACT_JOB_TABS.map((tab) => [tab.id, withUnistyles(tab.icon)] as const),
+);
 
 function useJobAgent(serverId: string, agentId: string): Agent | null {
   return useSessionStore((state) => state.sessions[serverId]?.agents.get(agentId) ?? null);
@@ -194,8 +211,10 @@ function JobTabButton({
   tab,
   active,
   onSelect,
+  showIcon,
 }: {
-  tab: (typeof JOB_TABS)[number];
+  tab: JobTabEntry;
+  showIcon: boolean;
   active: boolean;
   onSelect: (tab: JobTab) => void;
 }) {
@@ -209,7 +228,7 @@ function JobTabButton({
       style={[styles.tab, active && styles.tabActive]}
       testID={`job-tab-${tab.id}`}
     >
-      {Icon ? (
+      {Icon && showIcon ? (
         <Icon
           size={15}
           strokeWidth={2}
@@ -243,11 +262,13 @@ function JobHeader({
   projectName,
   workspaceDirectory,
   onOpenTerminal,
+  compact,
 }: {
   agent: Agent;
   projectName: string | null;
   workspaceDirectory: string | null;
   onOpenTerminal: () => void;
+  compact: boolean;
 }) {
   const now = useBoardClock();
   const client = useHostRuntimeClient(agent.serverId);
@@ -267,6 +288,27 @@ function JobHeader({
   ].filter(Boolean);
   const goBack = useCallback(() => router.navigate(buildBoardRoute()), []);
   const stop = useCallback(() => void client?.cancelAgent(agent.id), [agent.id, client]);
+  const title = agent.title?.trim() || "New job";
+  const statusLine = elapsed ? `${state.statusText} · ${elapsed}` : state.statusText;
+
+  if (compact) {
+    return (
+      <>
+        <CompactHeader navigation="back" onBack={goBack} title={title} />
+        <View style={styles.compactMeta}>
+          {state.tone === "running" ? <WorkingRing /> : <ToneDot tone={state.tone} />}
+          <Text numberOfLines={1} style={styles.meta}>
+            {[statusLine, ...meta].join(" · ")}
+          </Text>
+          {state.column === "working" ? (
+            <Button variant="outline" size="sm" leftIcon={Square} onPress={stop}>
+              Stop
+            </Button>
+          ) : null}
+        </View>
+      </>
+    );
+  }
 
   return (
     <View style={styles.header}>
@@ -280,13 +322,11 @@ function JobHeader({
       <View style={styles.headerText}>
         <View style={styles.titleRow}>
           <Text numberOfLines={1} style={styles.title}>
-            {agent.title?.trim() || "New job"}
+            {title}
           </Text>
           <View style={styles.status}>
             {state.tone === "running" ? <WorkingRing /> : <ToneDot tone={state.tone} />}
-            <Text style={styles.statusText}>
-              {elapsed ? `${state.statusText} · ${elapsed}` : state.statusText}
-            </Text>
+            <Text style={styles.statusText}>{statusLine}</Text>
           </View>
         </View>
         <View style={styles.metaRow}>
@@ -368,6 +408,8 @@ function JobTools({
   workspaceId,
   directory,
   scripts,
+  agentId,
+  tabs,
   tab,
   onSelectTab,
 }: {
@@ -375,6 +417,8 @@ function JobTools({
   workspaceId: string;
   directory: string | null;
   scripts: { port: number | null }[] | undefined;
+  agentId: string;
+  tabs: readonly JobTabEntry[];
   tab: JobTab;
   onSelectTab: (tab: JobTab) => void;
 }) {
@@ -395,21 +439,23 @@ function JobTools({
     [onSelectTab, serverId, workspaceId],
   );
   const target = useMemo<WorkspaceTabTarget | null>(() => {
+    if (tab === "chat") return { kind: "agent", agentId };
     if (tab === "preview") return browserId ? { kind: "browser", browserId } : null;
     if (tab === "changes") return { kind: "working_diff" };
     if (tab === "terminal") return terminalId ? { kind: "terminal", terminalId } : null;
     return { kind: "files" };
-  }, [browserId, tab, terminalId]);
+  }, [agentId, browserId, tab, terminalId]);
 
   return (
     <View style={styles.tools}>
       <View style={styles.tabs} accessibilityRole="tablist">
-        {JOB_TABS.map((entry) => (
+        {tabs.map((entry) => (
           <JobTabButton
             key={entry.id}
             tab={entry}
             active={entry.id === tab}
             onSelect={onSelectTab}
+            showIcon={tabs.length === JOB_TABS.length}
           />
         ))}
       </View>
@@ -429,12 +475,20 @@ function JobTools({
   );
 }
 
+/** The chat has its own column on wide screens, so only a phone opens on it or lists it as a tab. */
+function resolveJobTab(picked: JobTab | null, isCompact: boolean): JobTab {
+  if (isCompact) return picked ?? "chat";
+  return picked && picked !== "chat" ? picked : "preview";
+}
+
 export function JobScreen({ serverId, agentId }: { serverId: string; agentId: string }) {
   ensurePanelsRegistered();
   const agent = useJobAgent(serverId, agentId);
   useViewedJobTimeline(serverId, agentId);
   const workspace = useWorkspace(serverId, agent?.workspaceId ?? null);
-  const [tab, setTab] = useState<JobTab>("preview");
+  const isCompact = useIsCompactFormFactor();
+  const [pickedTab, setTab] = useState<JobTab | null>(null);
+  const tab = resolveJobTab(pickedTab, isCompact);
   const openTerminal = useCallback(() => setTab("terminal"), []);
   const chatTarget = useMemo<WorkspaceTabTarget>(() => ({ kind: "agent", agentId }), [agentId]);
   const openChatTab = useCallback(
@@ -460,23 +514,28 @@ export function JobScreen({ serverId, agentId }: { serverId: string; agentId: st
         projectName={agent.projectPlacement?.projectName ?? workspace?.projectDisplayName ?? null}
         workspaceDirectory={workspace?.workspaceDirectory ?? null}
         onOpenTerminal={openTerminal}
+        compact={isCompact}
       />
       <JobPaneProviders serverId={serverId} workspaceId={agent.workspaceId} onOpenTab={openChatTab}>
         <View style={styles.body}>
-          <View style={styles.chat}>
-            <JobPanel
-              serverId={serverId}
-              workspaceId={agent.workspaceId}
-              target={chatTarget}
-              interactive
-              onOpenTab={openChatTab}
-            />
-          </View>
+          {isCompact ? null : (
+            <View style={styles.chat}>
+              <JobPanel
+                serverId={serverId}
+                workspaceId={agent.workspaceId}
+                target={chatTarget}
+                interactive
+                onOpenTab={openChatTab}
+              />
+            </View>
+          )}
           <JobTools
             serverId={serverId}
             workspaceId={agent.workspaceId}
             directory={workspace?.workspaceDirectory ?? null}
             scripts={workspace?.scripts}
+            agentId={agentId}
+            tabs={isCompact ? COMPACT_JOB_TABS : JOB_TABS}
             tab={tab}
             onSelectTab={setTab}
           />
@@ -554,6 +613,14 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: theme.fontSize.sm,
     fontFamily: theme.fontFamily.mono,
     color: theme.colors.foregroundMuted,
+  },
+  compactMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[4],
+    paddingBottom: theme.spacing[2],
+    minHeight: 36,
   },
   actions: {
     flexDirection: "row",

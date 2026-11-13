@@ -554,24 +554,26 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing[4],
   },
   fieldRow: {
+    flexWrap: "wrap",
     flexDirection: "row",
     alignItems: "flex-start",
     gap: theme.spacing[3],
   },
   fieldLabel: {
-    width: 108,
+    width: { xs: "100%", md: 108 },
     paddingTop: theme.spacing[2],
     fontSize: 13,
     color: theme.colors.foregroundSecondary,
   },
   inlineLabel: {
     paddingTop: theme.spacing[2],
-    paddingLeft: theme.spacing[4],
+    paddingLeft: { xs: 0, md: theme.spacing[4] },
+    width: { xs: "100%", md: "auto" },
     fontSize: 13,
     color: theme.colors.foregroundSecondary,
   },
   select: {
-    width: 190,
+    width: { xs: "100%", md: 190 },
   },
   goalInput: {
     flex: 1,
@@ -654,7 +656,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.foregroundSecondary,
   },
   jobProvider: {
-    width: 136,
+    width: { xs: 112, md: 136 },
   },
   more: {
     width: 28,

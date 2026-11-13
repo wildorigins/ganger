@@ -1,14 +1,18 @@
 import { useLocalSearchParams } from "expo-router";
 import { Network } from "lucide-react-native";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { Button } from "@/components/ui/button";
+import { CompactHeader } from "@/components/headers/compact-header";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useIsCompactFormFactor } from "@/constants/layout";
 import { BoardCard, ToneDot } from "@/board/board-card";
 import {
   BOARD_COLUMNS,
   describeBoardSummary,
   type BoardColumnId,
+  type BoardModel,
   type BoardTone,
 } from "@/board/board-model";
 import { PlannerSheet } from "@/board/planner-sheet";
@@ -28,7 +32,58 @@ const COLUMN_TONE: Record<BoardColumnId, BoardTone> = {
 const ThemedNetwork = withUnistyles(Network);
 const secondaryIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundSecondary });
 
+function WideColumns({ board, now }: { board: BoardModel; now: Date }) {
+  return (
+    <View style={styles.columns}>
+      {BOARD_COLUMNS.map((column) => {
+        const jobs = board.columns[column.id];
+        return (
+          <View key={column.id} style={styles.column} testID={`board-column-${column.id}`}>
+            <View style={styles.columnHeader}>
+              <ToneDot tone={COLUMN_TONE[column.id]} />
+              <Text style={styles.columnTitle}>{column.title}</Text>
+              <Text style={styles.columnCount}>{jobs.length}</Text>
+            </View>
+            <ScrollView style={styles.columnScroll} contentContainerStyle={styles.columnBody}>
+              {jobs.map((job) => (
+                <BoardCard key={job.key} job={job} now={now} />
+              ))}
+            </ScrollView>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Four columns do not fit a phone, so it shows one at a time, picked above the cards. */
+function CompactColumns({ board, now }: { board: BoardModel; now: Date }) {
+  const [picked, setPicked] = useState<BoardColumnId | null>(null);
+  const fallback: BoardColumnId = board.columns["needs-you"].length > 0 ? "needs-you" : "working";
+  const column = picked ?? fallback;
+  const options = useMemo(
+    () =>
+      BOARD_COLUMNS.map((entry) => ({
+        value: entry.id,
+        label: `${entry.title} ${board.columns[entry.id].length}`,
+        testID: `board-column-${entry.id}`,
+      })),
+    [board.columns],
+  );
+  return (
+    <View style={styles.compactColumns}>
+      <SegmentedControl size="sm" options={options} value={column} onValueChange={setPicked} />
+      <ScrollView style={styles.columnScroll} contentContainerStyle={styles.columnBody}>
+        {board.columns[column].map((job) => (
+          <BoardCard key={job.key} job={job} now={now} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
 export function BoardScreen() {
+  const isCompact = useIsCompactFormFactor();
   const params = useLocalSearchParams<{ project?: string }>();
   const projectName = typeof params.project === "string" ? params.project : null;
   const query = useShellSearchStore((state) => state.query);
@@ -47,60 +102,74 @@ export function BoardScreen() {
     }
   }, []);
 
+  const title = projectName ?? "Board";
   return (
-    <View style={styles.screen} testID="board-screen">
-      <View style={styles.header}>
-        <View style={styles.headerTitle}>
-          <Text style={styles.title}>{projectName ?? "Board"}</Text>
-          <Text style={styles.summary}>{describeBoardSummary(board)}</Text>
+    <View style={styles.root}>
+      {isCompact ? <CompactHeader navigation="menu" title={title} /> : null}
+      <View style={[styles.screen, isCompact && styles.screenCompact]} testID="board-screen">
+        {isCompact ? null : (
+          <View style={styles.header}>
+            <View style={styles.headerTitle}>
+              <Text style={styles.title}>{title}</Text>
+              <Text style={styles.summary}>{describeBoardSummary(board)}</Text>
+            </View>
+            {board.finishedTodayCount > 0 ? (
+              <Text style={styles.finished}>{board.finishedTodayCount} finished today</Text>
+            ) : null}
+          </View>
+        )}
+        <View style={styles.goal}>
+          <ThemedNetwork size={19} strokeWidth={1.8} uniProps={secondaryIconMapping} />
+          <ShellTextInput
+            ref={goalInput}
+            initialValue=""
+            onChangeText={setGoal}
+            onSubmitEditing={openPlanner}
+            placeholder={
+              isCompact ? "Describe a goal" : "Describe a goal. The planner splits it into jobs."
+            }
+            accessibilityLabel="Goal for the planner"
+            style={styles.goalInput}
+            testID="board-goal-input"
+          />
+          <Button variant="default" onPress={openPlanner} testID="board-plan-it">
+            Plan it
+          </Button>
         </View>
-        {board.finishedTodayCount > 0 ? (
-          <Text style={styles.finished}>{board.finishedTodayCount} finished today</Text>
+        {isCompact ? (
+          <CompactColumns board={board} now={now} />
+        ) : (
+          <WideColumns board={board} now={now} />
+        )}
+        {plannerGoal !== null ? (
+          <PlannerSheet
+            initialGoal={plannerGoal}
+            projectName={projectName}
+            onClose={closePlanner}
+          />
         ) : null}
       </View>
-      <View style={styles.goal}>
-        <ThemedNetwork size={19} strokeWidth={1.8} uniProps={secondaryIconMapping} />
-        <ShellTextInput
-          ref={goalInput}
-          initialValue=""
-          onChangeText={setGoal}
-          onSubmitEditing={openPlanner}
-          placeholder="Describe a goal. The planner splits it into jobs."
-          accessibilityLabel="Goal for the planner"
-          style={styles.goalInput}
-          testID="board-goal-input"
-        />
-        <Button variant="default" onPress={openPlanner} testID="board-plan-it">
-          Plan it
-        </Button>
-      </View>
-      <View style={styles.columns}>
-        {BOARD_COLUMNS.map((column) => {
-          const jobs = board.columns[column.id];
-          return (
-            <View key={column.id} style={styles.column} testID={`board-column-${column.id}`}>
-              <View style={styles.columnHeader}>
-                <ToneDot tone={COLUMN_TONE[column.id]} />
-                <Text style={styles.columnTitle}>{column.title}</Text>
-                <Text style={styles.columnCount}>{jobs.length}</Text>
-              </View>
-              <ScrollView style={styles.columnScroll} contentContainerStyle={styles.columnBody}>
-                {jobs.map((job) => (
-                  <BoardCard key={job.key} job={job} now={now} />
-                ))}
-              </ScrollView>
-            </View>
-          );
-        })}
-      </View>
-      {plannerGoal !== null ? (
-        <PlannerSheet initialGoal={plannerGoal} projectName={projectName} onClose={closePlanner} />
-      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
+  root: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: theme.colors.surface0,
+  },
+  screenCompact: {
+    paddingTop: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
+    paddingBottom: theme.spacing[4],
+    gap: theme.spacing[3],
+  },
+  compactColumns: {
+    flex: 1,
+    minHeight: 0,
+    gap: theme.spacing[3],
+  },
   screen: {
     flex: 1,
     minWidth: 0,
