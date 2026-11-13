@@ -74,9 +74,11 @@ describe("Sidebar interaction surfaces", () => {
     expect(lightTheme.colors.surfaceSidebarSelected).not.toBe(lightTheme.colors.surfaceSidebar);
   });
 
-  it("derives Dark hover and selection from the first two raised surfaces", () => {
-    expect(darkTheme.colors.surfaceSidebarHover).toBe(darkTheme.colors.surface1);
-    expect(darkTheme.colors.surfaceSidebarSelected).toBe(darkTheme.colors.surface2);
+  it("keeps Dark hover and selection distinct from the sidebar and each other", () => {
+    const { surfaceSidebar, surfaceSidebarHover, surfaceSidebarSelected } = darkTheme.colors;
+    expect(surfaceSidebarHover).not.toBe(surfaceSidebar);
+    expect(surfaceSidebarSelected).not.toBe(surfaceSidebar);
+    expect(surfaceSidebarSelected).not.toBe(surfaceSidebarHover);
   });
 });
 

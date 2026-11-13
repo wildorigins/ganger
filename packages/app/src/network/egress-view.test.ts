@@ -93,9 +93,7 @@ describe("shortHostName", () => {
 describe("joinNames", () => {
   const more = (count: number) => `${count} more`;
   it("names up to three, then says how many more", () => {
-    expect(joinNames(["Claude", "OpenAI", "GitHub"], "en", more)).toBe(
-      "Claude, OpenAI, and GitHub",
-    );
+    expect(joinNames(["Claude", "OpenAI", "GitHub"], "en", more)).toBe("Claude, OpenAI and GitHub");
     expect(joinNames(["Claude", "GitHub"], "en-GB", more)).toBe("Claude and GitHub");
     expect(joinNames(["A", "B", "C", "D", "E"], "en-GB", more)).toBe("A, B, C and 2 more");
   });

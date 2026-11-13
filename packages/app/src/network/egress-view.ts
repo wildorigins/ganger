@@ -69,7 +69,9 @@ export function joinNames(
   const shown = names.slice(0, 3);
   const parts = names.length > 3 ? [...shown, more(names.length - 3)] : shown;
   try {
-    return new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(parts);
+    // Ganger's English is British, which joins the last item without a comma before "and".
+    const listLocale = locale === "en" || locale === "en-US" ? "en-GB" : locale;
+    return new Intl.ListFormat(listLocale, { style: "long", type: "conjunction" }).format(parts);
   } catch {
     return parts.join(", ");
   }
