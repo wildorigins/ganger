@@ -1,4 +1,6 @@
+import { access } from "node:fs/promises";
 import os from "node:os";
+import path from "node:path";
 
 import { findExecutableWithoutProbing } from "../executable-resolution/executable-resolution.js";
 
@@ -98,6 +100,8 @@ interface LocalRuntimeDefinition {
   label: string;
   baseUrl: string;
   executables: string[];
+  /** Flatpak app ids, for installs that put no command on PATH. */
+  flatpaks?: string[];
 }
 
 export const LOCAL_MODEL_RUNTIMES: readonly LocalRuntimeDefinition[] = [
@@ -107,6 +111,7 @@ export const LOCAL_MODEL_RUNTIMES: readonly LocalRuntimeDefinition[] = [
     label: "LM Studio",
     baseUrl: "http://127.0.0.1:1234/v1",
     executables: ["lms", "lm-studio"],
+    flatpaks: ["ai.lmstudio.lm-studio"],
   },
 ];
 
@@ -117,10 +122,10 @@ export const LOCAL_MODEL_RUNTIMES: readonly LocalRuntimeDefinition[] = [
 export async function listLocalModelRuntimes(
   options: {
     fetchImpl?: FetchLike;
-    isInstalled?: (executables: string[]) => Promise<boolean>;
+    isInstalled?: (executables: string[], flatpaks: string[]) => Promise<boolean>;
   } = {},
 ): Promise<LocalModelRuntime[]> {
-  const isInstalled = options.isInstalled ?? anyExecutableOnPath;
+  const isInstalled = options.isInstalled ?? isRuntimeInstalled;
   return Promise.all(
     LOCAL_MODEL_RUNTIMES.map(async (runtime) => {
       const [models, installed] = await Promise.all([
@@ -129,7 +134,7 @@ export async function listLocalModelRuntimes(
           fetchImpl: options.fetchImpl,
           timeoutMs: LOCAL_PROBE_TIMEOUT_MS,
         }).catch(() => null),
-        isInstalled(runtime.executables).catch(() => false),
+        isInstalled(runtime.executables, runtime.flatpaks ?? []).catch(() => false),
       ]);
       return {
         id: runtime.id,
@@ -149,6 +154,26 @@ export async function listLocalModelRuntimes(
  */
 function isCloudModel(id: string): boolean {
   return /(^|[-:])cloud$/i.test(id);
+}
+
+const FLATPAK_EXPORTS = [
+  path.join(os.homedir(), ".local/share/flatpak/exports/share/applications"),
+  "/var/lib/flatpak/exports/share/applications",
+];
+
+async function isRuntimeInstalled(executables: string[], flatpaks: string[]): Promise<boolean> {
+  const desktopFiles = flatpaks.flatMap((id) =>
+    FLATPAK_EXPORTS.map((dir) => path.join(dir, `${id}.desktop`)),
+  );
+  const found = await Promise.all(
+    desktopFiles.map((file) =>
+      access(file).then(
+        () => true,
+        () => false,
+      ),
+    ),
+  );
+  return found.includes(true) || anyExecutableOnPath(executables);
 }
 
 async function anyExecutableOnPath(executables: string[]): Promise<boolean> {
