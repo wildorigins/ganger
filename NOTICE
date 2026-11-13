@@ -1,0 +1,11 @@
+Ganger
+Copyright (c) 2026 Wild Origins
+
+This product is a modified version of Paseo (https://github.com/getpaseo/paseo),
+Copyright (c) 2025-present Mohamed Boudra, licensed under the Apache License,
+Version 2.0. The original licence is kept in the LICENSE file.
+
+Imported from upstream commit cc16ac6ac495734774e75b09bf4a0c80bb7f7439.
+Modifications by Wild Origins are listed in the commit history of this repository.
+"Paseo" is the name of the upstream project; Ganger is not affiliated with or
+endorsed by it.
