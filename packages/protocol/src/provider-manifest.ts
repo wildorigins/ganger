@@ -198,7 +198,7 @@ export const AGENT_PROVIDER_DEFINITIONS: AgentProviderDefinition[] = [
   {
     id: "claude",
     label: "Claude",
-    description: "Anthropic's multi-tool assistant with MCP support, streaming, and deep reasoning",
+    description: "Anthropic's coding agent, signed in with your Claude plan",
     defaultModeId: "auto",
     modes: CLAUDE_MODES,
     voice: {
@@ -210,7 +210,7 @@ export const AGENT_PROVIDER_DEFINITIONS: AgentProviderDefinition[] = [
   {
     id: "codex",
     label: "Codex",
-    description: "OpenAI's Codex workspace agent with sandbox controls and optional network access",
+    description: "OpenAI's coding agent, signed in with your ChatGPT plan",
     defaultModeId: "auto-review",
     modes: CODEX_MODES,
     voice: {
@@ -239,6 +239,20 @@ export const AGENT_PROVIDER_DEFINITIONS: AgentProviderDefinition[] = [
       enabled: true,
       defaultModeId: "build",
     },
+  },
+  {
+    id: "gemini",
+    label: "Gemini",
+    description: "Google's coding agent, signed in with your Google account",
+    defaultModeId: null,
+    modes: [],
+  },
+  {
+    id: "grok",
+    label: "Grok",
+    description: "xAI's coding agent, signed in with your Grok account",
+    defaultModeId: null,
+    modes: [],
   },
   {
     id: "pi",

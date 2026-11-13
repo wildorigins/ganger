@@ -26,7 +26,7 @@ export const es: TranslationResources = {
     },
     agents: {
       install: "Instalar",
-      installHint: "Instálalo aquí y luego inicia sesión con tu cuenta de Claude",
+      installHint: "Instálalo en este PC y luego inicia sesión",
       installInTerminal: "Termina en la ventana de terminal y luego ciérrala",
       installNoTerminal: "Ganger no pudo abrir una ventana de terminal en este PC",
       title: "Agentes de código",

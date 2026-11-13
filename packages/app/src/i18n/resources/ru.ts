@@ -26,7 +26,7 @@ export const ru: TranslationResources = {
     },
     agents: {
       install: "Установить",
-      installHint: "Установите здесь, затем войдите в свой аккаунт Claude",
+      installHint: "Установите на этот ПК, затем войдите",
       installInTerminal: "Завершите в окне терминала, затем закройте его",
       installNoTerminal: "Ganger не смог открыть окно терминала на этом ПК",
       title: "Агенты для кода",

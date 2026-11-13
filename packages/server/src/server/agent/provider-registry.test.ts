@@ -514,6 +514,13 @@ import { FakeOmp } from "./providers/omp/test-utils/fake-omp.js";
 
 const logger = createTestLogger();
 
+// Gemini and Grok are built-in ACP agents, so the registry always constructs them too.
+function customGenericAcpArgs() {
+  return mockState.constructorArgs.genericAcp.filter(
+    (args) => !["gemini", "grok"].includes(String((args as { providerId?: string }).providerId)),
+  );
+}
+
 beforeEach(() => {
   mockState.reset();
 });
@@ -687,7 +694,7 @@ test("new provider extending acp uses GenericACPAgentClient", () => {
   });
 
   expect(registry["my-agent"].createClient(logger).provider).toBe("my-agent");
-  expect(mockState.constructorArgs.genericAcp).toEqual([
+  expect(customGenericAcpArgs()).toEqual([
     {
       command: ["my-agent", "--acp"],
       env: {
@@ -798,7 +805,7 @@ test("cursor provider extending acp uses CursorACPAgentClient", () => {
       },
     },
   ]);
-  expect(mockState.constructorArgs.genericAcp).toEqual([]);
+  expect(customGenericAcpArgs()).toEqual([]);
 });
 
 test("wrapped cursor client lists ACP controls through the inner provider", async () => {
@@ -861,7 +868,7 @@ test("traecli provider extending acp uses TraeACPAgentClient", () => {
       env: undefined,
     },
   ]);
-  expect(mockState.constructorArgs.genericAcp).toEqual([]);
+  expect(customGenericAcpArgs()).toEqual([]);
 });
 
 test("kimi provider extending acp uses KimiACPAgentClient", () => {
@@ -886,7 +893,7 @@ test("kimi provider extending acp uses KimiACPAgentClient", () => {
       env: undefined,
     },
   ]);
-  expect(mockState.constructorArgs.genericAcp).toEqual([]);
+  expect(customGenericAcpArgs()).toEqual([]);
 });
 
 test('extends: "acp" without command throws', () => {
@@ -926,7 +933,7 @@ test("enabled: false keeps provider metadata in registry", () => {
   expect(registry.claude).toMatchObject({
     id: "claude",
     label: "Claude",
-    description: "Anthropic's multi-tool assistant with MCP support, streaming, and deep reasoning",
+    description: "Anthropic's coding agent, signed in with your Claude plan",
     defaultModeId: "auto",
     enabled: false,
   });

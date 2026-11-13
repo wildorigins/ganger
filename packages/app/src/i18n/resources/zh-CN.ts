@@ -26,7 +26,7 @@ export const zhCN: TranslationResources = {
     },
     agents: {
       install: "安装",
-      installHint: "在这里安装，然后用你的 Claude 账号登录",
+      installHint: "在这台电脑上安装，然后登录",
       installInTerminal: "在终端窗口中完成后关闭它",
       installNoTerminal: "Ganger 无法在这台电脑上打开终端窗口",
       title: "编程智能体",

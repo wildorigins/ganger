@@ -32,7 +32,7 @@ export function ConnectionsScreen({ serverId }: { serverId: string }) {
     [connections],
   );
   const agents = useMemo(
-    () => (entries ?? []).filter((entry) => !connectionIds.has(entry.provider)),
+    () => listedAgents(entries ?? [], connectionIds),
     [connectionIds, entries],
   );
 
@@ -91,6 +91,24 @@ export function ConnectionsScreen({ serverId }: { serverId: string }) {
       ) : null}
     </View>
   );
+}
+
+// The agents Ganger offers, in this order. Others the daemon knows (Copilot, Pi, Oh My Pi,
+// custom ones) are listed only once they are installed on this PC.
+const AGENT_ORDER = ["claude", "codex", "gemini", "grok", "opencode"];
+
+export function listedAgents(
+  entries: ProviderSnapshotEntry[],
+  connectionIds: Set<string>,
+): ProviderSnapshotEntry[] {
+  const rank = (provider: string) => {
+    const index = AGENT_ORDER.indexOf(provider);
+    return index === -1 ? AGENT_ORDER.length : index;
+  };
+  return entries
+    .filter((entry) => !connectionIds.has(entry.provider))
+    .filter((entry) => AGENT_ORDER.includes(entry.provider) || entry.status !== "unavailable")
+    .sort((a, b) => rank(a.provider) - rank(b.provider));
 }
 
 function agentStatus(

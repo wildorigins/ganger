@@ -26,7 +26,7 @@ export const ko: TranslationResources = {
     },
     agents: {
       install: "설치",
-      installHint: "여기에 설치한 다음 Claude 계정으로 로그인하세요",
+      installHint: "이 PC에 설치한 다음 로그인하세요",
       installInTerminal: "터미널 창에서 마친 후 창을 닫으세요",
       installNoTerminal: "Ganger가 이 PC에서 터미널 창을 열지 못했습니다",
       title: "코딩 에이전트",

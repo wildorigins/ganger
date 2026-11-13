@@ -183,6 +183,22 @@ const PROVIDER_CLIENT_FACTORIES: Record<string, ProviderClientFactory> = {
       command: getCursorACPCommand(runtimeSettings),
       env: runtimeSettings?.env,
     }),
+  gemini: (logger, runtimeSettings) =>
+    new GenericACPAgentClient({
+      logger,
+      command: getACPCommand(runtimeSettings, ["gemini", "--acp"]),
+      env: runtimeSettings?.env,
+      providerId: "gemini",
+      label: "Gemini",
+    }),
+  grok: (logger, runtimeSettings) =>
+    new GenericACPAgentClient({
+      logger,
+      command: getACPCommand(runtimeSettings, ["grok", "agent", "stdio"]),
+      env: runtimeSettings?.env,
+      providerId: "grok",
+      label: "Grok",
+    }),
   opencode: (logger, runtimeSettings, options) =>
     new OpenCodeRuntimeClient(logger, runtimeSettings, {
       managedProcesses: options?.managedProcesses,
@@ -206,14 +222,20 @@ const PROVIDER_CLIENT_FACTORIES: Record<string, ProviderClientFactory> = {
 function getCursorACPCommand(
   runtimeSettings: ProviderRuntimeSettings | undefined,
 ): [string, ...string[]] {
+  return getACPCommand(runtimeSettings, ["cursor-agent", "acp"]);
+}
+
+function getACPCommand(
+  runtimeSettings: ProviderRuntimeSettings | undefined,
+  fallback: [string, ...string[]],
+): [string, ...string[]] {
   if (
     runtimeSettings?.command?.mode === "replace" &&
     isNonEmptyStringArray(runtimeSettings.command.argv)
   ) {
     return runtimeSettings.command.argv;
   }
-
-  return ["cursor-agent", "acp"];
+  return fallback;
 }
 
 function getProviderClientFactory(provider: string): ProviderClientFactory {

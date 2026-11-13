@@ -8,35 +8,60 @@ export type AgentInstallResult = "finished" | "unsupported" | "failed";
 interface AgentRecipe {
   name: string;
   install: string;
-  binary: string;
+  signIn: string;
 }
 
 // Only the vendors' own installers, and only for agents that install without Node or a
-// package manager. The renderer names an agent; it never sends a command.
+// package manager (Gemini CLI needs Node, so it has none). The renderer names an agent;
+// it never sends a command.
 const RECIPES: Record<string, AgentRecipe> = {
   claude: {
     name: "Claude Code",
     install: "curl -fsSL https://claude.ai/install.sh | bash",
-    binary: "claude",
+    signIn: "claude",
+  },
+  codex: {
+    name: "Codex",
+    install: [
+      'mkdir -p "$HOME/.local/bin"',
+      'curl -fsSL "https://github.com/openai/codex/releases/latest/download/codex-$(uname -m)-unknown-linux-musl.tar.gz" | tar -xzO > "$HOME/.local/bin/codex"',
+      'chmod +x "$HOME/.local/bin/codex"',
+    ].join(" && "),
+    signIn: "codex login",
+  },
+  grok: {
+    name: "Grok",
+    install: "curl -fsSL https://x.ai/cli/install.sh | bash",
+    signIn: "grok login",
+  },
+  opencode: {
+    name: "OpenCode",
+    install: "curl -fsSL https://opencode.ai/install | bash",
+    signIn: "opencode auth login",
   },
 };
+
+/** Where the installers above put their commands. */
+export const AGENT_BIN_DIRS = [".local/bin", ".grok/bin", ".opencode/bin"];
 
 export function installableAgents(): string[] {
   return process.platform === "linux" ? Object.keys(RECIPES) : [];
 }
 
 export function setupScript(recipe: AgentRecipe): string {
+  const path = AGENT_BIN_DIRS.map((dir) => `$HOME/${dir}`).join(":");
   return [
     "set -o pipefail",
     `printf '\\nInstalling ${recipe.name}...\\n\\n'`,
-    `if ! ${recipe.install}; then`,
+    `if ! { ${recipe.install}; }; then`,
     `  printf '\\nThe install did not finish. Check the internet connection, then press Install in Ganger again.\\n'`,
     "  read -r -p 'Press Enter to close. ' _",
     "  exit 1",
     "fi",
-    'export PATH="$HOME/.local/bin:$PATH"',
+    `export PATH="${path}:$PATH"`,
     `printf '\\n${recipe.name} is installed. Now sign in below.\\nOnce you are signed in, close this window and go back to Ganger.\\n\\n'`,
-    `exec ${recipe.binary}`,
+    recipe.signIn,
+    "read -r -p 'Press Enter to close. ' _",
   ].join("\n");
 }
 
@@ -56,7 +81,7 @@ function findTerminal(): (typeof TERMINALS)[number] | null {
   );
 }
 
-/** Opens a terminal window that installs the agent and starts it so the user can sign in. */
+/** Opens a terminal window that installs the agent and then signs it in. */
 export function installAgent(provider: unknown): Promise<AgentInstallResult> {
   const recipe = typeof provider === "string" ? RECIPES[provider] : undefined;
   const terminal = process.platform === "linux" ? findTerminal() : null;

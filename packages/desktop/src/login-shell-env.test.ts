@@ -112,7 +112,7 @@ async function createShellHome(): Promise<string> {
 }
 
 describe("login shell env user bin", () => {
-  it("adds ~/.local/bin on Linux so agents installed later are found", () => {
+  it("adds the agent install folders on Linux so agents installed later are found", () => {
     const env = createEnv(fakeHome);
     const spawnSync: LoginShellSpawnSync = (_shell, args) =>
       successResult(String((args as string[]).at(-1)), { ...env, PATH: "/usr/bin:/bin" });
@@ -125,7 +125,9 @@ describe("login shell env user bin", () => {
       spawnSync,
     });
 
-    expect(env.PATH).toBe(`/usr/bin:/bin:${fakeHome}/.local/bin`);
+    expect(env.PATH).toBe(
+      `/usr/bin:/bin:${fakeHome}/.local/bin:${fakeHome}/.grok/bin:${fakeHome}/.opencode/bin`,
+    );
   });
 });
 

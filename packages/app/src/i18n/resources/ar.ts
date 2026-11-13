@@ -26,7 +26,7 @@ export const ar: TranslationResources = {
     },
     agents: {
       install: "تثبيت",
-      installHint: "ثبّته هنا، ثم سجّل الدخول بحساب Claude",
+      installHint: "ثبّته على هذا الحاسوب ثم سجّل الدخول",
       installInTerminal: "أكمل في نافذة الطرفية ثم أغلقها",
       installNoTerminal: "تعذّر على Ganger فتح نافذة طرفية على هذا الحاسوب",
       title: "وكلاء البرمجة",

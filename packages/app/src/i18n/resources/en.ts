@@ -23,7 +23,7 @@ export const en = {
     },
     agents: {
       install: "Install",
-      installHint: "Install it here, then sign in with your Claude account",
+      installHint: "Install it on this PC, then sign in",
       installInTerminal: "Finish in the terminal window, then close it",
       installNoTerminal: "Ganger could not open a terminal window on this PC",
       title: "Coding agents",

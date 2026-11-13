@@ -26,7 +26,7 @@ export const ptBR: TranslationResources = {
     },
     agents: {
       install: "Instalar",
-      installHint: "Instale aqui e depois entre com sua conta Claude",
+      installHint: "Instale neste PC e depois entre",
       installInTerminal: "Termine na janela do terminal e depois feche-a",
       installNoTerminal: "O Ganger não conseguiu abrir uma janela de terminal neste PC",
       title: "Agentes de código",

@@ -26,7 +26,7 @@ export const ja: TranslationResources = {
     },
     agents: {
       install: "インストール",
-      installHint: "ここでインストールし、Claude アカウントでサインインします",
+      installHint: "この PC にインストールしてからサインインします",
       installInTerminal: "ターミナルウィンドウで完了したら閉じてください",
       installNoTerminal: "Ganger はこの PC でターミナルウィンドウを開けませんでした",
       title: "コーディングエージェント",

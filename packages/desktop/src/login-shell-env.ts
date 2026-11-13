@@ -543,15 +543,19 @@ export function inheritLoginShellEnv(input: LoginShellEnvDependencies = {}): voi
   addUserBinToPath(deps);
 }
 
-// Agent installers put their command in ~/.local/bin, and a login shell only adds that
-// folder if it already existed at sign-in. Adding it here lets Ganger find an agent the
-// user installs while it is running.
+// Agent installers put their commands in these folders (agent-setup.ts AGENT_BIN_DIRS), and
+// a login shell only adds a folder if it existed at sign-in. Adding them here lets Ganger
+// find an agent the user installs while it is running.
+const AGENT_BIN_DIRS = [".local/bin", ".grok/bin", ".opencode/bin"];
+
 function addUserBinToPath(deps: Required<LoginShellEnvDependencies>): void {
   if (deps.platform !== "linux") return;
   const home = deps.env.HOME;
   if (!home) return;
-  const userBin = `${home}/.local/bin`;
-  const current = deps.env.PATH ?? "";
-  if (current.split(":").includes(userBin)) return;
-  deps.env.PATH = current ? `${current}:${userBin}` : userBin;
+  const entries = (deps.env.PATH ?? "").split(":").filter(Boolean);
+  for (const dir of AGENT_BIN_DIRS) {
+    const full = `${home}/${dir}`;
+    if (!entries.includes(full)) entries.push(full);
+  }
+  deps.env.PATH = entries.join(":");
 }
