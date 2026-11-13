@@ -18,8 +18,8 @@ const desktopPackagePath = new URL("packages/desktop/package.json", repoRoot);
 const gatedCiJobs = new Map([
   ["quality", { name: "quality", contracts: ["format", "quality", "relay", "sdk"] }],
   ["typecheck", { name: "typecheck", contract: "quality" }],
-  ["server-tests-ubuntu", { name: "server-tests (ubuntu-latest)", contracts: ["server", "hub"] }],
-  ["server-tests-windows", { name: "server-tests (windows-latest)", contracts: ["server", "hub"] }],
+  ["server-tests-ubuntu", { name: "server-tests (ubuntu-latest)", contract: "server" }],
+  ["server-tests-windows", { name: "server-tests (windows-latest)", contract: "server" }],
   [
     "server-integration-windows",
     { name: "server-integration (windows-latest)", contract: "server" },
@@ -186,9 +186,7 @@ test("focused contracts stay inside existing required checks", () => {
   assert.match(changes, /scripts\/daemon-launch-contract\.test\.mjs/);
   assert.doesNotMatch(changes, /Install dependencies|npm run build/);
 
-  assert.match(server, /test:hub-cli-contract/);
   assert.match(server, /npm run test --workspace=@getpaseo\/server/);
-  assert.ok(!jobs.has("hub-cli-contract"));
 
   assert.match(desktop, /test:e2e:renderer/);
   assert.match(desktop, /test:e2e:browser-tabs/);
@@ -234,7 +232,6 @@ test("PR routing declares stable behavior ownership", () => {
       "packages/expo-two-way-audio/**",
     ],
     quality: ["**/*.{cjs,js,json,jsx,mjs,ts,tsx}", "packages/expo-two-way-audio/**"],
-    hub: ["packages/cli/src/commands/hub/**", "packages/server/src/server/hub/**"],
     server: ["plugins/**", "packages/server/**", "packages/app/e2e/support/fixtures/recording.*"],
     desktop: [
       "packages/desktop/**",
@@ -501,7 +498,7 @@ test("Windows units and integration run independently with complete routed cover
   assert.match(windows, /run: npm run test:unit --workspace=@getpaseo\/server/);
   assert.doesNotMatch(windows, /run: npm run test(?: |:integration)/);
   assert.match(integration, /run: npm run test:integration --workspace=@getpaseo\/server/);
-  assert.doesNotMatch(integration, /test:unit|server_plugin_tests|server_hub_contract/);
+  assert.doesNotMatch(integration, /test:unit|server_plugin_tests/);
   for (const job of [windows, integration]) {
     assert.match(job, /^    needs: changes$/m, "both phases become eligible independently");
     assert.match(job, /^    runs-on: windows-latest$/m);
@@ -521,9 +518,7 @@ test("Windows units and integration run independently with complete routed cover
     assert.match(job, /env: \*server_test_env/);
   }
   assert.match(windows, /- \*server_plugin_tests/);
-  assert.match(windows, /- \*server_hub_contract/);
   assert.match(ubuntu, /run: npm run test --workspace=@getpaseo\/builtin-plugins/);
-  assert.match(ubuntu, /run: npm run test:hub-cli-contract --workspace=@getpaseo\/server/);
 
   const scripts = JSON.parse(
     readFileSync(new URL("packages/server/package.json", repoRoot), "utf8"),
@@ -557,26 +552,20 @@ test("Windows units and integration run independently with complete routed cover
   const unitStep = /      - name: Run server unit tests\n        if: \$\{\{ (.+) \}\}/.exec(
     windows,
   )[1];
-  const hubStep =
-    /      - &server_hub_contract\n        name: Run Hub CLI\/daemon contract\n        if: \$\{\{ (.+) \}\}/.exec(
-      ubuntu,
-    )[1];
   const pluginStep =
     /      - &server_plugin_tests\n        name: Run built-in plugin tests\n        if: \$\{\{ (.+) \}\}/.exec(
       ubuntu,
     )[1];
-  for (const [outputs, units, integrations, hub] of [
-    [{ full: "true", server: "false", hub: "false" }, true, true, false],
-    [{ full: "false", server: "true", hub: "false" }, true, true, false],
-    [{ full: "false", server: "false", hub: "true" }, true, false, true],
-    [{ full: "false", server: "false", hub: "false" }, false, false, false],
-    [{}, true, true, false],
+  for (const [outputs, units, integrations] of [
+    [{ full: "true", server: "false" }, true, true],
+    [{ full: "false", server: "true" }, true, true],
+    [{ full: "false", server: "false" }, false, false],
+    [{}, true, true],
   ]) {
     assert.equal(selected(unitCondition, outputs), units);
     assert.equal(selected(integrationCondition, outputs), integrations);
     assert.equal(selected(unitStep, outputs), integrations);
     assert.equal(selected(pluginStep, outputs), integrations);
-    assert.equal(selected(hubStep, outputs), hub);
     assert.equal(selected(unitCondition, outputs, true), false);
     assert.equal(selected(integrationCondition, outputs, true), false);
   }

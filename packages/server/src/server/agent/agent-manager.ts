@@ -74,7 +74,6 @@ import {
   type ProviderOptionsPatch,
 } from "./option-controls.js";
 import type { StoredAgentRecord, AgentStorage } from "./agent-storage.js";
-import type { AgentOwner } from "./agent-owner.js";
 import {
   InMemoryAgentTimelineStore,
   type SeedAgentTimelineOptions,
@@ -359,7 +358,6 @@ export interface CreateAgentOptions {
   initialTitle?: string | null;
   // undefined is an explicit decision: the agent never appears in the sidebar.
   workspaceId: string | undefined;
-  owner?: AgentOwner;
   /** Background agents stay out of discovery, tabs, tracks and attention. Fixed at creation. */
   background?: boolean;
 }
@@ -469,7 +467,6 @@ interface ManagedAgentBase {
    * Null/undefined for legacy agents created before ownership stamping.
    */
   workspaceId?: string;
-  owner?: AgentOwner;
   capabilities: AgentCapabilityFlags;
   config: AgentSessionConfig;
   /** Explicit launch overrides, before per-opening hooks and daemon-owned variables. */
@@ -1510,7 +1507,6 @@ export class AgentManager {
           labels: record.labels,
           metadata: record.metadata,
           workspaceId: record.workspaceId,
-          owner: record.owner,
           background: record.background,
           env: record.launchEnv,
         });
@@ -1582,7 +1578,6 @@ export class AgentManager {
       metadata: options.metadata,
       initialTitle: options.initialTitle,
       workspaceId: options.workspaceId,
-      owner: options.owner,
       background: options.background,
       launchEnv: options.env ? { ...options.env } : undefined,
       historyPrimed: true,
@@ -1616,7 +1611,6 @@ export class AgentManager {
       labels?: Record<string, string>;
       metadata?: AgentMetadata;
       workspaceId?: string;
-      owner?: AgentOwner;
       background?: boolean;
       attention?: AttentionState;
     },
@@ -1650,7 +1644,6 @@ export class AgentManager {
       labels?: Record<string, string>;
       metadata?: AgentMetadata;
       workspaceId?: string;
-      owner?: AgentOwner;
       background?: boolean;
       attention?: AttentionState;
     },
@@ -1933,7 +1926,6 @@ export class AgentManager {
         labels: existing.labels,
         metadata: existing.metadata,
         workspaceId: existing.workspaceId,
-        owner: existing.owner,
         background: existing.background,
         launchEnv: existing.launchEnv,
         createdAt: existing.createdAt,
@@ -2368,7 +2360,6 @@ export class AgentManager {
         provider: record.provider,
         cwd: record.cwd,
         workspaceId: record.workspaceId,
-        owner: record.owner,
         session: null,
         capabilities: STORED_AGENT_CAPABILITIES,
         config: buildStoredAgentConfig(record),
@@ -4244,7 +4235,6 @@ export class AgentManager {
       initialTitle?: string | null;
       publishWhenReady?: boolean;
       workspaceId?: string;
-      owner?: AgentOwner;
       background?: boolean;
       launchEnv?: Record<string, string>;
     },
@@ -4440,7 +4430,6 @@ export class AgentManager {
           attention?: AttentionState;
           persistence?: AgentPersistenceHandle;
           workspaceId?: string;
-          owner?: AgentOwner;
           launchEnv?: Record<string, string>;
         }
       | undefined;
@@ -4459,7 +4448,6 @@ export class AgentManager {
       provider: config.provider,
       cwd: config.cwd,
       workspaceId: options?.workspaceId,
-      owner: options?.owner,
       launchEnv: options?.launchEnv,
       session,
       capabilities: session.capabilities,
