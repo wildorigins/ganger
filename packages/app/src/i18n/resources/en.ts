@@ -46,14 +46,22 @@ export const en = {
       models: "Models",
     },
     roles: {
+      reviewerHint: "A second opinion from a different model",
+      reviewer: "Reviewer",
+      workersHint: "Works on each job",
+      workers: "Workers",
+      plannerHint: "Splits goals into jobs",
+      planner: "Planner",
       title: "Who does what",
-      hint: "The default model for each kind of work.",
+      hint: "The default for new jobs.",
       quickTasks: "Quick tasks",
       quickTasksHint: "Commit messages, titles and summaries",
       quickTasksOffline: "Commit messages, titles and summaries, offline",
       quickTasksAutomatic: "Ganger picks one from the agents you have",
     },
     dialog: {
+      keyStoredInConfig:
+        "No keyring found, so it is saved in Ganger's settings on this PC, readable only by you.",
       title: "Add a connection",
       tabs: {
         agent: "Coding agent",
@@ -64,7 +72,7 @@ export const en = {
       address: "Address",
       key: "Key",
       keyKept: "Saved key kept",
-      keyStored: "Saved in Ganger's settings on this PC, never in a project folder.",
+      keyStored: "Saved in your keyring, never in a file or a project folder.",
       models: "Models",
       testFirst: "Test the connection to list its models.",
       found_one: "Connected. {{count}} model found, pick the ones to offer:",
@@ -91,12 +99,53 @@ export const en = {
     },
   },
   network: {
+    subtitleNotEnforced:
+      "Agents are asked to reach only the places you allow. What Ganger refuses is listed here.",
+    notEnforced: {
+      title: "Blocking is off on this system",
+    },
+    summary: {
+      notEnforced_other:
+        "This system cannot hold agents to the list. {{count}} calls were refused today.",
+      notEnforced_one:
+        "This system cannot hold agents to the list. {{count}} call was refused today.",
+      notEnforcedTitle: "Network not locked down",
+      lockedNothing_other: "Nothing is allowed out. {{count}} calls were blocked today.",
+      lockedNothing_one: "Nothing is allowed out. {{count}} call was blocked today.",
+      locked_other: "{{hosts}} are allowed. {{count}} other calls were blocked today.",
+      locked_one: "{{hosts}} are allowed. {{count}} other call was blocked today.",
+      lockedTitle: "Network locked down",
+    },
+    blocked: {
+      times_other: "{{count}} times",
+      times_one: "{{count}} time",
+      unknown: "At {{time}}",
+      byTerminal: "A terminal, at {{time}}",
+      byJob: "{{job}}, at {{time}}",
+      none: "Nothing blocked today.",
+      hintNotEnforced:
+        "Requests Ganger refused today. On this system a program that ignores Ganger's list is not stopped.",
+      hint: "Anything not on the list is stopped and shown here, so nothing calls home without you knowing.",
+      title: "Blocked today",
+    },
+    allowed: {
+      uncovered: "{{agents}} runs outside the sandbox, so it is not held to this list yet.",
+      allow: "Allow",
+      toggle: "Allow {{host}}",
+      today_other: "{{count}} today",
+      today_one: "{{count}} today",
+      addedByYou: "Added by you",
+      add: "Add an address",
+      hintNotEnforced: "Agents are asked to reach only these addresses.",
+      hint: "Agents can reach these addresses and nothing else.",
+      title: "Allowed",
+    },
     title: "Network",
-    subtitle: "Which devices can reach Ganger, and what Ganger itself sends.",
+    subtitle:
+      "Agents can only reach the places you allow. Everything else is blocked and listed here.",
     pair: {
       title: "Pair a phone or PC",
       hint: "Open the link or scan the code on the other device.",
-      off: "Pick who can reach this PC first, under Your phone and other PCs.",
     },
     devices: {
       title: "Your phone and other PCs",
@@ -2474,7 +2523,7 @@ export const en = {
     },
     hostSections: {
       projects: "Projects",
-      connections: "Connections",
+      connections: "This app's link",
       agents: "Agents",
       metadata: "Metadata",
       voice: "Voice",
@@ -2961,7 +3010,7 @@ export const en = {
         remoteSsh: "Remote SSH",
       },
       connections: {
-        title: "Connections",
+        title: "This app's link",
         removeTitle: "Remove connection",
         removeMessage: "Remove {{name}}? This cannot be undone.",
         removeAction: "Remove",

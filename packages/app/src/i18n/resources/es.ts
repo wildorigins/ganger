@@ -49,14 +49,22 @@ export const es: TranslationResources = {
       models: "Modelos",
     },
     roles: {
+      reviewerHint: "Una segunda opinión de otro modelo",
+      reviewer: "Revisor",
+      workersHint: "Trabaja en cada trabajo",
+      workers: "Ejecutores",
+      plannerHint: "Divide los objetivos en trabajos",
+      planner: "Planificador",
       title: "Quién hace qué",
-      hint: "El modelo predeterminado para cada tipo de trabajo.",
+      hint: "Lo predeterminado para los trabajos nuevos.",
       quickTasks: "Tareas rápidas",
       quickTasksHint: "Mensajes de commit, títulos y resúmenes",
       quickTasksOffline: "Mensajes de commit, títulos y resúmenes, sin conexión",
       quickTasksAutomatic: "Ganger elige uno entre tus agentes",
     },
     dialog: {
+      keyStoredInConfig:
+        "No hay llavero, así que se guarda en los ajustes de Ganger en este PC, que solo tú puedes leer.",
       title: "Añadir una conexión",
       tabs: {
         agent: "Agente de código",
@@ -67,7 +75,7 @@ export const es: TranslationResources = {
       address: "Dirección",
       key: "Clave",
       keyKept: "Se mantiene la clave guardada",
-      keyStored: "Se guarda en los ajustes de Ganger en este PC, nunca en una carpeta de proyecto.",
+      keyStored: "Se guarda en tu llavero, nunca en un archivo ni en una carpeta de proyecto.",
       models: "Modelos",
       testFirst: "Prueba la conexión para ver sus modelos.",
       found_one: "Conectado. {{count}} modelo encontrado, elige los que quieres ofrecer:",
@@ -96,12 +104,54 @@ export const es: TranslationResources = {
     },
   },
   network: {
+    subtitleNotEnforced:
+      "Se pide a los agentes que solo lleguen a los sitios que permites. Lo que Ganger rechaza aparece aquí.",
+    notEnforced: {
+      title: "El bloqueo está desactivado en este sistema",
+    },
+    summary: {
+      notEnforced_other:
+        "Este sistema no puede limitar a los agentes a la lista. Hoy se rechazaron {{count}} llamadas.",
+      notEnforced_one:
+        "Este sistema no puede limitar a los agentes a la lista. Hoy se rechazó {{count}} llamada.",
+      notEnforcedTitle: "Red sin bloquear",
+      lockedNothing_other: "No se permite salir a nada. Hoy se bloquearon {{count}} llamadas.",
+      lockedNothing_one: "No se permite salir a nada. Hoy se bloqueó {{count}} llamada.",
+      locked_other: "{{hosts}} están permitidos. Hoy se bloquearon {{count}} llamadas más.",
+      locked_one: "{{hosts}} están permitidos. Hoy se bloqueó {{count}} llamada más.",
+      lockedTitle: "Red bloqueada",
+    },
+    blocked: {
+      times_other: "{{count}} veces",
+      times_one: "{{count}} vez",
+      unknown: "A las {{time}}",
+      byTerminal: "Una terminal, a las {{time}}",
+      byJob: "{{job}}, a las {{time}}",
+      none: "Nada bloqueado hoy.",
+      hintNotEnforced:
+        "Solicitudes que Ganger rechazó hoy. En este sistema no se detiene a un programa que ignore la lista de Ganger.",
+      hint: "Todo lo que no está en la lista se detiene y aparece aquí, para que nada se comunique sin que lo sepas.",
+      title: "Bloqueadas hoy",
+    },
+    allowed: {
+      uncovered:
+        "{{agents}} se ejecuta fuera del entorno aislado, así que la lista aún no se le aplica.",
+      allow: "Permitir",
+      toggle: "Permitir {{host}}",
+      today_other: "{{count}} hoy",
+      today_one: "{{count}} hoy",
+      addedByYou: "Añadida por ti",
+      add: "Añadir una dirección",
+      hintNotEnforced: "Se pide a los agentes que solo lleguen a estas direcciones.",
+      hint: "Los agentes pueden llegar a estas direcciones y a nada más.",
+      title: "Permitidas",
+    },
     title: "Red",
-    subtitle: "Qué dispositivos pueden llegar a Ganger y qué envía Ganger por sí mismo.",
+    subtitle:
+      "Los agentes solo pueden llegar a los sitios que permites. Todo lo demás se bloquea y aparece aquí.",
     pair: {
       title: "Vincular un teléfono o PC",
       hint: "Abre el enlace o escanea el código en el otro dispositivo.",
-      off: "Primero elige quién puede llegar a este PC, en Tu teléfono y otros PC.",
     },
     devices: {
       title: "Tu teléfono y otros PC",
@@ -2457,7 +2507,7 @@ export const es: TranslationResources = {
     },
     hostSections: {
       projects: "Proyectos",
-      connections: "Conexiones",
+      connections: "Enlace de esta app",
       agents: "Agents",
       metadata: "Metadatos",
       voice: "Voz",
@@ -2893,7 +2943,7 @@ export const es: TranslationResources = {
         remoteSsh: "SSH remoto",
       },
       connections: {
-        title: "Conexiones",
+        title: "Enlace de esta app",
         removeTitle: "Quitar conexión",
         removeMessage: "¿Quitar{{name}}? Esto no se puede deshacer.",
         removeAction: "Eliminar",

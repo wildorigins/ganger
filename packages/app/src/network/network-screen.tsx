@@ -11,6 +11,8 @@ import { AdaptiveTextInput } from "@/components/adaptive-text-input";
 import { PairDeviceSection } from "@/desktop/components/pair-device-section";
 import { PageHeading, PagePanel } from "@/connections/page-parts";
 import { useDeviceAccess, type DeviceAccessControls } from "./use-device-access";
+import { AllowedPanel, BlockedPanel } from "./egress-panels";
+import { useEgress } from "./use-egress";
 
 const ThemedShieldCheck = withUnistyles(ShieldCheck, (theme) => ({
   color: theme.colors.statusDotSuccess,
@@ -23,24 +25,35 @@ export function NetworkScreen({ serverId }: { serverId: string }) {
   const { t } = useTranslation();
   const isCompact = useIsCompactFormFactor();
   const deviceAccess = useDeviceAccess(serverId);
+  const egress = useEgress(serverId);
+  const enforced = egress.egress?.enforcement.enforced === true;
 
   return (
     <View style={styles.page} testID="network-screen">
-      <PageHeading title={t("network.title")} subtitle={t("network.subtitle")} />
+      <PageHeading
+        title={t("network.title")}
+        subtitle={enforced ? t("network.subtitle") : t("network.subtitleNotEnforced")}
+      />
+      {egress.egress && !enforced ? (
+        <View style={styles.notice} testID="network-not-enforced">
+          <Text style={styles.noticeTitle}>{t("network.notEnforced.title")}</Text>
+          <Text style={styles.optionHint}>{egress.egress.enforcement.reason}</Text>
+        </View>
+      ) : null}
       <View style={isCompact ? styles.columnsCompact : styles.columns}>
         <View style={styles.mainColumn}>
-          <PagePanel title={t("network.pair.title")} hint={t("network.pair.hint")}>
-            <View style={styles.panelBody}>
-              {deviceAccess.access?.mode === "this_pc" ? (
-                <Text style={styles.optionHint}>{t("network.pair.off")}</Text>
-              ) : (
-                <PairDeviceSection serverId={serverId} onClose={NO_OP} />
-              )}
-            </View>
-          </PagePanel>
+          <AllowedPanel controls={egress} />
+          <BlockedPanel controls={egress} />
         </View>
         <View style={isCompact ? styles.sideColumnCompact : styles.sideColumn}>
           <DeviceAccessPanel controls={deviceAccess} />
+          {deviceAccess.access && deviceAccess.access.mode !== "this_pc" ? (
+            <PagePanel title={t("network.pair.title")} hint={t("network.pair.hint")}>
+              <View style={styles.panelBody}>
+                <PairDeviceSection serverId={serverId} onClose={NO_OP} />
+              </View>
+            </PagePanel>
+          ) : null}
           <SendsNothingPanel />
         </View>
       </View>
@@ -275,13 +288,26 @@ const styles = StyleSheet.create((theme) => ({
   page: {
     gap: theme.spacing[4],
   },
+  notice: {
+    gap: theme.spacing[1],
+    padding: theme.spacing[4],
+    borderRadius: theme.borderRadius.xl,
+    borderWidth: 1,
+    borderColor: theme.colors.statusDotWarning,
+    backgroundColor: theme.colors.surface1,
+  },
+  noticeTitle: {
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.base,
+    fontWeight: theme.fontWeight.semibold,
+  },
   columns: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: theme.spacing[4],
   },
   columnsCompact: {
-    flexDirection: "column-reverse",
+    flexDirection: "column",
     gap: theme.spacing[4],
   },
   mainColumn: {

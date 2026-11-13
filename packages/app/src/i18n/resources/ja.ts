@@ -49,14 +49,22 @@ export const ja: TranslationResources = {
       models: "モデル",
     },
     roles: {
+      reviewerHint: "別のモデルによるセカンドオピニオン",
+      reviewer: "レビュアー",
+      workersHint: "各ジョブに取り組みます",
+      workers: "ワーカー",
+      plannerHint: "目標をジョブに分けます",
+      planner: "プランナー",
       title: "担当",
-      hint: "作業の種類ごとの既定のモデル。",
+      hint: "新しいジョブの既定。",
       quickTasks: "簡単なタスク",
       quickTasksHint: "コミットメッセージ、タイトル、要約",
       quickTasksOffline: "コミットメッセージ、タイトル、要約（オフライン）",
       quickTasksAutomatic: "お使いのエージェントから Ganger が選びます",
     },
     dialog: {
+      keyStoredInConfig:
+        "キーリングが見つからないため、この PC の Ganger の設定に保存されます。読めるのはあなただけです。",
       title: "接続を追加",
       tabs: {
         agent: "コーディングエージェント",
@@ -67,8 +75,7 @@ export const ja: TranslationResources = {
       address: "アドレス",
       key: "キー",
       keyKept: "保存済みのキーを維持",
-      keyStored:
-        "この PC の Ganger の設定に保存されます。プロジェクトフォルダーには保存されません。",
+      keyStored: "キーリングに保存されます。ファイルやプロジェクトフォルダーには保存されません。",
       models: "モデル",
       testFirst: "接続をテストするとモデルの一覧が表示されます。",
       found_one:
@@ -99,12 +106,55 @@ export const ja: TranslationResources = {
     },
   },
   network: {
+    subtitleNotEnforced:
+      "エージェントには許可した場所だけに接続するよう求めています。Ganger が拒否したものはここに表示されます。",
+    notEnforced: {
+      title: "このシステムではブロックがオフです",
+    },
+    summary: {
+      notEnforced_other:
+        "このシステムではエージェントをリストに従わせられません。今日は {{count}} 件を拒否しました。",
+      notEnforced_one:
+        "このシステムではエージェントをリストに従わせられません。今日は {{count}} 件を拒否しました。",
+      notEnforcedTitle: "ネットワークは制限されていません",
+      lockedNothing_other:
+        "外部への接続はすべて止めています。今日は {{count}} 件をブロックしました。",
+      lockedNothing_one:
+        "外部への接続はすべて止めています。今日は {{count}} 件をブロックしました。",
+      locked_other: "{{hosts}} を許可しています。今日はほかに {{count}} 件をブロックしました。",
+      locked_one: "{{hosts}} を許可しています。今日はほかに {{count}} 件をブロックしました。",
+      lockedTitle: "ネットワークは制限中",
+    },
+    blocked: {
+      times_other: "{{count}} 回",
+      times_one: "{{count}} 回",
+      unknown: "{{time}}",
+      byTerminal: "ターミナル、{{time}}",
+      byJob: "{{job}}、{{time}}",
+      none: "今日ブロックしたものはありません。",
+      hintNotEnforced:
+        "今日 Ganger が拒否したリクエストです。このシステムでは、Ganger のリストを無視するプログラムは止められません。",
+      hint: "リストにないものはすべて止められ、ここに表示されます。知らないうちに外部と通信することはありません。",
+      title: "今日ブロックしたもの",
+    },
+    allowed: {
+      uncovered: "{{agents}} はサンドボックスの外で動くため、まだこのリストに従いません。",
+      allow: "許可",
+      toggle: "{{host}} を許可",
+      today_other: "今日 {{count}} 回",
+      today_one: "今日 {{count}} 回",
+      addedByYou: "自分で追加",
+      add: "アドレスを追加",
+      hintNotEnforced: "エージェントにはこれらのアドレスだけに接続するよう求めています。",
+      hint: "エージェントはこれらのアドレスにだけ接続できます。",
+      title: "許可",
+    },
     title: "ネットワーク",
-    subtitle: "Ganger に接続できるデバイスと、Ganger 自身が送信するもの。",
+    subtitle:
+      "エージェントが接続できるのは許可した場所だけです。それ以外はブロックされ、ここに表示されます。",
     pair: {
       title: "スマートフォンや PC をペアリング",
       hint: "もう一方のデバイスでリンクを開くか、コードをスキャンしてください。",
-      off: "まず「スマートフォンとほかの PC」で、この PC に接続できる相手を選んでください。",
     },
     devices: {
       title: "スマートフォンとほかの PC",
@@ -2435,7 +2485,7 @@ export const ja: TranslationResources = {
     },
     hostSections: {
       projects: "プロジェクト",
-      connections: "接続",
+      connections: "このアプリの接続先",
       agents: "エージェント",
       metadata: "メタデータ",
       voice: "音声",
@@ -2865,7 +2915,7 @@ export const ja: TranslationResources = {
         remoteSsh: "リモート SSH",
       },
       connections: {
-        title: "接続",
+        title: "このアプリの接続先",
         removeTitle: "接続を削除",
         removeMessage: "{{name}}を削除しますか？この操作は元に戻せません。",
         removeAction: "削除",

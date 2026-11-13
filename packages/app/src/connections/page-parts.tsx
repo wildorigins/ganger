@@ -69,11 +69,13 @@ export function PageSection({
 export function PagePanel({
   title,
   hint,
+  action,
   children,
   testID,
 }: {
   title?: string;
   hint?: string;
+  action?: (RowAction & { icon?: ComponentType<{ color: string; size: number }> }) | null;
   children: ReactNode;
   testID?: string;
 }) {
@@ -87,6 +89,17 @@ export function PagePanel({
             </Text>
             {hint ? <Text style={styles.sectionSubtitle}>{hint}</Text> : null}
           </View>
+          {action ? (
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={action.icon ?? null}
+              onPress={action.onPress}
+              testID={action.testID}
+            >
+              {action.label}
+            </Button>
+          ) : null}
         </View>
       ) : null}
       {children}

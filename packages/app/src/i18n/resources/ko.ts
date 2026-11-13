@@ -49,14 +49,22 @@ export const ko: TranslationResources = {
       models: "모델",
     },
     roles: {
+      reviewerHint: "다른 모델의 두 번째 의견",
+      reviewer: "검토자",
+      workersHint: "각 작업을 진행합니다",
+      workers: "작업자",
+      plannerHint: "목표를 작업으로 나눕니다",
+      planner: "플래너",
       title: "역할 분담",
-      hint: "작업 종류별 기본 모델입니다.",
+      hint: "새 작업의 기본값입니다.",
       quickTasks: "빠른 작업",
       quickTasksHint: "커밋 메시지, 제목, 요약",
       quickTasksOffline: "커밋 메시지, 제목, 요약(오프라인)",
       quickTasksAutomatic: "Ganger가 내 에이전트 중에서 고릅니다",
     },
     dialog: {
+      keyStoredInConfig:
+        "키링을 찾지 못해 이 PC의 Ganger 설정에 저장됩니다. 본인만 읽을 수 있습니다.",
       title: "연결 추가",
       tabs: {
         agent: "코딩 에이전트",
@@ -67,7 +75,7 @@ export const ko: TranslationResources = {
       address: "주소",
       key: "키",
       keyKept: "저장된 키 유지",
-      keyStored: "이 PC의 Ganger 설정에 저장되며, 프로젝트 폴더에는 저장되지 않습니다.",
+      keyStored: "키링에 저장되며, 파일이나 프로젝트 폴더에는 저장되지 않습니다.",
       models: "모델",
       testFirst: "연결을 테스트하면 모델 목록이 표시됩니다.",
       found_one: "연결되었습니다. 모델 {{count}}개를 찾았습니다. 제공할 모델을 고르세요:",
@@ -96,12 +104,54 @@ export const ko: TranslationResources = {
     },
   },
   network: {
+    subtitleNotEnforced:
+      "에이전트에게 허용한 곳에만 접속하도록 요청합니다. Ganger가 거부한 것은 여기에 표시됩니다.",
+    notEnforced: {
+      title: "이 시스템에서는 차단이 꺼져 있습니다",
+    },
+    summary: {
+      notEnforced_other:
+        "이 시스템에서는 에이전트를 목록에 묶어 둘 수 없습니다. 오늘 {{count}}건을 거부했습니다.",
+      notEnforced_one:
+        "이 시스템에서는 에이전트를 목록에 묶어 둘 수 없습니다. 오늘 {{count}}건을 거부했습니다.",
+      notEnforcedTitle: "네트워크 잠금 안 됨",
+      lockedNothing_other:
+        "외부로 나가는 것이 모두 막혀 있습니다. 오늘 {{count}}건을 차단했습니다.",
+      lockedNothing_one: "외부로 나가는 것이 모두 막혀 있습니다. 오늘 {{count}}건을 차단했습니다.",
+      locked_other: "{{hosts}}만 허용됩니다. 오늘 다른 호출 {{count}}건을 차단했습니다.",
+      locked_one: "{{hosts}}만 허용됩니다. 오늘 다른 호출 {{count}}건을 차단했습니다.",
+      lockedTitle: "네트워크 잠금",
+    },
+    blocked: {
+      times_other: "{{count}}회",
+      times_one: "{{count}}회",
+      unknown: "{{time}}",
+      byTerminal: "터미널, {{time}}",
+      byJob: "{{job}}, {{time}}",
+      none: "오늘 차단된 것이 없습니다.",
+      hintNotEnforced:
+        "오늘 Ganger가 거부한 요청입니다. 이 시스템에서는 Ganger의 목록을 무시하는 프로그램을 막지 못합니다.",
+      hint: "목록에 없는 것은 모두 막히고 여기에 표시되므로, 모르는 사이에 외부와 통신하지 않습니다.",
+      title: "오늘 차단됨",
+    },
+    allowed: {
+      uncovered: "{{agents}}은(는) 샌드박스 밖에서 실행되어 아직 이 목록이 적용되지 않습니다.",
+      allow: "허용",
+      toggle: "{{host}} 허용",
+      today_other: "오늘 {{count}}회",
+      today_one: "오늘 {{count}}회",
+      addedByYou: "직접 추가함",
+      add: "주소 추가",
+      hintNotEnforced: "에이전트에게 이 주소에만 접속하도록 요청합니다.",
+      hint: "에이전트는 이 주소에만 접속할 수 있습니다.",
+      title: "허용됨",
+    },
     title: "네트워크",
-    subtitle: "Ganger에 접속할 수 있는 기기와 Ganger가 직접 보내는 것.",
+    subtitle:
+      "에이전트는 허용한 곳에만 접속할 수 있습니다. 나머지는 모두 차단되고 여기에 표시됩니다.",
     pair: {
       title: "휴대폰이나 PC 페어링",
       hint: "다른 기기에서 링크를 열거나 코드를 스캔하세요.",
-      off: "먼저 '내 휴대폰과 다른 PC'에서 이 PC에 접속할 수 있는 대상을 고르세요.",
     },
     devices: {
       title: "내 휴대폰과 다른 PC",
@@ -2419,7 +2469,7 @@ export const ko: TranslationResources = {
     },
     hostSections: {
       projects: "프로젝트",
-      connections: "연결",
+      connections: "이 앱의 연결",
       agents: "에이전트",
       metadata: "메타데이터",
       voice: "음성",
@@ -2848,7 +2898,7 @@ export const ko: TranslationResources = {
         remoteSsh: "원격 SSH",
       },
       connections: {
-        title: "연결",
+        title: "이 앱의 연결",
         removeTitle: "연결 제거",
         removeMessage: "{{name}}을(를) 제거할까요? 되돌릴 수 없습니다.",
         removeAction: "제거",

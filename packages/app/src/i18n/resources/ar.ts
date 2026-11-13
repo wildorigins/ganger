@@ -49,14 +49,22 @@ export const ar: TranslationResources = {
       models: "النماذج",
     },
     roles: {
+      reviewerHint: "رأي ثانٍ من نموذج مختلف",
+      reviewer: "المراجع",
+      workersHint: "يعمل على كل مهمة",
+      workers: "المنفّذون",
+      plannerHint: "يقسّم الأهداف إلى مهام",
+      planner: "المخطِّط",
       title: "من يفعل ماذا",
-      hint: "النموذج الافتراضي لكل نوع من العمل.",
+      hint: "الإعداد الافتراضي للمهام الجديدة.",
       quickTasks: "مهام سريعة",
       quickTasksHint: "رسائل الإيداع والعناوين والملخصات",
       quickTasksOffline: "رسائل الإيداع والعناوين والملخصات، دون اتصال",
       quickTasksAutomatic: "يختار Ganger واحدًا من وكلائك",
     },
     dialog: {
+      keyStoredInConfig:
+        "لم يُعثر على سلسلة مفاتيح، لذا يُحفظ في إعدادات Ganger على هذا الحاسوب، ولا يقرؤه غيرك.",
       title: "إضافة اتصال",
       tabs: {
         agent: "وكيل برمجة",
@@ -67,7 +75,7 @@ export const ar: TranslationResources = {
       address: "العنوان",
       key: "المفتاح",
       keyKept: "سيُحتفظ بالمفتاح المحفوظ",
-      keyStored: "يُحفظ في إعدادات Ganger على هذا الحاسوب، ولا يُحفظ أبدًا في مجلد مشروع.",
+      keyStored: "يُحفظ في سلسلة المفاتيح لديك، ولا يُحفظ أبدًا في ملف أو مجلد مشروع.",
       models: "النماذج",
       testFirst: "اختبر الاتصال لعرض نماذجه.",
       found_one: "تم الاتصال. عُثر على {{count}} نموذج، اختر ما تريد عرضه:",
@@ -94,12 +102,50 @@ export const ar: TranslationResources = {
     },
   },
   network: {
+    subtitleNotEnforced:
+      "يُطلب من الوكلاء ألا يصلوا إلا إلى الأماكن التي تسمح بها. ما يرفضه Ganger يُعرض هنا.",
+    notEnforced: {
+      title: "الحظر متوقف على هذا النظام",
+    },
+    summary: {
+      notEnforced_other: "لا يستطيع هذا النظام إلزام الوكلاء بالقائمة. رُفضت اليوم {{count}} اتصالات.",
+      notEnforced_one: "لا يستطيع هذا النظام إلزام الوكلاء بالقائمة. رُفض اليوم {{count}} اتصال.",
+      notEnforcedTitle: "الشبكة غير مقفلة",
+      lockedNothing_other: "لا يُسمح بالخروج لأي شيء. حُظرت اليوم {{count}} اتصالات.",
+      lockedNothing_one: "لا يُسمح بالخروج لأي شيء. حُظر اليوم {{count}} اتصال.",
+      locked_other: "{{hosts}} مسموح بها. حُظرت اليوم {{count}} اتصالات أخرى.",
+      locked_one: "{{hosts}} مسموح بها. حُظر اليوم {{count}} اتصال آخر.",
+      lockedTitle: "الشبكة مقفلة",
+    },
+    blocked: {
+      times_other: "{{count}} مرات",
+      times_one: "{{count}} مرة",
+      unknown: "عند {{time}}",
+      byTerminal: "طرفية، عند {{time}}",
+      byJob: "{{job}}، عند {{time}}",
+      none: "لم يُحظر شيء اليوم.",
+      hintNotEnforced:
+        "طلبات رفضها Ganger اليوم. على هذا النظام لا يُوقف البرنامج الذي يتجاهل قائمة Ganger.",
+      hint: "كل ما ليس في القائمة يُوقف ويُعرض هنا، فلا يتصل شيء بالخارج دون علمك.",
+      title: "المحظور اليوم",
+    },
+    allowed: {
+      uncovered: "يعمل {{agents}} خارج البيئة المعزولة، لذا لا تنطبق عليه هذه القائمة بعد.",
+      allow: "سماح",
+      toggle: "السماح بـ {{host}}",
+      today_other: "{{count}} اليوم",
+      today_one: "{{count}} اليوم",
+      addedByYou: "أضفته أنت",
+      add: "إضافة عنوان",
+      hintNotEnforced: "يُطلب من الوكلاء الوصول إلى هذه العناوين فقط.",
+      hint: "يمكن للوكلاء الوصول إلى هذه العناوين فقط.",
+      title: "مسموح",
+    },
     title: "الشبكة",
-    subtitle: "الأجهزة التي يمكنها الوصول إلى Ganger، وما يرسله Ganger بنفسه.",
+    subtitle: "لا يصل الوكلاء إلا إلى الأماكن التي تسمح بها. كل ما عداها يُحظر ويُعرض هنا.",
     pair: {
       title: "إقران هاتف أو حاسوب",
       hint: "افتح الرابط أو امسح الرمز على الجهاز الآخر.",
-      off: "اختر أولًا من يمكنه الوصول إلى هذا الحاسوب، ضمن هاتفك وحواسيبك الأخرى.",
     },
     devices: {
       title: "هاتفك وحواسيبك الأخرى",
@@ -2445,7 +2491,7 @@ export const ar: TranslationResources = {
     },
     hostSections: {
       projects: "المشاريع",
-      connections: "اتصالات",
+      connections: "رابط هذا التطبيق",
       agents: "Agents",
       metadata: "البيانات الوصفية",
       voice: "الصوت",
@@ -2871,7 +2917,7 @@ export const ar: TranslationResources = {
         remoteSsh: "SSH عن بُعد",
       },
       connections: {
-        title: "اتصالات",
+        title: "رابط هذا التطبيق",
         removeTitle: "إزالة الاتصال",
         removeMessage: "إزالة{{name}}؟ لا يمكن التراجع عن هذا.",
         removeAction: "يزيل",

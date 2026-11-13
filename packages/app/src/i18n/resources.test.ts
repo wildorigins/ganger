@@ -382,7 +382,7 @@ describe("translation resources", () => {
 
   it("includes Settings expansion keys for the Batch 3B migration", () => {
     expect(en.settings.host.notFound).toBe("Host not found");
-    expect(en.settings.host.connections.title).toBe("Connections");
+    expect(en.settings.host.connections.title).toBe("This app's link");
     expect(en.settings.host.daemon.restart.title).toBe("Restart daemon");
     expect(en.settings.host.orchestration.enableTools.title).toBe("Enable Ganger tools");
     expect(en.settings.providers.title).toBe("Providers");

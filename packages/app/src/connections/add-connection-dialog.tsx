@@ -329,6 +329,7 @@ function useApiKeyForm({
     saveError,
     handleTestPress,
     handleSavePress,
+    secretStorage: (config as { secretStorage?: string } | null)?.secretStorage ?? "config",
     canTest: baseUrl.trim().length > 0 && (apiKey.trim().length > 0 || keepsSavedKey),
     canSave: picker.selected.length > 0 && !saving && (tested || Boolean(editing)),
   };
@@ -389,7 +390,11 @@ function ApiKeyTab({
           accessibilityLabel={t("connections.dialog.key")}
           testID="add-connection-key"
         />
-        <Text style={styles.hint}>{t("connections.dialog.keyStored")}</Text>
+        <Text style={styles.hint}>
+          {form.secretStorage === "keyring"
+            ? t("connections.dialog.keyStored")
+            : t("connections.dialog.keyStoredInConfig")}
+        </Text>
       </FieldRow>
       <FieldRow label={t("connections.dialog.models")}>
         <ModelChecklist

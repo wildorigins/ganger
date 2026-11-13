@@ -49,14 +49,22 @@ export const fr: TranslationResources = {
       models: "Modèles",
     },
     roles: {
+      reviewerHint: "Un second avis d’un autre modèle",
+      reviewer: "Relecteur",
+      workersHint: "Travaille sur chaque tâche",
+      workers: "Exécutants",
+      plannerHint: "Découpe les objectifs en tâches",
+      planner: "Planificateur",
       title: "Qui fait quoi",
-      hint: "Le modèle par défaut pour chaque type de travail.",
+      hint: "Le choix par défaut pour les nouvelles tâches.",
       quickTasks: "Tâches rapides",
       quickTasksHint: "Messages de commit, titres et résumés",
       quickTasksOffline: "Messages de commit, titres et résumés, hors ligne",
       quickTasksAutomatic: "Ganger en choisit un parmi vos agents",
     },
     dialog: {
+      keyStoredInConfig:
+        "Aucun trousseau trouvé : elle est enregistrée dans les réglages de Ganger sur ce PC, lisibles par vous seul.",
       title: "Ajouter une connexion",
       tabs: {
         agent: "Agent de code",
@@ -68,7 +76,7 @@ export const fr: TranslationResources = {
       key: "Clé",
       keyKept: "Clé enregistrée conservée",
       keyStored:
-        "Enregistrée dans les réglages de Ganger sur ce PC, jamais dans un dossier de projet.",
+        "Enregistrée dans votre trousseau, jamais dans un fichier ni dans un dossier de projet.",
       models: "Modèles",
       testFirst: "Testez la connexion pour lister ses modèles.",
       found_one: "Connecté. {{count}} modèle trouvé, choisissez ceux à proposer :",
@@ -98,12 +106,55 @@ export const fr: TranslationResources = {
     },
   },
   network: {
+    subtitleNotEnforced:
+      "Les agents sont priés de ne joindre que les adresses que vous autorisez. Ce que Ganger refuse est listé ici.",
+    notEnforced: {
+      title: "Le blocage est désactivé sur ce système",
+    },
+    summary: {
+      notEnforced_other:
+        "Ce système ne peut pas tenir les agents à la liste. {{count}} appels ont été refusés aujourd’hui.",
+      notEnforced_one:
+        "Ce système ne peut pas tenir les agents à la liste. {{count}} appel a été refusé aujourd’hui.",
+      notEnforcedTitle: "Réseau non verrouillé",
+      lockedNothing_other:
+        "Rien n’est autorisé à sortir. {{count}} appels ont été bloqués aujourd’hui.",
+      lockedNothing_one: "Rien n’est autorisé à sortir. {{count}} appel a été bloqué aujourd’hui.",
+      locked_other:
+        "{{hosts}} sont autorisés. {{count}} autres appels ont été bloqués aujourd’hui.",
+      locked_one: "{{hosts}} sont autorisés. {{count}} autre appel a été bloqué aujourd’hui.",
+      lockedTitle: "Réseau verrouillé",
+    },
+    blocked: {
+      times_other: "{{count}} fois",
+      times_one: "{{count}} fois",
+      unknown: "À {{time}}",
+      byTerminal: "Un terminal, à {{time}}",
+      byJob: "{{job}}, à {{time}}",
+      none: "Rien de bloqué aujourd’hui.",
+      hintNotEnforced:
+        "Requêtes refusées par Ganger aujourd’hui. Sur ce système, un programme qui ignore la liste de Ganger n’est pas arrêté.",
+      hint: "Tout ce qui n’est pas sur la liste est arrêté et affiché ici, pour que rien ne communique à votre insu.",
+      title: "Bloquées aujourd’hui",
+    },
+    allowed: {
+      uncovered: "{{agents}} tourne hors du bac à sable : la liste ne s’applique pas encore à lui.",
+      allow: "Autoriser",
+      toggle: "Autoriser {{host}}",
+      today_other: "{{count}} aujourd’hui",
+      today_one: "{{count}} aujourd’hui",
+      addedByYou: "Ajoutée par vous",
+      add: "Ajouter une adresse",
+      hintNotEnforced: "Les agents sont priés de ne joindre que ces adresses.",
+      hint: "Les agents peuvent joindre ces adresses et rien d’autre.",
+      title: "Autorisées",
+    },
     title: "Réseau",
-    subtitle: "Quels appareils peuvent joindre Ganger, et ce que Ganger envoie lui-même.",
+    subtitle:
+      "Les agents ne peuvent joindre que les adresses que vous autorisez. Tout le reste est bloqué et listé ici.",
     pair: {
       title: "Associer un téléphone ou un PC",
       hint: "Ouvrez le lien ou scannez le code sur l’autre appareil.",
-      off: "Choisissez d’abord qui peut joindre ce PC, dans Votre téléphone et vos autres PC.",
     },
     devices: {
       title: "Votre téléphone et vos autres PC",
@@ -2460,7 +2511,7 @@ export const fr: TranslationResources = {
     },
     hostSections: {
       projects: "Projets",
-      connections: "Connexions",
+      connections: "Lien de cette app",
       agents: "Agents",
       metadata: "Métadonnées",
       voice: "Voix",
@@ -2898,7 +2949,7 @@ export const fr: TranslationResources = {
         remoteSsh: "SSH distant",
       },
       connections: {
-        title: "Connexions",
+        title: "Lien de cette app",
         removeTitle: "Supprimer la connexion",
         removeMessage: "Supprimer {{name}} ? Cette action est irréversible.",
         removeAction: "Supprimer",
