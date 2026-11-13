@@ -41,6 +41,12 @@ export class PushService {
     if (tokens.length === 0) {
       return;
     }
+    // Ganger: push notifications would travel through Expo's servers (exp.host),
+    // a third party, so they are off. Phones get updates over the direct connection.
+    if (!process.env.GANGER_ALLOW_THIRD_PARTY_PUSH) {
+      this.logger.debug({ count: tokens.length }, "Push skipped: third-party push is disabled");
+      return;
+    }
 
     const messages: ExpoPushMessage[] = tokens.map((token) => ({
       to: token,

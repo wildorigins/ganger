@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { UUID } from "builder-util-runtime";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { autoUpdaterMock } = vi.hoisted(() => {
   const handlers = new Map<string, (value: unknown) => void>();
@@ -47,6 +47,14 @@ import {
 } from "./auto-updater";
 
 describe("checkForAppUpdate", () => {
+  // These tests cover the updater itself, so they switch update checks on.
+  beforeEach(() => {
+    vi.stubEnv("GANGER_ALLOW_UPDATE_CHECKS", "1");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("treats an unpublished channel manifest as an unavailable update", async () => {
     const error = Object.assign(new Error("Cannot find latest-mac.yml"), {
       code: "ERR_UPDATER_CHANNEL_FILE_NOT_FOUND",
@@ -75,6 +83,20 @@ describe("checkForAppUpdate", () => {
     });
     expect(consoleError).not.toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+
+  it("never contacts an update server unless update checks are allowed", async () => {
+    vi.stubEnv("GANGER_ALLOW_UPDATE_CHECKS", "");
+    autoUpdaterMock.checkForUpdates.mockClear();
+
+    const result = await checkForAppUpdate({
+      currentVersion: "1.2.3",
+      releaseChannel: "stable",
+      intent: "manual",
+    });
+
+    expect(autoUpdaterMock.checkForUpdates).not.toHaveBeenCalled();
+    expect(result.errorMessage ?? null).toBeNull();
   });
 
   it("keeps genuine updater failures visible", async () => {

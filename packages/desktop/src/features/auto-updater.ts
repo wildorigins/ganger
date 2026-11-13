@@ -144,7 +144,8 @@ class ElectronAppUpdateRuntime implements AppUpdateRuntime {
   private configured = false;
 
   configure(input: AppUpdateRuntimeConfiguration): void {
-    autoUpdater.autoDownload = true;
+    // Ganger: updates come from the Wild OS Store, never from the app itself.
+    autoUpdater.autoDownload = false;
     autoUpdater.autoRunAppAfterInstall = true;
     // Paseo revalidates the current manifest before explicitly installing on quit.
     // Electron's built-in handler would install an older download without checking
@@ -193,6 +194,8 @@ class ElectronAppUpdateRuntime implements AppUpdateRuntime {
   }
 
   async checkForUpdates(): Promise<RuntimeUpdateCheckResult | null> {
+    // Ganger: never contact an update server. Updates come from the Wild OS Store.
+    if (!process.env.GANGER_ALLOW_UPDATE_CHECKS) return null;
     try {
       const result = await autoUpdater.checkForUpdates();
       if (!result) return null;

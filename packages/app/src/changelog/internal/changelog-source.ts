@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { parseChangelog, type ChangelogRelease } from "./parse-changelog";
 
 const CHANGELOG_URL = "https://raw.githubusercontent.com/getpaseo/paseo/main/CHANGELOG.md";
+const ALLOW_REMOTE_CHANGELOG = false;
 
 export type ChangelogState =
   | { status: "loading" }
@@ -41,6 +42,9 @@ export function useChangelog(enabled: boolean): Changelog {
 
     void (async () => {
       try {
+        // Ganger makes no network calls of its own, so the changelog is never fetched.
+        // TODO(ganger): bundle CHANGELOG.md with the app and read it locally.
+        if (!ALLOW_REMOTE_CHANGELOG) throw new Error("Remote changelog disabled");
         const response = await fetch(CHANGELOG_URL, { signal: controller.signal });
         if (!response.ok) throw new Error(`Changelog request failed: ${response.status}`);
         const markdown = await response.text();
