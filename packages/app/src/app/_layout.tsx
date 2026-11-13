@@ -50,6 +50,7 @@ import { OnboardingHost, useIsSetupDecisionPending } from "@/onboarding";
 import { AppDiagnosticHost } from "@/components/app-diagnostic-host";
 import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary";
 import { LeftSidebar } from "@/components/left-sidebar";
+import { resolveShellChromeLayout, ShellTopBar } from "@/shell/app-top-bar";
 import { WindowSidebarMenuToggle } from "@/components/headers/sidebar-menu-toggle";
 import { DesktopWindowControls } from "@/components/desktop/window-controls";
 import { SidebarModelProvider } from "@/components/sidebar/sidebar-model";
@@ -66,7 +67,6 @@ import { HostConfirmationSheet } from "@/hosts/host-confirmation-sheet";
 import { HEADER_INNER_HEIGHT, useIsCompactFormFactor } from "@/constants/layout";
 import {
   canDesktopAppSidebarShare,
-  resolveDesktopAppChromeLayout,
   resolveDesktopAppContentMinimum,
   resolveDesktopSidebarVisibility,
   resolveSidebarActivity,
@@ -483,7 +483,10 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
     applyPanelLayout({ isCompact: isCompactLayout, leftSidebar: sidebarPresentation });
   }, [applyPanelLayout, isCompactLayout, sidebarPresentation]);
   const hasTopLeftWindowControls = useHasWindowChromeObstruction("top-left");
-  const appChromeLayout = resolveDesktopAppChromeLayout({
+  // On desktop the Wild OS title bar spans the window and owns both top corners.
+  const showTopBar = !isCompactLayout && chromeEnabled;
+  const appChromeLayout = resolveShellChromeLayout({
+    showTopBar,
     desktopSidebarRendered: desktopSidebarVisible,
     hasTopLeftWindowControls,
     sidebarControlsEnabled: chromeEnabled && !isWorkspaceFocusModeEnabled,
@@ -526,6 +529,7 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
   // Their tracked styles update in place; web numeric styles still need remounting.
   const surface = (
     <View style={layoutStyles.surfaceFill}>
+      <ShellTopBar visible={showTopBar} />
       {workspaceChrome}
       <AddHostFlowHost />
       <AppearanceStyleBoundary>
@@ -842,6 +846,9 @@ function AppWithSidebar({ children }: { children: ReactNode }) {
   const shouldShowAppChrome =
     storeReady &&
     (pathname === "/open-project" ||
+      pathname === "/board" ||
+      pathname === "/connections" ||
+      pathname === "/network" ||
       pathname === "/new" ||
       pathname === "/sessions" ||
       pathname === "/schedules" ||
@@ -877,6 +884,7 @@ function RootStack() {
         <Stack.Screen name="open-project" />
         <Stack.Screen name="sessions" />
         <Stack.Screen name="schedules" />
+        <Stack.Screen name="board" />
       </Stack.Protected>
       <Stack.Screen name="h/[serverId]" />
       <Stack.Screen name="settings/hosts/[serverId]/index" />

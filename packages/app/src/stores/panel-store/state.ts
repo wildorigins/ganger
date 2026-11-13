@@ -14,7 +14,8 @@ export interface DesktopSidebarState {
 
 export type SortOption = "name" | "modified" | "size";
 
-export const DEFAULT_SIDEBAR_WIDTH = 320;
+// The Wild OS boards draw the sidebar at 236px.
+export const DEFAULT_SIDEBAR_WIDTH = 236;
 export const MIN_SIDEBAR_WIDTH = 200;
 export const MAX_SIDEBAR_WIDTH = 600;
 

@@ -94,7 +94,7 @@ const styles = StyleSheet.create((theme) => {
       alignItems: "center",
       justifyContent: "center",
       gap: theme.spacing[2],
-      borderRadius: theme.borderRadius.lg,
+      borderRadius: theme.borderRadius.full,
       borderWidth: 1,
       borderColor: "transparent",
     },
