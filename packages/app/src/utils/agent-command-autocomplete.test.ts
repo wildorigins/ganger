@@ -53,11 +53,11 @@ describe("filterAndRankCommandAutocompleteEntries on an empty query", () => {
     return listed[getAutocompleteFallbackIndex(listed.length)]?.command.name;
   }
 
-  it("selects a provider command, never an immediate Paseo action", () => {
+  it("selects a provider command, never an immediate Ganger action", () => {
     expect(selectedOnEnter("")).toBe("compact");
   });
 
-  it("lists Paseo actions farthest from the input", () => {
+  it("lists Ganger actions farthest from the input", () => {
     const listed = orderAutocompleteOptions(
       filterAndRankCommandAutocompleteEntries(rootEntries, ""),
     );
@@ -70,11 +70,11 @@ describe("filterAndRankCommandAutocompleteEntries on an empty query", () => {
     ]);
   });
 
-  it("still selects a typed Paseo action", () => {
+  it("still selects a typed Ganger action", () => {
     expect(selectedOnEnter("exit")).toBe("exit");
   });
 
-  it("waits for a search when Paseo actions are all there is", () => {
+  it("waits for a search when Ganger actions are all there is", () => {
     const clientOnly = rootEntries.filter((entry) => entry.source === "client");
 
     expect(filterAndRankCommandAutocompleteEntries(clientOnly, "")).toEqual([]);

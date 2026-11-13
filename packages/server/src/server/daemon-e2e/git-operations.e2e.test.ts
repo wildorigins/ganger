@@ -90,7 +90,7 @@ async function mergeFeatureIntoBaseWorktree(baseName: string): Promise<void> {
   try {
     mkdirSync(base);
     git({ cwd: base, args: ["init", "-b", "main"] });
-    git({ cwd: base, args: ["config", "user.name", "Paseo Test"] });
+    git({ cwd: base, args: ["config", "user.name", "Ganger Test"] });
     git({ cwd: base, args: ["config", "user.email", "test@paseo.local"] });
     git({ cwd: base, args: ["config", "commit.gpgsign", "false"] });
     git({ cwd: base, args: ["config", "core.autocrlf", "false"] });
@@ -128,7 +128,7 @@ test("merges into a local base branch without another worktree", async () => {
   }
   try {
     git(["init", "-b", "main"]);
-    git(["config", "user.name", "Paseo Test"]);
+    git(["config", "user.name", "Ganger Test"]);
     git(["config", "user.email", "test@paseo.local"]);
     git(["config", "commit.gpgsign", "false"]);
     git(["commit", "--allow-empty", "-m", "base"]);
@@ -593,7 +593,7 @@ test("reports workspace setup failures without deleting the created worktree", a
   rmSync(repoRoot, { recursive: true, force: true });
 }, 60000);
 
-test("creates agent in ~/.paseo/worktrees/{hash} when worktree is requested", async () => {
+test("creates agent in ~/.ganger/worktrees/{hash} when worktree is requested", async () => {
   const cwd = tmpCwd();
   const projectHash = await deriveWorktreeProjectHash(cwd);
 

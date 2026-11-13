@@ -124,7 +124,7 @@ export function openToHomeNetwork(paseoHome: string): string {
 export function printThisPcOnlyGuidance(): void {
   console.log("Only this PC can reach the daemon, so there is nothing to pair with yet.");
   console.log(
-    "To pair a phone on this network, run: paseo daemon pair --home-network, then restart the daemon.",
+    "To pair a phone on this network, run: ganger daemon pair --home-network, then restart the daemon.",
   );
   console.log("Over your own VPN (Tailscale or WireGuard), set daemon.listen to the VPN address.");
 }
@@ -141,7 +141,7 @@ export async function runPairCommand(options: PairOptions): Promise<void> {
     }
     const listen = openToHomeNetwork(target.home);
     output.writeStderr(
-      `Daemon will listen on ${listen}. Restart it to apply: paseo daemon restart\n`,
+      `Daemon will listen on ${listen}. Restart it to apply: ganger daemon restart\n`,
     );
   }
 
@@ -153,7 +153,7 @@ export async function runPairCommand(options: PairOptions): Promise<void> {
 
   if (offline)
     output.writeStderr(
-      `Offline pairing offer. Start with: paseo daemon start --home ${JSON.stringify(target.kind === "instance" ? target.home : "")}\n`,
+      `Offline pairing offer. Start with: ganger daemon start --home ${JSON.stringify(target.kind === "instance" ? target.home : "")}\n`,
     );
 
   outputPairingResult(pairing, options, output);
@@ -166,7 +166,7 @@ function outputPairingResult(
 ): void {
   if (!pairing.available || !pairing.url) {
     const message = "Only this PC can reach the daemon, so there is nothing to pair with.";
-    const action = "Run paseo daemon pair --home-network, then restart the daemon.";
+    const action = "Run ganger daemon pair --home-network, then restart the daemon.";
     if (options.json) {
       output.writeStderr(`${JSON.stringify({ code: "THIS_PC_ONLY", message, action })}\n`);
     } else {

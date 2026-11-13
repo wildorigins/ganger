@@ -638,7 +638,7 @@ describe("daemon E2E (real OMP)", () => {
   );
 
   test(
-    "native Paseo host tools execute through RPC-UI",
+    "native Ganger host tools execute through RPC-UI",
     async () => {
       const harness = await createHarness();
       try {
@@ -646,7 +646,7 @@ describe("daemon E2E (real OMP)", () => {
         const items = await promptAndFinish(
           harness,
           agent.id,
-          "Use the Paseo host tool list_agents exactly once. Find the agent titled native-host-tool in the result, then reply exactly HOST_TOOL_OK:<its id>.",
+          "Use the Ganger host tool list_agents exactly once. Find the agent titled native-host-tool in the result, then reply exactly HOST_TOOL_OK:<its id>.",
         );
         const hostTools = completedTools(items, /^list_agents$/i);
         expect(hostTools).toHaveLength(1);

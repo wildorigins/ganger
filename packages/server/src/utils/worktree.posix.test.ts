@@ -1570,12 +1570,12 @@ describe.skipIf(isPlatform("win32"))("worktree POSIX-only", () => {
       expect(ownership.allowed).toBe(false);
       await expect(
         deletePaseoWorktree({ cwd: repoDir, worktreePath: fakeDir, paseoHome }),
-      ).rejects.toThrow("Refusing to delete non-Paseo worktree");
+      ).rejects.toThrow("Refusing to delete non-Ganger worktree");
       expect(existsSync(fakeDir)).toBe(true);
     });
   });
 
-  describe("paseo worktree manager", () => {
+  describe("ganger worktree manager", () => {
     let tempDir: string;
     let repoDir: string;
     let paseoHome: string;
@@ -1642,7 +1642,7 @@ describe.skipIf(isPlatform("win32"))("worktree POSIX-only", () => {
       expect(repoBWorktrees.map((entry) => entry.path)).toEqual([fromRepoB.worktreePath]);
     });
 
-    it("lists and deletes paseo worktrees under ~/.paseo/worktrees/{hash}", async () => {
+    it("lists and deletes paseo worktrees under ~/.ganger/worktrees/{hash}", async () => {
       const first = await createLegacyWorktreeForTest({
         branchName: "main",
         cwd: repoDir,
@@ -1669,7 +1669,7 @@ describe.skipIf(isPlatform("win32"))("worktree POSIX-only", () => {
       expect(remaining.map((worktree) => worktree.path)).toEqual([second.worktreePath]);
     });
 
-    it("deletes a paseo worktree even when given a subdirectory path", async () => {
+    it("deletes a ganger worktree even when given a subdirectory path", async () => {
       const created = await createLegacyWorktreeForTest({
         branchName: "main",
         cwd: repoDir,
@@ -1911,12 +1911,12 @@ describe.skipIf(isPlatform("win32"))("async worktree metadata", () => {
       const path = await getPaseoWorktreeMetadataPath(root);
       writeFileSync(path, JSON.stringify({ version: 1, baseRefName: "x".repeat(64 * 1024) }));
       await expect(readPaseoWorktreeMetadata(root)).rejects.toThrow(
-        "Invalid Paseo worktree metadata file",
+        "Invalid Ganger worktree metadata file",
       );
       rmSync(path);
       execFileSync("mkfifo", [path]);
       await expect(readPaseoWorktreeMetadata(root)).rejects.toThrow(
-        "Invalid Paseo worktree metadata file",
+        "Invalid Ganger worktree metadata file",
       );
     } finally {
       rmSync(root, { recursive: true, force: true });

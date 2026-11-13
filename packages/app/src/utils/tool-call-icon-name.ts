@@ -23,7 +23,7 @@ export function resolveToolCallIconName(
   detail?: ToolCallDetail,
   agentMessage?: AgentMessage,
 ): ToolCallIcon {
-  // Agent messages are Paseo deliveries; the wire detail's legacy "bot" icon is for old clients.
+  // Agent messages are Ganger deliveries; the wire detail's legacy "bot" icon is for old clients.
   if (agentMessage) {
     return "paseo";
   }

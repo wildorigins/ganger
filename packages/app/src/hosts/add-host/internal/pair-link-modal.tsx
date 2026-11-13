@@ -215,7 +215,7 @@ function PairLinkModalContent({
           nativeID="pair-link-input"
           accessibilityLabel={t("pairing.link.label")}
           onChangeText={handleChangeOfferUrl}
-          placeholder="https://app.paseo.sh/#offer=..."
+          placeholder="http://192.168.1.20:6767/#offer=..."
           style={styles.input}
           autoFocus
           autoCapitalize="none"

@@ -127,10 +127,10 @@ export async function goToSetupStep(page: Page, label: string): Promise<void> {
 }
 
 export function paseoToolsSwitch(scope: Page | Locator): Locator {
-  return scope.getByRole("switch", { name: "Inject Paseo tools", exact: true });
+  return scope.getByRole("switch", { name: "Inject Ganger tools", exact: true });
 }
 
-/** Whether the host gives its agents Paseo tools, read from the host itself. */
+/** Whether the host gives its agents Ganger tools, read from the host itself. */
 export async function hostGivesAgentsPaseoTools(host: { port: number }): Promise<boolean> {
   const client = await connectDaemonClient<
     Pick<InternalDaemonClient, "connect" | "close" | "getDaemonConfig">
@@ -158,22 +158,6 @@ export async function openHomeNetworkPairingFromSetup(page: Page): Promise<Locat
 export async function closePairingFromSetup(pairing: Locator): Promise<void> {
   await pairing.getByRole("button", { name: "Close", exact: true }).click();
   await expect(pairing).toHaveCount(0);
-}
-
-/** Clicks the Phone step's Tailscale row and returns the docs page it opened. */
-export async function openTailscaleDocsFromSetup(page: Page): Promise<string> {
-  await page
-    .context()
-    .route("https://paseo.sh/**", (route) =>
-      route.fulfill({ contentType: "text/html", body: "<title>Paseo docs</title>" }),
-    );
-  const popup = page.waitForEvent("popup");
-  await setupModal(page).getByRole("link", { name: "Tailscale, Docs", exact: true }).click();
-  const docs = await popup;
-  await docs.waitForLoadState("domcontentloaded");
-  const url = docs.url();
-  await docs.close();
-  return url;
 }
 
 export interface SetupHost {

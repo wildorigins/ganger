@@ -1,9 +1,9 @@
 npmRebuild: false
-appId: sh.paseo.desktop
-productName: Paseo
-executableName: Paseo
+appId: io.wildos.ganger
+productName: Ganger
+executableName: ganger
 protocols:
-  - name: Paseo agent link
+  - name: Ganger agent link
     schemes:
       - paseo
 afterPack: ./scripts/after-pack.js
@@ -38,7 +38,7 @@ extraResources:
 # Updates come from the Wild OS Store, so the build writes no update feed (app-update.yml).
 publish: null
 mac:
-  artifactName: "Paseo-${version}-${arch}.${ext}"
+  artifactName: "Ganger-${version}-${arch}.${ext}"
   minimumSystemVersion: "13.0.0"
   category: public.app-category.developer-tools
   icon: assets/icon.icns
@@ -47,8 +47,8 @@ mac:
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.inherit.plist
   extraResources:
-    - from: bin/paseo
-      to: bin/paseo
+    - from: bin/ganger
+      to: bin/ganger
     - from: assets/icon.png
       to: icon.png
   target:
@@ -57,12 +57,17 @@ mac:
 linux:
   category: Development
   icon: assets
-  artifactName: "Paseo-${version}-${arch}.${ext}"
-  maintainer: "Mohamed Boudra <hello@moboudra.com>"
-  vendor: "Paseo"
+  artifactName: "Ganger-${version}-${arch}.${ext}"
+  maintainer: "Wild Origins <hello@wildorigins.uk>"
+  vendor: "Wild Origins"
+  # The icon comes from the Wild OS icon theme, so it matches the rest of the desktop.
+  desktop:
+    entry:
+      Icon: wildos-ganger
+      StartupWMClass: Ganger
   extraResources:
-    - from: bin/paseo
-      to: bin/paseo
+    - from: bin/ganger
+      to: bin/ganger
     - from: assets/icon.png
       to: icon.png
   target:
@@ -76,17 +81,17 @@ rpm:
   afterInstall: scripts/linux-sandbox/after-install.tpl
 appImage:
   # A nonempty argument list replaces builder's hardcoded --no-sandbox default.
-  executableArgs: ["--class=Paseo"]
+  executableArgs: ["--class=Ganger"]
   # Keep the AppImage filename stable across versions (no ${version}): a renamed
   # file orphans the old binary, breaks desktop shortcuts and dangles the
-  # ~/.local/bin/paseo CLI symlink, which points at $APPIMAGE.
-  artifactName: "Paseo-${arch}.${ext}"
+  # ~/.local/bin/ganger CLI symlink, which points at $APPIMAGE.
+  artifactName: "Ganger-${arch}.${ext}"
 win:
-  artifactName: "Paseo-Setup-${version}-${arch}.${ext}"
+  artifactName: "Ganger-Setup-${version}-${arch}.${ext}"
   icon: assets/icon.ico
   extraResources:
-    - from: bin/paseo.cmd
-      to: bin/paseo.cmd
+    - from: bin/ganger.cmd
+      to: bin/ganger.cmd
   target:
     - target: nsis
       arch:

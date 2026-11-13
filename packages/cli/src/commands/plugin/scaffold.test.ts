@@ -41,7 +41,7 @@ describe("plugin scaffold", () => {
     expect(overview.replace(/<!--[\s\S]*?-->/g, "").trim()).toBe("");
     expect(overview).toContain("required to list");
     expect(overview).toContain("README");
-    expect(overview).toContain("choosing a plugin in Paseo");
+    expect(overview).toContain("choosing a plugin in Ganger");
     expect(overview).toContain("Length follows complexity");
     expect(overview).toContain("1. Describe what your plugin is and does");
     expect(overview).toContain("2. Explain how it works only when it is not obvious");
@@ -136,18 +136,7 @@ describe("plugin scaffold", () => {
       await expect(
         readFile(path.join(directory, "client/greeting.tsx"), "utf8"),
       ).resolves.toContain("useRpc(greetingRpc)");
-      await expect(readFile(path.join(directory, "client/web.ts"), "utf8")).resolves.not.toContain(
-        `/// <reference lib="dom" />`,
-      );
-      await expect(readFile(path.join(directory, "client/web.ts"), "utf8")).resolves.toContain(
-        `declare const window: { open(url: string, target: string, features: string): unknown };`,
-      );
-      await expect(readFile(path.join(directory, "client/web.ts"), "utf8")).resolves.toContain(
-        `Platform.OS === "web"`,
-      );
-      await expect(
-        readFile(path.join(directory, "client/greeting.tsx"), "utf8"),
-      ).resolves.toContain(`openExternal("https://paseo.sh")`);
+      expect(await readdir(path.join(directory, "client"))).toEqual(["greeting.tsx"]);
       await expect(readFile(path.join(directory, "server/greeting.ts"), "utf8")).resolves.toContain(
         '"Hello, " + name + "!"',
       );
@@ -162,7 +151,7 @@ describe("plugin scaffold", () => {
     },
   );
 
-  it("typechecks client and server Paseo API access", async () => {
+  it("typechecks client and server Ganger API access", async () => {
     const parent = await mkdtemp(path.join(process.cwd(), ".plugin-scaffold-"));
     directories.push(parent);
     const directory = path.join(parent, "paseo-api-plugin");
@@ -213,7 +202,7 @@ export function Surface({ navigation }: PluginSurfaceProps) {
   navigation?.openAgent({ serverId: "server-2", agentId: "agent-2" });
   navigation?.openWorkspace({ serverId: "server-2", workspaceId: "workspace-2" });
   void createWorkspace;
-  return <><Icon name="Settings" size={18} color="#123456" /><Text onPress={() => toast.show("Ready")}>Paseo API</Text><Modal title="Example" icon={<Icon name="Settings" />} open={false} onOpenChange={() => {}}><Modal.Content><Text>Modal</Text></Modal.Content></Modal></>;
+  return <><Icon name="Settings" size={18} color="#123456" /><Text onPress={() => toast.show("Ready")}>Ganger API</Text><Modal title="Example" icon={<Icon name="Settings" />} open={false} onOpenChange={() => {}}><Modal.Content><Text>Modal</Text></Modal.Content></Modal></>;
 }
 
 export function AgentPanel({ workspaceId, agentId }: PluginAgentPanelProps) {

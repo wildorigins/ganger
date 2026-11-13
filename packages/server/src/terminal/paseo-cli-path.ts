@@ -2,11 +2,11 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve as resolvePath } from "node:path";
 
-// Where the Paseo CLI lives, for the PATH entry and PASEO_HOOK_CLI every terminal gets. Kept
+// Where the Ganger CLI lives, for the PATH entry and PASEO_HOOK_CLI every terminal gets. Kept
 // apart from terminal.ts so the daemon can resolve it without loading node-pty.
 
 const require = createRequire(import.meta.url);
-const PASEO_CLI_BIN_ENTRY = "@getpaseo/cli/bin/paseo";
+const PASEO_CLI_BIN_ENTRY = "@getpaseo/cli/bin/ganger";
 
 export function resolveExternalProcessPath(filePath: string): string {
   return filePath.replace(/\.asar(?=[/\\]|$)/, ".asar.unpacked");
@@ -79,5 +79,5 @@ function resolvePaseoCliShim(binDir: string): string | null {
 }
 
 function paseoCliShimNames(): string[] {
-  return process.platform === "win32" ? ["paseo.cmd", "paseo.exe", "paseo"] : ["paseo"];
+  return process.platform === "win32" ? ["ganger.cmd", "ganger.exe", "ganger"] : ["ganger"];
 }

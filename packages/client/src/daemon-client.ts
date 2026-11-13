@@ -1149,7 +1149,6 @@ function toTimeoutError(error: unknown, label: string, timeoutMs: number): Error
 const DEFAULT_RECONNECT_BASE_DELAY_MS = 1500;
 const DEFAULT_RECONNECT_MAX_DELAY_MS = 30000;
 const DEFAULT_SESSION_RPC_TIMEOUT_MS = 60_000;
-const PUSH_TOKEN_REVOCATION_TIMEOUT_MS = 2_000;
 const DEFAULT_CONNECT_TIMEOUT_MS = 15_000;
 const DEFAULT_LIVENESS_TIMEOUT_MS = 5000;
 const LIVENESS_HEARTBEAT_INTERVAL_MS = 10_000;
@@ -1355,7 +1354,7 @@ export class TerminalKeepUnsupportedError extends Error {
 
   constructor(target: string, version: string | null) {
     super(
-      `The daemon at ${target}${version ? ` (v${version})` : ""} closes terminals when it stops. Update it first, or run \`paseo daemon stop\` to stop it and close them.`,
+      `The daemon at ${target}${version ? ` (v${version})` : ""} closes terminals when it stops. Update it first, or run \`ganger daemon stop\` to stop it and close them.`,
     );
     this.name = "TerminalKeepUnsupportedError";
     this.version = version;
@@ -2546,23 +2545,6 @@ export class DaemonClient {
       lastActivityAt: params.lastActivityAt,
       appVisible: params.appVisible,
       appVisibilityChangedAt: params.appVisibilityChangedAt,
-    });
-  }
-
-  registerPushToken(token: string): void {
-    this.sendSessionMessage({
-      type: "register_push_token",
-      token,
-    });
-  }
-
-  async unregisterPushToken(token: string): Promise<void> {
-    const requestId = this.createRequestId();
-    await this.sendCorrelatedSessionRequest({
-      requestId,
-      message: { type: "push.unregister.request", token, requestId },
-      responseType: "push.unregister.response",
-      timeout: PUSH_TOKEN_REVOCATION_TIMEOUT_MS,
     });
   }
 
@@ -4236,13 +4218,13 @@ export class DaemonClient {
       options.sourceAgentId &&
       this.lastServerInfoMessage?.features?.agentMessageProvenance !== true
     ) {
-      throw new Error("Update the Paseo host to send messages with agent provenance.");
+      throw new Error("Update the Ganger host to send messages with agent provenance.");
     }
     if (
       options.sourceAgentServerId &&
       this.lastServerInfoMessage?.features?.agentMessageBatching !== true
     ) {
-      throw new Error("Update the Paseo host to send messages with a qualified agent address.");
+      throw new Error("Update the Ganger host to send messages with a qualified agent address.");
     }
     const requestId = this.createRequestId();
     const messageId = options.messageId ?? crypto.randomUUID();

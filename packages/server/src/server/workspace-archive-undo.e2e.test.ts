@@ -44,7 +44,7 @@ function createRepoWithGatedTeardown(): GatedRepo {
   const releasePath = path.join(tempRoot, "release-teardown");
   execFileSync("git", ["init", "-b", "main", repoDir], { stdio: "pipe" });
   git(repoDir, ["config", "user.email", "test@getpaseo.local"]);
-  git(repoDir, ["config", "user.name", "Paseo Test"]);
+  git(repoDir, ["config", "user.name", "Ganger Test"]);
   const teardown = `node -e "const fs=require('fs');fs.writeFileSync('${teardownStartedPath}','started');const timer=setInterval(()=>{if(fs.existsSync('${releasePath}'))clearInterval(timer)},20)"`;
   writeFileSync(
     path.join(repoDir, "paseo.json"),

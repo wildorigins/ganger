@@ -10,7 +10,7 @@ describe("open-project-routing", () => {
 
     expect(
       parseOpenProjectPathFromArgv({
-        argv: ["/Applications/Paseo.app/Contents/MacOS/Paseo", projectPath],
+        argv: ["/Applications/Ganger.app/Contents/MacOS/Ganger", projectPath],
         isDefaultApp: false,
       }),
     ).toBe(projectPath);
@@ -22,7 +22,7 @@ describe("open-project-routing", () => {
     expect(
       parseOpenProjectPathFromArgv({
         argv: [
-          "/Applications/Paseo.app/Contents/MacOS/Paseo",
+          "/Applications/Ganger.app/Contents/MacOS/Ganger",
           "--allow-file-access-from-files",
           "--no-sandbox",
           projectPath,
@@ -39,14 +39,14 @@ describe("open-project-routing", () => {
 
     expect(
       parseOpenProjectPathFromArgv({
-        argv: ["/Applications/Paseo.app/Contents/MacOS/Paseo", "--version", flagLikeDirectory],
+        argv: ["/Applications/Ganger.app/Contents/MacOS/Ganger", "--version", flagLikeDirectory],
         isDefaultApp: false,
       }),
     ).toBe(flagLikeDirectory);
 
     expect(
       parseOpenProjectPathFromArgv({
-        argv: ["/Applications/Paseo.app/Contents/MacOS/Paseo", "--version"],
+        argv: ["/Applications/Ganger.app/Contents/MacOS/Ganger", "--version"],
         isDefaultApp: false,
       }),
     ).toBeNull();
@@ -57,7 +57,7 @@ describe("open-project-routing", () => {
 
     expect(
       parseOpenProjectPathFromArgv({
-        argv: ["/Applications/Paseo.app/Contents/MacOS/Paseo", "--open-project", projectPath],
+        argv: ["/Applications/Ganger.app/Contents/MacOS/Ganger", "--open-project", projectPath],
         isDefaultApp: false,
       }),
     ).toBe(projectPath);

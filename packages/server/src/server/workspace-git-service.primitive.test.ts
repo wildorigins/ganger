@@ -465,7 +465,7 @@ describe("WorkspaceGitServiceImpl primitive refresh entrypoint", () => {
         "-c",
         "commit.gpgsign=false",
         "-c",
-        "user.name=Paseo Test",
+        "user.name=Ganger Test",
         "-c",
         "user.email=paseo@example.test",
         "commit",

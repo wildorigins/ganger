@@ -510,7 +510,7 @@ interface ManagedAgentBase {
    * User-defined labels for categorizing agents (e.g., { surface: "workspace" }).
    */
   labels: Record<string, string>;
-  /** Plugin-owned data. Paseo persists and forwards it and never reads a key. */
+  /** Plugin-owned data. Ganger persists and forwards it and never reads a key. */
   metadata: AgentMetadata;
 }
 
@@ -1821,7 +1821,7 @@ export class AgentManager {
   // config swaps). When `rehydrateFromDisk` is set, the timeline is wiped so a
   // new epoch is minted and provider history is re-streamed — this is what the
   // user-facing "Reload agent" action wants when the on-disk session was
-  // mutated outside Paseo.
+  // mutated outside Ganger.
   reloadAgentSession(
     agentId: string,
     overrides?: Partial<AgentSessionConfig>,
@@ -6169,7 +6169,7 @@ export class AgentManager {
       if (name === PASEO_MCP_SERVER_NAME || savedServerNames.has(name)) {
         const existingOwner = savedServerNames.has(name)
           ? "agent saved configuration"
-          : "Paseo internal MCP server";
+          : "Ganger internal MCP server";
         throw new Error(`MCP server '${name}' from plugin ${owner} collides with ${existingOwner}`);
       }
     }

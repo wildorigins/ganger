@@ -20,7 +20,7 @@ export interface PluginHookWorkspace {
   cwd: string;
   name: string | null;
   archivedAt: string | null;
-  /** Data plugins stored on the workspace. Paseo never reads a key. */
+  /** Data plugins stored on the workspace. Ganger never reads a key. */
   metadata: Record<string, JsonValue>;
 }
 
@@ -73,7 +73,7 @@ export interface PluginHookAgent {
   title: string | null;
   /** A helper hidden from tabs, lists and attention. Fixed at creation. */
   readonly background: boolean;
-  /** Data plugins stored on the agent. Paseo never reads a key. */
+  /** Data plugins stored on the agent. Ganger never reads a key. */
   metadata: Record<string, JsonValue>;
 }
 

@@ -186,7 +186,7 @@ export interface PaseoWorkspaceHandle {
   readonly directory: string | null;
   readonly name: string | null;
   readonly status: PaseoWorkspace["status"] | null;
-  /** Data plugins stored on the workspace. Paseo never reads a key. */
+  /** Data plugins stored on the workspace. Ganger never reads a key. */
   readonly metadata: NonNullable<PaseoWorkspace["metadata"]> | null;
   readonly agents: {
     create(options: PaseoWorkspaceAgentCreateOptions): Promise<PaseoAgentHandle>;
@@ -424,7 +424,7 @@ export interface PaseoAgentHandle {
   readonly options: NonNullable<PaseoAgent["options"]> | null;
   /** How the provider wants its options drawn. Controls hold no value; read `options`. */
   readonly controls: NonNullable<PaseoAgent["controls"]> | null;
-  /** Data plugins stored on the agent. Paseo never reads a key. */
+  /** Data plugins stored on the agent. Ganger never reads a key. */
   readonly metadata: NonNullable<PaseoAgent["metadata"]> | null;
   readonly runtimeInfo: NonNullable<PaseoAgent["runtimeInfo"]> | null;
   readonly archivedAt: NonNullable<PaseoAgent["archivedAt"]> | null;
@@ -669,7 +669,7 @@ export function createPaseoApi(
   const workspaceListeners = new Set<PaseoWorkspaceUpdateHandler>();
   const lifetime = new AbortController();
   const own = <T extends { release(): Promise<void> }>(create: () => T): T => {
-    if (lifetime.signal.aborted) throw new Error("Paseo API is disposed");
+    if (lifetime.signal.aborted) throw new Error("Ganger API is disposed");
     const handle = create();
     handles.add(handle);
     const release = handle.release.bind(handle);
@@ -680,14 +680,14 @@ export function createPaseoApi(
     return handle;
   };
   const listenAgents = (handler: PaseoAgentUpdateHandler) => {
-    if (lifetime.signal.aborted) throw new Error("Paseo API is disposed");
+    if (lifetime.signal.aborted) throw new Error("Ganger API is disposed");
     agentListeners.add(handler);
     return () => {
       agentListeners.delete(handler);
     };
   };
   const listenWorkspaces = (handler: PaseoWorkspaceUpdateHandler) => {
-    if (lifetime.signal.aborted) throw new Error("Paseo API is disposed");
+    if (lifetime.signal.aborted) throw new Error("Ganger API is disposed");
     workspaceListeners.add(handler);
     return () => {
       workspaceListeners.delete(handler);
@@ -1287,7 +1287,7 @@ async function waitForProvidersReady(
 
   try {
     await observation.ready;
-    if (signal.aborted) throw new Error("Paseo API is disposed");
+    if (signal.aborted) throw new Error("Ganger API is disposed");
     return await new Promise<PaseoProviderSnapshotResult>((resolve, reject) => {
       let settled = false;
       let requestId: string | null = null;
@@ -1329,7 +1329,7 @@ async function waitForProvidersReady(
           finish({ ...update, requestId });
         },
       });
-      const abort = () => fail(new Error("Paseo API is disposed"));
+      const abort = () => fail(new Error("Ganger API is disposed"));
       signal.addEventListener("abort", abort, { once: true });
 
       const timeout = setTimeout(() => {

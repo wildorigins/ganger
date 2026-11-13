@@ -21,7 +21,7 @@ describe("collectAgentWorkingDirectorySuggestions", () => {
     expect(results).toEqual(["/Users/me/project-alpha", "/Users/me/project-beta"]);
   });
 
-  it("excludes Paseo-owned worktree paths", () => {
+  it("excludes Ganger-owned worktree paths", () => {
     const results = collectAgentWorkingDirectorySuggestions([
       {
         cwd: "/Users/me/repo/.paseo/worktrees/feature-a",

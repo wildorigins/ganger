@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { connectToDaemon } from "../../utils/client.js";
 import { runPaseoCli, startTestDaemon } from "../../../tests/helpers/test-daemon.js";
 
-describe("paseo logs JSON output", () => {
+describe("ganger logs JSON output", () => {
   let daemon: Awaited<ReturnType<typeof startTestDaemon>>;
   let agentId: string;
   let host: string;

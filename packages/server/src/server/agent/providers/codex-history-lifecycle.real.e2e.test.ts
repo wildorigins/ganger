@@ -27,7 +27,7 @@ async function readNativeThreadPath(threadId: string): Promise<string> {
 }
 
 // Real native processes and a real completion. The second case represents records
-// archived by older Paseo versions whose best-effort native archive failed.
+// archived by older Ganger versions whose best-effort native archive failed.
 test.runIf(process.env.PASEO_NATIVE_ARCHIVE_QA === "1").each([true, false])(
   "Codex history releases its process and leaves native archive unchanged (native archived: %s)",
   async (nativeArchived) => {

@@ -4,7 +4,7 @@ export const workspace: WorkspaceDescriptor = {
   lastUserMessageAt: null,
   id: "workspace-1",
   projectId: "project-1",
-  projectDisplayName: "Paseo",
+  projectDisplayName: "Ganger",
   projectRootPath: "/repo/paseo",
   workspaceDirectory: "/repo/paseo/review",
   projectKind: "git",

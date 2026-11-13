@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildPaseoToolDetailSections } from "./index.js";
 
-describe("Paseo tool-call detail presentation", () => {
+describe("Ganger tool-call detail presentation", () => {
   it.each(["mcp__paseo__create_agent", "paseo.create_agent", "paseo_remote.create_agent"])(
     "shares one create-agent mapping for %s",
     (toolName) => {
@@ -124,7 +124,7 @@ describe("Paseo tool-call detail presentation", () => {
     });
   });
 
-  it("uses readable fallback fields for newly added Paseo tools", () => {
+  it("uses readable fallback fields for newly added Ganger tools", () => {
     expect(
       buildPaseoToolDetailSections(
         "mcp__paseo__future_tool",
@@ -148,12 +148,12 @@ describe("Paseo tool-call detail presentation", () => {
     ]);
   });
 
-  it("leaves non-Paseo tools alone", () => {
+  it("leaves non-Ganger tools alone", () => {
     expect(buildPaseoToolDetailSections("mcp__github__create_issue", {}, {})).toBeNull();
   });
 });
 
-describe("published Paseo tool-call detail entry", () => {
+describe("published Ganger tool-call detail entry", () => {
   it("preserves the 0.11.4 runtime export and types at the old subpath", () => {
     const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
     const compiler = fileURLToPath(

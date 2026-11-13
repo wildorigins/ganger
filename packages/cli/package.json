@@ -4,7 +4,7 @@
   "description": "Paseo CLI - control your AI coding agents from the command line",
   "license": "Apache-2.0",
   "bin": {
-    "paseo": "bin/paseo"
+    "ganger": "bin/ganger"
   },
   "files": [
     "bin",

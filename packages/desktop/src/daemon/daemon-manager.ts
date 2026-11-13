@@ -394,7 +394,7 @@ export async function stopCapturedDaemon(input: StopCapturedDaemonInput): Promis
 /**
  * Whether a desktop stop keeps the daemon's terminals running for the daemon that replaces it.
  * Only when one comes straight back (a version-mismatch restart after the Store updated the
- * app), and never on Windows: a surviving terminal worker runs Paseo.exe and would lock the
+ * app), and never on Windows: a surviving terminal worker runs Ganger.exe and would lock the
  * install folder. Quit, Settings, host removal and manual stops close terminals.
  */
 export function keepsTerminalsOnStop(

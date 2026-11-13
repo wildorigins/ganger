@@ -8,7 +8,7 @@ OVERVIEW.md is required to list your plugin in the registry. Keep it beside
 paseo-plugin.json in your repository at the pinned commit and in your npm package.
 Replace this comment with useful facts before publishing.
 
-This overview is for people choosing a plugin in Paseo, on the plugin page under
+This overview is for people choosing a plugin in Ganger, on the plugin page under
 its install command. README assumes a GitHub audience and includes technical
 details, installation instructions, and badges. Long, AI-generated READMEs leave
 people reading past that material to understand what the plugin does.
@@ -106,7 +106,6 @@ import { useMutation } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 import { greetingRpc } from "../shared/greeting";
-import { openExternal } from "./web";
 
 export function GreetingScreen({ theme, layout }: PluginScreenProps) {
   const createGreeting = useRpc(greetingRpc);
@@ -131,34 +130,12 @@ export function GreetingScreen({ theme, layout }: PluginScreenProps) {
         accessibilityRole="button"
         accessibilityLabel="Create greeting"
         style={styles.button}
-        onPress={() => greeting.mutate({ name: "Paseo" })}
+        onPress={() => greeting.mutate({ name: "Ganger" })}
       >
         <Text style={styles.buttonText}>Create greeting</Text>
       </Pressable>
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel="Open the Paseo website"
-        style={styles.button}
-        onPress={() => openExternal("https://paseo.sh")}
-      >
-        <Text style={styles.buttonText}>Open paseo.sh</Text>
-      </Pressable>
     </View>
   );
-}
-`;
-
-const CLIENT_WEB = `import { Linking, Platform } from "react-native";
-
-// This plugin typechecks without the DOM library. Declare only what this module uses.
-declare const window: { open(url: string, target: string, features: string): unknown };
-
-export async function openExternal(url: string): Promise<void> {
-  if (Platform.OS === "web") {
-    window.open(url, "_blank", "noopener,noreferrer");
-    return;
-  }
-  await Linking.openURL(url);
 }
 `;
 
@@ -230,7 +207,6 @@ export async function scaffoldPluginDirectory(
     ["shared/greeting.ts", SHARED_GREETING],
     ["server/greeting.ts", SERVER_GREETING],
     ["client/greeting.tsx", CLIENT_GREETING],
-    ["client/web.ts", CLIENT_WEB],
   ]);
   await Promise.all(
     ["shared", "server", "client"].map((name) => mkdir(path.join(directory, name))),

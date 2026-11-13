@@ -359,7 +359,7 @@ describe("DirectorySync session readiness", () => {
     const cachedWorkspace = normalizeWorkspaceDescriptor({
       id: "workspace-1",
       projectId: "project-1",
-      projectDisplayName: "Paseo",
+      projectDisplayName: "Ganger",
       projectRootPath: "/repo",
       workspaceDirectory: "/repo",
       projectKind: "git",
@@ -438,7 +438,7 @@ describe("DirectorySync session readiness", () => {
     const workspace = normalizeWorkspaceDescriptor({
       id: "workspace-1",
       projectId: "project-1",
-      projectDisplayName: "Paseo",
+      projectDisplayName: "Ganger",
       projectRootPath: "/repo",
       workspaceDirectory: "/repo",
       projectKind: "git",

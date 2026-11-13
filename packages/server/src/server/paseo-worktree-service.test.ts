@@ -360,7 +360,7 @@ test("removes a new worktree when workspace persistence fails", async () => {
   ).toBe(false);
 });
 
-test("maps a nested cwd from an existing Paseo worktree into the next worktree", async () => {
+test("maps a nested cwd from an existing Ganger worktree into the next worktree", async () => {
   const { repoDir, tempDir } = createGitRepo();
   cleanupPaths.push(tempDir);
   const paseoHome = path.join(tempDir, ".paseo");
@@ -907,7 +907,7 @@ test("does not mutate registries or broadcast when core worktree creation fails"
   expect(deps.workspaces.size).toBe(0);
 });
 
-// Worktree restore (Unit 3): recreate a deleted Paseo-owned worktree from its
+// Worktree restore (Unit 3): recreate a deleted Ganger-owned worktree from its
 // kept branch via createWorktree's checkout-branch source.
 test.skipIf(isPlatform("win32"))(
   "recreates a deleted worktree on the same kept branch without creating a suffixed branch",

@@ -375,7 +375,7 @@ describe("ClaudeTaskProtocolSource", () => {
   });
 
   it("adds a completed workflow result to its generic timeline", () => {
-    const readWorkflowResult = vi.fn(() => "What Paseo is\nA local-first environment.");
+    const readWorkflowResult = vi.fn(() => "What Ganger is\nA local-first environment.");
     const source = new ClaudeTaskProtocolSource({ readWorkflowResult });
     source.observe(
       taskStarted({ task_type: "local_workflow", subagent_type: undefined, prompt: "SECRET" }),
@@ -387,7 +387,7 @@ describe("ClaudeTaskProtocolSource", () => {
         id: "toolu_01DgLoPMW9",
         item: {
           type: "assistant_message",
-          text: "What Paseo is\nA local-first environment.",
+          text: "What Ganger is\nA local-first environment.",
         },
       },
       { kind: "status", id: "toolu_01DgLoPMW9", status: "completed" },

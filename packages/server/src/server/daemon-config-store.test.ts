@@ -40,7 +40,6 @@ function reloadableConfig(persisted: PersistedConfig): MutableDaemonConfig {
       maxProcessesPerSecond: git.maxProcessesPerSecond ?? 64,
       maxProcessConcurrency: git.maxProcessConcurrency ?? 8,
     },
-    app: { baseUrl: "https://app.paseo.sh" },
     pluginsEnabled: persisted.pluginsEnabled ?? false,
     plugins: persisted.plugins ?? {},
   };
@@ -540,24 +539,21 @@ describe("DaemonConfigStore", () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);
     const before = loadPersistedConfig(paseoHome);
-    const store = new DaemonConfigStore(
-      paseoHome,
-      {
-        mcp: { enabled: false, injectIntoAgents: false },
-        hostnames: ["launch.example.test"],
-        cors: { allowedOrigins: ["https://launch.example.test"] },
-        trustedProxies: true,
-        git: { maxProcessesPerSecond: 7, maxProcessConcurrency: 2 },
-        app: { baseUrl: "https://launch.example.test" },
-        catalogRefreshTimeoutMs: 9_000,
-        browserTools: { enabled: false },
-        providers: {},
-        metadataGeneration: { providers: [] },
-        autoArchiveAfterMerge: false,
-        enableTerminalAgentHooks: false,
-        appendSystemPrompt: "",
-      },
-    );
+    const store = new DaemonConfigStore(paseoHome, {
+      mcp: { enabled: false, injectIntoAgents: false },
+      hostnames: ["launch.example.test"],
+      cors: { allowedOrigins: ["https://launch.example.test"] },
+      trustedProxies: true,
+      git: { maxProcessesPerSecond: 7, maxProcessConcurrency: 2 },
+      app: { baseUrl: "https://launch.example.test" },
+      catalogRefreshTimeoutMs: 9_000,
+      browserTools: { enabled: false },
+      providers: {},
+      metadataGeneration: { providers: [] },
+      autoArchiveAfterMerge: false,
+      enableTerminalAgentHooks: false,
+      appendSystemPrompt: "",
+    });
 
     await store.patch({
       appendSystemPrompt: "Only this field",
@@ -629,7 +625,7 @@ describe("DaemonConfigStore", () => {
     });
   });
 
-  test("patch persists provider Paseo-tool policy without changing availability", async () => {
+  test("patch persists provider Ganger-tool policy without changing availability", async () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);
     writeFileSync(
@@ -1170,7 +1166,7 @@ describe("DaemonConfigStore", () => {
       providers: {
         "paseo-e2e-acp": {
           extends: "acp",
-          label: "Paseo E2E ACP",
+          label: "Ganger E2E ACP",
           description: "E2E ACP provider fixture",
           command: ["npx", "-y", "--version"],
           env: {},
@@ -1181,7 +1177,7 @@ describe("DaemonConfigStore", () => {
     const persisted = loadPersistedConfig(paseoHome);
     expect(persisted.agents?.providers?.["paseo-e2e-acp"]).toEqual({
       extends: "acp",
-      label: "Paseo E2E ACP",
+      label: "Ganger E2E ACP",
       description: "E2E ACP provider fixture",
       command: ["npx", "-y", "--version"],
       env: {},

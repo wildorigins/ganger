@@ -4,7 +4,7 @@ import { page } from "@vitest/browser/context";
 import { afterEach, describe, expect, it } from "vitest";
 import { encodeTerminalOutput, TerminalEmulatorRuntime } from "./terminal-emulator-runtime";
 
-// Regression: "streaming pino log, resized the Paseo terminal, old logs stayed
+// Regression: "streaming pino log, resized the Ganger terminal, old logs stayed
 // narrow and new logs drew on top of the old ones."
 //
 // Backpressure triggers an ANSI replay serialized directly from xterm. Replayed
@@ -134,7 +134,7 @@ afterEach(() => {
   }
 });
 
-describe("terminal resize reflow repro (Paseo terminal)", () => {
+describe("terminal resize reflow repro (Ganger terminal)", () => {
   it("replayed soft-wrapped rows reflow after the terminal grows", async () => {
     await page.viewport(1600, 700);
     const m = mount(560, 360); // ~70 cols

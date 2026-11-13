@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { useDaemonConfig } from "@/hooks/use-daemon-config";
 import { useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 
-/** The host's "give agents Paseo tools" switch, bound to the host's config. */
+/** The host's "give agents Ganger tools" switch, bound to the host's config. */
 export function PaseoToolsCard({ serverId }: { serverId: string }) {
   const isConnected = useHostRuntimeIsConnected(serverId);
   const { config, patchConfig } = useDaemonConfig(serverId);
@@ -29,7 +29,7 @@ export function PaseoToolsCard({ serverId }: { serverId: string }) {
   );
 }
 
-/** The Paseo tools row on its own, for a caller that decides what the switch is bound to. */
+/** The Ganger tools row on its own, for a caller that decides what the switch is bound to. */
 export function PaseoToolsRow({
   value,
   onValueChange,

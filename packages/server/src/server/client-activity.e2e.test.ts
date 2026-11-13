@@ -3,16 +3,7 @@ import { createTestPaseoDaemon, type TestPaseoDaemon } from "./test-utils/paseo-
 import { DaemonClient } from "./test-utils/daemon-client.js";
 import type { AgentStreamEventPayload } from "@getpaseo/protocol/messages";
 import type { AgentSnapshotPayload } from "./messages.js";
-import type { PushNotificationSender, PushPayload } from "./push/index.js";
 import { PRESENCE_THRESHOLD_MS } from "./agent-attention-policy.js";
-
-class RecordingPushNotificationSender implements PushNotificationSender {
-  readonly sent: PushPayload[] = [];
-
-  async send(payload: PushPayload): Promise<void> {
-    this.sent.push(payload);
-  }
-}
 
 /**
  * Tests for client activity tracking and smart notifications.
@@ -23,7 +14,7 @@ class RecordingPushNotificationSender implements PushNotificationSender {
  * Rules:
  * 1. If a present client is focused on the agent → no notification
  * 2. Otherwise, notify the most recently active present client
- * 3. If no client is present → send push for non-error attention
+ * 3. If no client is present → no client is told to notify
  *
  * Heartbeat contains:
  * - deviceType: "web" | "mobile"
@@ -38,11 +29,9 @@ describe("client activity tracking", () => {
   let daemon: TestPaseoDaemon;
   let client1: DaemonClient;
   let client2: DaemonClient;
-  let pushNotifications: RecordingPushNotificationSender;
 
   beforeEach(async () => {
-    pushNotifications = new RecordingPushNotificationSender();
-    daemon = await createTestPaseoDaemon({ pushNotificationSender: pushNotifications });
+    daemon = await createTestPaseoDaemon();
   });
 
   afterEach(async () => {
@@ -202,7 +191,7 @@ describe("client activity tracking", () => {
       expect(attention.shouldNotify).toBe(true);
     }, 120000);
 
-    test("push fallback when activity is stale beyond the presence threshold", async () => {
+    test("no notification when activity is stale beyond the presence threshold", async () => {
       client1 = await createClient();
 
       const agent = await createAgent({
@@ -228,7 +217,6 @@ describe("client activity tracking", () => {
 
       expect(attention.reason).toBe("finished");
       expect(attention.shouldNotify).toBe(false);
-      expect(pushNotifications.sent).toHaveLength(1);
     }, 120000);
 
     test("notification when no heartbeat received (legacy/new client)", async () => {
@@ -248,7 +236,6 @@ describe("client activity tracking", () => {
 
       expect(attention.reason).toBe("finished");
       expect(attention.shouldNotify).toBe(false);
-      expect(pushNotifications.sent).toHaveLength(1);
     }, 120000);
   });
 
@@ -295,7 +282,7 @@ describe("client activity tracking", () => {
       expect(attention2.shouldNotify).toBe(false);
     }, 120000);
 
-    test("pushes when both web clients are inactive", async () => {
+    test("no notification when both web clients are inactive", async () => {
       client1 = await createClient();
       client2 = await createClient();
 
@@ -329,10 +316,9 @@ describe("client activity tracking", () => {
 
       const [attention1, attention2] = await Promise.all([attention1Promise, attention2Promise]);
 
-      // No stale client is selected for in-app; push handles the fallback.
+      // A stale client is not present, so neither is selected for in-app.
       expect(attention1.shouldNotify).toBe(false);
       expect(attention2.shouldNotify).toBe(false);
-      expect(pushNotifications.sent).toHaveLength(1);
     }, 120000);
 
     test("notifies only the present Electron-style web client when Firefox is stale", async () => {
@@ -368,7 +354,6 @@ describe("client activity tracking", () => {
 
       expect(attention1.shouldNotify).toBe(false);
       expect(attention2.shouldNotify).toBe(true);
-      expect(pushNotifications.sent).toEqual([]);
     }, 120000);
   });
 
@@ -513,7 +498,6 @@ describe("client activity tracking", () => {
 
       expect(attention1.shouldNotify).toBe(false);
       expect(attention2.shouldNotify).toBe(true);
-      expect(pushNotifications.sent).toEqual([]);
     }, 120000);
 
     test("notify web when user active on web but looking at different agent", async () => {
@@ -554,7 +538,7 @@ describe("client activity tracking", () => {
       expect(attention2.shouldNotify).toBe(false);
     }, 120000);
 
-    test("pushes when both devices are inactive and no one is watching agent", async () => {
+    test("no notification when both devices are inactive and no one is watching agent", async () => {
       client1 = await createClient(); // web
       client2 = await createClient(); // mobile
 
@@ -573,7 +557,7 @@ describe("client activity tracking", () => {
         appVisible: false,
       });
 
-      // Mobile: also stale (but mobile should still notify as fallback)
+      // Mobile: also stale
       client2.sendHeartbeat({
         deviceType: "mobile",
         focusedAgentId: null,
@@ -591,7 +575,6 @@ describe("client activity tracking", () => {
 
       expect(attention1.shouldNotify).toBe(false);
       expect(attention2.shouldNotify).toBe(false);
-      expect(pushNotifications.sent).toHaveLength(1);
     }, 120000);
   });
 
@@ -600,7 +583,7 @@ describe("client activity tracking", () => {
   // ===========================================================================
 
   describe("edge cases", () => {
-    test("pushes when web is stale and mobile has no heartbeat", async () => {
+    test("no notification when web is stale and mobile has no heartbeat", async () => {
       client1 = await createClient(); // web
       client2 = await createClient(); // mobile - no heartbeat
 
@@ -629,7 +612,6 @@ describe("client activity tracking", () => {
 
       expect(attention1.shouldNotify).toBe(false);
       expect(attention2.shouldNotify).toBe(false);
-      expect(pushNotifications.sent).toHaveLength(1);
     }, 120000);
 
     test("notification when app not visible but activity is recent", async () => {
@@ -695,7 +677,6 @@ describe("client activity tracking", () => {
 
       expect(attention1.shouldNotify).toBe(true);
       expect(attention2.shouldNotify).toBe(false);
-      expect(pushNotifications.sent).toEqual([]);
     }, 120000);
   });
 });

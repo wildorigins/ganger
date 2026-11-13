@@ -88,7 +88,7 @@ describe("daemon-manager commands", () => {
   let fixtureRoot: string;
 
   beforeEach(() => {
-    fixtureRoot = mkdtempSync(path.join(tmpdir(), "paseo daemon manager "));
+    fixtureRoot = mkdtempSync(path.join(tmpdir(), "ganger daemon manager "));
     mocks.paseoHome = path.join(fixtureRoot, "home");
     mocks.appLogPath = path.join(fixtureRoot, "main.log");
     mocks.settings = DEFAULT_DESKTOP_SETTINGS;

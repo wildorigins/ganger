@@ -71,7 +71,7 @@ async function startSilentRemote(): Promise<{ url: string; close: () => Promise<
   };
 }
 
-describe("paseo worktree manager", () => {
+describe("ganger worktree manager", () => {
   let tempDir: string;
   let repoDir: string;
   let paseoHome: string;

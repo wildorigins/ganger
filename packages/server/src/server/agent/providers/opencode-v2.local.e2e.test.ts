@@ -273,7 +273,7 @@ test("v2 rewinds conversation and files and reports autonomous subagents", async
     "git",
     [
       "-c",
-      "user.name=Paseo Test",
+      "user.name=Ganger Test",
       "-c",
       "user.email=test@example.invalid",
       "-c",

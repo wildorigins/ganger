@@ -245,7 +245,7 @@ describe("OMP MCP host tools", () => {
     }
   });
 
-  test("registers Paseo and MCP tools in the same replacement set", async () => {
+  test("registers Ganger and MCP tools in the same replacement set", async () => {
     await mkdir("/tmp/paseo-omp-agent-test", { recursive: true });
     const paseoTools: PaseoToolCatalog = {
       tools: new Map([

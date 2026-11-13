@@ -12,10 +12,9 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from "react-native-svg";
 import * as Clipboard from "expo-clipboard";
 import { useTranslation } from "react-i18next";
-import { openExternalUrl } from "@/utils/open-external-url";
-import { BookOpen, Copy, RotateCw, TriangleAlert } from "lucide-react-native";
+import { Copy, RotateCw } from "lucide-react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
-import { PaseoLogo } from "@/components/icons/paseo-logo";
+import { GangerLogo } from "@/components/icons/ganger-logo";
 import { Button } from "@/components/ui/button";
 import { getDesktopDaemonLogs, type DesktopDaemonLogs } from "@/desktop/daemon/desktop-daemon";
 import { TitlebarDragRegion } from "@/components/desktop/titlebar-drag-region";
@@ -29,20 +28,9 @@ interface StartupSplashScreenProps {
   };
 }
 
-const GITHUB_ISSUE_URL = "https://github.com/getpaseo/paseo/issues/new";
-const DOCS_URL = "https://paseo.sh/docs";
-
 const LOGO_SIZE = 96;
 const SHIMMER_PEAK_WIDTH = 120;
 const SHIMMER_DURATION_MS = 1800;
-
-function openGithubIssue(): void {
-  void openExternalUrl(GITHUB_ISSUE_URL);
-}
-
-function openDocs(): void {
-  void openExternalUrl(DOCS_URL);
-}
 
 const WEB_SPLASH_SHIMMER_KEYFRAME_ID = "paseo-splash-shimmer-keyframes";
 const WEB_SPLASH_SHIMMER_ANIMATION_NAME = "paseo-splash-shimmer";
@@ -150,7 +138,7 @@ function NativeLogoShimmer({ color }: { color: string }) {
   const maskElement = useMemo(
     () => (
       <View style={styles.shimmerMask}>
-        <PaseoLogo size={LOGO_SIZE} color="#000000" />
+        <GangerLogo size={LOGO_SIZE} color="#000000" />
       </View>
     ),
     [],
@@ -160,7 +148,7 @@ function NativeLogoShimmer({ color }: { color: string }) {
     <MaskedView style={trackStyle} maskElement={maskElement}>
       <View style={trackStyle}>
         <View style={styles.nativeShimmerBase}>
-          <PaseoLogo size={LOGO_SIZE} color={color} />
+          <GangerLogo size={LOGO_SIZE} color={color} />
         </View>
         <Animated.View style={peakCombinedStyle}>
           <Svg width="100%" height="100%" preserveAspectRatio="none">
@@ -368,14 +356,6 @@ export function StartupSplashScreen({ bootstrapState }: StartupSplashScreenProps
     () => <Copy size={16} color={theme.colors.foreground} />,
     [theme.colors.foreground],
   );
-  const warningIcon = useMemo(
-    () => <TriangleAlert size={16} color={theme.colors.foreground} />,
-    [theme.colors.foreground],
-  );
-  const bookIcon = useMemo(
-    () => <BookOpen size={16} color={theme.colors.foreground} />,
-    [theme.colors.foreground],
-  );
   const retryIcon = useMemo(
     () => <RotateCw size={16} color={theme.colors.palette.white} />,
     [theme.colors.palette.white],
@@ -400,7 +380,7 @@ export function StartupSplashScreen({ bootstrapState }: StartupSplashScreenProps
       >
         <View style={styles.errorContent}>
           <View style={styles.errorHeader}>
-            <PaseoLogo size={64} />
+            <GangerLogo size={64} />
             <Text style={styles.title}>{t("startup.errorTitle")}</Text>
           </View>
 
@@ -427,12 +407,6 @@ export function StartupSplashScreen({ bootstrapState }: StartupSplashScreenProps
           <View style={styles.actionRow}>
             <Button variant="secondary" leftIcon={copyIcon} onPress={handleCopyLogs}>
               Copy logs
-            </Button>
-            <Button variant="outline" leftIcon={warningIcon} onPress={openGithubIssue}>
-              Open GitHub issue
-            </Button>
-            <Button variant="outline" leftIcon={bookIcon} onPress={openDocs}>
-              Docs
             </Button>
             <Button variant="default" leftIcon={retryIcon} onPress={bootstrapState.retry}>
               Retry

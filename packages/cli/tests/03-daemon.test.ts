@@ -283,7 +283,7 @@ try {
       const nestedReload = await daemonCommand(["reload", "--host", listen, "--json"]);
       assert.strictEqual(nestedReload.exitCode, 0, nestedReload.stderr);
       assert.deepStrictEqual(JSON.parse(nestedReload.stdout), {
-        restartCommand: `paseo daemon restart --host ${JSON.stringify(listen)}`,
+        restartCommand: `ganger daemon restart --host ${JSON.stringify(listen)}`,
         appliedPaths: ["daemon.browserTools.enabled"],
         restartRequiredPaths: [],
         overrideControlledPaths: ["daemon.listen"],
@@ -296,7 +296,7 @@ try {
       });
       assert.strictEqual(aliasReload.exitCode, 0, aliasReload.stderr);
       assert.deepStrictEqual(JSON.parse(aliasReload.stdout), {
-        restartCommand: `paseo daemon restart --host ${JSON.stringify(listen)}`,
+        restartCommand: `ganger daemon restart --host ${JSON.stringify(listen)}`,
         appliedPaths: ["daemon.browserTools.enabled"],
         restartRequiredPaths: [],
         overrideControlledPaths: [],
@@ -305,7 +305,7 @@ try {
       const yamlReload = await daemonCommand(["reload", "--host", listen, "--format", "yaml"]);
       assert.strictEqual(yamlReload.exitCode, 0, yamlReload.stderr);
       assert.deepStrictEqual(YAML.parse(yamlReload.stdout), {
-        restartCommand: `paseo daemon restart --host ${JSON.stringify(listen)}`,
+        restartCommand: `ganger daemon restart --host ${JSON.stringify(listen)}`,
         appliedPaths: [],
         restartRequiredPaths: [],
         overrideControlledPaths: [],
@@ -343,7 +343,11 @@ try {
     const pairing = await daemonCommand(["pair", "--home-network", "--json"], {
       PASEO_PRIMARY_LAN_IP: "192.168.1.12",
     });
-    assert.strictEqual(pairing.exitCode, 0, `pairing should succeed while stopped: ${pairing.stderr}`);
+    assert.strictEqual(
+      pairing.exitCode,
+      0,
+      `pairing should succeed while stopped: ${pairing.stderr}`,
+    );
     const payload = JSON.parse(pairing.stdout);
     assert.strictEqual(payload.available, true);
     assert.match(payload.url, /^http:\/\/192\.168\.1\.12:\d+\/#offer=/);

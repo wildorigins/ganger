@@ -920,7 +920,7 @@ export const en = {
             "Update isn't available because this branch is already up to date with {{baseRef}}",
           mergePrNoGithub: "Merge PR isn't available right now because GitHub isn't connected",
           archiveNotWorktree:
-            "Archive isn't available here because this workspace was not created as a Paseo worktree",
+            "Archive isn't available here because this workspace was not created as a Ganger worktree",
           mergePrNoForge:
             "Merge {{noun}} isn't available right now because {{brand}} isn't connected",
           mergePrMissing: "Merge PR isn't available because there isn't a pull request yet",
@@ -1187,7 +1187,6 @@ export const en = {
     showMore: "Show more",
     showAllChanges: "Show all changes",
     hideAllChanges: "Hide all changes",
-    openWebsite: "Full changelog",
     error: {
       title: "Unable to load the changelog",
       description: "Check your connection and try again.",
@@ -1291,7 +1290,7 @@ export const en = {
       discord: "Discord",
       github: "Create GitHub issue",
       whatsNew: "What's new",
-      appName: "Paseo",
+      appName: "Ganger",
     },
     sections: {
       sessions: "History",
@@ -1442,7 +1441,7 @@ export const en = {
       close: "Close window",
     },
     quitting: {
-      title: "Quitting Paseo...",
+      title: "Quitting Ganger...",
       detail: "Stopping the local daemon.",
     },
     daemon: {
@@ -1473,20 +1472,20 @@ export const en = {
       },
       management: {
         title: "Manage built-in daemon",
-        hint: "Let Paseo start and stop the built-in daemon",
+        hint: "Let Ganger start and stop the built-in daemon",
         pauseTitle: "Pause built-in daemon",
         pauseMessage:
           "This will stop the built-in daemon immediately. Running agents and terminals connected to the built-in daemon will be stopped.",
         pauseAndStop: "Pause and stop",
         registrationFailed:
-          "Built-in daemon started, but Paseo could not save the localhost connection. Toggle daemon management off and on again, or add localhost manually.",
+          "Built-in daemon started, but Ganger could not save the localhost connection. Toggle daemon management off and on again, or add localhost manually.",
         pausedStopFailed:
-          "Built-in daemon management was paused, but Paseo could not stop the daemon.",
+          "Built-in daemon management was paused, but Ganger could not stop the daemon.",
         updateFailed: "Unable to update built-in daemon management.",
       },
       keepRunning: {
         title: "Keep daemon running after quit",
-        hint: "Daemon keeps running when you quit Paseo",
+        hint: "Daemon keeps running when you quit Ganger",
       },
       logs: {
         title: "Log file",
@@ -1501,13 +1500,11 @@ export const en = {
       fullStatus: {
         title: "Full status",
         modalTitle: "Daemon status",
-        hint: "Runs `paseo daemon status` and shows the output",
+        hint: "Runs `ganger daemon status` and shows the output",
         view: "View status",
         copied: "Status copied to clipboard.",
         fetchFailed: "Failed to fetch daemon status: {{message}}",
       },
-      advancedSettings: "Advanced settings",
-      openAdvancedSettings: "Open advanced daemon settings",
       versionMismatch:
         "App and daemon versions don't match. Update both to the same version for the best experience.",
       loadFailed: "Unable to load desktop daemon status.",
@@ -1554,7 +1551,7 @@ export const en = {
         microphone: "Microphone status has not been checked yet.",
       },
       testNotification: {
-        title: "Paseo notification test",
+        title: "Ganger notification test",
         body: "If you can see this, desktop notifications work.",
         notDelivered: "Notification was not delivered. Check System Settings > Notifications.",
         failed: "Failed to send notification.",
@@ -1563,15 +1560,15 @@ export const en = {
     integrations: {
       cli: {
         statusFailed: "Unable to check CLI install status.",
-        installFailed: "Unable to install the Paseo CLI.",
-        uninstallFailed: "Unable to uninstall the Paseo CLI.",
+        installFailed: "Unable to install the Ganger CLI.",
+        uninstallFailed: "Unable to uninstall the Ganger CLI.",
         keptForeign:
-          "Kept a paseo command that Paseo didn't install. Remove it yourself to uninstall it.",
+          "Kept a ganger command that Ganger didn't install. Remove it yourself to uninstall it.",
       },
     },
   },
   rootError: {
-    title: "Paseo ran into a problem.",
+    title: "Ganger ran into a problem.",
     body: "Try again to reload the app. If this keeps happening, include the details below when you report it.",
     details: "Details",
   },
@@ -1674,7 +1671,7 @@ export const en = {
   },
   onboarding: {
     setup: {
-      title: "Paseo",
+      title: "Ganger",
       stepCounter: "Step {{current}} of {{total}}",
       skip: "Skip setup",
       continue: "Continue",
@@ -1682,13 +1679,13 @@ export const en = {
       steps: {
         appearance: {
           label: "Appearance",
-          title: "Welcome to Paseo",
+          title: "Welcome to Ganger",
           description: "Let's start by picking a look",
         },
         providers: {
           label: "Providers",
           title: "Your agents",
-          description: "Paseo runs the agent CLIs already on this computer",
+          description: "Ganger runs the agent CLIs already on this computer",
         },
         projects: {
           label: "Projects",
@@ -1708,26 +1705,24 @@ export const en = {
         },
         orchestration: {
           label: "Orchestration",
-          title: "Let agents use Paseo",
+          title: "Let agents use Ganger",
           description: "Let your agents create workspaces and talk to other agents",
         },
         phone: {
           label: "Mobile",
           title: "Take your agents with you",
           description:
-            "The fully featured native mobile app allows you to control any Paseo computer from your phone",
-          appStore: "App Store",
-          googlePlay: "Google Play",
+            "The fully featured native mobile app allows you to control any Ganger computer from your phone",
           connectTitle: "Choose how to connect",
-          connectDocs: "Docs",
-          openConnectDocs: "Open connectivity documentation",
           recommended: "Recommended",
-          homeNetwork: { title: "This home network", hint: "Your phone connects straight to this PC, encrypted" },
-          tailscale: { title: "Tailscale", hint: "Requires some setup" },
+          homeNetwork: {
+            title: "This home network",
+            hint: "Your phone connects straight to this PC, encrypted",
+          },
         },
       },
     },
-    title: "Welcome to Paseo",
+    title: "Welcome to Ganger",
     subtitle: "Connect your computer to get started",
     actions: {
       settings: "Settings",
@@ -1835,7 +1830,7 @@ export const en = {
     },
     direct: {
       title: "Direct connection",
-      helper: "Enter the address of a Paseo server.",
+      helper: "Enter the address of a Ganger server.",
       fields: {
         host: "Host",
         port: "Port",
@@ -1877,7 +1872,7 @@ export const en = {
     },
     remoteSsh: {
       title: "Remote SSH",
-      helper: "Connect to a Paseo daemon running on the remote host.",
+      helper: "Connect to a Ganger daemon running on the remote host.",
       fields: {
         target: "SSH host",
         password: "Daemon password",
@@ -1936,14 +1931,12 @@ export const en = {
       failedToLoadOffer: "Failed to load pairing offer.",
       thisPcOnlyTitle: "Only this PC can connect right now.",
       thisPcOnlyDescription:
-        "To pair a phone, let devices on this home network reach this PC. Run paseo daemon pair --home-network on this PC, then restart the daemon.",
+        "To pair a phone, let devices on this home network reach this PC. Run ganger daemon pair --home-network on this PC, then restart the daemon.",
       notNow: "Not now",
       directConnectionHint:
         "Over your own VPN, such as Tailscale or WireGuard, set the daemon to listen on this PC's VPN address. There is no relay.",
-      tailscaleDocs: "Set up Tailscale",
-      tailscaleDocsAccessibility: "Read how to connect over Tailscale",
       unavailable: "Pairing offer unavailable.",
-      hint: "Scan this QR code with Paseo on your phone, or copy the link below.",
+      hint: "Scan this QR code with Ganger on your phone, or copy the link below.",
       securityWarning:
         "Treat this pairing link like a password. Anyone who can reach this PC and has it can use this daemon.",
       qrUnavailable: "QR code unavailable.",
@@ -1978,7 +1971,7 @@ export const en = {
   serviceUrl: {
     title: "Open service URL",
     message: "Open {{url}}?",
-    inPaseo: "In Paseo",
+    inGanger: "In Ganger",
     externalBrowser: "External browser",
     dontAskAgain: "Don't ask again",
   },
@@ -2031,7 +2024,7 @@ export const en = {
         alwaysUseFilename: "Always use for {{filename}}",
         option: "{{title}} — {{owner}}",
         builtin: {
-          owner: "Paseo",
+          owner: "Ganger",
           markdown: "Markdown",
           html: "HTML",
           image: "Image",
@@ -2128,8 +2121,8 @@ export const en = {
       other: "used {{count}} other tools",
     },
     paseoCalls: {
-      one: "called Paseo {{count}} time",
-      other: "called Paseo {{count}} times",
+      one: "called Ganger {{count}} time",
+      other: "called Ganger {{count}} times",
     },
     and: "and",
   },
@@ -2345,7 +2338,7 @@ export const en = {
       send: "Send",
       sending: "Sending...",
       sentTitle: "Test notification sent",
-      sentDescription: "Paseo handed the notification to the operating system.",
+      sentDescription: "Ganger handed the notification to the operating system.",
       sendFailedTitle: "Unable to send test notification",
     },
     hostSections: {
@@ -2377,7 +2370,6 @@ export const en = {
       globalHint: "Global switch for every configured plugin",
       sourceLabel: "Plugin source",
       sourcePlaceholder: "owner/slug, directory, Git URL, or npm package",
-      docs: "Docs",
       install: "Install plugin",
       installing: "Installing…",
       logs: {
@@ -2428,15 +2420,14 @@ export const en = {
     metadataGeneration: {
       title: "Metadata generation",
       description:
-        "Choose the model Paseo uses for workspace titles, branch names, commit messages, and pull request drafts",
+        "Choose the model Ganger uses for workspace titles, branch names, commit messages, and pull request drafts",
       selection: "Model selection",
       automatic: "Automatic",
       preferred: "Manual",
-      automaticHint: "Paseo picks a fast available model",
-      preferredHint: "Choose the model Paseo uses",
+      automaticHint: "Ganger picks a fast available model",
+      preferredHint: "Choose the model Ganger uses",
       model: "Model",
-      modelHint: "Only this model is used. If it fails, Paseo does not try another model",
-      docs: "Docs",
+      modelHint: "Only this model is used. If it fails, Ganger does not try another model",
       saveError: "Unable to update metadata generation",
     },
     voice: {
@@ -2513,7 +2504,7 @@ export const en = {
       browserData: {
         title: "Browser data",
         siteData: "Cookies and site data",
-        description: "Browser tabs share sign-ins and site data across Paseo.",
+        description: "Browser tabs share sign-ins and site data across Ganger.",
         clear: "Clear browser data",
         clearing: "Clearing...",
         confirmTitle: "Clear browser data?",
@@ -2552,7 +2543,7 @@ export const en = {
       serviceUrls: {
         options: {
           ask: "Ask",
-          inApp: "In Paseo",
+          inApp: "In Ganger",
           external: "External browser",
         },
       },
@@ -2775,14 +2766,10 @@ export const en = {
     },
     integrations: {
       title: "Integrations",
-      docs: {
-        cli: "CLI docs",
-        openCli: "Open CLI documentation",
-      },
       commandLine: {
         title: "Command line",
         description: "Control and script agents from your terminal",
-        accessibilityLabel: "Install the Paseo CLI",
+        accessibilityLabel: "Install the Ganger CLI",
       },
     },
     permissions: {
@@ -2859,9 +2846,7 @@ export const en = {
       skills: {
         sectionTitle: "Orchestration skills",
         title: "Orchestration skills",
-        description: "Teach your agents how to use Paseo tools",
-        docs: "Skills",
-        openDocs: "Open skills documentation",
+        description: "Teach your agents how to use Ganger tools",
         unavailable: "Connect to this host to manage orchestration skills",
         unsupported: "Update this host to manage orchestration skills",
         statusFailed: "Unable to check orchestration skills status.",
@@ -2869,10 +2854,10 @@ export const en = {
         uninstallFailed: "Unable to uninstall orchestration skills.",
         saveSelectionFailed: "Unable to save the orchestration skills selection.",
         updateAvailable: "Update available",
-        updateTitle: "Update Paseo skills?",
-        uninstallTitle: "Uninstall Paseo skills?",
+        updateTitle: "Update Ganger skills?",
+        uninstallTitle: "Uninstall Ganger skills?",
         uninstallMessage:
-          "Removes all Paseo orchestration skills from ~/.agents, ~/.claude, ~/.codex on this host.",
+          "Removes all Ganger orchestration skills from ~/.agents, ~/.claude, ~/.codex on this host.",
         choose: "Choose skills",
         chooseAll: "All skills",
         chooseAllHint: "Keep every bundled skill installed, including ones added later.",
@@ -2901,10 +2886,10 @@ export const en = {
         title: "Orchestration",
         unavailable: "Connect to this host to manage orchestration",
         enableTools: {
-          title: "Enable Paseo tools",
+          title: "Enable Ganger tools",
           hint: "Agents will be able to manage worktrees, agents and schedules",
-          accessibilityLabel: "Inject Paseo tools",
-          updateFailed: "Unable to update Paseo tools.",
+          accessibilityLabel: "Inject Ganger tools",
+          updateFailed: "Unable to update Ganger tools.",
         },
         systemPrompt: {
           title: "System prompt",
@@ -3020,10 +3005,10 @@ export const en = {
             "This host is not connected. Wait for it to come online before restarting.",
           offlineTitle: "Host offline",
           offlineMessage:
-            "This host is offline. Paseo reconnects automatically-wait until it's back online before restarting.",
+            "This host is offline. Ganger reconnects automatically-wait until it's back online before restarting.",
           requestFailedTitle: "Error",
           requestFailedMessage:
-            "Failed to send the restart request. Paseo reconnects automatically-try again once the host shows as online.",
+            "Failed to send the restart request. Ganger reconnects automatically-try again once the host shows as online.",
           closeTerminals: "Restart and close terminals",
           closeTerminalsHint: "Restart and also close every terminal running on this host.",
           closeTerminalsConfirmMessage:
@@ -3032,7 +3017,7 @@ export const en = {
         },
         update: {
           desktopManagedHint:
-            "This daemon is managed by Paseo Desktop. Update Paseo Desktop on the host.",
+            "This daemon is managed by Ganger Desktop. Update Ganger Desktop on the host.",
           title: "Update daemon",
           hint: "Update the daemon to the latest version and restart it",
           confirm: "Update",
@@ -3151,24 +3136,21 @@ export const en = {
         savedToast: "Project updated",
       },
       readFailures: {
-        invalidTitle: "paseo.json couldn't be parsed",
+        invalidTitle: "ganger.json couldn't be parsed",
         invalidDescription: "Fix the file on disk, then reload.",
         missingTitle: "This host doesn't have this project",
         missingSingleHost: "The selected host has no record of this project.",
-        transportTitle: "Couldn't load paseo.json",
+        transportTitle: "Couldn't load ganger.json",
         transportFallback: "The host didn't respond.",
-        failedTitle: "Couldn't load paseo.json",
+        failedTitle: "Couldn't load ganger.json",
         failedDescription: "Reload to try again.",
       },
       worktree: {
         title: "Worktree lifecycle hooks",
         info: "Commands that run when a worktree is created or torn down for this project",
-        docs: "Docs",
-        docsTooltip:
-          "See docs for more details and the environment variables available to these commands",
         setup: "Setup",
         setupAccessibility: "Worktree setup commands",
-        uncommittedTitle: "Commit paseo.json changes",
+        uncommittedTitle: "Commit ganger.json changes",
         uncommittedDescription:
           "New worktrees use the setup script from the base branch you select.",
         teardown: "Teardown",
@@ -3193,7 +3175,7 @@ export const en = {
         newScript: "New script",
         editScript: "Edit {{name}}",
         runAsService: "Run as a service",
-        serviceHint: "Paseo supervises the process and assigns a port via $PASEO_PORT",
+        serviceHint: "Ganger supervises the process and assigns a port via $PASEO_PORT",
         actions: {
           add: "Add script",
           edit: "Edit",
@@ -3202,7 +3184,7 @@ export const en = {
       },
       metadata: {
         title: "Metadata generation",
-        info: "Project-specific instructions injected into the AI prompts Paseo uses to generate metadata - use them to enforce your team's conventions like branch naming, commit style, or PR format",
+        info: "Project-specific instructions injected into the AI prompts Ganger uses to generate metadata - use them to enforce your team's conventions like branch naming, commit style, or PR format",
         branchName: "Branch names",
         branchNamePlaceholder: "Prefix branches with feat/ or fix/, mb/ for personal branches",
         commitMessage: "Commit messages",
@@ -3212,8 +3194,8 @@ export const en = {
       },
       writeFailures: {
         staleTitle: "Config changed on disk",
-        staleDescription: "Reload to fetch the latest paseo.json before saving.",
-        failedTitle: "Couldn't save paseo.json",
+        staleDescription: "Reload to fetch the latest ganger.json before saving.",
+        failedTitle: "Couldn't save ganger.json",
         failedDescription: "Try again, or reload the latest version from disk.",
       },
       actions: {

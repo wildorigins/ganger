@@ -317,13 +317,6 @@ export const PersistedConfigSchema = z
       })
       .optional(),
 
-    app: z
-      .object({
-        baseUrl: z.string().optional(),
-      })
-      .strict()
-      .optional(),
-
     providers: ProvidersSchema.optional(),
     pluginRegistries: PluginRegistriesSchema.optional(),
     pluginsEnabled: z.boolean().optional(),
@@ -370,9 +363,6 @@ const DEFAULT_PERSISTED_CONFIG = PersistedConfigSchema.parse({
     cors: {
       allowedOrigins: [],
     },
-  },
-  app: {
-    baseUrl: "https://app.paseo.sh",
   },
 }) as PersistedConfig;
 

@@ -1,5 +1,5 @@
 /**
- * One entry per Paseo MCP tool: the timeline label, the context shown after it,
+ * One entry per Ganger MCP tool: the timeline label, the context shown after it,
  * and how the expanded details lay out the call.
  *
  * Labels are fixed text so truncation never hides them. Actions read verb-first

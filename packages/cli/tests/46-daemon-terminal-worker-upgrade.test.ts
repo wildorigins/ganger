@@ -424,10 +424,10 @@ try {
   assert.equal(await echoVariable(b, t2.id, "INSTALL2", "PASEO_TEST_INSTALL"), "B");
   assert.equal(await echoVariable(b, t2.id, "CLI2", "PASEO_CLI"), b.shim, "T2 has B's CLI");
   if (zsh) {
-    // Creating a zsh terminal reads Paseo's integration from the worker's copy (A's is gone);
+    // Creating a zsh terminal reads Ganger's integration from the worker's copy (A's is gone);
     // a missing file would have failed the create.
     const zshVersion = await echoVariable(b, t2.id, "ZSH", "ZSH_VERSION");
-    assert(zshVersion.length > 0, "T2 runs zsh with Paseo's shell integration");
+    assert(zshVersion.length > 0, "T2 runs zsh with Ganger's shell integration");
   } else {
     console.log("  (zsh is not installed: the shell-integration check is skipped)");
   }
@@ -500,17 +500,17 @@ try {
     console.log("✓ obsolete closed, current usable, copies cleaned up\n");
   }
 
-  console.log("Test 5: a worker from a newer Paseo is left running and reported");
+  console.log("Test 5: a worker from a newer Ganger is left running and reported");
   const newer = await leaveWorkerWithProtocol(a, currentProtocolVersion + 1, "newer");
   await startDaemon(b);
   const listed = await run(b, ["terminal", "ls", "--all", "--json"]);
   assert.notEqual(listed.exitCode, 0, "terminal ls fails");
-  assert.match(listed.stdout + listed.stderr, /held by a newer Paseo \(v0\.98\.0/);
+  assert.match(listed.stdout + listed.stderr, /held by a newer Ganger \(v0\.98\.0/);
   const created = await run(b, ["terminal", "create", "--cwd", workDir, "--json"]);
   assert.notEqual(created.exitCode, 0, "terminal create fails");
-  assert.match(created.stdout + created.stderr, /held by a newer Paseo/);
+  assert.match(created.stdout + created.stderr, /held by a newer Ganger/);
   const status = await paseo(b, ["daemon", "status", "--home", paseoHome]);
-  assert.match(status.stdout, /terminals: Terminals are held by a newer Paseo/);
+  assert.match(status.stdout, /terminals: Terminals are held by a newer Ganger/);
   assert(isAlive(newer.terminal.pid), "its program keeps running");
   assert.deepEqual(
     workerRecords().map((record) => record.pid),

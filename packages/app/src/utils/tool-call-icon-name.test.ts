@@ -54,7 +54,7 @@ describe("resolveToolCallIconName", () => {
     expect(icon).toBe("wrench");
   });
 
-  it("uses the Paseo icon for agent messages despite the legacy bot detail icon", () => {
+  it("uses the Ganger icon for agent messages despite the legacy bot detail icon", () => {
     const icon = resolveToolCallIconName(
       "agent_message",
       { type: "plain_text", text: "Done.", icon: "bot" },

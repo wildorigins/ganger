@@ -1540,7 +1540,7 @@ function createInterruptibleQueryMock(): InterruptibleQueryMock {
   });
 }
 
-/** The uuid Paseo stamped on the first message it pushed into the SDK input. */
+/** The uuid Ganger stamped on the first message it pushed into the SDK input. */
 async function readFirstPromptUuid(): Promise<string | null> {
   const input = sdkQueryFactory.mock.calls[0]?.[0] as { prompt: AsyncIterable<unknown> };
   return await createPromptUuidReader(input.prompt)();
@@ -1587,7 +1587,7 @@ test("an interrupt after Claude took the message but before it started stops it"
   const internal: InterruptInternals = asInternals(session);
 
   await session.startTurn("hello");
-  // No command_lifecycle "started" or init has reached Paseo yet.
+  // No command_lifecycle "started" or init has reached Ganger yet.
   await session.interrupt();
 
   await vi.waitFor(() => expect(queryMock.interrupt).toHaveBeenCalledTimes(1));

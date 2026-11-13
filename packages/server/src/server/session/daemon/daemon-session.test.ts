@@ -80,7 +80,7 @@ describe("DaemonSession", () => {
       reloadConfig: async () => ({
         appliedPaths: ["daemon.browserTools.enabled"],
         restartRequiredPaths: ["daemon.listen"],
-        overrideControlledPaths: ["app.baseUrl"],
+        overrideControlledPaths: ["daemon.listen"],
       }),
     });
 
@@ -96,7 +96,7 @@ describe("DaemonSession", () => {
           requestId: "reload-1",
           appliedPaths: ["daemon.browserTools.enabled"],
           restartRequiredPaths: ["daemon.listen"],
-          overrideControlledPaths: ["app.baseUrl"],
+          overrideControlledPaths: ["daemon.listen"],
         },
       },
     ]);

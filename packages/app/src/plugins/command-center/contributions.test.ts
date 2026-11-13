@@ -29,7 +29,7 @@ const workspace: PluginWorkspaceSnapshot = {
   indicatorLabel: "Running",
   id: "workspace-1",
   projectId: "project-1",
-  projectDisplayName: "Paseo",
+  projectDisplayName: "Ganger",
   projectRootPath: "/repo/paseo",
   directory: "/repo/paseo/review",
   projectKind: "git",

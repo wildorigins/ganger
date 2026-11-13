@@ -87,7 +87,7 @@ const DEGRADED_GIT_POLL_INTERVAL_MS = 5_000;
 // therefore burns a core forever on a workspace nobody has touched. Double the gap after every
 // tick that produced an identical snapshot, and drop back to the base interval as soon as one
 // does not. Explicit reads still force a refresh, so this only bounds background discovery of
-// changes made outside Paseo.
+// changes made outside Ganger.
 const DEGRADED_GIT_POLL_MAX_INTERVAL_MS = 60_000;
 // A dependency install creates directories for minutes. Collapse the burst into
 // a couple of `git ls-files` runs rather than one per event.

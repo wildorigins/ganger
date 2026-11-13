@@ -13,7 +13,7 @@ import {
 } from "./check.mjs";
 import { fixtureOutput } from "./fixture.mjs";
 
-// Renders the fixture in a real Paseo terminal and checks the screenshot with `check.mjs`, then
+// Renders the fixture in a real Ganger terminal and checks the screenshot with `check.mjs`, then
 // selects one cell of a conjunct and checks a second screenshot.
 //
 // Preconditions: the app runs the build being verified against a daemon on the same host as

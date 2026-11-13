@@ -51,7 +51,7 @@ class OmpHostToolHarness {
     let harness: OmpHostToolHarness;
     const tool: PaseoToolDefinition = {
       name: "wait_for_agent",
-      description: "Wait for a Paseo agent.",
+      description: "Wait for a Ganger agent.",
       handler: async (_input, context) => {
         harness.controlledSignal = context.signal ?? null;
         harness.resolveControlledStart?.();
@@ -135,12 +135,12 @@ class OmpHostToolHarness {
 }
 
 describe("OMP host tools", () => {
-  test("marks every caller-scoped Paseo tool essential for direct invocation", () => {
+  test("marks every caller-scoped Ganger tool essential for direct invocation", () => {
     const catalog = createCatalog([
       {
         name: "create_agent",
         title: "Create agent",
-        description: "Create a Paseo agent.",
+        description: "Create a Ganger agent.",
         inputSchema: { initialPrompt: z.string().describe("Prompt for the new agent.") },
         handler: async () => ({ content: [] }),
       },
@@ -155,7 +155,7 @@ describe("OMP host tools", () => {
       {
         name: "create_agent",
         label: "Create agent",
-        description: "Create a Paseo agent.",
+        description: "Create a Ganger agent.",
         loadMode: "essential",
         parameters: expect.objectContaining({ type: "object", required: ["initialPrompt"] }),
       },
@@ -172,7 +172,7 @@ describe("OMP host tools", () => {
     const omp = await OmpHostToolHarness.withTools([
       {
         name: "create_agent",
-        description: "Create a Paseo agent.",
+        description: "Create a Ganger agent.",
         handler: async (input, context) => {
           context.sendUpdate?.({ content: [{ type: "text", text: "creating" }] });
           return { content: [], structuredContent: { input, agentId: "child-1" } };

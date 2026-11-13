@@ -42,7 +42,6 @@ describe("daemon managed process bootstrap", () => {
         mcpDebug: false,
         agentClients: createTestAgentClients(),
         agentStoragePath: path.join(paseoHome, "agents"),
-        appBaseUrl: "https://app.paseo.sh",
         managedProcesses,
       } as PaseoDaemonConfig,
       pino({ level: "silent" }),

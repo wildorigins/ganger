@@ -72,7 +72,7 @@ it("checks the app version before creating a runtime or evaluating plugin code",
   expect(starts()).toBe(0);
   expect(result.getSnapshot()).toEqual([]);
   expect(result.getEvaluationError("host", "example")).toBe(
-    'Plugin "example" requires Paseo >=0.9.0. Your app is 0.8.0. Use a compatible plugin version or update the app.',
+    'Plugin "example" requires Ganger >=0.9.0. Your app is 0.8.0. Use a compatible plugin version or update the app.',
   );
 });
 
@@ -80,9 +80,7 @@ it("rejects catalogs without requirements from pre-0.8 daemons", () => {
   const { result, starts } = registry("0.8.0");
   result.installCatalog("host", [{ id: "example", clientBundle }], { client, audio });
   expect(starts()).toBe(0);
-  expect(result.getEvaluationError("host", "example")).toContain(
-    "https://paseo.sh/docs/plugins/migration",
-  );
+  expect(result.getEvaluationError("host", "example")).toContain("Ask its author to migrate it.");
 });
 
 it("unloads on a requirement-only edit and recovers after correction", () => {
@@ -100,7 +98,7 @@ it("unloads on a requirement-only edit and recovers after correction", () => {
   expect(cleanups()).toBe(1);
   expect(starts()).toBe(1);
   expect(result.getSnapshot()).toEqual([]);
-  expect(result.getEvaluationError("host", "example")).toContain("requires Paseo >=0.9.0");
+  expect(result.getEvaluationError("host", "example")).toContain("requires Ganger >=0.9.0");
   install(">=0.8.0");
   expect(starts()).toBe(2);
   expect(result.getSnapshot().map(({ id }) => id)).toEqual(["example"]);
@@ -123,7 +121,7 @@ it("rejects the unreleased translation API on 0.12.0 before evaluating its impor
   expect(starts()).toBe(0);
   expect(result.getSnapshot()).toEqual([]);
   expect(result.getEvaluationError("host", "translated")).toBe(
-    'Plugin "translated" requires Paseo >=0.12.1. Your app is 0.12.0. Use a compatible plugin version or update the app.',
+    'Plugin "translated" requires Ganger >=0.12.1. Your app is 0.12.0. Use a compatible plugin version or update the app.',
   );
 });
 

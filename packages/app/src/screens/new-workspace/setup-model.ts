@@ -15,7 +15,7 @@ type Isolation = "local" | "worktree";
 interface SetupState {
   pickerSelection: PickerSelectionState;
   manualIsolation: Isolation | null;
-  /** The name for a new worktree branch; null lets Paseo pick one. */
+  /** The name for a new worktree branch; null lets Ganger pick one. */
   branch: string | null;
   /** The created workspace's metadata. */
   metadata: Readonly<Record<string, JsonValue>>;

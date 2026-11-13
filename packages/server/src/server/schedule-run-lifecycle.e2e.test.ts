@@ -50,7 +50,7 @@ function createGitRepo(): string {
     cwd: repoDir,
     stdio: "pipe",
   });
-  execFileSync("git", ["config", "user.name", "Paseo Test"], {
+  execFileSync("git", ["config", "user.name", "Ganger Test"], {
     cwd: repoDir,
     stdio: "pipe",
   });

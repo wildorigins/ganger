@@ -1,7 +1,7 @@
 /**
  * Test Daemon Helper
  *
- * Provides utilities for launching real Paseo daemons in E2E tests.
+ * Provides utilities for launching real Ganger daemons in E2E tests.
  * Each test gets an isolated daemon on an available local port with its own PASEO_HOME.
  *
  * CRITICAL RULES (from design doc):
@@ -165,7 +165,7 @@ export async function createTempDirs(): Promise<{ paseoHome: string; workDir: st
 }
 
 /**
- * Wait for daemon to be ready by running `paseo agent ls`
+ * Wait for daemon to be ready by running `ganger agent ls`
  * This connects via WebSocket and ensures the daemon is responsive
  */
 async function probeDaemonReady(

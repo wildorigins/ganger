@@ -40,7 +40,7 @@ export interface TabContents {
   withFrameProduction<T>(capture: () => Promise<T>): Promise<T>;
   sendInputEvent(event: IsolatedKeyboardInputEvent): void;
   // Commits text into this tab's focused element. CDP Input.insertText would
-  // commit into whichever element has focus in the Paseo window instead.
+  // commit into whichever element has focus in the Ganger window instead.
   insertText(text: string): Promise<void>;
   getConsoleMessages?(): BrowserAutomationConsoleLogEntry[];
   captureDialogs?<T>(

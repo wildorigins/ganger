@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { MutableDaemonConfigPatchSchema, MutableDaemonConfigSchema } from "./messages.js";
 import { ProviderOverrideSchema, ProviderPaseoToolsPolicySchema } from "./provider-config.js";
 
-describe("provider Paseo-tool policy", () => {
+describe("provider Ganger-tool policy", () => {
   test("accepts arbitrary tool IDs and leaves an empty policy enabled by default", () => {
     expect(
       ProviderPaseoToolsPolicySchema.parse({

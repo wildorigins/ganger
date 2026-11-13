@@ -108,7 +108,7 @@ interface BackingDirectory {
   path: string;
   isPaseoOwnedWorktree: boolean;
   // True when the directory backs a worktree workspace (or a worktree-scope
-  // archive), so a failed ownership proof means a Paseo worktree directory
+  // archive), so a failed ownership proof means a Ganger worktree directory
   // is being left behind rather than a user's local checkout being ignored.
   expectsPaseoOwnership: boolean;
   // True only when this backing came from a workspace registry record
@@ -143,7 +143,7 @@ export async function resolveWorkspaceIdAtPath(
 
 // Resolves the in-scope record set, tears each down
 // (agents + terminals + record), then removes the backing directory iff it is
-// Paseo-owned AND no active workspace still references it.
+// Ganger-owned AND no active workspace still references it.
 export async function archiveByScope(
   dependencies: ArchiveDependencies,
   request: ArchiveByScopeRequest,
@@ -433,7 +433,7 @@ async function maybeRemoveDirectory(
     // Never delete an unproven directory.
     if (backing?.expectsPaseoOwnership) {
       const reason =
-        "no ownership proof (not under the Paseo worktrees root, no paseo/worktree.json marker, no registry record)";
+        "no ownership proof (not under the Ganger worktrees root, no paseo/worktree.json marker, no registry record)";
       dependencies.sessionLogger?.warn(
         { targetPath: backing.path, requestId: request.requestId },
         `Worktree directory left in place during archive: ${reason}`,

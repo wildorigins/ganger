@@ -78,7 +78,7 @@ test.each(["React Native", "native"])(
   },
 );
 
-test("plugin handlers create workspaces and agents through their Paseo API", async () => {
+test("plugin handlers create workspaces and agents through their Ganger API", async () => {
   const pluginDirectory = await mkdtemp(path.join(tmpdir(), "paseo-api-plugin-"));
   const workspaceDirectory = await mkdtemp(path.join(tmpdir(), "paseo-api-workspace-"));
   roots.push(pluginDirectory, workspaceDirectory);

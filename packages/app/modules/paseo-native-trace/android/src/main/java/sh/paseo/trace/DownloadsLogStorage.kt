@@ -10,7 +10,7 @@ import java.io.OutputStream
 internal class DownloadsLogStorage(private val context: Context, private val session: String) : LogStorage {
   private val resolver = context.contentResolver
   private val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
-  private val directory = "Download/Paseo diagnostics/"
+  private val directory = "Download/Ganger diagnostics/"
 
   override fun create(part: Int): String {
     val values = ContentValues().apply {

@@ -286,7 +286,7 @@ function createGitRepository(): { tempDir: string; repoDir: string } {
     cwd: repoDir,
     stdio: "pipe",
   });
-  execFileSync("git", ["config", "user.name", "Paseo Test"], {
+  execFileSync("git", ["config", "user.name", "Ganger Test"], {
     cwd: repoDir,
     stdio: "pipe",
   });
@@ -478,7 +478,7 @@ test("restore rejects a branch checked out elsewhere without inventing another b
   ).toBe("* feature");
 });
 
-test("restores a user-created worktree at its recorded path outside Paseo's root", async () => {
+test("restores a user-created worktree at its recorded path outside Ganger's root", async () => {
   const { tempDir, repoDir } = createGitRepository();
   const worktreeRoot = join(realpathSync(tempDir), "external-worktree");
   execFileSync("git", ["worktree", "add", "-b", "external-feature", worktreeRoot], {

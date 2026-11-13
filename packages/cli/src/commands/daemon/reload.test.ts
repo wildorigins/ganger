@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { render } from "../../output/render.js";
 import { daemonReloadSchema, type DaemonReloadResult } from "./reload.js";
 
-const restartCommand = 'paseo daemon restart --home "/selected home"';
+const restartCommand = 'ganger daemon restart --home "/selected home"';
 
 function result(data: DaemonReloadResult) {
   return { type: "single" as const, data, schema: daemonReloadSchema };
@@ -16,7 +16,7 @@ describe("daemon reload output", () => {
           restartCommand,
           appliedPaths: ["daemon.browserTools.enabled"],
           restartRequiredPaths: ["daemon.listen"],
-          overrideControlledPaths: ["app.baseUrl"],
+          overrideControlledPaths: ["daemon.listen"],
         }),
       ),
     ).toBe(
@@ -29,7 +29,7 @@ describe("daemon reload output", () => {
         `Run: ${restartCommand}`,
         "",
         "Warning: These settings are controlled by daemon launch overrides:",
-        "  app.baseUrl",
+        "  daemon.listen",
       ].join("\n"),
     );
   });

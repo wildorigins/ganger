@@ -51,7 +51,7 @@ async function launchOpenCodeRewindSession(
     cwd,
     stdio: "ignore",
   });
-  execFileSync("git", ["config", "user.name", "Paseo Test"], { cwd, stdio: "ignore" });
+  execFileSync("git", ["config", "user.name", "Ganger Test"], { cwd, stdio: "ignore" });
   await writeFile(scratchPath, "BASE\n", "utf8");
   execFileSync("git", ["add", "rewind-scratch.txt"], { cwd, stdio: "ignore" });
   execFileSync("git", ["commit", "-m", "base"], { cwd, stdio: "ignore" });

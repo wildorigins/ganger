@@ -267,7 +267,7 @@ async function resolveSessionCreateAgent(
       initialPrompt: trimmedPrompt,
       env: input.env,
       initialTitle: input.provisionalTitle,
-      // Paseo never persists an internal agent, so nothing could resume its
+      // Ganger never persists an internal agent, so nothing could resume its
       // provider session either. Same as the daemon's own ephemeral helpers.
       ...(sessionConfig.internal ? { persistSession: false } : {}),
       workspaceId: requireResolvedWorkspaceId(workspaceId),
@@ -519,7 +519,7 @@ async function createMcpWorktree(
 ): Promise<CreatePaseoWorktreeWorkflowResult> {
   try {
     if (!options.createPaseoWorktree) {
-      throw new Error("Paseo worktree service is not configured");
+      throw new Error("Ganger worktree service is not configured");
     }
     return await options.createPaseoWorktree(
       options.input,

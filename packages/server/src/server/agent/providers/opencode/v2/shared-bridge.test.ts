@@ -22,7 +22,7 @@ interface TestContext {
   system: unknown[];
 }
 
-test("a shared plugin binds Paseo sessions without involving unrelated sessions", async () => {
+test("a shared plugin binds Ganger sessions without involving unrelated sessions", async () => {
   const home = await mkdtemp(path.join(tmpdir(), "paseo-shared-bridge-"));
   const bridge = new OpenCodeBridge({ paseoHome: home, logger: createTestLogger() });
   const tool = { name: "echo", description: "echo", inputSchema: { value: z.string() } };
@@ -111,7 +111,7 @@ test("a shared plugin binds Paseo sessions without involving unrelated sessions"
     expect(refreshed).toEqual(["provider", "model", "agent", "command", "skill"]);
     await expect(
       rpc.bind({ sessionID: "paseo", ...plugin.options, token: "another-daemon" }),
-    ).resolves.toEqual({ error: "OpenCode session is already bound to another Paseo bridge" });
+    ).resolves.toEqual({ error: "OpenCode session is already bound to another Ganger bridge" });
     const own = { sessionID: "paseo", tools: { paseo_echo: {}, native: {} }, system: [] };
     for (const hook of hooks) await hook(own);
     expect(Object.keys(own.tools)).toEqual(["paseo_echo", "native"]);

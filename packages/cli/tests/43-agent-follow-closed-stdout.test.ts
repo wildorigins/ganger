@@ -3,7 +3,7 @@
 /**
  * Follow commands stop when nobody reads their output
  *
- * `paseo agent logs --follow` and `paseo agent attach` stream until they are
+ * `ganger agent logs --follow` and `ganger agent attach` stream until they are
  * stopped. A program that closes its end of their stdout, as `| head` or a
  * launcher that discards output does, stops them the same way Ctrl+C does.
  */

@@ -112,7 +112,7 @@ describe("OpenCodeBridge", () => {
       expect(await discover("?sessionID=disabled")).toEqual({ status: 200, body: { tools: [] } });
       const missing = {
         status: 404,
-        body: { error: "OpenCode session is not bound to a Paseo agent" },
+        body: { error: "OpenCode session is not bound to a Ganger agent" },
       };
       expect(await discover("?sessionID=unknown")).toEqual(missing);
       expect(await discover("?sessionID=")).toEqual(missing);
@@ -208,10 +208,10 @@ describe("OpenCodeBridge", () => {
           submit.execute({ value: "child revision" }, { sessionID: "child" }),
         ).resolves.toMatchObject({ content: [{ type: "text", text: "Plugin action complete" }] });
         await expect(submit.execute({}, { sessionID: "other" })).rejects.toThrow(
-          "Paseo tool not found",
+          "Ganger tool not found",
         );
         await expect(submit.execute({}, { sessionID: "disabled" })).rejects.toThrow(
-          "Paseo tools are disabled",
+          "Ganger tools are disabled",
         );
         await expect(submit.execute({}, { sessionID: "unrelated" })).rejects.toThrow("not bound");
         expect(calls).toEqual([{ value: "revision" }, { value: "child revision" }]);
@@ -607,7 +607,7 @@ describe("OpenCodeBridge", () => {
       await expect(
         tools.get("paseo_echo_context")!.execute({ value: "blocked" }, { sessionID: "disabled" }),
       ).rejects.toMatchObject({
-        message: "Paseo tools are disabled for this session",
+        message: "Ganger tools are disabled for this session",
         status: 403,
       });
       await dispose();
@@ -932,7 +932,7 @@ describe("OpenCodeBridge", () => {
         { method: "POST", headers, body: "{}" },
       );
       expect(unknownTool.status).toBe(404);
-      expect(await unknownTool.json()).toEqual({ error: "Paseo tool not found: missing" });
+      expect(await unknownTool.json()).toEqual({ error: "Ganger tool not found: missing" });
 
       const malformedBody = await fetch(
         `${plugin.baseUrl}/_internal/opencode/sessions/ses_errors/tools/echo_context`,

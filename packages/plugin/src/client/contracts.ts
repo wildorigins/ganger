@@ -238,7 +238,7 @@ export interface PluginClientContext extends PluginCommandCapabilities, PluginCl
   ): PluginCleanup;
   openPanel(id: string, options: PluginClientOpenPanelOptions): void;
   /**
-   * Subscribes to a plugin subscription on this client's host. Paseo re-subscribes after a
+   * Subscribes to a plugin subscription on this client's host. Ganger re-subscribes after a
    * reconnect and releases what is left when the plugin stops.
    */
   subscribe<InputSchema extends ZodType, EventSchema extends ZodType>(

@@ -77,7 +77,7 @@ export function createOpenCodePluginInstallStrategy(): AgentHookPluginFileInstal
     configDirBase: "xdg-config",
     configFile: "plugins/paseo-terminal-activity.js",
     configDirEnvOverride: "OPENCODE_CONFIG_DIR",
-    hookMarker: "paseo hooks opencode",
+    hookMarker: "ganger hooks opencode",
     source: OPENCODE_PLUGIN_SOURCE,
   };
 }

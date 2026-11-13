@@ -22,7 +22,7 @@ export class PluginRegistry {
   private readonly disposed = new WeakSet<InstalledPlugin>();
   private readonly evaluationErrors = new Map<string, string>();
   private readonly catalogStatuses = new Map<string, PluginCatalogStatus>();
-  /** The client each host's installations were bound to; their Paseo API and RPCs call it. */
+  /** The client each host's installations were bound to; their Ganger API and RPCs call it. */
   private readonly clientByHost = new Map<string, DaemonClient>();
 
   constructor(

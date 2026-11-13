@@ -1,5 +1,5 @@
 /**
- * Test setup utilities for Paseo CLI E2E tests
+ * Test setup utilities for Ganger CLI E2E tests
  *
  * Critical rules from design doc:
  * 1. Port: Random port via 10000 + Math.floor(Math.random() * 50000) - NEVER 6767
@@ -91,13 +91,13 @@ export async function createTempDirs(): Promise<{ paseoHome: string; workDir: st
 
 /**
  * Wait for daemon to be ready by testing WebSocket connection
- * Uses `paseo agent ls` which connects via WebSocket
+ * Uses `ganger agent ls` which connects via WebSocket
  */
 async function probeDaemon(port: number, paseoHome: string): Promise<boolean> {
   try {
     const result = await $({
       env: testEnvironment(paseoHome),
-    })`paseo agent ls --host localhost:${port}`.nothrow();
+    })`ganger agent ls --host localhost:${port}`.nothrow();
     return result.exitCode === 0;
   } catch {
     return false;
@@ -132,7 +132,7 @@ export async function startDaemon(port: number, paseoHome: string): Promise<Proc
       PASEO_LISTEN: `127.0.0.1:${port}`,
       CI: "true",
     },
-  })`paseo daemon run`.nothrow();
+  })`ganger daemon run`.nothrow();
   return daemon;
 }
 
@@ -146,7 +146,7 @@ export async function createTestContext(): Promise<TestContext> {
   // Helper to run CLI commands against test daemon
   const paseo = (args: string[]): ProcessPromise => {
     $.verbose = false;
-    return $({ env: testEnvironment(paseoHome) })`paseo --home ${paseoHome} ${args}`.nothrow();
+    return $({ env: testEnvironment(paseoHome) })`ganger --home ${paseoHome} ${args}`.nothrow();
   };
 
   // Cleanup function

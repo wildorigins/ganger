@@ -22,7 +22,7 @@ beforeEach(async () => {
     "git",
     [
       "-c",
-      "user.name=Paseo Test",
+      "user.name=Ganger Test",
       "-c",
       "user.email=test@getpaseo.local",
       "-c",

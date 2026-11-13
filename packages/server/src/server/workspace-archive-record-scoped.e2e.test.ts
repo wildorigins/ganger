@@ -19,7 +19,7 @@ import {
 // to a directory on disk. A directory can back multiple workspaces, so archiving
 // one must never tear down a sibling's agents/terminals, and must never delete a
 // directory another workspace still references. On-disk worktree removal is
-// derived from scope + last-reference + Paseo ownership; there is no caller-
+// derived from scope + last-reference + Ganger ownership; there is no caller-
 // supplied disk flag.
 
 let ctx: DaemonTestContext;
@@ -50,7 +50,7 @@ function createGitRepo(): string {
     cwd: repoDir,
     stdio: "pipe",
   });
-  execFileSync("git", ["config", "user.name", "Paseo Test"], { cwd: repoDir, stdio: "pipe" });
+  execFileSync("git", ["config", "user.name", "Ganger Test"], { cwd: repoDir, stdio: "pipe" });
   execFileSync("git", ["-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "initial"], {
     cwd: repoDir,
     stdio: "pipe",
@@ -283,7 +283,7 @@ test("a local checkout rejects a base change without creating worktree metadata"
   const id = await createLocalWorkspace(repo, "Local");
   await expect(
     ctx.client.setWorkspaceBaseBranch({ workspaceId: id, baseRef: "refs/heads/main" }),
-  ).rejects.toThrow("not a Paseo worktree");
+  ).rejects.toThrow("not a Ganger worktree");
   expect(await readPaseoWorktreeMetadata(repo)).toBeNull();
 });
 

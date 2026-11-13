@@ -1670,7 +1670,7 @@ it.each([1, 4])(
   },
 );
 
-it("leaves a worker from a newer Paseo running, reports it incompatible, and closes it on a kill stop", async () => {
+it("leaves a worker from a newer Ganger running, reports it incompatible, and closes it on a kill stop", async () => {
   const paseoHome = createTemporaryHome();
   const newer = await leaveWorkerWithTerminal(paseoHome, 7);
 

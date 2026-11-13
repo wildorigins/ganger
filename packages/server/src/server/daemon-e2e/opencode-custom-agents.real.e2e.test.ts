@@ -47,7 +47,7 @@ describe("daemon E2E (real opencode) - custom agent discovery", () => {
       JSON.stringify({
         agent: {
           "paseo-e2e-custom": {
-            description: "Custom agent for Paseo daemon E2E test",
+            description: "Custom agent for Ganger daemon E2E test",
             mode: "primary",
           },
         },
@@ -75,7 +75,7 @@ describe("daemon E2E (real opencode) - custom agent discovery", () => {
 
       const custom = snapshot.availableModes.find((m) => m.id === "paseo-e2e-custom");
       expect(custom).toBeDefined();
-      expect(custom!.description).toBe("Custom agent for Paseo daemon E2E test");
+      expect(custom!.description).toBe("Custom agent for Ganger daemon E2E test");
 
       // System agents should not leak through
       expect(snapshot.availableModes.some((m) => m.id === "compaction")).toBe(false);

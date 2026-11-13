@@ -321,7 +321,7 @@ export interface ProviderMode {
 }
 
 /**
- * Draws one top-level option key in the composer. The control holds no value: Paseo reads it
+ * Draws one top-level option key in the composer. The control holds no value: Ganger reads it
  * from the agent's options.
  */
 export type ProviderOptionControl =

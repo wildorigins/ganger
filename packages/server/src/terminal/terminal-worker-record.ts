@@ -35,7 +35,7 @@ const TerminalWorkerRecordSchema = z.object({
   bootId: z.string().nullable(),
   createdAt: z.string().min(1),
   identity: LegacyTerminalWorkerIdentitySchema.optional(),
-  // Read loosely: a version this daemon cannot interpret marks a worker from a newer Paseo
+  // Read loosely: a version this daemon cannot interpret marks a worker from a newer Ganger
   // (classifyTerminalWorkerProtocol), not an unreadable record.
   protocolVersion: z.union([z.number(), z.string()]),
   paseoVersion: z.string(),

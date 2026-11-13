@@ -155,7 +155,7 @@ export interface CreateTerminalOptions {
   args?: string[];
   // Environment the terminal starts from instead of this process's own. A detached terminal
   // worker outlives the daemon that launched it, so each create carries the controlling
-  // daemon's environment and its resolved Paseo CLI path.
+  // daemon's environment and its resolved Ganger CLI path.
   baseEnv?: Record<string, string>;
   paseoCliPath?: string | null;
 }

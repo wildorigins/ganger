@@ -82,7 +82,7 @@ function catalog(id: string, body = "return function() {};") {
   };
 }
 
-test("setup and every surface share the installation's one Paseo client", () => {
+test("setup and every surface share the installation's one Ganger client", () => {
   const h = registry();
   h.plugins.installCatalog("host", [catalog("deploys")], { client: h.client, audio });
 
@@ -122,7 +122,7 @@ test("reloading a plugin ends the old installation's subscriptions", async () =>
   expect(second).not.toBe(first);
   expect(second.paseo).not.toBe(first.paseo);
   await expect(first.paseo.dispose()).resolves.toBeUndefined();
-  expect(() => first.paseo.observeEvents(["project.update"])).toThrow("Paseo API is disposed");
+  expect(() => first.paseo.observeEvents(["project.update"])).toThrow("Ganger API is disposed");
   expect(h.open).toEqual(new Set(["reloaded"]));
 });
 

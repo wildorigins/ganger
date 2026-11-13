@@ -16,7 +16,6 @@ import type { DaemonConfigReloadResult } from "../../daemon-config-store.js";
 export interface DaemonRuntimeConfig {
   listen: string | null;
   worktreesRoot?: string;
-  appBaseUrl?: string;
   desktopManaged?: boolean;
 }
 
@@ -42,7 +41,7 @@ export interface DaemonSessionOptions {
   listProjects: () => Promise<PersistedProjectRecord[]>;
   listWorkspaces: () => Promise<PersistedWorkspaceRecord[]>;
   listProviderAvailability: () => Promise<ProviderAvailability[]>;
-  /** Why this host's terminals cannot be served (held by a newer Paseo's worker), if so. */
+  /** Why this host's terminals cannot be served (held by a newer Ganger's worker), if so. */
   getTerminalsUnavailable?: () => string | null;
   getWebSocketRuntimeMetrics?: () => DaemonWebSocketRuntimeDiagnosticSnapshot | null;
   getObservationMetrics?: () => Record<string, number>;
@@ -236,7 +235,7 @@ export class DaemonSession {
         type: "diagnostics.response",
         payload: {
           requestId: msg.requestId,
-          diagnostic: `Paseo diagnostics\n  Error: ${
+          diagnostic: `Ganger diagnostics\n  Error: ${
             error instanceof Error ? error.message : String(error)
           }`,
         },

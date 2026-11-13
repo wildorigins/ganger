@@ -264,10 +264,10 @@ test("resume uses the stored title and labels, and close removes the attachment"
 
 test.each([
   {
-    name: "Paseo",
+    name: "Ganger",
     source: pluginSource.replace('name: "plugin_echo"', 'name: "list_agents"'),
     other: false,
-    message: /plugin tools-test.*Paseo tool list_agents/,
+    message: /plugin tools-test.*Ganger tool list_agents/,
   },
   {
     name: "another plugin",
@@ -902,18 +902,18 @@ test.each([
     error: /company.*plugin tools-test.*agent saved configuration/,
   },
   {
-    target: "saved Paseo name",
+    target: "saved Ganger name",
     saved: true,
     name: "paseo",
     other: false,
     error: /paseo.*plugin tools-test.*agent saved configuration/,
   },
   {
-    target: "Paseo internal server",
+    target: "Ganger internal server",
     saved: false,
     name: "paseo",
     other: false,
-    error: /paseo.*plugin tools-test.*Paseo internal MCP server/,
+    error: /paseo.*plugin tools-test.*Ganger internal MCP server/,
   },
   {
     target: "another plugin with identical config",

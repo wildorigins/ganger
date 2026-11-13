@@ -342,7 +342,7 @@ describe("git-actions-policy", () => {
     });
   });
 
-  it("keeps push available for a no-upstream Paseo worktree with local commits", () => {
+  it("keeps push available for a no-upstream Ganger worktree with local commits", () => {
     const actions = buildGitActions(
       createInput({
         hasRemote: true,
@@ -569,7 +569,7 @@ describe("git-actions-policy", () => {
     expect(actions.secondary.some((action) => action.id === "archive-workspace")).toBe(true);
   });
 
-  it("still promotes archive as primary for an idle Paseo-owned worktree", () => {
+  it("still promotes archive as primary for an idle Ganger-owned worktree", () => {
     const actions = buildGitActions(createInput({ isPaseoOwnedWorktree: true }));
 
     expect(actions.primary).toMatchObject({ id: "archive-workspace" });

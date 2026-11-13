@@ -753,7 +753,7 @@ describe("ACPAgentSession terminal tools", () => {
     }
 
     test("gives the terminal the agent's identity", async () => {
-      // The daemon itself does not run inside a Paseo agent.
+      // The daemon itself does not run inside a Ganger agent.
       vi.stubEnv("PASEO_AGENT_ID", undefined);
       vi.stubEnv("PASEO_AGENT_CWD", undefined);
       const session = createSession({
@@ -770,7 +770,7 @@ describe("ACPAgentSession terminal tools", () => {
     });
 
     test("prefers the agent's identity over the daemon's own environment", async () => {
-      // A daemon started from inside another Paseo agent carries that agent's id.
+      // A daemon started from inside another Ganger agent carries that agent's id.
       vi.stubEnv("PASEO_AGENT_ID", "daemon-host-agent");
       vi.stubEnv("PASEO_AGENT_CWD", "/elsewhere");
       const session = createSession({
@@ -808,7 +808,7 @@ describe("ACPAgentSession terminal tools", () => {
 
       await session.createTerminal({
         sessionId: "session-1",
-        command: "paseo heartbeat create --every 5m",
+        command: "ganger heartbeat create --every 5m",
         cwd: "/repo",
       });
 
@@ -895,7 +895,7 @@ describe("ACPAgentSession terminal tools", () => {
 });
 
 describe("mapACPUsage", () => {
-  test("maps ACP usage fields into Paseo usage", () => {
+  test("maps ACP usage fields into Ganger usage", () => {
     expect(
       mapACPUsage({
         inputTokens: 11,
@@ -1439,7 +1439,7 @@ describe("ACPAgentSession Zed parity", () => {
             type: "content",
             content: {
               type: "text",
-              text: "Which path should Paseo take?",
+              text: "Which path should Ganger take?",
             },
           },
         ],
@@ -1460,7 +1460,7 @@ describe("ACPAgentSession Zed parity", () => {
         detail: {
           type: "plain_text",
           label: "AskUserQuestion",
-          text: "Which path should Paseo take?",
+          text: "Which path should Ganger take?",
         },
         actions: [
           { id: "q0_opt_0", label: "Narrow fix", behavior: "allow" },
@@ -3681,7 +3681,7 @@ describe("ACPAgentSession", () => {
     await connection.initialize({
       protocolVersion: PROTOCOL_VERSION,
       clientCapabilities: {},
-      clientInfo: { name: "Paseo test", version: "dev" },
+      clientInfo: { name: "Ganger test", version: "dev" },
     });
     expect(agentConnection.signal.aborted).toBe(false);
     const sessionResponse = await connection.newSession({
@@ -3766,7 +3766,7 @@ describe("ACPAgentSession", () => {
     await connection.initialize({
       protocolVersion: PROTOCOL_VERSION,
       clientCapabilities: {},
-      clientInfo: { name: "Paseo test", version: "dev" },
+      clientInfo: { name: "Ganger test", version: "dev" },
     });
     const { sessionId } = await connection.newSession({
       cwd: "/tmp/paseo-acp-test",

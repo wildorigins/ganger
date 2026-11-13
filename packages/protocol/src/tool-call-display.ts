@@ -10,7 +10,7 @@ export type ToolCallDisplayInput = Pick<
   "name" | "status" | "error" | "metadata" | "detail" | "agentMessage"
 > & {
   cwd?: string;
-  /** Title of the agent a Paseo call targets, when the caller knows it. */
+  /** Title of the agent a Ganger call targets, when the caller knows it. */
   targetAgentTitle?: string;
 };
 

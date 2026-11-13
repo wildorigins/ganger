@@ -16,7 +16,7 @@ function display(toolName: string, input: unknown, targetAgentTitle?: string) {
   });
 }
 
-describe("Paseo tool display", () => {
+describe("Ganger tool display", () => {
   it.each([
     [
       "send_agent_prompt",
@@ -49,18 +49,18 @@ describe("Paseo tool display", () => {
     expect(display("mcp__paseo__list_agents", {})).toEqual({ displayName: "List agents" });
   });
 
-  it("recognizes every Paseo namespace format", () => {
+  it("recognizes every Ganger namespace format", () => {
     for (const name of ["mcp__paseo__kill_agent", "paseo.kill_agent", "paseo_remote.kill_agent"]) {
       expect(display(name, { agentId: "agt_1" })?.displayName).toBe("Kill agent");
     }
   });
 
-  it("returns null outside the Paseo namespace, including speak", () => {
+  it("returns null outside the Ganger namespace, including speak", () => {
     expect(display("Bash", {})).toBeNull();
     expect(display("mcp__paseo__speak", { text: "hi" })).toBeNull();
   });
 
-  it("humanizes a Paseo tool that has no catalog entry", () => {
+  it("humanizes a Ganger tool that has no catalog entry", () => {
     expect(display("mcp__paseo__brand_new_tool", {})).toEqual({ displayName: "Brand new tool" });
   });
 

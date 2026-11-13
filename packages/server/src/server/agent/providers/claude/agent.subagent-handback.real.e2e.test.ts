@@ -9,7 +9,7 @@ import type { AgentStreamEvent, AgentTimelineItem } from "../../agent-sdk-types.
 import { collectSessionTurnEvents } from "../test-utils/session-stream-adapter.js";
 import { ClaudeAgentClient } from "./agent.js";
 
-const ROOT_PROMPT = `Use Claude Code's native Agent tool exactly once, never Paseo tools, with this complete task:
+const ROOT_PROMPT = `Use Claude Code's native Agent tool exactly once, never Ganger tools, with this complete task:
 
 Do not use any tools. Reply with exactly this markdown report and nothing else:
 ## HANDBACK_HEADING

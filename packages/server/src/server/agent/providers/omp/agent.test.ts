@@ -217,7 +217,7 @@ function createToolCatalog(): PaseoToolCatalog {
         "create_agent",
         {
           name: "create_agent",
-          description: "Create a Paseo agent.",
+          description: "Create a Ganger agent.",
           handler: async () => ({ content: [] }),
         },
       ],
@@ -1076,7 +1076,7 @@ describe("OMP agent client and session", () => {
       type: "tool_execution_start",
       toolCallId: "search-failed",
       toolName: "web_search",
-      args: { query: "Paseo" },
+      args: { query: "Ganger" },
     });
     omp.emit({
       type: "tool_execution_end",
@@ -1095,7 +1095,7 @@ describe("OMP agent client and session", () => {
       type: "tool_call",
       status: "failed",
       error: "All web search providers failed",
-      detail: { type: "search", query: "Paseo" },
+      detail: { type: "search", query: "Ganger" },
     });
   });
 

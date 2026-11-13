@@ -124,9 +124,9 @@ describe("Claude workflow replay", () => {
     const workflow = parseClaudeWorkflowRun(
       JSON.stringify({
         runId: RUN_ID,
-        summary: "Inspect Paseo",
+        summary: "Inspect Ganger",
         status: "completed",
-        result: { report: "What Paseo is\nA local-first coding-agent environment." },
+        result: { report: "What Ganger is\nA local-first coding-agent environment." },
         script: "SECRET WORKFLOW SOURCE",
         workflowProgress: [{ promptPreview: "SECRET CHILD PROMPT" }],
       }),
@@ -144,7 +144,7 @@ describe("Claude workflow replay", () => {
       id: TOOL_CALL_ID,
       item: {
         type: "assistant_message",
-        text: "What Paseo is\nA local-first coding-agent environment.",
+        text: "What Ganger is\nA local-first coding-agent environment.",
       },
     });
     expect(JSON.stringify(observations)).not.toContain("SECRET WORKFLOW SOURCE");
@@ -152,10 +152,10 @@ describe("Claude workflow replay", () => {
   });
 
   it("does not duplicate a result already present in the child transcript", async () => {
-    const report = "What Paseo is\nA local-first coding-agent environment.";
+    const report = "What Ganger is\nA local-first coding-agent environment.";
     const observations = await observeReplayWorkflows({
       workflows: [
-        { runId: RUN_ID, summary: "Inspect Paseo", status: "completed", result: { report } },
+        { runId: RUN_ID, summary: "Inspect Ganger", status: "completed", result: { report } },
       ],
       parentEntries: parentEntries(),
       entriesByRunId: new Map([[RUN_ID, [{} as never]]]),

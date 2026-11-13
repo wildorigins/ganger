@@ -579,7 +579,7 @@ describe("OpenCodeAgentClient adapter smoke tests", () => {
       }),
     ]);
     // No modeId configured → no agent field: OpenCode must fall back to its
-    // own default agent instead of Paseo assuming any particular agent exists.
+    // own default agent instead of Ganger assuming any particular agent exists.
     expect(openCodeClient.calls.sessionPromptAsync[0]).not.toHaveProperty("agent");
 
     await session.close();
@@ -1035,7 +1035,7 @@ describe("OpenCodeAgentClient adapter smoke tests", () => {
       data: [
         {
           name: "paseo-test-custom",
-          description: "Custom agent defined for Paseo integration test",
+          description: "Custom agent defined for Ganger integration test",
           mode: "primary",
         },
         { name: "compaction", mode: "subagent" },
@@ -1058,7 +1058,7 @@ describe("OpenCodeAgentClient adapter smoke tests", () => {
     const custom = modes.find((mode) => mode.id === "paseo-test-custom");
     expect(custom).toBeDefined();
     expect(custom!.label).toBe("Paseo-test-custom");
-    expect(custom!.description).toBe("Custom agent defined for Paseo integration test");
+    expect(custom!.description).toBe("Custom agent defined for Ganger integration test");
 
     // System agents should not appear as selectable modes
     expect(modes.some((mode) => mode.id === "compaction")).toBe(false);
@@ -5033,7 +5033,7 @@ describe("OpenCode provider subagent contract", () => {
         ]);
       });
 
-      await expect(parent.startTurn("Continue from Paseo")).rejects.toThrow(
+      await expect(parent.startTurn("Continue from Ganger")).rejects.toThrow(
         "A foreground turn is already active",
       );
       expect(openCode.calls.sessionAbort).toEqual([]);
@@ -5101,7 +5101,7 @@ describe("OpenCode provider subagent contract", () => {
       await parent.close();
     }
   });
-  test("does not adopt late output from an interrupted Paseo turn", async () => {
+  test("does not adopt late output from an interrupted Ganger turn", async () => {
     const { parent, openCode } = await createParentSession("ses_parent_interrupted");
     openCode.sessionPromptAsyncEvents = [];
     const events: AgentStreamEvent[] = [];
@@ -5114,7 +5114,7 @@ describe("OpenCode provider subagent contract", () => {
     });
 
     try {
-      await parent.startTurn("Start from Paseo");
+      await parent.startTurn("Start from Ganger");
       await parent.interrupt();
 
       for (const event of userMessageEvents({

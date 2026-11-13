@@ -212,7 +212,6 @@ import { ProjectConfigSession } from "./session/project-config/project-config-se
 import { DaemonSession, type DaemonRuntimeConfig } from "./session/daemon/daemon-session.js";
 import type { DaemonWebSocketRuntimeDiagnosticSnapshot } from "./session/daemon/diagnostics.js";
 import { DownloadTokenStore } from "./file-download/token-store.js";
-import type { PushNotifications } from "./push/index.js";
 import {
   archivePersistedWorkspaceRecord,
   archiveWorkspaceContents,
@@ -490,7 +489,6 @@ export interface SessionOptions {
   publishScriptStatusUpdate?: (message: ScriptStatusUpdateMessage) => void;
   logger: pino.Logger;
   downloadTokenStore: DownloadTokenStore;
-  pushNotifications: PushNotifications;
   paseoHome: string;
   worktreesRoot?: string;
   agentManager: AgentManager;
@@ -799,7 +797,6 @@ export class Session {
   private readonly workspaceRecovery: WorkspaceRecoveryService;
   private workspaceBaseBranch: WorkspaceBaseBranchService | undefined;
   private readonly daemonConfigStore: DaemonConfigStore;
-  private readonly pushNotifications: PushNotifications;
   private readonly pluginRuntime: SessionOptions["pluginRuntime"];
   private readonly orchestrationSkills: SessionOptions["orchestrationSkills"];
   private unsubscribeAgentEvents: (() => void) | null = null;
@@ -819,7 +816,6 @@ export class Session {
       capabilities: ReadonlySet<ClientCapability>;
       appVersion: string | null;
       activity: ClientActivity | null;
-      pushToken: string | null;
     }
   >();
   private unsubscribeTerminalWorkspaceContributionEvents: (() => void) | null = null;
@@ -884,7 +880,6 @@ export class Session {
       publishScriptStatusUpdate,
       logger,
       downloadTokenStore,
-      pushNotifications,
       paseoHome,
       worktreesRoot,
       agentManager,
@@ -948,7 +943,6 @@ export class Session {
     this.getTransportBufferedAmount = getTransportBufferedAmount ?? (() => 0);
     this.onLifecycleIntent = onLifecycleIntent ?? null;
     this.onWorkspaceRecovered = onWorkspaceRecovered ?? null;
-    this.pushNotifications = pushNotifications;
     this.paseoHome = paseoHome;
     this.messageReceipts = options.messageReceipts;
     this.agentMessages = options.agentMessages;
@@ -1366,7 +1360,6 @@ export class Session {
         capabilities: this.clientCapabilities,
         appVersion,
         activity: this.clientSources.get(source)?.activity ?? null,
-        pushToken: this.clientSources.get(source)?.pushToken ?? null,
       });
       this.refreshObservationProducers();
       // COMPAT(ownedSubscriptions): added in v0.8.0, remove capability-driven legacy host registration after 2027-03-09.
@@ -1684,7 +1677,6 @@ export class Session {
         capabilities: this.clientCapabilities,
         appVersion: this.appVersion,
         activity: null,
-        pushToken: null,
       };
       this.clientSources.set(source, metadata);
     }
@@ -2817,7 +2809,7 @@ export class Session {
     if (!this.authorization.allowsOutbound(response)) return;
     if (!this.supports(CLIENT_CAPS.pluginBinaryPayloads) || this.onBinaryMessage === null)
       throw new Error(
-        `Update Paseo to receive the binary output of plugin RPC ${request.pluginId}.${request.method}`,
+        `Update Ganger to receive the binary output of plugin RPC ${request.pluginId}.${request.method}`,
       );
     await this.emitBinaryReply(
       encodePluginOutputFrame(request.requestId, output),
@@ -3475,19 +3467,6 @@ export class Session {
     switch (msg.type) {
       case "list_commands_request":
         await this.handleListCommandsRequest(msg);
-        return;
-      case "register_push_token":
-        this.handleRegisterPushToken(msg.token);
-        return;
-      case "push.unregister.request":
-        this.pushNotifications.revoke(msg.token);
-        if (this.currentClientMetadata().pushToken?.trim() === msg.token.trim()) {
-          this.currentClientMetadata().pushToken = null;
-        }
-        this.emit({
-          type: "push.unregister.response",
-          payload: { requestId: msg.requestId },
-        });
         return;
     }
   }
@@ -5410,9 +5389,6 @@ export class Session {
     if (msg.appVisible && focusedTerminalId) {
       void this.clearFocusedTerminalAttention(focusedTerminalId);
     }
-    if (metadata.pushToken) {
-      this.pushNotifications.renew(metadata.pushToken);
-    }
   }
 
   private async clearFocusedTerminalAttention(terminalId: string): Promise<void> {
@@ -5425,15 +5401,6 @@ export class Session {
     } catch (error) {
       this.sessionLogger.warn({ err: error, terminalId }, "Failed to clear terminal attention");
     }
-  }
-
-  /**
-   * Handle push token registration
-   */
-  private handleRegisterPushToken(token: string): void {
-    this.currentClientMetadata().pushToken = token;
-    this.pushNotifications.renew(token);
-    this.sessionLogger.info("Registered push token");
   }
 
   /**
@@ -8734,7 +8701,7 @@ export class Session {
                     timestamp: new Date().toISOString(),
                     item: {
                       type: "assistant_message",
-                      text: "Please upgrade the Paseo app to view this subagent conversation.",
+                      text: "Please upgrade the Ganger app to view this subagent conversation.",
                     },
                   },
                 ],
@@ -9243,7 +9210,7 @@ export class Session {
       ...snapshot,
       status: "failed" as const,
       error:
-        "Workspace setup is blocked pending approval of code from a fork pull request. Update Paseo to review and run setup.",
+        "Workspace setup is blocked pending approval of code from a fork pull request. Update Ganger to review and run setup.",
     };
     return message.type === "workspace_setup_progress"
       ? { ...message, payload: { ...message.payload, ...legacySnapshot } }

@@ -124,7 +124,7 @@ it.each([
   ["permission-required", "Agent needs permission"],
   ["closed", "Agent closed"],
 ] as const)(
-  "presents %s with a fixed label, the sender as context, and the Paseo icon",
+  "presents %s with a fixed label, the sender as context, and the Ganger icon",
   (event, heading) => {
     const presentation = buildToolCallPresentation({
       toolName: "internal_name_should_not_be_visible",
@@ -160,7 +160,7 @@ it("uses an opaque sender ID when no title is available", () => {
   expect(presentation.summary).toBe("remote::worker");
 });
 
-it("shows the target agent title as context for Paseo agent tools", () => {
+it("shows the target agent title as context for Ganger agent tools", () => {
   const presentation = buildToolCallPresentation({
     toolName: "mcp__paseo__kill_agent",
     status: "completed",

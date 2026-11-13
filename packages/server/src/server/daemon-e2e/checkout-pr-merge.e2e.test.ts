@@ -64,7 +64,7 @@ function initGitRepo(repoDir: string): void {
     cwd: repoDir,
     stdio: "pipe",
   });
-  execSync("git config user.name 'Paseo Test'", {
+  execSync("git config user.name 'Ganger Test'", {
     cwd: repoDir,
     stdio: "pipe",
   });

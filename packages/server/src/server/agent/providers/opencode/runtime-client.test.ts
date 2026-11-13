@@ -71,7 +71,7 @@ test("retries a rejected version probe after the configured binary changes", asy
   try {
     await writeFile(script, 'console.log("opencode v2.0.3")');
     await expect(client.fetchCatalog({ scope: "global", force: true })).rejects.toThrow(
-      "Update OpenCode to 2.0.10 or newer, then refresh the provider in Paseo",
+      "Update OpenCode to 2.0.10 or newer, then refresh the provider in Ganger",
     );
     await writeFile(script, 'console.log("opencode v3.0.0")');
     await expect(client.fetchCatalog({ scope: "global", force: true })).rejects.toThrow(
@@ -228,7 +228,7 @@ test("selects v2 without probing the binary when an external server is configure
   }
 });
 
-test("keeps native Paseo tools available when an external server is configured", async () => {
+test("keeps native Ganger tools available when an external server is configured", async () => {
   const { OpenCodeRuntimeClient } = await import("./runtime-client.js");
   const { createTestLogger } = await import("../../../../test-utils/test-logger.js");
   const { OpenCodeBridge } = await import("./bridge.js");

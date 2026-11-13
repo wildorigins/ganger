@@ -1082,7 +1082,7 @@ describe("ClaudeAgentSession features", () => {
     await session.close();
   });
 
-  test("keeps an extraArgs settings file when Paseo sets Claude flag settings", async () => {
+  test("keeps an extraArgs settings file when Ganger sets Claude flag settings", async () => {
     const settingsDir = await fs.mkdtemp(path.join(os.tmpdir(), "paseo-claude-settings-"));
     const settingsPath = path.join(settingsDir, "settings.json");
     await fs.writeFile(

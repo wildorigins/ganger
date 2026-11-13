@@ -575,7 +575,7 @@ test("Changes shows the base as text on a host without the base-branch capabilit
   expect(baseRequests).toBe(0);
 });
 
-test("Changes shows no base on a checkout that is not a Paseo worktree", async ({ page }) => {
+test("Changes shows no base on a checkout that is not a Ganger worktree", async ({ page }) => {
   const workspace = await createWorkspaceWithCommittedDiff();
   await openWorkspaceChangesSurface(page, workspace);
   const header = page.getByTestId("changes-repository-header").filter({ visible: true });

@@ -734,7 +734,7 @@ function createReopenableCodexAgent(threads: Record<string, unknown[]>) {
         .requests()
         .map((request) => request.method)
         .filter((method) => typeof method === "string" && method.startsWith("thread/")),
-    // Cold-loads the agent, closes its runtime, and reopens it while Paseo keeps its timeline.
+    // Cold-loads the agent, closes its runtime, and reopens it while Ganger keeps its timeline.
     async loadCloseAndReopen(): Promise<AgentTimelineItem[]> {
       await open();
       const projected = manager.getTimeline(agentId);
@@ -2135,7 +2135,7 @@ describe("Codex app-server provider", () => {
     await session.close();
   });
 
-  test("initializes Codex app-server without making Paseo the request originator", async () => {
+  test("initializes Codex app-server without making Ganger the request originator", async () => {
     let initializeParams: unknown;
     const appServer = createFakeCodexAppServer({
       initialize: (params) => {
@@ -2215,7 +2215,7 @@ describe("Codex app-server provider", () => {
     appServer.assertNoErrors();
   });
 
-  test("unarchives Codex when an active Paseo agent resumes an archived thread", async () => {
+  test("unarchives Codex when an active Ganger agent resumes an archived thread", async () => {
     const threadRequests: string[] = [];
     let resumeAttempts = 0;
     const appServer = createFakeCodexAppServer({
@@ -2270,7 +2270,7 @@ describe("Codex app-server provider", () => {
     appServer.assertNoErrors();
   });
 
-  test("reopening an agent whose timeline Paseo still holds does not read Codex history", async () => {
+  test("reopening an agent whose timeline Ganger still holds does not read Codex history", async () => {
     const codex = createReopenableCodexAgent({
       "saved-thread": [
         { id: "turn-1", items: [codexUserItem("user-1", "Hello"), codexAgentItem("Hi there.")] },
@@ -3317,7 +3317,7 @@ describe("Codex app-server provider", () => {
               skills: [
                 {
                   name: "paseo-implement",
-                  description: "Execute an existing Paseo plan.",
+                  description: "Execute an existing Ganger plan.",
                   path: "/tmp/skills/paseo-implement/SKILL.md",
                 },
               ],

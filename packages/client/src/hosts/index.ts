@@ -158,7 +158,7 @@ export function createHostActions(
   },
 ): PaseoHostActions {
   const assertActive = () => {
-    if (owner.signal.aborted) throw new Error("Paseo API is disposed");
+    if (owner.signal.aborted) throw new Error("Ganger API is disposed");
   };
   return {
     list: () => {

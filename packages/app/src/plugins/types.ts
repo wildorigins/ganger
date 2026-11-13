@@ -73,7 +73,7 @@ export interface InstalledPlugin extends EvaluatedPlugin {
   /** Immutable presentation locale, refreshed without replacing the installation lifetime. */
   locale: string;
   i18n: import("@getpaseo/plugin/client/host").PluginTranslationRuntime;
-  /** The plugin's one Paseo client, `usePaseo()` in every surface; disposed at teardown. */
+  /** The plugin's one Ganger client, `usePaseo()` in every surface; disposed at teardown. */
   paseo: PaseoApi;
   /** Calls one of the plugin's server RPC methods on its host. */
   invoke(method: string, input: unknown): Promise<unknown>;

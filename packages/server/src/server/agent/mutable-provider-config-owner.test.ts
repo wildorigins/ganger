@@ -90,7 +90,6 @@ function mutableConfig(persisted: PersistedConfig): MutableDaemonConfig {
       maxProcessesPerSecond: persisted.daemon?.git?.maxProcessesPerSecond ?? 64,
       maxProcessConcurrency: persisted.daemon?.git?.maxProcessConcurrency ?? 8,
     },
-    app: { baseUrl: persisted.app?.baseUrl ?? "https://app.paseo.sh" },
   };
 }
 
@@ -151,7 +150,7 @@ describe("mutable provider config owner", () => {
     }
   });
 
-  test("does no provider work for unrelated CORS, Git, and app URL reloads", async () => {
+  test("does no provider work for unrelated CORS and Git reloads", async () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-provider-config-owner-"));
     tempDirs.push(paseoHome);
     const initial: PersistedConfig = {
@@ -160,7 +159,6 @@ describe("mutable provider config owner", () => {
         cors: { allowedOrigins: ["https://before.example.test"] },
         git: { maxProcessesPerSecond: 64, maxProcessConcurrency: 8 },
       },
-      app: { baseUrl: "https://before.example.test" },
     };
     const configPath = path.join(paseoHome, "config.json");
     writeFileSync(configPath, `${JSON.stringify(initial, null, 2)}\n`, "utf-8");
@@ -198,12 +196,10 @@ describe("mutable provider config owner", () => {
           cors: { allowedOrigins: ["https://after.example.test"] },
           git: { maxProcessesPerSecond: 5, maxProcessConcurrency: 1 },
         },
-        app: { baseUrl: "https://after.example.test" },
       };
       writeFileSync(configPath, `${JSON.stringify(reloaded, null, 2)}\n`, "utf-8");
 
       expect((await store.reload()).appliedPaths).toEqual([
-        "app.baseUrl",
         "daemon.cors.allowedOrigins",
         "daemon.git.maxProcessConcurrency",
         "daemon.git.maxProcessesPerSecond",

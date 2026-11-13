@@ -172,7 +172,7 @@ test("a failed worktree attempt before git init does not prevent creation afterw
     "git",
     [
       "-c",
-      "user.name=Paseo Test",
+      "user.name=Ganger Test",
       "-c",
       "user.email=test@getpaseo.dev",
       "-c",

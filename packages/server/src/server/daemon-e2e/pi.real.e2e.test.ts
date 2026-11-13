@@ -139,7 +139,7 @@ beforeEach((context) => {
 });
 
 test(
-  "real Pi daemon composes project and Paseo system prompts",
+  "real Pi daemon composes project and Ganger system prompts",
   async () => {
     const cwd = tmpCwd("pi-system-prompts-");
 
@@ -184,7 +184,7 @@ test(
 );
 
 test(
-  "real Pi daemon lists Paseo-handled compact slash commands",
+  "real Pi daemon lists Ganger-handled compact slash commands",
   async () => {
     const cwd = tmpCwd("pi-compact-commands-");
 

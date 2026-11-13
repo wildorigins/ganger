@@ -52,7 +52,7 @@ type WebSocketProbeResult =
   | { status: "connected" }
   | { status: "rejected"; statusCode: number | null };
 
-describe("paseo daemon bootstrap", () => {
+describe("ganger daemon bootstrap", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -143,7 +143,7 @@ describe("paseo daemon bootstrap", () => {
     }
   });
 
-  test("reload applies live HTTP, MCP, Git, provider, and app policies", async () => {
+  test("reload applies live HTTP, MCP, Git and provider policies", async () => {
     const paseoHomeRoot = await mkdtemp(path.join(os.tmpdir(), "paseo-config-reload-runtime-"));
     const paseoHome = path.join(paseoHomeRoot, ".paseo");
     const staticDir = await mkdtemp(path.join(os.tmpdir(), "paseo-static-"));
@@ -160,7 +160,6 @@ describe("paseo daemon bootstrap", () => {
         mcp: { enabled: true, injectIntoAgents: false },
         git: { maxProcessesPerSecond: 64, maxProcessConcurrency: 8 },
       },
-      app: { baseUrl: "https://before.example.test" },
     };
     await writeFile(configPath, `${JSON.stringify(initialPersisted, null, 2)}\n`, "utf-8");
     const config = loadConfig(paseoHome, { env: {} });
@@ -238,7 +237,6 @@ describe("paseo daemon bootstrap", () => {
           mcp: { enabled: false, injectIntoAgents: false },
           git: { maxProcessesPerSecond: 5, maxProcessConcurrency: 1 },
         },
-        app: { baseUrl: "https://after.example.test" },
         agents: {
           catalogRefreshTimeoutMs: 5_000,
           providers: { codex: { enabled: false } },
@@ -253,7 +251,6 @@ describe("paseo daemon bootstrap", () => {
         appliedPaths: [
           "agents.catalogRefreshTimeoutMs",
           "agents.providers",
-          "app.baseUrl",
           "daemon.cors.allowedOrigins",
           "daemon.git.maxProcessConcurrency",
           "daemon.git.maxProcessesPerSecond",
@@ -437,7 +434,6 @@ describe("paseo daemon bootstrap", () => {
       mcpDebug: false,
       agentClients: createTestAgentClients(),
       agentStoragePath: path.join(paseoHome, "agents"),
-      appBaseUrl: "https://app.paseo.sh",
       openai: undefined,
       speech: undefined,
       serviceProxy: {
@@ -587,7 +583,6 @@ export default function contribute(plugin: unknown) {
       mcpDebug: false,
       agentClients: createTestAgentClients(),
       agentStoragePath: path.join(paseoHome, "agents"),
-      appBaseUrl: "https://app.paseo.sh",
       openai: undefined,
       speech: undefined,
       serviceProxy: { standaloneListen: `127.0.0.1:${standalonePort}` },
@@ -675,7 +670,6 @@ export default function contribute(plugin: unknown) {
       mcpDebug: false,
       agentClients: createTestAgentClients(),
       agentStoragePath: path.join(paseoHome, "agents"),
-      appBaseUrl: "https://app.paseo.sh",
       openai: undefined,
       speech: {
         providers: {
@@ -787,7 +781,6 @@ export default function contribute(plugin: unknown) {
       path: String.raw`\\.\pipe\paseo-managed-test`,
     });
   });
-
 });
 
 function holdAgentClose(): HeldAgentClose {

@@ -26,7 +26,7 @@ export interface PaseoToolDisplay {
 
 export const PASEO_TOOL_NAMES = Object.keys(PASEO_TOOL_CATALOG) as readonly PaseoToolName[];
 
-/** Returns null for tools outside the Paseo namespace. */
+/** Returns null for tools outside the Ganger namespace. */
 export function buildPaseoToolDisplay(input: PaseoToolDisplayInput): PaseoToolDisplay | null {
   // Canonical details own internal lifecycle rows such as worktree setup.
   if (input.detail.type !== "unknown") return null;
@@ -48,7 +48,7 @@ export function getPaseoToolActionLabel(toolName: string): string | null {
   return getPaseoToolEntry(leafName)?.completedLabel ?? humanizeLeafName(leafName);
 }
 
-/** The agent a Paseo call acts on, so callers can resolve its title. */
+/** The agent a Ganger call acts on, so callers can resolve its title. */
 export function getPaseoToolTargetAgentId(
   toolName: string,
   detail: ToolCallDetail | undefined,

@@ -62,7 +62,7 @@ async function expectContextAfterWorkspaceRestore(legacyNativeArchive: boolean):
     const handle = manager.getAgent(agent.id)!.persistence!;
     await client.archiveWorkspace(agent.workspaceId!);
     expect(existsSync(agent.cwd)).toBe(false);
-    // Older daemons marked Paseo archived while native archive failed against its writer.
+    // Older daemons marked Ganger archived while native archive failed against its writer.
     if (legacyNativeArchive) await provider.unarchiveNativeSession(handle);
     await client.restoreWorkspace(agent.workspaceId!);
     expect(existsSync(agent.cwd)).toBe(true);

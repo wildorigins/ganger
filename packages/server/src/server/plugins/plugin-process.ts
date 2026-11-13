@@ -590,7 +590,7 @@ export function createPluginWorker(options: {
     void registered.contract.input
       .parseAsync(message.input)
       .then((input) => {
-        if (!paseo) throw new Error("Plugin Paseo API is unavailable");
+        if (!paseo) throw new Error("Plugin Ganger API is unavailable");
         return registered.handler(input, { paseo });
       })
       .then((output: unknown) => {
@@ -617,7 +617,7 @@ export function createPluginWorker(options: {
         send({
           type: "error",
           requestId: message.requestId,
-          error: "Plugin Paseo API is unavailable",
+          error: "Plugin Ganger API is unavailable",
         });
         return;
       }

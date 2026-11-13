@@ -1,7 +1,7 @@
 #!/usr/bin/env npx tsx
 
 /**
- * Terminals survive `paseo daemon restart` and `stop --keep-terminals`; `restart
+ * Terminals survive `ganger daemon restart` and `stop --keep-terminals`; `restart
  * --kill-terminals`, `stop` and `stop --force` close them. Runs the built CLI and daemon in a
  * throwaway home; every process it starts is stopped in `finally`.
  */

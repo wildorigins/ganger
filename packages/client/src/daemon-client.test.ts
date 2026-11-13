@@ -278,7 +278,7 @@ test("traces WebSocket frames, message types, and JSON parse duration", async ()
 test("does not infer browser automation capabilities from Electron runtime", async () => {
   vi.stubGlobal("navigator", {
     userAgent:
-      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Paseo/0.1.89 Chrome/146 Electron/41.2.0 Safari/537.36",
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Ganger/0.1.89 Chrome/146 Electron/41.2.0 Safari/537.36",
   });
   const mock = createMockTransport();
   const client = new DaemonClient({
@@ -1433,59 +1433,6 @@ test("keeps the transport connected when a session RPC ping times out", async ()
 
   await expect(client.ping({ timeoutMs: 1 })).rejects.toThrow("Timeout waiting for message");
 
-  expect(client.getConnectionState().status).toBe("connected");
-});
-
-test("waits for the daemon to acknowledge push token revocation", async () => {
-  const mock = createMockTransport();
-  const client = new DaemonClient({
-    url: "ws://test",
-    clientId: "clsk_push_revocation",
-    reconnect: { enabled: false },
-    transportFactory: () => mock.transport,
-  });
-  clients.push(client);
-  const connectPromise = client.connect();
-  mock.triggerOpen({ features: { pushTokenRevocation: true } });
-  await connectPromise;
-
-  const revocation = client.unregisterPushToken("ExponentPushToken[test-device]");
-  const request = parseSentFrame(mock.sent.at(-1));
-  expect(request).toMatchObject({
-    type: "push.unregister.request",
-    token: "ExponentPushToken[test-device]",
-  });
-  mock.triggerMessage(
-    wrapSessionMessage({
-      type: "push.unregister.response",
-      payload: { requestId: request.requestId },
-    }),
-  );
-
-  await revocation;
-});
-
-test("bounds the wait for push token revocation", async () => {
-  useHeartbeatClock();
-  const mock = createMockTransport();
-  const client = new DaemonClient({
-    url: "ws://test",
-    clientId: "clsk_push_revocation_timeout",
-    reconnect: { enabled: false },
-    transportFactory: () => mock.transport,
-  });
-  clients.push(client);
-  const connectPromise = client.connect();
-  mock.triggerOpen({ features: { pushTokenRevocation: true } });
-  await connectPromise;
-
-  const revocation = client.unregisterPushToken("ExponentPushToken[test-device]");
-  const rejection = expect(revocation).rejects.toThrow("Timeout waiting for message (2000ms)");
-  await vi.advanceTimersByTimeAsync(1_999);
-  expect(client.getConnectionState().status).toBe("connected");
-
-  await vi.advanceTimersByTimeAsync(1);
-  await rejection;
   expect(client.getConnectionState().status).toBe("connected");
 });
 
@@ -8600,7 +8547,7 @@ test.each([false, true])(
     if (!supported) {
       await expect(
         client.sendAgentMessage("recipient", "review", { sourceAgentId: "server::sender" }),
-      ).rejects.toThrow("Update the Paseo host");
+      ).rejects.toThrow("Update the Ganger host");
       expect(transport.sent).toHaveLength(0);
     }
     const send = client.sendAgentMessage("recipient", "review", {

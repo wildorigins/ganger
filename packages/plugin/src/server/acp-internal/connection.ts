@@ -1328,7 +1328,7 @@ function ownConnectorStream(source: Stream): {
       if (closed) return;
       closed = true;
       await Promise.allSettled([
-        reader.cancel(new Error("Paseo closed the ACP connector")),
+        reader.cancel(new Error("Ganger closed the ACP connector")),
         writer.close(),
       ]);
     },

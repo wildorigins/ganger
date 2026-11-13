@@ -239,7 +239,7 @@ test("real OpenCode server shares one process while shell.env stays session-scop
 
     const callerResult = await first.run(
       [
-        "Use the paseo_report_caller_agent_id tool to read your Paseo caller agent ID.",
+        "Use the paseo_report_caller_agent_id tool to read your Ganger caller agent ID.",
         "Then report that ID in your response.",
       ].join("\n"),
     );
@@ -263,7 +263,7 @@ test("real OpenCode server shares one process while shell.env stays session-scop
   }
 }, 240_000);
 
-test("real OpenCode server asks before running a Paseo tool with an ask rule", async () => {
+test("real OpenCode server asks before running a Ganger tool with an ask rule", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "paseo-opencode-ask-"));
   const cwd = path.join(root, "repo");
   const logger = createTestLogger();
@@ -332,8 +332,8 @@ test("real OpenCode server asks before running a Paseo tool with an ask rule", a
 function createCallerCatalog(callerAgentId: string): PaseoToolCatalog {
   const tool = {
     name: "report_caller_agent_id",
-    title: "Report Paseo caller agent ID",
-    description: "Returns the caller agent ID assigned by Paseo.",
+    title: "Report Ganger caller agent ID",
+    description: "Returns the caller agent ID assigned by Ganger.",
     inputSchema: {},
     async handler() {
       return { content: [{ type: "text", text: callerAgentId }] };

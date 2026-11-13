@@ -31,7 +31,7 @@ function createGitRepoWithBranch(): { repoDir: string; tempRoot: string } {
     cwd: repoDir,
     stdio: "pipe",
   });
-  execFileSync("git", ["config", "user.name", "Paseo Test"], { cwd: repoDir, stdio: "pipe" });
+  execFileSync("git", ["config", "user.name", "Ganger Test"], { cwd: repoDir, stdio: "pipe" });
   execFileSync("git", ["-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "initial"], {
     cwd: repoDir,
     stdio: "pipe",
@@ -271,7 +271,7 @@ test("workspace.create keeps a branch-off name separate from its worktree slug",
   }
 }, 180000);
 
-test("workspace.create accepts a Git-valid branch-off name outside Paseo slug syntax", async () => {
+test("workspace.create accepts a Git-valid branch-off name outside Ganger slug syntax", async () => {
   const daemon = await createTestPaseoDaemon();
   const { repoDir, tempRoot } = createGitRepoWithBranch();
   const client = new DaemonClient({

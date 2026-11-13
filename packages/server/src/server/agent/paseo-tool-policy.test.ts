@@ -3,8 +3,8 @@ import type { ProviderPaseoToolsPolicy } from "@getpaseo/protocol/provider-confi
 
 import { isPaseoToolEnabled, resolvePaseoToolPolicy } from "./paseo-tool-policy.js";
 
-describe("Paseo tool policy", () => {
-  test("defaults to all Paseo tools and resolves only the exact provider ID", () => {
+describe("Ganger tool policy", () => {
+  test("defaults to all Ganger tools and resolves only the exact provider ID", () => {
     const customPolicy = {
       enabled: true,
       disabledTools: ["list_agents"],
