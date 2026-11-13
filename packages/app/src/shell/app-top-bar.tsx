@@ -138,7 +138,8 @@ const styles = StyleSheet.create((theme) => ({
     flexShrink: 1,
     height: 34,
     borderRadius: 9,
-    backgroundColor: theme.colors.surface2,
+    // The boards fill the search box with a faint tint of the text colour in both themes.
+    backgroundColor: theme.colors.interactionHighlight,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
