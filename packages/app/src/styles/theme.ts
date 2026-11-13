@@ -240,6 +240,7 @@ export interface LightThemeConfig {
   terminalBlack: string;
   terminalBrightBlack: string;
   ring: string;
+  statusDots?: typeof lightStatusDotColors;
 }
 
 const lightTerminalAnsi = {
@@ -286,9 +287,10 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
     accentForeground: tint.accentForeground ?? tint.surface0,
 
     destructive: tint.destructive,
-    destructiveForeground: tint.surface0,
+    // White, not the grey window colour, on the filled buttons.
+    destructiveForeground: "#ffffff",
     success: tint.accent,
-    successForeground: tint.surface0,
+    successForeground: "#ffffff",
 
     background: tint.surface0,
     popover: tint.surface0,
@@ -306,7 +308,7 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
     ...lightDiffColors,
     ...lightStatusColors,
     ...lightStatusTints,
-    ...lightStatusDotColors,
+    ...(tint.statusDots ?? lightStatusDotColors),
 
     terminal: {
       background: tint.surface0,
@@ -322,28 +324,37 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
   };
 }
 
+// The Wild OS light window from the canvas (board 19.5). Text steps are black at 90%, 61% and 45%
+// over the window, flattened to solid colours like the dark palette.
 const lightSemanticColors = buildLightSemanticColors({
-  surface0: "#ffffff",
-  surface1: "#fafafa",
-  surface2: "#f4f4f5",
-  surface3: "#e4e4e7",
-  surface4: "#d4d4d8",
-  surfaceDiffEmpty: "#f6f6f6",
-  surfaceSidebar: "#f4f4f5",
-  foreground: "#1a1a1e",
-  foregroundMuted: "#71717a",
-  foregroundExtraMuted: "#a1a1aa",
-  border: "#e4e4e7",
-  borderAccent: "#ececf1",
-  accent: "#20744A",
-  accentBright: "#239956",
+  surface0: "#f0f0f0",
+  surface1: "#e9e9e9",
+  surface2: "#fafafa",
+  surface3: "#e2e2e2",
+  surface4: "#d4d4d4",
+  surfaceDiffEmpty: "#ebebeb",
+  surfaceSidebar: "#ebebeb",
+  foreground: "#191919",
+  foregroundSecondary: "#5f5f5f",
+  foregroundMuted: "#858585",
+  foregroundExtraMuted: "#a3a3a3",
+  border: "#e0e0e0",
+  borderAccent: "#d4d4d4",
+  accent: "#3563d8",
+  accentBright: "#2a54c4",
   accentForeground: "#ffffff",
-  primary: "#18181b",
+  primary: "#191919",
   primaryForeground: "#fafafa",
-  destructive: "#b04138",
-  terminalBlack: "#1a1a1e",
-  terminalBrightBlack: "#3f3f46",
-  ring: "#18181b",
+  destructive: "#b8402c",
+  terminalBlack: "#191919",
+  terminalBrightBlack: "#5f5f5f",
+  ring: "#191919",
+  statusDots: {
+    statusDotSuccess: "#1a8a50",
+    statusDotDanger: "#b8402c",
+    statusDotWarning: "#9a5b00",
+    statusDotRunning: "#3563d8",
+  },
 });
 
 // ---------------------------------------------------------------------------
@@ -803,7 +814,7 @@ export const THEME_OPTIONS = [
     group: "primary",
     unistylesName: "light",
     theme: lightTheme,
-    swatch: "#ffffff",
+    swatch: "#f0f0f0",
   },
   {
     name: "dark",

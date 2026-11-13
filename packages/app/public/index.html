@@ -42,7 +42,11 @@
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
       }
-      /* Prevent white flash before React mounts */
+      /* Paint the Wild OS window colour before React mounts */
+      html,
+      body {
+        background-color: #f0f0f0;
+      }
       @media (prefers-color-scheme: dark) {
         html,
         body {

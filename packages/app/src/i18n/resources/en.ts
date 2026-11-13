@@ -2183,7 +2183,7 @@ export const en = {
     displayUsed: "Used",
     displayRemaining: "Remaining",
     showInSidebar: "Summary in sidebar",
-    showInSidebarHint: "Pinned windows show in the sidebar footer",
+    showInSidebarHint: "Pinned windows show in the sidebar",
     runToRefresh: "Run {{command}} to refresh it.",
     signInAgain: "Sign in again.",
     loginRejected: "Login rejected (HTTP {{status}}). {{remedy}}",

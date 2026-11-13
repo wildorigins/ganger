@@ -2186,7 +2186,7 @@ export const ru: TranslationResources = {
     displayUsed: "Использовано",
     displayRemaining: "Осталось",
     showInSidebar: "Сводка на боковой панели",
-    showInSidebarHint: "Закреплённые периоды отображаются внизу боковой панели",
+    showInSidebarHint: "Закреплённые периоды отображаются в боковой панели",
     runToRefresh: "Выполните {{command}} для обновления.",
     signInAgain: "Войдите снова.",
     loginRejected: "Вход отклонён (HTTP {{status}}). {{remedy}}",

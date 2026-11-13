@@ -2157,7 +2157,7 @@ export const ar: TranslationResources = {
     displayUsed: "المستخدم",
     displayRemaining: "المتبقي",
     showInSidebar: "ملخص في الشريط الجانبي",
-    showInSidebarHint: "تظهر الفترات المثبتة في أسفل الشريط الجانبي",
+    showInSidebarHint: "تظهر الفترات المثبتة في الشريط الجانبي",
     runToRefresh: "شغّل {{command}} للتحديث.",
     signInAgain: "سجّل الدخول مجددًا.",
     loginRejected: "تم رفض تسجيل الدخول (HTTP {{status}}). {{remedy}}",

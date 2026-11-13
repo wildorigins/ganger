@@ -2188,7 +2188,7 @@ export const ptBR: TranslationResources = {
     displayUsed: "Usado",
     displayRemaining: "Restante",
     showInSidebar: "Resumo na barra lateral",
-    showInSidebarHint: "Os períodos fixados aparecem no rodapé da barra lateral",
+    showInSidebarHint: "Os períodos fixados aparecem na barra lateral",
     runToRefresh: "Execute {{command}} para atualizar.",
     signInAgain: "Entre novamente.",
     loginRejected: "Login rejeitado (HTTP {{status}}). {{remedy}}",
