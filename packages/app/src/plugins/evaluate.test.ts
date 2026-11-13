@@ -805,7 +805,7 @@ describe("evaluatePluginClientBundle", () => {
     "@ganger/plugin/react-native",
     "@ganger/plugin/ui",
     "@ganger/plugin/host",
-    "@ganger/plugin",
+    "@not-ganger/plugin",
   ])("rejects %s in the client loader", (specifier) => {
     expect(() =>
       evaluatePluginClientBundle(

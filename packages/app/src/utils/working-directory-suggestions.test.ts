@@ -39,7 +39,7 @@ describe("buildWorkingDirectorySuggestions", () => {
         "/Users/me/projects/ganger-desktop",
       ],
       serverPaths: [],
-      query: "projects/pso",
+      query: "projects/gdk",
     });
 
     expect(results).toEqual([

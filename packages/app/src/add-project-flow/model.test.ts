@@ -89,8 +89,8 @@ describe("Add Project navigation", () => {
   it("restores the GitHub destination query and active parent when reopening a repository", () => {
     const repository = {
       id: "repo-1",
-      nameWithOwner: "ganger/ganger",
-      cloneUrl: "git@github.com:ganger/ganger.git",
+      nameWithOwner: "wildorigins/ganger",
+      cloneUrl: "git@github.com:wildorigins/ganger.git",
       description: null,
       visibility: "public",
       updatedAt: null,
@@ -149,11 +149,11 @@ describe("Add Project options", () => {
   });
 
   it("offers manual URL and protocol-specific owner/repo clone choices", () => {
-    expect(buildManualGithubRepositoryChoices("git@github.com:ganger/ganger.git")).toEqual([
+    expect(buildManualGithubRepositoryChoices("git@github.com:wildorigins/ganger.git")).toEqual([
       expect.objectContaining({
-        id: "manual:git@github.com:ganger/ganger.git",
-        nameWithOwner: "ganger/ganger",
-        cloneUrl: "git@github.com:ganger/ganger.git",
+        id: "manual:git@github.com:wildorigins/ganger.git",
+        nameWithOwner: "wildorigins/ganger",
+        cloneUrl: "git@github.com:wildorigins/ganger.git",
       }),
     ]);
     expect(buildManualGithubRepositoryChoices("ganger/ganger")).toEqual([

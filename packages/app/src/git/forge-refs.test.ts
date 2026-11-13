@@ -5,7 +5,7 @@ describe("parseForgeRef", () => {
   it.each([
     [
       "GitHub pull request",
-      "git@github.com:ganger/ganger.git",
+      "git@github.com:wildorigins/ganger.git",
       "https://github.com/wildorigins/ganger/pull/994/files?diff=split#discussion_r123",
       { kind: "change_request", number: 994 },
     ],
@@ -53,7 +53,7 @@ describe("parseForgeRef", () => {
     expect(
       parseForgeRef(
         "https://github.com/wildorigins/ganger/pull/994",
-        "ssh://git@ssh.github.com/ganger/ganger.git",
+        "ssh://git@ssh.github.com/wildorigins/ganger.git",
       ),
     ).toEqual({ kind: "change_request", number: 994 });
   });
@@ -73,7 +73,7 @@ describe("parseForgeRef", () => {
     expect(
       parseForgeRef(
         "https://github.com/wildorigins/ganger/pulls/31",
-        "git@github.com:ganger/ganger.git",
+        "git@github.com:wildorigins/ganger.git",
       ),
     ).toBeNull();
     expect(
@@ -98,7 +98,7 @@ describe("extractForgeRefs", () => {
   });
 
   it("returns no references without text or a valid remote", () => {
-    expect(extractForgeRefs("", "git@github.com:ganger/ganger.git")).toEqual([]);
+    expect(extractForgeRefs("", "git@github.com:wildorigins/ganger.git")).toEqual([]);
     expect(extractForgeRefs("https://github.com/wildorigins/ganger/pull/1", null)).toEqual([]);
   });
 });

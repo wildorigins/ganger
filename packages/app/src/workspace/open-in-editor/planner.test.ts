@@ -18,7 +18,7 @@ const desktopTargets = [
 
 const checkoutStatus = {
   isGit: true,
-  remoteUrl: "git@github.com:ganger/ganger.git",
+  remoteUrl: "git@github.com:wildorigins/ganger.git",
   currentBranch: "main",
 };
 

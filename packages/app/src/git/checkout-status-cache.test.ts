@@ -51,7 +51,7 @@ function checkoutStatus(overrides: Partial<CheckoutStatusPayload> = {}): Checkou
     aheadOfOrigin: 0,
     behindOfOrigin: 0,
     hasRemote: true,
-    remoteUrl: "git@github.com:ganger/ganger.git",
+    remoteUrl: "git@github.com:wildorigins/ganger.git",
     ...overrides,
   } as CheckoutStatusPayload;
 }
