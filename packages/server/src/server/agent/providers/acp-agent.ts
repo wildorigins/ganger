@@ -1460,6 +1460,7 @@ export class ACPAgentClient implements AgentClient {
         overlays: [launchEnv],
       }),
       stdio: ["pipe", "pipe", "pipe"],
+      agentNetwork: true,
     });
     assertChildWithPipes(child);
 
@@ -3044,6 +3045,7 @@ export class ACPAgentSession implements AgentSession, ACPClient {
         overlays: [this.launchEnv],
       }),
       stdio: ["pipe", "pipe", "pipe"],
+      agentNetwork: true,
     });
     assertChildWithPipes(child);
 

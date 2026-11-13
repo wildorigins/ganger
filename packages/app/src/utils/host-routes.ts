@@ -533,6 +533,8 @@ export function isSettingsSectionSlug(value: string): value is SettingsSectionSl
 
 export const HOST_SECTION_SLUGS = [
   "projects",
+  "agent-connections",
+  "network",
   "connections",
   "pair-device",
   "agents",

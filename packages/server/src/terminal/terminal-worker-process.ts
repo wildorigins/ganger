@@ -20,6 +20,7 @@ import {
 } from "./terminal-worker-record.js";
 import { createTerminalWorkerRecordPublisher } from "./terminal-worker-record-publisher.js";
 import { resolveTerminalWorkerSocketPath } from "./terminal-worker-socket-path.js";
+import { setTerminalNetworkHome } from "./terminal-network.js";
 import {
   TERMINAL_WORKER_PROTOCOL_OVERRIDE_ENV,
   TERMINAL_WORKER_PROTOCOL_VERSION,
@@ -170,6 +171,7 @@ type TerminalCreateRequest = Extract<TerminalWorkerRequest, { type: "createTermi
 
 function runWorker(argv: string[]): void {
   const args = parseWorkerArgs(argv, TERMINAL_WORKER_MARKER_ARG);
+  setTerminalNetworkHome(args.gangerHome);
   const protocolVersion = reportedProtocolVersion();
   const manager = createTerminalManager();
   const inspector = createTerminalWorkerProcessInspector();

@@ -2,6 +2,192 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const fr: TranslationResources = {
+  connections: {
+    title: "Connexions",
+    subtitle: "Les agents et modèles auxquels Ganger peut confier des tâches.",
+    add: "Ajouter une connexion",
+    addShort: "Ajouter",
+    manage: "Gérer",
+    edit: "Modifier",
+    models_one: "{{count}} modèle",
+    models_other: "{{count}} modèles",
+    modelsPicked_one: "{{count}} modèle choisi",
+    modelsPicked_other: "{{count}} modèles choisis",
+    status: {
+      ready: "Prêt",
+      checking: "Vérification...",
+      problem: "Problème",
+      notInstalled: "Non installé",
+      off: "Désactivé",
+      added: "Ajouté",
+      running: "En marche",
+      stopped: "Arrêté",
+    },
+    agents: {
+      title: "Agents de code",
+      subtitle: "Connectés avec vos propres abonnements. Ganger ne voit jamais votre mot de passe.",
+      ready: "Prêt sur ce PC",
+      notInstalled: "Pas encore sur ce PC",
+      loading: "Recherche des agents...",
+    },
+    apiKeys: {
+      title: "Clés d’API",
+      subtitle: "Tout service compatible avec l’API Responses d’OpenAI, utilisé via Codex.",
+      customTitle: "Point d’accès personnalisé",
+      customSubtitle: "Votre propre serveur ou un autre fournisseur, par adresse et clé",
+    },
+    local: {
+      title: "Modèles sur ce PC",
+      subtitle: "Entièrement hors ligne. Les prompts et le code restent sur ce PC.",
+      looking: "Recherche de serveurs de modèles sur ce PC...",
+      unavailable: "Mettez à jour l’hôte pour trouver les modèles de ce PC.",
+      notFound: "Absent de ce PC",
+      serverOff: "trouvé, mais son serveur est arrêté",
+      noModels: "en marche, aucun modèle téléchargé",
+      modelsAndMore_one: "{{models}} et {{count}} autre",
+      modelsAndMore_other: "{{models}} et {{count}} autres",
+      models: "Modèles",
+    },
+    roles: {
+      reviewerHint: "Un second avis d’un autre modèle",
+      reviewer: "Relecteur",
+      workersHint: "Travaille sur chaque tâche",
+      workers: "Exécutants",
+      plannerHint: "Découpe les objectifs en tâches",
+      planner: "Planificateur",
+      title: "Qui fait quoi",
+      hint: "Le choix par défaut pour les nouvelles tâches.",
+      quickTasks: "Tâches rapides",
+      quickTasksHint: "Messages de commit, titres et résumés",
+      quickTasksOffline: "Messages de commit, titres et résumés, hors ligne",
+      quickTasksAutomatic: "Ganger en choisit un parmi vos agents",
+    },
+    dialog: {
+      keyStoredInConfig:
+        "Aucun trousseau trouvé : elle est enregistrée dans les réglages de Ganger sur ce PC, lisibles par vous seul.",
+      title: "Ajouter une connexion",
+      tabs: {
+        agent: "Agent de code",
+        apiKey: "Clé d’API",
+        local: "Modèle sur ce PC",
+      },
+      service: "Service",
+      address: "Adresse",
+      key: "Clé",
+      keyKept: "Clé enregistrée conservée",
+      keyStored:
+        "Enregistrée dans votre trousseau, jamais dans un fichier ni dans un dossier de projet.",
+      models: "Modèles",
+      testFirst: "Testez la connexion pour lister ses modèles.",
+      found_one: "Connecté. {{count}} modèle trouvé, choisissez ceux à proposer :",
+      found_other: "Connecté. {{count}} modèles trouvés, choisissez ceux à proposer :",
+      foundLocal_one: "{{count}} modèle sur ce PC, choisissez ceux à proposer :",
+      foundLocal_other: "{{count}} modèles sur ce PC, choisissez ceux à proposer :",
+      searchAll_one: "Chercher parmi les {{count}}",
+      searchAll_other: "Chercher parmi les {{count}}",
+      searchModels: "Chercher un modèle",
+      sendsTo:
+        "Les agents qui utilisent cette connexion envoient vos prompts et votre code à {{host}}.",
+      staysLocal: "Le modèle tourne sur ce PC. Les prompts et le code n’en sortent pas.",
+      server: "Serveur",
+      noLocal:
+        "Aucun serveur de modèles ne tourne sur ce PC. Lancez Ollama ou LM Studio, puis réessayez.",
+      noLocalModels: "Ce serveur n’a encore aucun modèle.",
+      test: "Tester",
+      testAgain: "Tester à nouveau",
+      testing: "Test en cours...",
+      cancel: "Annuler",
+      save: "Enregistrer",
+      addNamed: "Ajouter {{name}}",
+      remove: "Supprimer",
+      removeTitle: "Supprimer {{name}} ?",
+      removeMessage:
+        "Les agents ne proposeront plus ses modèles. La clé enregistrée est effacée de ce PC.",
+    },
+  },
+  network: {
+    subtitleNotEnforced:
+      "Les agents sont priés de ne joindre que les adresses que vous autorisez. Ce que Ganger refuse est listé ici.",
+    notEnforced: {
+      title: "Le blocage est désactivé sur ce système",
+    },
+    summary: {
+      more: "{{count}} autres",
+      notEnforced_other:
+        "Ce système ne peut pas tenir les agents à la liste. {{count}} appels ont été refusés aujourd’hui.",
+      notEnforced_one:
+        "Ce système ne peut pas tenir les agents à la liste. {{count}} appel a été refusé aujourd’hui.",
+      notEnforcedTitle: "Réseau non verrouillé",
+      lockedNothing_other:
+        "Rien n’est autorisé à sortir. {{count}} appels ont été bloqués aujourd’hui.",
+      lockedNothing_one: "Rien n’est autorisé à sortir. {{count}} appel a été bloqué aujourd’hui.",
+      locked_other:
+        "{{hosts}} sont autorisés. {{count}} autres appels ont été bloqués aujourd’hui.",
+      locked_one: "{{hosts}} sont autorisés. {{count}} autre appel a été bloqué aujourd’hui.",
+      lockedTitle: "Réseau verrouillé",
+    },
+    blocked: {
+      times_other: "{{count}} fois",
+      times_one: "{{count}} fois",
+      unknown: "À {{time}}",
+      byTerminal: "Un terminal, à {{time}}",
+      byJob: "{{job}}, à {{time}}",
+      none: "Rien de bloqué aujourd’hui.",
+      hintNotEnforced:
+        "Requêtes refusées par Ganger aujourd’hui. Sur ce système, un programme qui ignore la liste de Ganger n’est pas arrêté.",
+      hint: "Tout ce qui n’est pas sur la liste est arrêté et affiché ici, pour que rien ne communique à votre insu.",
+      title: "Bloquées aujourd’hui",
+    },
+    allowed: {
+      uncovered: "{{agents}} tourne hors du bac à sable : la liste ne s’applique pas encore à lui.",
+      allow: "Autoriser",
+      toggle: "Autoriser {{host}}",
+      today_other: "{{count}} aujourd’hui",
+      today_one: "{{count}} aujourd’hui",
+      addedByYou: "Ajoutée par vous",
+      add: "Ajouter une adresse",
+      hintNotEnforced: "Les agents sont priés de ne joindre que ces adresses.",
+      hint: "Les agents peuvent joindre ces adresses et rien d’autre.",
+      title: "Autorisées",
+    },
+    title: "Réseau",
+    subtitle:
+      "Les agents ne peuvent joindre que les adresses que vous autorisez. Tout le reste est bloqué et listé ici.",
+    pair: {
+      title: "Associer un téléphone ou un PC",
+      hint: "Ouvrez le lien ou scannez le code sur l’autre appareil.",
+    },
+    devices: {
+      title: "Votre téléphone et vos autres PC",
+      hint: "Suivez les tâches et répondez aux questions loin de votre bureau.",
+      loading: "Chargement...",
+      updateHost: "Mettez à jour l’hôte pour régler ceci ici.",
+      changing: "Modification...",
+      encrypted:
+        "Les autres appareils n’ont accès qu’au canal chiffré, et il leur faut le lien d’association pour se connecter.",
+      vpnAddress: "Adresse VPN de ce PC",
+      vpnNone:
+        "Aucune adresse VPN trouvée sur ce PC. Connectez Tailscale ou WireGuard, ou saisissez l’adresse.",
+      vpnUse: "Utiliser cette adresse",
+      off: {
+        label: "Désactivé",
+        hint: "Seul ce PC peut voir Ganger.",
+      },
+      home: {
+        label: "Ce réseau domestique",
+        hint: "Votre téléphone se connecte directement à ce PC par le Wi-Fi.",
+      },
+      vpn: {
+        label: "Par votre propre VPN",
+        hint: "Accessible de partout avec Tailscale ou WireGuard. Sans relais.",
+        listening: "À l’écoute sur {{address}}. Sans relais.",
+      },
+    },
+    sendsNothing: {
+      title: "Ganger lui-même n’envoie rien",
+      body: "Pas de compte, pas de suivi d’utilisation, pas de rapports de plantage ni de recherche de mises à jour. Les mises à jour passent par le Store comme pour toute autre app.",
+    },
+  },
   pluginCombobox: {
     searching: "Recherche…",
     empty: "Aucun résultat",
@@ -1950,10 +2136,10 @@ export const fr: TranslationResources = {
       failedToLoadOffer: "Impossible de charger l’offre d’association.",
       thisPcOnlyTitle: "Pour l’instant, seul ce PC peut se connecter.",
       thisPcOnlyDescription:
-        "Pour associer un téléphone, autorisez les appareils de ce réseau domestique à joindre ce PC. Exécutez ganger daemon pair --home-network sur ce PC, puis redémarrez le daemon.",
+        "Pour associer un téléphone, laissez-le d’abord joindre ce PC : dans les Réglages, ouvrez Réseau et choisissez Ce réseau domestique.",
       notNow: "Pas maintenant",
       directConnectionHint:
-        "Avec votre propre VPN, comme Tailscale ou WireGuard, faites écouter le daemon sur l’adresse VPN de ce PC. Il n’y a pas de relais.",
+        "Avec votre propre VPN, comme Tailscale ou WireGuard, choisissez plutôt Par votre propre VPN. Il n’y a pas de relais.",
       unavailable: "Offre d’association indisponible.",
       hint: "Scannez ce code QR avec Ganger sur votre téléphone, ou copiez le lien ci-dessous.",
       securityWarning:
@@ -2326,7 +2512,7 @@ export const fr: TranslationResources = {
     },
     hostSections: {
       projects: "Projets",
-      connections: "Connexions",
+      connections: "Lien de cette app",
       agents: "Agents",
       metadata: "Métadonnées",
       voice: "Voix",
@@ -2764,7 +2950,7 @@ export const fr: TranslationResources = {
         remoteSsh: "SSH distant",
       },
       connections: {
-        title: "Connexions",
+        title: "Lien de cette app",
         removeTitle: "Supprimer la connexion",
         removeMessage: "Supprimer {{name}} ? Cette action est irréversible.",
         removeAction: "Supprimer",

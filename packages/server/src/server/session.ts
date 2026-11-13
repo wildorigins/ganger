@@ -305,6 +305,7 @@ import {
 import { runGitCommand } from "../utils/run-git-command.js";
 import { CreateAgentLifecycleDispatch } from "./agent/create-agent-lifecycle-dispatch.js";
 import { resolveWorktreeSourceCwd } from "./workspace-source.js";
+import { listLocalModelRuntimes, listOpenAiCompatibleModels } from "./api-connections.js";
 
 type ProviderSubagentManagerEvent = Extract<
   AgentManagerEvent,
@@ -2347,6 +2348,39 @@ export class Session {
     return this.delivery.request(source, msg, () => this.handleRequest(msg, source));
   }
 
+  private async handleListOpenAiCompatibleModels(
+    msg: Extract<
+      SessionInboundMessage,
+      { type: "providers.openai_compatible.list_models.request" }
+    >,
+  ): Promise<void> {
+    const savedEnv = msg.providerId
+      ? (this.daemonConfigStore.get().providers[msg.providerId] as { env?: Record<string, string> })
+          ?.env
+      : undefined;
+    const apiKey = msg.apiKey ?? savedEnv?.OPENAI_API_KEY;
+    let models: string[] = [];
+    let error: string | null = null;
+    try {
+      models = await listOpenAiCompatibleModels({ baseUrl: msg.baseUrl, apiKey });
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    }
+    this.emit({
+      type: "providers.openai_compatible.list_models.response",
+      payload: { requestId: msg.requestId, models, error },
+    });
+  }
+
+  private async handleListLocalModelRuntimes(
+    msg: Extract<SessionInboundMessage, { type: "providers.local.list_runtimes.request" }>,
+  ): Promise<void> {
+    this.emit({
+      type: "providers.local.list_runtimes.response",
+      payload: { requestId: msg.requestId, runtimes: await listLocalModelRuntimes() },
+    });
+  }
+
   private async handleRequest(msg: SessionInboundMessage, source?: object): Promise<void> {
     this.inflightRequests++;
     if (this.inflightRequests > this.peakInflightRequests) {
@@ -2591,6 +2625,7 @@ export class Session {
       this.dispatchCreationMessage(msg, source) ??
       this.dispatchAgentLifecycleMessage(msg) ??
       this.dispatchAgentConfigMessage(msg) ??
+      this.dispatchNetworkAndConnectionMessage(msg) ??
       this.dispatchCheckoutMessage(msg) ??
       this.dispatchWorkspaceLifecycleMessage(msg) ??
       this.dispatchWorkspaceFileMessage(msg, source) ??
@@ -3145,6 +3180,31 @@ export class Session {
         return this.handleAgentPermissionResponse(msg.agentId, msg.requestId, msg.response);
       case "clear_agent_attention":
         return this.handleClearAgentAttention(msg.agentId, msg.requestId);
+      default:
+        return undefined;
+    }
+  }
+
+  private dispatchNetworkAndConnectionMessage(
+    msg: SessionInboundMessage,
+  ): Promise<void> | undefined {
+    switch (msg.type) {
+      case "daemon.network.get_device_access.request":
+        return this.daemonSession.handleGetDeviceAccessRequest(msg);
+      case "daemon.network.set_device_access.request":
+        return this.daemonSession.handleSetDeviceAccessRequest(msg);
+      case "daemon.network.get_egress.request":
+        return this.daemonSession.handleGetEgressRequest(msg);
+      case "daemon.network.set_egress_host.request":
+        return this.daemonSession.handleSetEgressHostRequest(msg);
+      case "daemon.roles.get_job_roles.request":
+        return this.daemonSession.handleGetJobRolesRequest(msg);
+      case "daemon.roles.set_job_roles.request":
+        return this.daemonSession.handleSetJobRolesRequest(msg);
+      case "providers.openai_compatible.list_models.request":
+        return this.handleListOpenAiCompatibleModels(msg);
+      case "providers.local.list_runtimes.request":
+        return this.handleListLocalModelRuntimes(msg);
       default:
         return undefined;
     }

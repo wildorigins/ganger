@@ -121,6 +121,12 @@ import type {
   DaemonGetStatusResponse,
   DaemonGetPairingOfferResponse,
   DaemonConfigReloadResponse,
+  DaemonNetworkSetDeviceAccessResponse,
+  DeviceAccessMode,
+  DeviceAccessStatePayload,
+  LocalModelRuntimePayload,
+  EgressStatePayload,
+  JobRoles,
   DiagnosticsResponse,
   AgentRewindResponseMessage,
   ListTerminalsResponse,
@@ -6024,6 +6030,114 @@ export class DaemonClient {
     });
   }
 
+  async getDeviceAccess(): Promise<DeviceAccessStatePayload> {
+    this.requireFeature("deviceAccess", "Update the host to change who can reach it.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.network.get_device_access.response",
+      DeviceAccessStatePayload
+    >({
+      message: { type: "daemon.network.get_device_access.request" },
+      selectPayload: (payload) => payload.access,
+    });
+  }
+
+  /** Moves the daemon to the addresses the mode needs. Resolves with `error` set when it could not. */
+  async setDeviceAccess(input: {
+    mode: DeviceAccessMode;
+    vpnAddress?: string | null;
+  }): Promise<DaemonNetworkSetDeviceAccessResponse["payload"]> {
+    this.requireFeature("deviceAccess", "Update the host to change who can reach it.");
+    return this.sendNamespacedCorrelatedSessionRequest<"daemon.network.set_device_access.response">(
+      {
+        message: {
+          type: "daemon.network.set_device_access.request",
+          mode: input.mode,
+          vpnAddress: input.vpnAddress ?? null,
+        },
+        timeout: 20_000,
+      },
+    );
+  }
+
+  /** What agents may reach, today's counts, and whether this system enforces it. */
+  async getEgress(): Promise<EgressStatePayload> {
+    this.requireFeature("agentEgress", "Update the host to see what agents can reach.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.network.get_egress.response",
+      EgressStatePayload
+    >({
+      message: { type: "daemon.network.get_egress.request" },
+      selectPayload: (payload) => payload.egress,
+    });
+  }
+
+  /** Turns an address on or off for agents, adding it when it is new. */
+  async setEgressHost(input: {
+    host: string;
+    enabled: boolean;
+  }): Promise<{ egress: EgressStatePayload | null; error: string | null }> {
+    this.requireFeature("agentEgress", "Update the host to change what agents can reach.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.network.set_egress_host.response",
+      { egress: EgressStatePayload | null; error: string | null }
+    >({
+      message: { type: "daemon.network.set_egress_host.request", ...input },
+      selectPayload: (payload) => ({ egress: payload.egress, error: payload.error }),
+    });
+  }
+
+  /** The default provider and model for planning, working on and reviewing jobs. */
+  async getJobRoles(): Promise<JobRoles> {
+    this.requireFeature("jobRoles", "Update the host to set who plans and reviews jobs.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.roles.get_job_roles.response",
+      JobRoles
+    >({
+      message: { type: "daemon.roles.get_job_roles.request" },
+      selectPayload: (payload) => payload.roles,
+    });
+  }
+
+  /** Changes job roles: null clears a role, a missing one stays. */
+  async setJobRoles(roles: JobRoles): Promise<{ roles: JobRoles; error: string | null }> {
+    this.requireFeature("jobRoles", "Update the host to set who plans and reviews jobs.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.roles.set_job_roles.response",
+      { roles: JobRoles; error: string | null }
+    >({
+      message: { type: "daemon.roles.set_job_roles.request", roles },
+      selectPayload: (payload) => ({ roles: payload.roles, error: payload.error }),
+    });
+  }
+
+  async listOpenAiCompatibleModels(input: {
+    baseUrl: string;
+    apiKey?: string;
+    providerId?: string;
+  }): Promise<{ models: string[]; error: string | null }> {
+    this.requireFeature("apiKeyConnections", "Update the host to add API key connections.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "providers.openai_compatible.list_models.response",
+      { models: string[]; error: string | null }
+    >({
+      message: { type: "providers.openai_compatible.list_models.request", ...input },
+      timeout: 30_000,
+      selectPayload: (payload) => ({ models: payload.models, error: payload.error }),
+    });
+  }
+
+  async listLocalModelRuntimes(): Promise<LocalModelRuntimePayload[]> {
+    this.requireFeature("apiKeyConnections", "Update the host to find models on this PC.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "providers.local.list_runtimes.response",
+      LocalModelRuntimePayload[]
+    >({
+      message: { type: "providers.local.list_runtimes.request" },
+      timeout: 15_000,
+      selectPayload: (payload) => payload.runtimes,
+    });
+  }
+
   async getDaemonPairingOffer(
     options?: DaemonPairingOfferOptions,
   ): Promise<DaemonPairingOfferPayload> {
@@ -7195,6 +7309,14 @@ export class DaemonClient {
 
   getLastServerInfoMessage(): ServerInfoStatusPayload | null {
     return this.lastServerInfoMessage;
+  }
+
+  private requireFeature(
+    feature: "deviceAccess" | "apiKeyConnections" | "agentEgress" | "jobRoles",
+    message: string,
+  ): void {
+    // COMPAT(deviceAccess, apiKeyConnections, agentEgress, jobRoles): added in v0.16.0, remove gate after 2027-11-13.
+    if (this.lastServerInfoMessage?.features?.[feature] !== true) throw new Error(message);
   }
 
   private requireDaemonConfigReloadSupport(): void {

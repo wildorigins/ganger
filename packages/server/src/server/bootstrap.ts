@@ -24,25 +24,57 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { Logger } from "pino";
 import { z } from "zod";
 import { createBranchChangeRouteHandler } from "./script-route-branch-handler.js";
+import { DaemonListener } from "./daemon-listener.js";
+import { DeviceAccessController } from "./device-access-controller.js";
+import { AgentNetworkController } from "./egress/controller.js";
+import { createJobRolesStore } from "./job-roles.js";
+import { migrateConfigSecrets } from "./persisted-config.js";
+import { setTerminalNetworkHome } from "../terminal/terminal-network.js";
+import type { DaemonRuntimeConfig } from "./session/daemon/daemon-session.js";
 
-function resolveBoundListenTarget(
-  listenTarget: ListenTarget,
-  httpServer: ReturnType<typeof createHTTPServer>,
-): ListenTarget {
-  if (listenTarget.type !== "tcp") {
-    return listenTarget;
+/**
+ * Starts the proxy and sandbox that keep agents to the network list. A failure
+ * leaves agents running as before rather than stopping the daemon.
+ */
+async function startAgentNetwork(input: {
+  gangerHome: string;
+  daemonConfigStore: DaemonConfigStore;
+  agentManager: AgentManager;
+  listener: DaemonListener;
+  daemonPort: number | null;
+  logger: Logger;
+}): Promise<AgentNetworkController | null> {
+  const { daemonConfigStore, agentManager } = input;
+  const controller = new AgentNetworkController({
+    gangerHome: input.gangerHome,
+    readSettings: () => daemonConfigStore.persistedDaemonSettings().network ?? {},
+    saveSettings: (network) => daemonConfigStore.persistAppliedDaemonSettings({ network }),
+    listProviders: async () =>
+      (await agentManager.listProviderAvailability())
+        .filter((entry) => entry.available)
+        .map((entry) => entry.provider),
+    listConnections: () =>
+      Object.entries(daemonConfigStore.get().providers ?? {}).flatMap(([id, provider]) => {
+        const entry = provider as {
+          extends?: unknown;
+          label?: unknown;
+          env?: Record<string, unknown>;
+        };
+        const baseUrl = entry.env?.OPENAI_BASE_URL;
+        if (entry.extends !== "codex" || typeof baseUrl !== "string") return [];
+        return [{ label: typeof entry.label === "string" ? entry.label : id, baseUrl }];
+      }),
+    agentTitle: (agentId) => agentManager.getAgent(agentId)?.config.title ?? null,
+    logger: input.logger.child({ module: "agent-network" }),
+  });
+  try {
+    await controller.start({ listener: input.listener, daemonPort: input.daemonPort });
+    return controller;
+  } catch (error) {
+    input.logger.error({ err: error }, "Agent network list did not start; agents run without it");
+    await controller.stop().catch(() => undefined);
+    return null;
   }
-
-  const address = httpServer.address();
-  if (!address || typeof address === "string") {
-    throw new Error("HTTP server did not expose a TCP address after listening");
-  }
-
-  return {
-    type: "tcp",
-    host: listenTarget.host,
-    port: address.port,
-  };
 }
 
 export function formatListenTarget(listenTarget: ListenTarget | null): string | null {
@@ -625,6 +657,10 @@ export async function createGangerDaemon(
   // no plaintext available). Mirrors the /api/files/download capability-token
   // pattern.
   const agentMcpAuthToken = randomUUID();
+  setTerminalNetworkHome(config.gangerHome);
+  await migrateConfigSecrets(config.gangerHome, logger).catch((error: unknown) =>
+    logger.warn({ err: error }, "Could not move API keys to the keyring"),
+  );
 
   const listenTarget = parseListenString(config.listen);
 
@@ -847,6 +883,26 @@ export async function createGangerDaemon(
   });
 
   const httpServer = createHTTPServer(app);
+  const daemonListener = new DaemonListener(httpServer);
+  const deviceAccess = new DeviceAccessController({
+    listener: daemonListener,
+    persistListen: (listen) => daemonConfigStore.persistDaemonListen(listen),
+    listenOverridden:
+      config.configReload?.overrideControlledPaths.includes("daemon.listen") ?? false,
+    onListenChanged: (listen) => {
+      daemonRuntimeConfig.listen = listen;
+      boundListenTarget = daemonListener.localTarget;
+    },
+    logger,
+  });
+  const daemonRuntimeConfig: DaemonRuntimeConfig = {
+    listen: formatListenTarget(listenTarget),
+    worktreesRoot: config.worktreesRoot,
+    desktopManaged: config.desktopManaged === true,
+    deviceAccess,
+    jobRoles: createJobRolesStore(daemonConfigStore),
+  };
+  let agentNetwork: AgentNetworkController | null = null;
 
   // Script proxy WebSocket upgrade handler — must be registered before the
   // VoiceAssistantWebSocketServer attaches its own "upgrade" listener so that
@@ -1605,15 +1661,21 @@ export async function createGangerDaemon(
 
       // Start main HTTP server
       await new Promise<void>((resolve, reject) => {
-        const onError = (err: Error) => {
-          httpServer.off("listening", onListening);
-          reject(err);
-        };
         const onListening = () => {
-          httpServer.off("error", onError);
           mainStarted = true;
           const logAndResolve = async () => {
-            boundListenTarget = resolveBoundListenTarget(listenTarget, httpServer);
+            boundListenTarget = daemonListener.localTarget;
+            if (!boundListenTarget) throw new Error("The daemon stopped listening during startup");
+            daemonRuntimeConfig.listen = formatListenTarget(daemonListener.target);
+            agentNetwork = await startAgentNetwork({
+              gangerHome: config.gangerHome,
+              daemonConfigStore,
+              agentManager,
+              listener: daemonListener,
+              daemonPort: boundListenTarget.type === "tcp" ? boundListenTarget.port : null,
+              logger,
+            });
+            if (agentNetwork) daemonRuntimeConfig.agentNetwork = agentNetwork;
             const mcpBaseUrl = createAgentMcpBaseUrl(boundListenTarget);
             agentMcpBaseUrl =
               !mcpEnabled || config.mcpInjectIntoAgents === false ? null : mcpBaseUrl;
@@ -1722,11 +1784,7 @@ export async function createGangerDaemon(
               workspaceGitService,
               github,
               providerSnapshotManager,
-              {
-                listen: formatListenTarget(boundListenTarget ?? listenTarget),
-                worktreesRoot: config.worktreesRoot,
-                desktopManaged: config.desktopManaged === true,
-              },
+              daemonRuntimeConfig,
               serviceProxyPublicBaseUrl,
               browserToolsBroker,
               workspaceSetupRuntime,
@@ -1744,17 +1802,7 @@ export async function createGangerDaemon(
 
           logAndResolve().then(resolve, reject);
         };
-        httpServer.once("error", onError);
-        httpServer.once("listening", onListening);
-
-        if (listenTarget.type === "tcp") {
-          httpServer.listen(listenTarget.port, listenTarget.host);
-        } else {
-          if (listenTarget.type === "socket" && existsSync(listenTarget.path)) {
-            unlinkSync(listenTarget.path);
-          }
-          httpServer.listen(listenTarget.path);
-        }
+        daemonListener.listen(listenTarget).then(onListening, reject);
       });
 
       // Start speech service after listening so synchronous Sherpa native
@@ -1770,6 +1818,8 @@ export async function createGangerDaemon(
       await serviceProxy.stopStandalone().catch(() => undefined);
       await agentProviderRuntime.shutdown().catch(() => undefined);
       if (mainStarted) {
+        await agentNetwork?.stop();
+        await daemonListener.close();
         httpServer.closeAllConnections();
         await new Promise<void>((resolve) => httpServer.close(() => resolve()));
       }
@@ -1835,6 +1885,8 @@ export async function createGangerDaemon(
     // upgraded WS sockets in the closing handshake, or HTTP keep-alive
     // sockets in CLOSE_WAIT). closeIdleConnections() does not catch
     // upgraded sockets, so we use closeAllConnections() here.
+    await agentNetwork?.stop();
+    await daemonListener.close();
     httpServer.closeAllConnections();
     await new Promise<void>((resolve) => {
       httpServer.close(() => resolve());
@@ -1858,7 +1910,7 @@ export async function createGangerDaemon(
     browserToolsBroker,
     start,
     stop,
-    getListenTarget: () => boundListenTarget,
+    getListenTarget: () => daemonListener.localTarget,
     getServerId: () => serverId,
   };
 }

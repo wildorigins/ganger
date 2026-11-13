@@ -12,6 +12,9 @@ import type { DaemonWebSocketRuntimeDiagnosticSnapshot } from "./diagnostics.js"
 import type { ProviderAvailability } from "../../agent/agent-manager.js";
 import type { SessionOutboundMessage } from "../../messages.js";
 import type { DaemonConfigReloadResult } from "../../daemon-config-store.js";
+import { createServer } from "node:http";
+import { DaemonListener } from "../../daemon-listener.js";
+import { DeviceAccessController } from "../../device-access-controller.js";
 
 const tempDirs: string[] = [];
 
@@ -412,5 +415,79 @@ describe("DaemonSession", () => {
       "Checkout diff: targets=6, subscriptions=7, watchers=8, fallbackRefreshTargets=9",
     );
     expect(message.payload.diagnostic).toContain("Agent lifecycle: idle=8, running=2");
+  });
+
+  test("reports and changes who can reach the daemon, and saves the address", async () => {
+    const listener = new DaemonListener(createServer());
+    const bound = await listener.listen({ type: "tcp", host: "127.0.0.1", port: 0 });
+    if (bound.type !== "tcp") throw new Error("expected tcp");
+    const saved: string[] = [];
+    const runtime: DaemonRuntimeConfig = { listen: `127.0.0.1:${bound.port}` };
+    runtime.deviceAccess = new DeviceAccessController({
+      listener,
+      persistListen: async (listen) => {
+        saved.push(listen);
+      },
+      listenOverridden: false,
+      findVpnAddresses: () => [],
+      onListenChanged: (listen) => {
+        runtime.listen = listen;
+      },
+    });
+    const { subsystem, emitted } = makeSubsystem({ daemonRuntimeConfig: runtime });
+    try {
+      await subsystem.handleGetDeviceAccessRequest({
+        type: "daemon.network.get_device_access.request",
+        requestId: "get-1",
+      });
+      await subsystem.handleSetDeviceAccessRequest({
+        type: "daemon.network.set_device_access.request",
+        requestId: "set-1",
+        mode: "home_network",
+      });
+      await subsystem.handleSetDeviceAccessRequest({
+        type: "daemon.network.set_device_access.request",
+        requestId: "set-2",
+        mode: "vpn",
+        vpnAddress: "not an address",
+      });
+
+      expect(emitted[0]).toMatchObject({
+        type: "daemon.network.get_device_access.response",
+        payload: { requestId: "get-1", access: { mode: "this_pc", endpoints: [] } },
+      });
+      expect(emitted[1]).toMatchObject({
+        type: "daemon.network.set_device_access.response",
+        payload: {
+          requestId: "set-1",
+          access: { mode: "home_network", listen: `0.0.0.0:${bound.port}` },
+          error: null,
+        },
+      });
+      expect(emitted[2]).toMatchObject({
+        type: "daemon.network.set_device_access.response",
+        payload: { requestId: "set-2", access: { mode: "home_network" } },
+      });
+      expect((emitted[2] as { payload: { error: string | null } }).payload.error).toContain("VPN");
+      expect(saved).toEqual([`0.0.0.0:${bound.port}`]);
+      expect(runtime.listen).toBe(`0.0.0.0:${bound.port}`);
+    } finally {
+      await listener.close();
+    }
+  });
+
+  test("a host without the switch answers with an error", async () => {
+    const { subsystem, emitted } = makeSubsystem({ daemonRuntimeConfig: { listen: null } });
+    await subsystem.handleSetDeviceAccessRequest({
+      type: "daemon.network.set_device_access.request",
+      requestId: "set-1",
+      mode: "home_network",
+    });
+    expect(emitted).toEqual([
+      expect.objectContaining({
+        type: "rpc_error",
+        payload: expect.objectContaining({ requestId: "set-1" }),
+      }),
+    ]);
   });
 });

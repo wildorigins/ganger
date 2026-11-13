@@ -18,6 +18,11 @@ interface PageLayoutProps {
   titleTestID?: string;
   /** Controls for the whole page: right of the title on desktop, in the back header on compact. */
   actions?: ReactNode;
+  /**
+   * For pages that draw their own heading and lay out columns, such as Connections and Network:
+   * no desktop title from the layout, and a wider content column.
+   */
+  ownHeading?: boolean;
   children: ReactNode;
 }
 
@@ -32,12 +37,13 @@ export function PageLayout({
   testID,
   titleTestID,
   actions,
+  ownHeading = false,
   children,
 }: PageLayoutProps) {
   const isCompact = useIsCompactFormFactor();
   const insets = useSafeAreaInsets();
   const scrollContentStyle = useMemo(() => ({ paddingBottom: insets.bottom }), [insets.bottom]);
-  const showTitle = !isCompact && title !== undefined;
+  const showTitle = !isCompact && title !== undefined && !ownHeading;
 
   return (
     <View style={styles.container}>
@@ -53,7 +59,7 @@ export function PageLayout({
         contentContainerStyle={scrollContentStyle}
         testID={testID}
       >
-        <View style={styles.content}>
+        <View style={ownHeading ? styles.wideContent : styles.content}>
           {showTitle ? (
             <View style={styles.titleRow} testID={titleTestID}>
               <Text style={styles.title} testID="page-title">
@@ -82,6 +88,13 @@ const styles = StyleSheet.create((theme) => ({
     paddingTop: theme.spacing[6],
     width: "100%",
     maxWidth: 720,
+    alignSelf: "center",
+  },
+  wideContent: {
+    padding: theme.spacing[4],
+    paddingTop: theme.spacing[6],
+    width: "100%",
+    maxWidth: 1180,
     alignSelf: "center",
   },
   titleRow: {

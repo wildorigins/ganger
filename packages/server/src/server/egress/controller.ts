@@ -1,0 +1,222 @@
+import path from "node:path";
+
+import { setAgentLaunchWrapper } from "../../utils/spawn.js";
+import type { DaemonListener } from "../daemon-listener.js";
+import { EgressActivity, type BlockedRequest } from "./activity.js";
+import {
+  defaultAllowedHosts,
+  hostMatches,
+  isHostAllowed,
+  normalizeHostPattern,
+  resolveAllowList,
+  setHostEnabled,
+  type AllowListSettings,
+  type AllowedHostEntry,
+} from "./allow-list.js";
+import { startEgressProxy, type EgressProxy } from "./proxy.js";
+import {
+  buildAgentLaunch,
+  detectSandbox,
+  writeAgentNetworkRuntime,
+  writeSandboxEntry,
+  writeSshHelper,
+  type AgentNetworkRuntime,
+  type SandboxStatus,
+} from "./sandbox.js";
+
+export interface AgentConnectionAddress {
+  label: string;
+  baseUrl: string;
+}
+
+export interface EgressState {
+  enforcement: {
+    /** True only when agents run in a sandbox whose one way out is the proxy. */
+    enforced: boolean;
+    /** Why blocking is off on this system, when it is. */
+    reason: string | null;
+    /** Agents the user has that run outside the sandbox. */
+    uncovered: string[];
+  };
+  allowed: Array<AllowedHostEntry & { today: number }>;
+  blocked: Array<BlockedRequest & { agentTitle: string | null }>;
+  today: { allowed: number; blocked: number };
+}
+
+interface LoggerLike {
+  info(obj: object, msg?: string): void;
+  warn(obj: object, msg?: string): void;
+}
+
+export interface AgentNetworkControllerOptions {
+  gangerHome: string;
+  readSettings: () => AllowListSettings;
+  saveSettings: (settings: { allow: string[]; off: string[] }) => Promise<void>;
+  /** Providers the user has set up, such as `claude` and `codex`. */
+  listProviders: () => Promise<string[]>;
+  listConnections: () => AgentConnectionAddress[];
+  agentTitle?: (agentId: string) => string | null;
+  logger?: LoggerLike;
+  detect?: () => Promise<SandboxStatus>;
+}
+
+const REFRESH_MS = 60_000;
+
+/**
+ * Agents started outside the sandbox: the daemon talks to OpenCode's server
+ * over loopback, which a sandbox with its own network would cut off.
+ */
+const OUTSIDE_SANDBOX: Record<string, string> = { opencode: "OpenCode" };
+
+/**
+ * Agents' way out to the network: the allow list, the proxy that applies it,
+ * today's counts, and the sandbox that makes the proxy the only way out.
+ */
+export class AgentNetworkController {
+  private readonly activity: EgressActivity;
+  private entries: AllowedHostEntry[] = [];
+  private proxy: EgressProxy | null = null;
+  private status: SandboxStatus = { enforced: false, reason: "Starting." };
+  private refreshTimer: NodeJS.Timeout | null = null;
+  private runtime: AgentNetworkRuntime | null = null;
+
+  constructor(private readonly options: AgentNetworkControllerOptions) {
+    this.activity = new EgressActivity(path.join(options.gangerHome, "network", "activity.json"));
+  }
+
+  async start(input: { listener: DaemonListener; daemonPort: number | null }): Promise<void> {
+    await this.activity.load();
+    await this.refresh();
+    this.status = await (this.options.detect ?? detectSandbox)();
+    const runtimeDir = path.join(this.options.gangerHome, "runtime");
+    const sandboxed = this.status.enforced;
+    this.proxy = await startEgressProxy({
+      isAllowed: (host) => isHostAllowed(this.entries, host),
+      onRequest: (decision, allowed) =>
+        this.activity.record(decision.host, allowed, decision.agentId),
+      ...(sandboxed ? { socketPath: path.join(runtimeDir, "egress.sock") } : {}),
+    });
+    let daemonSocket: string | null = null;
+    if (sandboxed && input.daemonPort) {
+      daemonSocket = path.join(runtimeDir, "daemon-agents.sock");
+      await input.listener.addUnixSocket(daemonSocket);
+    }
+    const runtime: AgentNetworkRuntime = {
+      bwrapPath: this.status.enforced ? this.status.bwrapPath : null,
+      nodePath: process.execPath,
+      entryPath: sandboxed ? await writeSandboxEntry(runtimeDir) : "",
+      sshHelperPath: process.platform === "win32" ? "" : await writeSshHelper(runtimeDir),
+      proxyPort: this.proxy.port,
+      proxySocket: this.proxy.socketPath,
+      daemonPort: input.daemonPort,
+      daemonSocket,
+      localPorts: [],
+    };
+    this.runtime = runtime;
+    await writeAgentNetworkRuntime(this.options.gangerHome, this.currentRuntime());
+    setAgentLaunchWrapper((launch) => {
+      const wrapped = buildAgentLaunch(this.currentRuntime() ?? runtime, launch);
+      return { command: wrapped.command, args: wrapped.args, env: wrapped.env };
+    });
+    this.refreshTimer = setInterval(() => void this.refresh(), REFRESH_MS);
+    this.refreshTimer.unref();
+    this.options.logger?.info(
+      {
+        enforced: this.status.enforced,
+        reason: this.status.enforced ? null : this.status.reason,
+        proxyPort: this.proxy.port,
+      },
+      "Agent network list ready",
+    );
+  }
+
+  async getState(): Promise<EgressState> {
+    await this.refresh();
+    const providers = await this.options.listProviders().catch(() => [] as string[]);
+    const today = this.activity.today();
+    let allowedToday = 0;
+    let blockedToday = 0;
+    for (const count of Object.values(today.hosts)) {
+      allowedToday += count.allowed;
+      blockedToday += count.blocked;
+    }
+    return {
+      enforcement: {
+        enforced: this.status.enforced,
+        reason: this.status.enforced ? null : this.status.reason,
+        uncovered: this.status.enforced
+          ? Object.entries(OUTSIDE_SANDBOX)
+              .filter(([provider]) => providers.includes(provider))
+              .map(([, label]) => label)
+          : [],
+      },
+      allowed: this.entries.map((entry) => ({
+        host: entry.host,
+        enabled: entry.enabled,
+        source: entry.source,
+        reason: entry.reason,
+        today: Object.entries(today.hosts)
+          .filter(([host]) => hostMatches(entry.host, host))
+          .reduce((sum, [, count]) => sum + count.allowed, 0),
+      })),
+      blocked: today.blocked.map((entry) => ({
+        host: entry.host,
+        at: entry.at,
+        agentId: entry.agentId,
+        agentTitle: entry.agentId ? (this.options.agentTitle?.(entry.agentId) ?? null) : null,
+      })),
+      today: { allowed: allowedToday, blocked: blockedToday },
+    };
+  }
+
+  async setHost(rawHost: string, enabled: boolean): Promise<EgressState> {
+    const host = normalizeHostPattern(rawHost);
+    if (!host) throw new Error("Enter an address such as api.example.com or *.example.com.");
+    const defaults = await this.defaults();
+    await this.options.saveSettings(
+      setHostEnabled(this.options.readSettings(), defaults, host, enabled),
+    );
+    if (enabled) this.activity.clearBlocked(host);
+    return this.getState();
+  }
+
+  async stop(): Promise<void> {
+    if (this.refreshTimer) clearInterval(this.refreshTimer);
+    setAgentLaunchWrapper(null);
+    this.runtime = null;
+    await writeAgentNetworkRuntime(this.options.gangerHome, null).catch(() => undefined);
+    await this.proxy?.close();
+    await this.activity.flush();
+  }
+
+  private async defaults() {
+    const providers = await this.options.listProviders().catch(() => []);
+    return defaultAllowedHosts({ providers, connections: this.options.listConnections() });
+  }
+
+  private async refresh(): Promise<void> {
+    this.entries = resolveAllowList(await this.defaults(), this.options.readSettings());
+    const runtime = this.currentRuntime();
+    if (runtime)
+      await writeAgentNetworkRuntime(this.options.gangerHome, runtime).catch(() => undefined);
+  }
+
+  private currentRuntime(): AgentNetworkRuntime | null {
+    return this.runtime ? { ...this.runtime, localPorts: this.localPorts() } : null;
+  }
+
+  private localPorts(): number[] {
+    const ports: number[] = [];
+    for (const connection of this.options.listConnections()) {
+      try {
+        const url = new URL(connection.baseUrl);
+        const host = url.hostname.replace(/^\[|\]$/g, "");
+        if (host !== "127.0.0.1" && host !== "localhost" && host !== "::1") continue;
+        ports.push(Number(url.port || (url.protocol === "https:" ? 443 : 80)));
+      } catch {
+        // Not an address: nothing to forward.
+      }
+    }
+    return ports;
+  }
+}

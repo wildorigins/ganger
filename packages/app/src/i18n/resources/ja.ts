@@ -2,6 +2,192 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ja: TranslationResources = {
+  connections: {
+    title: "接続",
+    subtitle: "Ganger がジョブを任せられるエージェントとモデル。",
+    add: "接続を追加",
+    addShort: "追加",
+    manage: "管理",
+    edit: "編集",
+    models_one: "{{count}} 個のモデル",
+    models_other: "{{count}} 個のモデル",
+    modelsPicked_one: "{{count}} 個のモデルを選択",
+    modelsPicked_other: "{{count}} 個のモデルを選択",
+    status: {
+      ready: "準備完了",
+      checking: "確認中...",
+      problem: "問題あり",
+      notInstalled: "未インストール",
+      off: "オフ",
+      added: "追加済み",
+      running: "実行中",
+      stopped: "停止中",
+    },
+    agents: {
+      title: "コーディングエージェント",
+      subtitle: "ご自身のプランでサインイン済み。Ganger がパスワードを見ることはありません。",
+      ready: "この PC で準備完了",
+      notInstalled: "この PC にはまだありません",
+      loading: "エージェントを探しています...",
+    },
+    apiKeys: {
+      title: "API キー",
+      subtitle: "OpenAI Responses API に対応したサービスを Codex 経由で使います。",
+      customTitle: "カスタムエンドポイント",
+      customSubtitle: "自分のサーバーや別のプロバイダーを、アドレスとキーで",
+    },
+    local: {
+      title: "この PC のモデル",
+      subtitle: "完全にオフラインで動作。プロンプトとコードはこの PC から出ません。",
+      looking: "この PC のモデルサーバーを探しています...",
+      unavailable: "この PC のモデルを探すにはホストを更新してください。",
+      notFound: "この PC にはありません",
+      serverOff: "見つかりましたが、サーバーが停止しています",
+      noModels: "実行中、モデルは未ダウンロード",
+      modelsAndMore_one: "{{models}} ほか {{count}} 個",
+      modelsAndMore_other: "{{models}} ほか {{count}} 個",
+      models: "モデル",
+    },
+    roles: {
+      reviewerHint: "別のモデルによるセカンドオピニオン",
+      reviewer: "レビュアー",
+      workersHint: "各ジョブに取り組みます",
+      workers: "ワーカー",
+      plannerHint: "目標をジョブに分けます",
+      planner: "プランナー",
+      title: "担当",
+      hint: "新しいジョブの既定。",
+      quickTasks: "簡単なタスク",
+      quickTasksHint: "コミットメッセージ、タイトル、要約",
+      quickTasksOffline: "コミットメッセージ、タイトル、要約（オフライン）",
+      quickTasksAutomatic: "お使いのエージェントから Ganger が選びます",
+    },
+    dialog: {
+      keyStoredInConfig:
+        "キーリングが見つからないため、この PC の Ganger の設定に保存されます。読めるのはあなただけです。",
+      title: "接続を追加",
+      tabs: {
+        agent: "コーディングエージェント",
+        apiKey: "API キー",
+        local: "この PC のモデル",
+      },
+      service: "サービス",
+      address: "アドレス",
+      key: "キー",
+      keyKept: "保存済みのキーを維持",
+      keyStored: "キーリングに保存されます。ファイルやプロジェクトフォルダーには保存されません。",
+      models: "モデル",
+      testFirst: "接続をテストするとモデルの一覧が表示されます。",
+      found_one:
+        "接続しました。{{count}} 個のモデルが見つかりました。提供するものを選んでください:",
+      found_other:
+        "接続しました。{{count}} 個のモデルが見つかりました。提供するものを選んでください:",
+      foundLocal_one: "この PC に {{count}} 個のモデルがあります。提供するものを選んでください:",
+      foundLocal_other: "この PC に {{count}} 個のモデルがあります。提供するものを選んでください:",
+      searchAll_one: "{{count}} 個すべてを検索",
+      searchAll_other: "{{count}} 個すべてを検索",
+      searchModels: "モデルを検索",
+      sendsTo: "この接続を使うエージェントは、プロンプトとコードを {{host}} に送信します。",
+      staysLocal: "モデルはこの PC で動作します。プロンプトとコードは外に出ません。",
+      server: "サーバー",
+      noLocal:
+        "この PC で動作中のモデルサーバーがありません。Ollama か LM Studio を起動してから、もう一度お試しください。",
+      noLocalModels: "このサーバーにはまだモデルがありません。",
+      test: "テスト",
+      testAgain: "再テスト",
+      testing: "テスト中...",
+      cancel: "キャンセル",
+      save: "保存",
+      addNamed: "{{name}} を追加",
+      remove: "削除",
+      removeTitle: "{{name}} を削除しますか？",
+      removeMessage:
+        "エージェントはそのモデルを提供しなくなります。保存済みのキーはこの PC から削除されます。",
+    },
+  },
+  network: {
+    subtitleNotEnforced:
+      "エージェントには許可した場所だけに接続するよう求めています。Ganger が拒否したものはここに表示されます。",
+    notEnforced: {
+      title: "このシステムではブロックがオフです",
+    },
+    summary: {
+      more: "ほか {{count}} 件",
+      notEnforced_other:
+        "このシステムではエージェントをリストに従わせられません。今日は {{count}} 件を拒否しました。",
+      notEnforced_one:
+        "このシステムではエージェントをリストに従わせられません。今日は {{count}} 件を拒否しました。",
+      notEnforcedTitle: "ネットワークは制限されていません",
+      lockedNothing_other:
+        "外部への接続はすべて止めています。今日は {{count}} 件をブロックしました。",
+      lockedNothing_one:
+        "外部への接続はすべて止めています。今日は {{count}} 件をブロックしました。",
+      locked_other: "{{hosts}} を許可しています。今日はほかに {{count}} 件をブロックしました。",
+      locked_one: "{{hosts}} を許可しています。今日はほかに {{count}} 件をブロックしました。",
+      lockedTitle: "ネットワークは制限中",
+    },
+    blocked: {
+      times_other: "{{count}} 回",
+      times_one: "{{count}} 回",
+      unknown: "{{time}}",
+      byTerminal: "ターミナル、{{time}}",
+      byJob: "{{job}}、{{time}}",
+      none: "今日ブロックしたものはありません。",
+      hintNotEnforced:
+        "今日 Ganger が拒否したリクエストです。このシステムでは、Ganger のリストを無視するプログラムは止められません。",
+      hint: "リストにないものはすべて止められ、ここに表示されます。知らないうちに外部と通信することはありません。",
+      title: "今日ブロックしたもの",
+    },
+    allowed: {
+      uncovered: "{{agents}} はサンドボックスの外で動くため、まだこのリストに従いません。",
+      allow: "許可",
+      toggle: "{{host}} を許可",
+      today_other: "今日 {{count}} 回",
+      today_one: "今日 {{count}} 回",
+      addedByYou: "自分で追加",
+      add: "アドレスを追加",
+      hintNotEnforced: "エージェントにはこれらのアドレスだけに接続するよう求めています。",
+      hint: "エージェントはこれらのアドレスにだけ接続できます。",
+      title: "許可",
+    },
+    title: "ネットワーク",
+    subtitle:
+      "エージェントが接続できるのは許可した場所だけです。それ以外はブロックされ、ここに表示されます。",
+    pair: {
+      title: "スマートフォンや PC をペアリング",
+      hint: "もう一方のデバイスでリンクを開くか、コードをスキャンしてください。",
+    },
+    devices: {
+      title: "スマートフォンとほかの PC",
+      hint: "席を離れていてもジョブを確認し、質問に答えられます。",
+      loading: "読み込み中...",
+      updateHost: "ここで変更するにはホストを更新してください。",
+      changing: "変更中...",
+      encrypted:
+        "ほかのデバイスが使えるのは暗号化チャネルだけで、接続にはペアリングリンクが必要です。",
+      vpnAddress: "この PC の VPN アドレス",
+      vpnNone:
+        "この PC に VPN アドレスが見つかりません。Tailscale か WireGuard に接続するか、アドレスを入力してください。",
+      vpnUse: "このアドレスを使う",
+      off: {
+        label: "オフ",
+        hint: "Ganger が見えるのはこの PC だけです。",
+      },
+      home: {
+        label: "このホームネットワーク",
+        hint: "スマートフォンが Wi-Fi でこの PC に直接接続します。",
+      },
+      vpn: {
+        label: "自分の VPN 経由",
+        hint: "Tailscale や WireGuard でどこからでも接続できます。中継なし。",
+        listening: "{{address}} で待ち受け中。中継なし。",
+      },
+    },
+    sendsNothing: {
+      title: "Ganger 自身は何も送信しません",
+      body: "アカウントも、利用状況の追跡も、クラッシュレポートも、更新の確認もありません。更新はほかのアプリと同じく Store から届きます。",
+    },
+  },
   pluginCombobox: {
     searching: "検索中…",
     empty: "結果がありません",
@@ -1924,10 +2110,10 @@ export const ja: TranslationResources = {
       failedToLoadOffer: "ペアリングオファーの読み込みに失敗しました。",
       thisPcOnlyTitle: "現在、接続できるのはこのPCだけです。",
       thisPcOnlyDescription:
-        "スマートフォンをペアリングするには、このホームネットワーク上のデバイスがこのPCに接続できるようにします。このPCで ganger daemon pair --home-network を実行し、daemon を再起動してください。",
+        "スマートフォンをペアリングするには、まずこの PC に接続できるようにします。設定の「ネットワーク」を開き、「このホームネットワーク」を選んでください。",
       notNow: "今はしない",
       directConnectionHint:
-        "TailscaleやWireGuardなどの独自のVPNでは、daemon がこのPCのVPNアドレスで待ち受けるよう設定します。リレーはありません。",
+        "Tailscale や WireGuard など自分の VPN を使う場合は、代わりに「自分の VPN 経由」を選んでください。中継はありません。",
       unavailable: "ペアリングオファーが利用できません。",
       hint: "スマートフォンのGangerでこのQRコードをスキャンするか、以下のリンクをコピーしてください。",
       securityWarning:
@@ -2300,7 +2486,7 @@ export const ja: TranslationResources = {
     },
     hostSections: {
       projects: "プロジェクト",
-      connections: "接続",
+      connections: "このアプリの接続先",
       agents: "エージェント",
       metadata: "メタデータ",
       voice: "音声",
@@ -2730,7 +2916,7 @@ export const ja: TranslationResources = {
         remoteSsh: "リモート SSH",
       },
       connections: {
-        title: "接続",
+        title: "このアプリの接続先",
         removeTitle: "接続を削除",
         removeMessage: "{{name}}を削除しますか？この操作は元に戻せません。",
         removeAction: "削除",

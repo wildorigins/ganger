@@ -9,7 +9,24 @@ interface ExternalEnvOptions {
   envOverlay?: ProcessEnvRecord;
 }
 
-export type SpawnProcessOptions = Omit<SpawnOptions, "env"> & ExternalEnvOptions;
+export type SpawnProcessOptions = Omit<SpawnOptions, "env"> &
+  ExternalEnvOptions & {
+    /** An agent process: its traffic goes through Ganger's network list (see egress/). */
+    agentNetwork?: boolean;
+  };
+
+export type AgentLaunchWrapper = (launch: {
+  command: string;
+  args: string[];
+  env: NodeJS.ProcessEnv;
+}) => { command: string; args: string[]; env: NodeJS.ProcessEnv };
+
+let agentLaunchWrapper: AgentLaunchWrapper | null = null;
+
+/** Installed by the daemon once its network proxy runs; null removes it. */
+export function setAgentLaunchWrapper(wrapper: AgentLaunchWrapper | null): void {
+  agentLaunchWrapper = wrapper;
+}
 
 interface ExecCommandOptions extends ExternalEnvOptions {
   cwd?: string;
@@ -31,7 +48,7 @@ export function spawnProcess(
   args: string[],
   options?: SpawnProcessOptions,
 ): ChildProcess {
-  const { baseEnv, env, envOverlay, ...spawnOptions } = options ?? {};
+  const { baseEnv, env, envOverlay, agentNetwork, ...spawnOptions } = options ?? {};
   const resolvedBaseEnv = env ?? baseEnv ?? process.env;
   const childEnv =
     options?.envMode === "internal"
@@ -41,10 +58,14 @@ export function spawnProcess(
           resolvedBaseEnv,
           ...(envOverlay ? [envOverlay] : []),
         );
+  const launch =
+    agentNetwork && agentLaunchWrapper
+      ? agentLaunchWrapper({ command, args, env: childEnv })
+      : { command, args, env: childEnv };
 
-  return spawnCli(command, args, {
+  return spawnCli(launch.command, launch.args, {
     ...spawnOptions,
-    env: childEnv,
+    env: launch.env,
     signal: options?.signal,
   });
 }

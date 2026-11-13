@@ -15,6 +15,78 @@
         "listen": {
           "type": "string"
         },
+        "network": {
+          "type": "object",
+          "properties": {
+            "allow": {
+              "description": "Addresses agents may reach besides the ones Ganger allows for your agents, such as api.example.com or *.example.com.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "off": {
+              "description": "Addresses agents may not reach, including ones Ganger allows by default.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "jobRoles": {
+          "description": "The default provider and model for planning, working on and reviewing jobs.",
+          "type": "object",
+          "properties": {
+            "planner": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "model": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": ["provider"],
+              "additionalProperties": false
+            },
+            "worker": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "model": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": ["provider"],
+              "additionalProperties": false
+            },
+            "reviewer": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "model": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": ["provider"],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
         "hostnames": {
           "anyOf": [
             {
@@ -136,11 +208,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "id",
-              "name",
-              "command"
-            ],
+            "required": ["id", "name", "command"],
             "additionalProperties": {}
           }
         },
@@ -191,11 +259,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "id",
-              "name",
-              "provider"
-            ],
+            "required": ["id", "name", "provider"],
             "additionalProperties": {}
           }
         },
@@ -272,9 +336,7 @@
             "minLength": 1
           }
         },
-        "required": [
-          "authorization"
-        ]
+        "required": ["authorization"]
       }
     },
     "pluginsEnabled": {
@@ -303,10 +365,7 @@
                 "type": "boolean"
               }
             },
-            "required": [
-              "source",
-              "path"
-            ],
+            "required": ["source", "path"],
             "additionalProperties": false
           }
         ]
@@ -424,17 +483,11 @@
                             "type": "boolean"
                           }
                         },
-                        "required": [
-                          "id",
-                          "label"
-                        ]
+                        "required": ["id", "label"]
                       }
                     }
                   },
-                  "required": [
-                    "id",
-                    "label"
-                  ]
+                  "required": ["id", "label"]
                 }
               },
               "additionalModels": {
@@ -474,17 +527,11 @@
                             "type": "boolean"
                           }
                         },
-                        "required": [
-                          "id",
-                          "label"
-                        ]
+                        "required": ["id", "label"]
                       }
                     }
                   },
-                  "required": [
-                    "id",
-                    "label"
-                  ]
+                  "required": ["id", "label"]
                 }
               },
               "disallowedTools": {
@@ -551,9 +598,7 @@
                     "minLength": 1
                   }
                 },
-                "required": [
-                  "provider"
-                ],
+                "required": ["provider"],
                 "additionalProperties": false
               }
             }
@@ -573,9 +618,7 @@
                       "const": "all"
                     }
                   },
-                  "required": [
-                    "mode"
-                  ],
+                  "required": ["mode"],
                   "additionalProperties": false
                 },
                 {
@@ -592,10 +635,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "mode",
-                    "skills"
-                  ],
+                  "required": ["mode", "skills"],
                   "additionalProperties": false
                 }
               ]
@@ -633,9 +673,7 @@
                       "minLength": 1
                     }
                   },
-                  "required": [
-                    "provider"
-                  ],
+                  "required": ["provider"],
                   "additionalProperties": false
                 },
                 {
@@ -665,9 +703,7 @@
                       "type": "number"
                     }
                   },
-                  "required": [
-                    "provider"
-                  ],
+                  "required": ["provider"],
                   "additionalProperties": false
                 }
               ]
@@ -712,9 +748,7 @@
                       "minLength": 1
                     }
                   },
-                  "required": [
-                    "provider"
-                  ],
+                  "required": ["provider"],
                   "additionalProperties": false
                 },
                 {
@@ -744,9 +778,7 @@
                       "type": "number"
                     }
                   },
-                  "required": [
-                    "provider"
-                  ],
+                  "required": ["provider"],
                   "additionalProperties": false
                 }
               ]
@@ -782,9 +814,7 @@
                       "type": "number"
                     }
                   },
-                  "required": [
-                    "provider"
-                  ],
+                  "required": ["provider"],
                   "additionalProperties": false
                 },
                 {
@@ -811,9 +841,7 @@
                       "minLength": 1
                     }
                   },
-                  "required": [
-                    "provider"
-                  ],
+                  "required": ["provider"],
                   "additionalProperties": false
                 }
               ]
@@ -842,42 +870,22 @@
       "properties": {
         "level": {
           "type": "string",
-          "enum": [
-            "trace",
-            "debug",
-            "info",
-            "warn",
-            "error",
-            "fatal"
-          ]
+          "enum": ["trace", "debug", "info", "warn", "error", "fatal"]
         },
         "format": {
           "type": "string",
-          "enum": [
-            "pretty",
-            "json"
-          ]
+          "enum": ["pretty", "json"]
         },
         "console": {
           "type": "object",
           "properties": {
             "level": {
               "type": "string",
-              "enum": [
-                "trace",
-                "debug",
-                "info",
-                "warn",
-                "error",
-                "fatal"
-              ]
+              "enum": ["trace", "debug", "info", "warn", "error", "fatal"]
             },
             "format": {
               "type": "string",
-              "enum": [
-                "pretty",
-                "json"
-              ]
+              "enum": ["pretty", "json"]
             }
           },
           "additionalProperties": false
@@ -887,14 +895,7 @@
           "properties": {
             "level": {
               "type": "string",
-              "enum": [
-                "trace",
-                "debug",
-                "info",
-                "warn",
-                "error",
-                "fatal"
-              ]
+              "enum": ["trace", "debug", "info", "warn", "error", "fatal"]
             },
             "path": {
               "type": "string",
