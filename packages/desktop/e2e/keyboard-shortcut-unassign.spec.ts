@@ -27,7 +27,6 @@ async function installDesktopBridge(
       invoke: async (command: string) => {
         if (command === "get_desktop_settings") {
           return {
-            releaseChannel: "stable",
             daemon: { manageBuiltInDaemon: false, keepRunningAfterQuit: true },
           };
         }

@@ -1494,53 +1494,9 @@ export const ko: TranslationResources = {
         "앱과 데몬의 버전이 일치하지 않습니다. 최상의 경험을 위해 둘 다 동일한 버전으로 업데이트하세요.",
       loadFailed: "데스크톱 데몬 상태를 불러올 수 없습니다.",
     },
-    updates: {
-      status: {
-        checking: "앱 업데이트 확인 중...",
-        installing: "앱 업데이트 설치 중...",
-        upToDate: "앱이 최신 상태입니다.",
-        upToDateWithLastChecked: "최신 상태입니다. 마지막 확인: {{time}}.",
-        pending: "업데이트가 준비되면 알려드리겠습니다.",
-        pendingWithLastChecked:
-          "업데이트가 준비되면 알려드리겠습니다. {{time}}에서 마지막으로 확인했습니다.",
-        pendingWithVersion: "업데이트 발견: {{version}}. 다운로드 중...",
-        pendingWithVersionAndLastChecked:
-          "업데이트 발견: {{version}}. 다운로드 중... {{time}}에서 마지막으로 확인했습니다.",
-        availableWithVersion: "업데이트 준비됨: {{version}}",
-        availableWithVersionAndLastChecked:
-          "업데이트 준비됨: {{version}}. {{time}}에서 마지막으로 확인했습니다.",
-        available: "설치할 앱 업데이트가 준비되었습니다.",
-        availableWithLastChecked:
-          "앱 업데이트를 설치할 준비가 되었습니다. {{time}}에서 마지막으로 확인했습니다.",
-        installed: "앱 업데이트가 설치되었습니다. 재시작이 필요합니다.",
-        failed: "앱을 업데이트하지 못했습니다.",
-        idle: "업데이트 상태를 아직 확인하지 않았습니다.",
-      },
-      installError: "데스크톱 앱 업데이트를 설치할 수 없습니다.",
-      callout: {
-        installingTitle: "업데이트 설치 중",
-        failedTitle: "업데이트 실패",
-        availableTitle: "업데이트 사용 가능",
-        genericError: "문제가 발생했습니다.",
-        whatsNew: "새로운 기능",
-        installingAction: "설치 중...",
-        installAndRestart: "설치 후 재시작",
-        installingDescription: "설치 후 재시작 중...",
-        versionReady: "{{version}} 설치가 준비되었습니다.",
-        newVersionReady: "새 버전 설치가 준비되었습니다.",
-        restartWarning: "앱을 업그레이드하면 실행 중인 에이전트가 중지되고 터미널 세션이 닫힙니다.",
-      },
-    },
     settings: {
       loadFailed: "데스크톱 설정을 불러올 수 없습니다.",
       saveFailed: "데스크톱 설정을 저장할 수 없습니다.",
-    },
-    rosetta: {
-      title: "Apple Silicon 빌드 다운로드",
-      runningIntel: "Apple Silicon에서 Rosetta로 Paseo의 Intel 빌드를 실행하고 있습니다.",
-      highCpu:
-        "이로 인해 CPU 사용량이 높아집니다. 이를 해결하려면 Apple Silicon 빌드를 다운로드하세요.",
-      download: "다운로드",
     },
     permissions: {
       notifications: {
@@ -2549,26 +2505,6 @@ export const ko: TranslationResources = {
       connectedHosts: "연결된 호스트",
       offline: "오프라인",
       versionDiffers: "이 기기와 버전이 다릅니다",
-      releaseChannel: {
-        label: "릴리스 채널",
-        description: "Beta로 전환하면 업데이트를 더 빨리 받고 개선에 참여할 수 있습니다",
-        stable: "안정",
-        beta: "베타",
-      },
-      updates: {
-        label: "앱 업데이트",
-        readyToInstall: "설치 준비됨: {{version}}",
-        installTitle: "데스크톱 업데이트 설치",
-        installMessage: "이 컴퓨터의 Paseo를 업데이트합니다",
-        installConfirm: "업데이트 설치",
-        update: "업데이트",
-        updateTo: "{{version}}(으)로 업데이트",
-        installing: "설치 중...",
-        check: "확인",
-        checking: "확인 중...",
-        alertTitle: "오류",
-        alertMessage: "업데이트 확인 대화 상자를 열 수 없습니다.",
-      },
     },
     appearance: {
       theme: {

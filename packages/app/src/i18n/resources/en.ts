@@ -1512,50 +1512,9 @@ export const en = {
         "App and daemon versions don't match. Update both to the same version for the best experience.",
       loadFailed: "Unable to load desktop daemon status.",
     },
-    updates: {
-      status: {
-        checking: "Checking for app updates...",
-        installing: "Installing app update...",
-        upToDate: "App is up to date.",
-        upToDateWithLastChecked: "Up to date. Last checked at {{time}}.",
-        pending: "We'll let you know when the update is ready.",
-        pendingWithLastChecked:
-          "We'll let you know when the update is ready. Last checked at {{time}}.",
-        pendingWithVersion: "Update found: {{version}}. Downloading...",
-        pendingWithVersionAndLastChecked:
-          "Update found: {{version}}. Downloading... Last checked at {{time}}.",
-        availableWithVersion: "Update ready: {{version}}",
-        availableWithVersionAndLastChecked: "Update ready: {{version}}. Last checked at {{time}}.",
-        available: "An app update is ready to install.",
-        availableWithLastChecked: "An app update is ready to install. Last checked at {{time}}.",
-        installed: "App update installed. Restart required.",
-        failed: "Failed to update app.",
-        idle: "Update status has not been checked yet.",
-      },
-      installError: "Unable to install the desktop app update.",
-      callout: {
-        installingTitle: "Installing update",
-        failedTitle: "Update failed",
-        availableTitle: "Update available",
-        genericError: "Something went wrong.",
-        whatsNew: "What's new",
-        installingAction: "Installing...",
-        installAndRestart: "Install & restart",
-        installingDescription: "Installing and restarting...",
-        versionReady: "{{version}} is ready to install.",
-        newVersionReady: "A new version is ready to install.",
-        restartWarning: "Upgrading the app will stop running agents and close terminal sessions.",
-      },
-    },
     settings: {
       loadFailed: "Unable to load desktop settings.",
       saveFailed: "Unable to save desktop settings.",
-    },
-    rosetta: {
-      title: "Download the Apple Silicon build",
-      runningIntel: "You're running the Intel build of Paseo under Rosetta on Apple Silicon.",
-      highCpu: "This causes high CPU usage. Download the Apple Silicon build to fix it.",
-      download: "Download",
     },
     permissions: {
       notifications: {
@@ -2663,26 +2622,6 @@ export const en = {
       connectedHosts: "Connected hosts",
       offline: "Offline",
       versionDiffers: "Version differs from this device",
-      releaseChannel: {
-        label: "Release channel",
-        description: "Switch to Beta to get updates sooner and help shape them",
-        stable: "Stable",
-        beta: "Beta",
-      },
-      updates: {
-        label: "App updates",
-        readyToInstall: "Ready to install: {{version}}",
-        installTitle: "Install desktop update",
-        installMessage: "This updates Paseo on this computer",
-        installConfirm: "Install update",
-        update: "Update",
-        updateTo: "Update to {{version}}",
-        installing: "Installing...",
-        check: "Check",
-        checking: "Checking...",
-        alertTitle: "Error",
-        alertMessage: "Unable to open the update confirmation dialog.",
-      },
     },
     appearance: {
       theme: {

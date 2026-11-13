@@ -477,7 +477,6 @@ describe("loadAppSettingsFromStorage", () => {
         [LEGACY_SETTINGS_KEY]: JSON.stringify({
           theme: "dark",
           manageBuiltInDaemon: false,
-          releaseChannel: "beta",
         }),
       }),
     });
@@ -492,7 +491,6 @@ describe("loadAppSettingsFromStorage", () => {
     });
     expect(JSON.parse(deps.storage.entries.get(APP_SETTINGS_KEY) ?? "null")).toEqual({
       manageBuiltInDaemon: false,
-      releaseChannel: "beta",
       ...result,
     });
   });
@@ -603,14 +601,6 @@ describe("loadSettingsFromStorage", () => {
     expect(result).toEqual(DEFAULT_APP_SETTINGS);
   });
 
-  it("defaults release channel to stable when storage is empty", async () => {
-    const deps = makeDeps();
-
-    const result = await loadSettingsFromStorage(deps);
-
-    expect(result.releaseChannel).toBe("stable");
-  });
-
   it("ignores renderer-owned daemon management state outside Electron", async () => {
     const deps = makeDeps({
       storage: createInMemoryKeyValueStorage({
@@ -631,23 +621,10 @@ describe("loadSettingsFromStorage", () => {
     });
   });
 
-  it("ignores renderer-owned release channel outside Electron", async () => {
-    const deps = makeDeps({
-      storage: createInMemoryKeyValueStorage({
-        [APP_SETTINGS_KEY]: JSON.stringify({ releaseChannel: "beta" }),
-      }),
-    });
-
-    const result = await loadSettingsFromStorage(deps);
-
-    expect(result.releaseChannel).toBe("stable");
-  });
-
   it("migrates legacy desktop-owned settings through the bridge before reading effective settings", async () => {
     const desktop = createFakeDesktopBridge({
       isElectron: true,
       settings: {
-        releaseChannel: "beta",
         notifications: { playSound: true },
         daemon: { manageBuiltInDaemon: false, keepRunningAfterQuit: true },
       },
@@ -657,7 +634,6 @@ describe("loadSettingsFromStorage", () => {
         [APP_SETTINGS_KEY]: JSON.stringify({
           theme: "light",
           manageBuiltInDaemon: false,
-          releaseChannel: "beta",
         }),
       }),
       desktop,
@@ -665,16 +641,13 @@ describe("loadSettingsFromStorage", () => {
 
     const result = await loadSettingsFromStorage(deps);
 
-    expect(desktop.migrationsApplied).toEqual([
-      { manageBuiltInDaemon: false, releaseChannel: "beta" },
-    ]);
+    expect(desktop.migrationsApplied).toEqual([{ manageBuiltInDaemon: false }]);
     expect(result).toEqual({
       ...DEFAULT_APP_SETTINGS,
       theme: "light",
       contentFontSize: DEFAULT_UI_BASE_FONT_SIZE,
       chatDisplay: "full",
       manageBuiltInDaemon: false,
-      releaseChannel: "beta",
     });
   });
 

@@ -12,7 +12,6 @@ test.describe("Settings sidebar scrolling", () => {
         invoke: async (command: string) => {
           if (command === "get_desktop_settings") {
             return {
-              releaseChannel: "stable",
               daemon: { manageBuiltInDaemon: true, keepRunningAfterQuit: true },
             };
           }

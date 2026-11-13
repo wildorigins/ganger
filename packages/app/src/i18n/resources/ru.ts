@@ -1507,55 +1507,9 @@ export const ru: TranslationResources = {
         "Версии приложения и демона не совпадают. Обновите приложение и демон до одной версии, чтобы избежать проблем.",
       loadFailed: "Не удалось загрузить статус встроенного демона.",
     },
-    updates: {
-      status: {
-        checking: "Проверка обновлений приложения...",
-        installing: "Установка обновления приложения...",
-        upToDate: "Установлена последняя версия приложения.",
-        upToDateWithLastChecked:
-          "Установлена последняя версия приложения. Последняя проверка: {{time}}.",
-        pending: "Мы сообщим вам, когда обновление будет готово.",
-        pendingWithLastChecked:
-          "Мы сообщим вам, когда обновление будет готово. Последняя проверка в {{time}}.",
-        pendingWithVersion: "Найдено обновление: {{version}}. Загрузка...",
-        pendingWithVersionAndLastChecked:
-          "Найдено обновление: {{version}}. Загрузка... Последняя проверка в {{time}}.",
-        availableWithVersion: "Обновление готово: {{version}}",
-        availableWithVersionAndLastChecked:
-          "Обновление готово: {{version}}. Последняя проверка: {{time}}.",
-        available: "Обновление приложения готово к установке.",
-        availableWithLastChecked:
-          "Обновление приложения готово к установке. Последняя проверка в {{time}}.",
-        installed: "Обновление приложения установлено. Требуется перезапуск.",
-        failed: "Не удалось обновить приложение.",
-        idle: "Статус обновления ещё не проверен.",
-      },
-      installError: "Не удалось установить обновление настольного приложения.",
-      callout: {
-        installingTitle: "Установка обновления",
-        failedTitle: "Обновление не выполнено",
-        availableTitle: "Доступно обновление",
-        genericError: "Что-то пошло не так.",
-        whatsNew: "Что нового",
-        installingAction: "Установка...",
-        installAndRestart: "Установить и перезапустить",
-        installingDescription: "Установка и перезапуск...",
-        versionReady: "Версия {{version}} готова к установке.",
-        newVersionReady: "Новая версия готова к установке.",
-        restartWarning:
-          "При обновлении приложения работающие агенты будут остановлены, а сеансы терминала закрыты.",
-      },
-    },
     settings: {
       loadFailed: "Не удалось загрузить настройки настольного приложения.",
       saveFailed: "Не удалось сохранить настройки настольного приложения.",
-    },
-    rosetta: {
-      title: "Загрузите сборку Apple Silicon",
-      runningIntel: "Вы используете сборку Paseo для Intel через Rosetta на Apple Silicon.",
-      highCpu:
-        "Из-за этого процессор сильно загружен. Чтобы устранить проблему, скачайте сборку для Apple Silicon.",
-      download: "Скачать",
     },
     permissions: {
       notifications: {
@@ -2578,27 +2532,6 @@ export const ru: TranslationResources = {
       connectedHosts: "Подключенные хосты",
       offline: "Оффлайн",
       versionDiffers: "Версия отличается от версии на этом устройстве",
-      releaseChannel: {
-        label: "Канал выпуска",
-        description:
-          "Переключитесь на бета-канал, чтобы раньше получать обновления и помогать развивать Paseo.",
-        stable: "Стабильный",
-        beta: "Бета",
-      },
-      updates: {
-        label: "Обновления приложения",
-        readyToInstall: "Версия {{version}} готова к установке",
-        installTitle: "Установить обновление настольного приложения",
-        installMessage: "Это обновит Paseo на этом компьютере.",
-        installConfirm: "Установить обновление",
-        update: "Обновить",
-        updateTo: "Обновить до {{version}}",
-        installing: "Установка...",
-        check: "Проверить",
-        checking: "Проверка...",
-        alertTitle: "Ошибка",
-        alertMessage: "Не удалось открыть диалог подтверждения обновления.",
-      },
     },
     appearance: {
       theme: {

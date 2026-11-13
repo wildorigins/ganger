@@ -15,7 +15,6 @@ import {
 const mocks = vi.hoisted(() => ({
   paseoHome: "",
   settings: {
-    releaseChannel: "stable",
     daemon: {
       manageBuiltInDaemon: true,
       keepRunningAfterQuit: true,
@@ -123,15 +122,6 @@ describe("daemon-manager commands", () => {
     });
   });
 
-  it("exposes updater diagnostics through the desktop command boundary", () => {
-    const diagnostics = createDaemonCommandHandlers().desktop_update_diagnostics();
-
-    expect(diagnostics).toMatchObject({
-      platform: process.platform,
-      currentVersion: "1.2.3",
-    });
-  });
-
   it("reports a stopped daemon without launching the CLI when no local daemon runs", async () => {
     mkdirSync(mocks.paseoHome);
     writeFileSync(path.join(mocks.paseoHome, "server-id"), "srv_existing\n");
@@ -190,15 +180,13 @@ describe("desktop stops and terminals", () => {
     "settings",
     "host_remove",
     "quit",
-    "app_update",
     "version_mismatch",
     "restart",
   ];
 
-  it("keeps terminals only for an app update or version-mismatch restart, never on Windows", () => {
+  it("keeps terminals only for a version-mismatch restart, never on Windows", () => {
     for (const platform of ["darwin", "linux"] as const) {
       expect(reasons.filter((reason) => keepsTerminalsOnStop(reason, platform))).toEqual([
-        "app_update",
         "version_mismatch",
       ]);
     }
@@ -239,14 +227,14 @@ describe("desktop stops and terminals", () => {
     };
   }
 
-  it("asks the daemon to keep its terminals on an app update", async () => {
+  it("asks the daemon to keep its terminals on a version-mismatch restart", async () => {
     const calls: string[][] = [];
     const harness = stopHarness(async (args) => {
       calls.push(args);
       return { action: "shutdown_requested" };
     });
 
-    await stopCapturedDaemon({ ...harness.input, reason: "app_update", keepTerminals: true });
+    await stopCapturedDaemon({ ...harness.input, reason: "version_mismatch", keepTerminals: true });
 
     expect(harness.stops).toEqual([{ keepTerminals: true }]);
     expect(calls).toEqual([
@@ -267,7 +255,7 @@ describe("desktop stops and terminals", () => {
       return { action: "shutdown_requested" };
     });
 
-    await stopCapturedDaemon({ ...harness.input, reason: "app_update", keepTerminals: true });
+    await stopCapturedDaemon({ ...harness.input, reason: "version_mismatch", keepTerminals: true });
 
     expect(harness.stops).toEqual([{ keepTerminals: true }, { keepTerminals: false }]);
     expect(calls[1]).toEqual(["daemon", "stop", "--host", "127.0.0.1:6799", "--json"]);
@@ -282,7 +270,7 @@ describe("desktop stops and terminals", () => {
     });
 
     await expect(
-      stopCapturedDaemon({ ...harness.input, reason: "app_update", keepTerminals: true }),
+      stopCapturedDaemon({ ...harness.input, reason: "version_mismatch", keepTerminals: true }),
     ).rejects.toThrow("unreachable");
     expect(harness.stops).toEqual([{ keepTerminals: true }]);
   });

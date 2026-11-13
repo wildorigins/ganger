@@ -67,7 +67,6 @@ describe("desktop-settings", () => {
       JSON.stringify({
         version: 1,
         settings: {
-          releaseChannel: "nightly",
           daemon: {
             manageBuiltInDaemon: "sometimes",
             keepRunningAfterQuit: false,
@@ -80,7 +79,6 @@ describe("desktop-settings", () => {
     const settings = await store.get();
 
     expect(settings).toEqual({
-      releaseChannel: "stable",
       notifications: { playSound: true },
       daemon: {
         manageBuiltInDaemon: true,
@@ -96,14 +94,13 @@ describe("desktop-settings", () => {
 
     await store.get();
     const next = await store.patch({
-      releaseChannel: "beta",
+      notifications: { playSound: false },
       daemon: { keepRunningAfterQuit: false },
     });
     const files = await readdir(userDataPath);
 
     expect(next).toEqual({
-      releaseChannel: "beta",
-      notifications: { playSound: true },
+      notifications: { playSound: false },
       daemon: {
         manageBuiltInDaemon: true,
         keepRunningAfterQuit: false,
@@ -120,7 +117,6 @@ describe("desktop-settings", () => {
       JSON.stringify({
         version: 1,
         settings: {
-          releaseChannel: "stable",
           daemon: {
             manageBuiltInDaemon: true,
             keepRunningAfterQuit: false,
@@ -163,7 +159,6 @@ describe("desktop-settings", () => {
     });
     const migrated = await store.migrateLegacyRendererSettings({
       manageBuiltInDaemon: true,
-      releaseChannel: "beta",
     });
     const persisted = JSON.parse(await readFile(settingsFilePath(userDataPath), "utf8")) as {
       migrations: { legacyRendererSettingsImported: boolean };
@@ -172,7 +167,6 @@ describe("desktop-settings", () => {
 
     expect(patched.daemon.manageBuiltInDaemon).toBe(false);
     expect(migrated.daemon.manageBuiltInDaemon).toBe(false);
-    expect(migrated.releaseChannel).toBe("stable");
     expect(persisted.migrations.legacyRendererSettingsImported).toBe(true);
     expect(persisted.settings.daemon.manageBuiltInDaemon).toBe(false);
   });
@@ -183,7 +177,6 @@ describe("desktop-settings", () => {
     const raw = JSON.stringify({
       version: 1,
       settings: {
-        releaseChannel: "stable",
         daemon: {
           manageBuiltInDaemon: false,
           keepRunningAfterQuit: true,
@@ -211,7 +204,6 @@ describe("desktop-settings", () => {
       JSON.stringify({
         version: 1,
         settings: {
-          releaseChannel: "stable",
           daemon: { manageBuiltInDaemon: true, keepRunningAfterQuit: true },
         },
         migrations: { legacyRendererSettingsImported: true },
@@ -232,7 +224,6 @@ describe("desktop-settings", () => {
       JSON.stringify({
         version: 1,
         settings: {
-          releaseChannel: "stable",
           daemon: { manageBuiltInDaemon: true, keepRunningAfterQuit: true },
         },
         migrations: { legacyRendererSettingsImported: true },
@@ -259,17 +250,14 @@ describe("desktop-settings", () => {
     });
 
     const migrated = await store.migrateLegacyRendererSettings({
-      releaseChannel: "beta",
       manageBuiltInDaemon: false,
       theme: "dark",
     });
     const ignoredSecondMigration = await store.migrateLegacyRendererSettings({
-      releaseChannel: "stable",
       manageBuiltInDaemon: true,
     });
 
     expect(migrated).toEqual({
-      releaseChannel: "beta",
       notifications: { playSound: true },
       daemon: {
         manageBuiltInDaemon: false,
@@ -314,7 +302,6 @@ describe("desktop-settings", () => {
     expect(persisted.futureDocumentKey).toBe("kept");
     expect(persisted.settings.releaseChannel).toBe("beta");
     expect(next).toEqual({
-      releaseChannel: "beta",
       notifications: { playSound: false },
       daemon: { manageBuiltInDaemon: true, keepRunningAfterQuit: false },
     });
@@ -333,13 +320,13 @@ describe("desktop-settings", () => {
     );
     const store = createDesktopSettingsStore({ userDataPath });
 
-    await store.migrateLegacyRendererSettings({ releaseChannel: "beta" });
+    await store.migrateLegacyRendererSettings({ manageBuiltInDaemon: false });
     const persisted = JSON.parse(await readFile(settingsFilePath(userDataPath), "utf8")) as {
-      settings: { releaseChannel: string; tray: unknown };
+      settings: { tray: unknown; daemon: { manageBuiltInDaemon: boolean } };
     };
 
     expect(persisted.settings.tray).toEqual({ enabled: true });
-    expect(persisted.settings.releaseChannel).toBe("beta");
+    expect(persisted.settings.daemon.manageBuiltInDaemon).toBe(false);
   });
 
   it("replaces an unusable modelled value on the write path", async () => {
@@ -349,7 +336,10 @@ describe("desktop-settings", () => {
       settingsFilePath(userDataPath),
       JSON.stringify({
         version: 1,
-        settings: { releaseChannel: "nightly", tray: { enabled: true } },
+        settings: {
+          daemon: { manageBuiltInDaemon: "sometimes", keepRunningAfterQuit: false },
+          tray: { enabled: true },
+        },
         migrations: { legacyRendererSettingsImported: true, daemonStopOnQuitDefaultApplied: true },
       }),
     );
@@ -357,10 +347,10 @@ describe("desktop-settings", () => {
 
     await store.patch({ notifications: { playSound: false } });
     const persisted = JSON.parse(await readFile(settingsFilePath(userDataPath), "utf8")) as {
-      settings: { releaseChannel: string; tray: unknown };
+      settings: { daemon: { manageBuiltInDaemon: unknown }; tray: unknown };
     };
 
-    expect(persisted.settings.releaseChannel).toBe("stable");
+    expect(persisted.settings.daemon.manageBuiltInDaemon).toBe(true);
     expect(persisted.settings.tray).toEqual({ enabled: true });
   });
 });

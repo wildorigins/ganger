@@ -1502,52 +1502,9 @@ export const ja: TranslationResources = {
         "アプリとデーモンのバージョンが一致しません。最良の体験のために両方を同じバージョンに更新してください。",
       loadFailed: "デスクトップデーモンのステータスを読み込めません。",
     },
-    updates: {
-      status: {
-        checking: "アプリの更新を確認中...",
-        installing: "アプリの更新をインストール中...",
-        upToDate: "アプリは最新です。",
-        upToDateWithLastChecked: "最新の状態です。最終確認: {{time}}。",
-        pending: "更新の準備ができたらお知らせします。",
-        pendingWithLastChecked: "更新の準備ができたらお知らせします。最終確認: {{time}}。",
-        pendingWithVersion: "更新が見つかりました: {{version}}。ダウンロード中...",
-        pendingWithVersionAndLastChecked:
-          "更新が見つかりました: {{version}}。ダウンロード中... 最終確認: {{time}}。",
-        availableWithVersion: "更新の準備ができました: {{version}}",
-        availableWithVersionAndLastChecked:
-          "更新の準備ができました: {{version}}。最終確認: {{time}}。",
-        available: "アプリの更新をインストールできます。",
-        availableWithLastChecked: "アプリの更新をインストールできます。最終確認: {{time}}。",
-        installed: "アプリの更新がインストールされました。再起動が必要です。",
-        failed: "アプリの更新に失敗しました。",
-        idle: "更新ステータスはまだ確認されていません。",
-      },
-      installError: "デスクトップアプリの更新をインストールできません。",
-      callout: {
-        installingTitle: "更新をインストール中",
-        failedTitle: "更新に失敗しました",
-        availableTitle: "更新が利用可能",
-        genericError: "問題が発生しました。",
-        whatsNew: "新機能",
-        installingAction: "インストール中...",
-        installAndRestart: "インストールして再起動",
-        installingDescription: "インストールして再起動中...",
-        versionReady: "{{version}}のインストール準備ができました。",
-        newVersionReady: "新しいバージョンのインストール準備ができました。",
-        restartWarning:
-          "アプリを更新すると、実行中のエージェントが停止しターミナルセッションが閉じられます。",
-      },
-    },
     settings: {
       loadFailed: "デスクトップ設定を読み込めません。",
       saveFailed: "デスクトップ設定を保存できません。",
-    },
-    rosetta: {
-      title: "Apple Siliconビルドをダウンロード",
-      runningIntel: "Apple Silicon上のRosettaでPaseoのIntelビルドを実行しています。",
-      highCpu:
-        "これにより高いCPU使用率が発生します。修正するにはApple Siliconビルドをダウンロードしてください。",
-      download: "ダウンロード",
     },
     permissions: {
       notifications: {
@@ -2558,26 +2515,6 @@ export const ja: TranslationResources = {
       connectedHosts: "接続されているホスト",
       offline: "オフライン",
       versionDiffers: "このデバイスとバージョンが異なります",
-      releaseChannel: {
-        label: "リリースチャンネル",
-        description: "ベータに切り替えると早期に更新を取得してフィードバックを提供できます",
-        stable: "安定版",
-        beta: "ベータ",
-      },
-      updates: {
-        label: "アプリの更新",
-        readyToInstall: "インストール準備完了: {{version}}",
-        installTitle: "デスクトップの更新をインストール",
-        installMessage: "このコンピューターのPaseoを更新します",
-        installConfirm: "更新をインストール",
-        update: "更新",
-        updateTo: "{{version}}に更新",
-        installing: "インストール中...",
-        check: "確認",
-        checking: "確認中...",
-        alertTitle: "エラー",
-        alertMessage: "更新確認ダイアログを開けません。",
-      },
     },
     appearance: {
       theme: {

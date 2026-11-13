@@ -94,7 +94,7 @@ try {
   assert.equal(attached.pid, captured.pid);
   assert.equal(attached.desktopManaged, true);
   assert.equal(attached.ownedByDesktop, false);
-  for (const reason of ["quit", "settings", "app_update", "host_remove", "version_mismatch"]) {
+  for (const reason of ["quit", "settings", "host_remove", "version_mismatch"]) {
     const status = await command("stop_desktop_daemon", { reason });
     assert.equal(status.pid, captured.pid, `${reason} stopped an attached daemon`);
     process.kill(captured.pid, 0);

@@ -55,11 +55,6 @@ export async function loadRealDaemonState(): Promise<RealDaemonState> {
 
 export interface DesktopRuntimeConfig {
   serverId: string;
-  updateAvailable?: boolean;
-  latestVersion?: string;
-  updateReadyToInstall?: boolean;
-  manualUpdateBypassesRollout?: boolean;
-  slowInstall?: boolean;
   /** Initial PID reported by desktop_daemon_status. Defaults to null. */
   daemonPid?: number | null;
   daemonHome?: string;
@@ -143,7 +138,6 @@ export async function installDesktopRuntime(
     let daemonRunning = true;
     let currentPid: number | null = cfg.daemonPid ?? null;
     let ownedByDesktop = cfg.ownedByDesktop ?? false;
-    let manualUpdateAdmitted = false;
     window.__desktopDaemonStartRequested = false;
 
     function buildDaemonStatus() {
@@ -182,33 +176,6 @@ export async function installDesktopRuntime(
       }
     }
 
-    function buildAppUpdateCheckResult(hasUpdate: boolean, readyToInstall: boolean) {
-      return {
-        hasUpdate,
-        readyToInstall,
-        currentVersion: "1.0.0",
-        latestVersion: hasUpdate ? (cfg.latestVersion ?? "1.2.3") : null,
-        body: null,
-        date: null,
-      };
-    }
-
-    function checkAppUpdate(intent: unknown) {
-      if (!cfg.manualUpdateBypassesRollout) {
-        return buildAppUpdateCheckResult(
-          cfg.updateAvailable === true,
-          cfg.updateAvailable === true && (cfg.updateReadyToInstall ?? true),
-        );
-      }
-
-      if (intent === "manual") {
-        manualUpdateAdmitted = true;
-        return buildAppUpdateCheckResult(true, false);
-      }
-
-      return buildAppUpdateCheckResult(manualUpdateAdmitted, manualUpdateAdmitted);
-    }
-
     const desktopBridge: {
       platform: string;
       invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -225,21 +192,6 @@ export async function installDesktopRuntime(
     } = {
       platform: "darwin",
       invoke: async (command: string, args?: Record<string, unknown>) => {
-        if (command === "check_app_update") {
-          return checkAppUpdate(args?.intent);
-        }
-
-        if (command === "install_app_update") {
-          if (cfg.slowInstall) {
-            await new Promise<void>((resolve) => setTimeout(resolve, 3000));
-          }
-          return {
-            installed: true,
-            version: cfg.latestVersion ?? "1.2.3",
-            message: "App update installed. Restart required.",
-          };
-        }
-
         if (command === "desktop_daemon_status") {
           return buildDaemonStatus();
         }
@@ -251,7 +203,6 @@ export async function installDesktopRuntime(
         if (command === "get_desktop_settings") {
           await waitForDesktopSettingsResponse();
           return {
-            releaseChannel: "stable",
             daemon: { manageBuiltInDaemon: manageDaemon, keepRunningAfterQuit: true },
           };
         }
@@ -267,7 +218,6 @@ export async function installDesktopRuntime(
             manageDaemon = daemon.manageBuiltInDaemon;
           }
           return {
-            releaseChannel: "stable",
             daemon: { manageBuiltInDaemon: manageDaemon, keepRunningAfterQuit: true },
           };
         }

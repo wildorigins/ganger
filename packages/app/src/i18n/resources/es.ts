@@ -1524,54 +1524,9 @@ export const es: TranslationResources = {
         "Las versiones de la aplicación y del demonio no coinciden. Actualice ambos a la misma versión para obtener la mejor experiencia.",
       loadFailed: "No se puede cargar el estado del demonio del escritorio.",
     },
-    updates: {
-      status: {
-        checking: "Buscando actualizaciones de la aplicación...",
-        installing: "Instalando actualización de la aplicación...",
-        upToDate: "La aplicación está actualizada.",
-        upToDateWithLastChecked: "Up to date. Last checked at {{time}}.",
-        pending: "Le avisaremos cuando la actualización esté lista.",
-        pendingWithLastChecked:
-          "Le avisaremos cuando la actualización esté lista. Última comprobación a las {{time}}.",
-        pendingWithVersion: "Actualización encontrada: {{version}}. Descargando...",
-        pendingWithVersionAndLastChecked:
-          "Actualización encontrada: {{version}}. Descargando... Última comprobación a las {{time}}.",
-        availableWithVersion: "Actualización lista:{{version}}",
-        availableWithVersionAndLastChecked:
-          "Actualización lista:{{version}}. Última comprobación a las {{time}}.",
-        available: "Una actualización de la aplicación está lista para instalarse.",
-        availableWithLastChecked:
-          "Una actualización de la aplicación está lista para instalarse. Última comprobación a las {{time}}.",
-        installed: "Actualización de la aplicación instalada. Se requiere reinicio.",
-        failed: "No se pudo actualizar la aplicación.",
-        idle: "El estado de la actualización aún no se ha comprobado.",
-      },
-      installError: "No se puede instalar la actualización de la aplicación de escritorio.",
-      callout: {
-        installingTitle: "Instalando actualización",
-        failedTitle: "La actualización falló",
-        availableTitle: "Actualización disponible",
-        genericError: "Algo salió mal.",
-        whatsNew: "Qué hay de nuevo",
-        installingAction: "Instalando...",
-        installAndRestart: "Instalar y reiniciar",
-        installingDescription: "Instalando y reiniciando...",
-        versionReady: "{{version}}está listo para instalar.",
-        newVersionReady: "Una nueva versión está lista para instalar.",
-        restartWarning:
-          "La actualización de la aplicación dejará de ejecutar agentes y cerrará sesiones de terminal.",
-      },
-    },
     settings: {
       loadFailed: "No se puede cargar la configuración del escritorio.",
       saveFailed: "No se puede guardar la configuración del escritorio.",
-    },
-    rosetta: {
-      title: "Descargue la compilaciónApple Silicon",
-      runningIntel: "Estás ejecutando la compilaciónInteldePaseoenRosettaenApple Silicon.",
-      highCpu:
-        "Esto provoca un uso elevado de la CPU. Descargue la compilaciónApple Siliconpara solucionarlo.",
-      download: "Descargar",
     },
     permissions: {
       notifications: {
@@ -2592,26 +2547,6 @@ export const es: TranslationResources = {
       connectedHosts: "Anfitriones conectados",
       offline: "Desconectado",
       versionDiffers: "La versión difiere de este dispositivo.",
-      releaseChannel: {
-        label: "Canal de lanzamiento",
-        description: "Cambie aBetapara recibir actualizaciones antes y ayudar a darles forma",
-        stable: "Stable",
-        beta: "Beta",
-      },
-      updates: {
-        label: "Actualizaciones de aplicaciones",
-        readyToInstall: "Listo para instalar:{{version}}",
-        installTitle: "Instalar actualización de escritorio",
-        installMessage: "Esto actualizaPaseoen esta computadora.",
-        installConfirm: "Instalar actualización",
-        update: "Actualizar",
-        updateTo: "Actualización a{{version}}",
-        installing: "Instalando...",
-        check: "Controlar",
-        checking: "De cheques...",
-        alertTitle: "Error",
-        alertMessage: "No se puede abrir el cuadro de diálogo de confirmación de actualización.",
-      },
     },
     appearance: {
       theme: {

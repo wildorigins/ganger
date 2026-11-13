@@ -1488,50 +1488,9 @@ export const ar: TranslationResources = {
         "إصدارا التطبيق والبرنامج الخفي غير متطابقين. قم بتحديث كلاهما إلى نفس الإصدار للحصول على أفضل تجربة.",
       loadFailed: "غير قادر على تحميل حالة البرنامج الخفي لسطح المكتب.",
     },
-    updates: {
-      status: {
-        checking: "جارٍ التحقق من وجود تحديثات للتطبيق...",
-        installing: "جارٍ تثبيت تحديث التطبيق...",
-        upToDate: "التطبيق محدث.",
-        upToDateWithLastChecked: "Up to date. Last checked at {{time}}.",
-        pending: "سنخبرك عندما يصبح التحديث جاهزًا.",
-        pendingWithLastChecked: "سنخبرك عندما يصبح التحديث جاهزًا. آخر فحص في {{time}}.",
-        pendingWithVersion: "تم العثور على تحديث: {{version}}. جارٍ التنزيل...",
-        pendingWithVersionAndLastChecked:
-          "تم العثور على تحديث: {{version}}. جارٍ التنزيل... آخر فحص في {{time}}.",
-        availableWithVersion: "التحديث جاهز:{{version}}",
-        availableWithVersionAndLastChecked: "التحديث جاهز:{{version}}. آخر فحص في {{time}}.",
-        available: "تحديث التطبيق جاهز للتثبيت.",
-        availableWithLastChecked: "تحديث التطبيق جاهز للتثبيت. آخر فحص في {{time}}.",
-        installed: "تم تثبيت تحديث التطبيق. إعادة التشغيل مطلوبة.",
-        failed: "فشل في تحديث التطبيق.",
-        idle: "لم يتم التحقق من حالة التحديث بعد.",
-      },
-      installError: "غير قادر على تثبيت تحديث تطبيق سطح المكتب.",
-      callout: {
-        installingTitle: "تثبيت التحديث",
-        failedTitle: "فشل التحديث",
-        availableTitle: "التحديث متاح",
-        genericError: "حدث خطأ ما.",
-        whatsNew: "ما هو الجديد",
-        installingAction: "جارٍ التثبيت...",
-        installAndRestart: "التثبيت وإعادة التشغيل",
-        installingDescription: "التثبيت وإعادة التشغيل...",
-        versionReady: "{{version}}جاهز للتثبيت.",
-        newVersionReady: "إصدار جديد جاهز للتثبيت.",
-        restartWarning: "ستؤدي ترقية التطبيق إلى إيقاف تشغيل الوكلاء وإغلاق الجلسات الطرفية.",
-      },
-    },
     settings: {
       loadFailed: "غير قادر على تحميل إعدادات سطح المكتب.",
       saveFailed: "غير قادر على حفظ إعدادات سطح المكتب.",
-    },
-    rosetta: {
-      title: "قم بتنزيل نسخة Apple Silicon",
-      runningIntel: "أنت تقوم بتشغيل إصدار Intel من Paseo ضمن Rosetta على Apple Silicon.",
-      highCpu:
-        "يؤدي هذا إلى ارتفاع استخدام وحدة المعالجة المركزية. قم بتنزيل إصدار Apple Silicon لإصلاحه.",
-      download: "تحميل",
     },
     permissions: {
       notifications: {
@@ -2572,26 +2531,6 @@ export const ar: TranslationResources = {
       connectedHosts: "المضيفين المتصلين",
       offline: "غير متصل",
       versionDiffers: "الإصدار يختلف عن هذا الجهاز",
-      releaseChannel: {
-        label: "الافراج عن القناة",
-        description: "قم بالتبديل إلى Beta للحصول على التحديثات عاجلاً والمساعدة في تشكيلها",
-        stable: "Stable",
-        beta: "Beta",
-      },
-      updates: {
-        label: "تحديثات التطبيق",
-        readyToInstall: "جاهز للتثبيت:{{version}}",
-        installTitle: "تثبيت تحديث سطح المكتب",
-        installMessage: "يؤدي هذا إلى تحديث Paseo على هذا الكمبيوتر",
-        installConfirm: "تثبيت التحديث",
-        update: "تحديث",
-        updateTo: "التحديث إلى{{version}}",
-        installing: "جارٍ التثبيت...",
-        check: "يفحص",
-        checking: "جارٍ التحقق...",
-        alertTitle: "خطأ",
-        alertMessage: "غير قادر على فتح مربع حوار تأكيد التحديث.",
-      },
     },
     appearance: {
       theme: {

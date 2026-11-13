@@ -47,7 +47,6 @@ import {
   type PullRequestOpenLocation,
   type DesktopSettingsBridge,
   type KeyValueStorage,
-  type ReleaseChannel,
   type SendBehavior,
   type SendShortcut,
   type ServiceUrlBehavior,
@@ -92,7 +91,6 @@ export type {
   PullRequestOpenLocation,
   DesktopSettingsBridge,
   KeyValueStorage,
-  ReleaseChannel,
   SendBehavior,
   SendShortcut,
   ServiceUrlBehavior,
@@ -211,9 +209,6 @@ export function useSettings<TSelected>(
             manageBuiltInDaemon: updates.manageBuiltInDaemon,
           };
         }
-        if (updates.releaseChannel !== undefined) {
-          desktopUpdates.releaseChannel = updates.releaseChannel;
-        }
         if (Object.keys(desktopUpdates).length > 0) {
           promises.push(desktopSettings.updateSettings(desktopUpdates));
         }
@@ -236,7 +231,6 @@ export function useSettings<TSelected>(
     ...DEFAULT_APP_SETTINGS,
     ...appSettings.settings,
     manageBuiltInDaemon: desktopSettings.settings.daemon.manageBuiltInDaemon,
-    releaseChannel: desktopSettings.settings.releaseChannel,
   };
 
   if (selector) {

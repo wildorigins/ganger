@@ -21,12 +21,6 @@ import {
   writeAttachmentBytes,
 } from "../features/attachments.js";
 import {
-  checkForAppUpdate,
-  downloadAndInstallUpdate,
-  type AppUpdateCheckIntent,
-  type AppReleaseChannel,
-} from "../features/auto-updater.js";
-import {
   getBundledCliShimPath,
   getCliInstallStatus,
   installCli,
@@ -52,7 +46,6 @@ import { getDesktopSettingsStore } from "../settings/desktop-settings-electron.j
 import { isRunningUnderARM64Translation } from "../system/arm64-translation.js";
 import { describeSandbox } from "../diagnostics/sandbox.js";
 import { getDesktopAppLogs } from "../diagnostics/app-logs.js";
-import { getDesktopUpdaterDiagnostics } from "../diagnostics/updater.js";
 import {
   deleteLegacySkillSelection,
   readLegacySkillSelection,
@@ -68,7 +61,6 @@ const DESKTOP_DAEMON_STOP_REASON_VALUES = [
   "settings",
   "host_remove",
   "quit",
-  "app_update",
   "version_mismatch",
   "restart",
 ] as const;
@@ -94,24 +86,6 @@ export interface DesktopDaemonStatus {
 interface DesktopDaemonLogs {
   logPath: string;
   contents: string;
-}
-
-function parseReleaseChannel(
-  args: Record<string, unknown> | undefined,
-): AppReleaseChannel | undefined {
-  if (args?.releaseChannel === "beta") {
-    return "beta";
-  }
-  if (args?.releaseChannel === "stable") {
-    return "stable";
-  }
-  return undefined;
-}
-
-function parseAppUpdateCheckIntent(
-  args: Record<string, unknown> | undefined,
-): AppUpdateCheckIntent {
-  return args?.intent === "manual" ? "manual" : "automatic";
 }
 
 function parseDesktopDaemonStopReason(
@@ -419,16 +393,16 @@ export async function stopCapturedDaemon(input: StopCapturedDaemonInput): Promis
 
 /**
  * Whether a desktop stop keeps the daemon's terminals running for the daemon that replaces it.
- * Only when one comes straight back (an app update, a version-mismatch restart), and never on
- * Windows: a surviving terminal worker runs Paseo.exe and would lock the install folder the
- * update replaces. Quit, Settings, host removal and manual stops close terminals.
+ * Only when one comes straight back (a version-mismatch restart after the Store updated the
+ * app), and never on Windows: a surviving terminal worker runs Paseo.exe and would lock the
+ * install folder. Quit, Settings, host removal and manual stops close terminals.
  */
 export function keepsTerminalsOnStop(
   reason: DesktopDaemonStopReason,
   platform: NodeJS.Platform,
 ): boolean {
   if (platform === "win32") return false;
-  return reason === "app_update" || reason === "version_mismatch";
+  return reason === "version_mismatch";
 }
 
 async function restartDaemon(): Promise<DesktopDaemonStatus> {
@@ -457,12 +431,6 @@ async function getLocalDaemonVersion(): Promise<{ version: string | null; error:
     version: status.version,
     error: status.version ? null : "Running daemon did not report a version.",
   };
-}
-
-async function resolveRequestedReleaseChannel(
-  args: Record<string, unknown> | undefined,
-): Promise<AppReleaseChannel> {
-  return parseReleaseChannel(args) ?? (await getDesktopSettingsStore().get()).releaseChannel;
 }
 
 // ---------------------------------------------------------------------------
@@ -498,7 +466,6 @@ export function createDaemonCommandHandlers(): Record<string, DesktopCommandHand
         launcherReason: process.env.PASEO_DESKTOP_SANDBOX_REASON,
       }),
     desktop_app_logs: () => getDesktopAppLogs(),
-    desktop_update_diagnostics: () => getDesktopUpdaterDiagnostics(),
     desktop_get_system_idle_time: () => powerMonitor.getSystemIdleTime() * 1000,
     cli_daemon_status: () => getCliDaemonStatus(),
     write_attachment_base64: (args) => writeAttachmentBase64(args ?? {}),
@@ -519,23 +486,6 @@ export function createDaemonCommandHandlers(): Record<string, DesktopCommandHand
           ? (args as { sessionId: string }).sessionId
           : "";
       if (sessionId) closeLocalTransportSession(sessionId);
-    },
-    check_app_update: async (args) => {
-      const currentVersion = resolveDesktopAppVersion();
-      return checkForAppUpdate({
-        currentVersion,
-        releaseChannel: await resolveRequestedReleaseChannel(args),
-        intent: parseAppUpdateCheckIntent(args),
-      });
-    },
-    install_app_update: async (args) => {
-      const currentVersion = resolveDesktopAppVersion();
-      return downloadAndInstallUpdate(
-        { currentVersion, releaseChannel: await resolveRequestedReleaseChannel(args) },
-        async () => {
-          await stopDesktopDaemon("app_update");
-        },
-      );
     },
     get_local_daemon_version: () => getLocalDaemonVersion(),
     install_cli: () => installCli(),

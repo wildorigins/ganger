@@ -1514,53 +1514,9 @@ export const ptBR: TranslationResources = {
         "As versões do app e do daemon não coincidem. Atualize ambos para a mesma versão para a melhor experiência.",
       loadFailed: "Não foi possível carregar o status do daemon desktop.",
     },
-    updates: {
-      status: {
-        checking: "Verificando atualizações do app...",
-        installing: "Instalando atualização do app...",
-        upToDate: "O app está atualizado.",
-        upToDateWithLastChecked: "Atualizado. Última verificação às {{time}}.",
-        pending: "Avisaremos quando a atualização estiver pronta.",
-        pendingWithLastChecked:
-          "Avisaremos quando a atualização estiver pronta. Última verificação às {{time}}.",
-        pendingWithVersion: "Atualização encontrada: {{version}}. Baixando...",
-        pendingWithVersionAndLastChecked:
-          "Atualização encontrada: {{version}}. Baixando... Última verificação às {{time}}.",
-        availableWithVersion: "Atualização pronta: {{version}}",
-        availableWithVersionAndLastChecked:
-          "Atualização pronta: {{version}}. Última verificação às {{time}}.",
-        available: "Há uma atualização do app pronta para instalar.",
-        availableWithLastChecked:
-          "Há uma atualização do app pronta para instalar. Última verificação às {{time}}.",
-        installed: "Atualização do app instalada. Reinicialização obrigatória.",
-        failed: "Falha ao atualizar o app.",
-        idle: "O status de atualização ainda não foi verificado.",
-      },
-      installError: "Não foi possível instalar a atualização do app desktop.",
-      callout: {
-        installingTitle: "Instalando atualização",
-        failedTitle: "Falha na atualização",
-        availableTitle: "Atualização disponível",
-        genericError: "Algo deu errado.",
-        whatsNew: "Novidades",
-        installingAction: "Instalando...",
-        installAndRestart: "Instalar e reiniciar",
-        installingDescription: "Instalando e reiniciando...",
-        versionReady: "{{version}} está pronta para instalar.",
-        newVersionReady: "Uma nova versão está pronta para instalar.",
-        restartWarning:
-          "Atualizar o app vai interromper agentes em execução e fechar sessões de terminal.",
-      },
-    },
     settings: {
       loadFailed: "Não foi possível carregar as configurações do desktop.",
       saveFailed: "Não foi possível salvar as configurações do desktop.",
-    },
-    rosetta: {
-      title: "Baixar a build para Apple Silicon",
-      runningIntel: "Você está executando a build Intel do Paseo pelo Rosetta no Apple Silicon.",
-      highCpu: "Isso causa alto uso de CPU. Baixe a build para Apple Silicon para corrigir.",
-      download: "Baixar",
     },
     permissions: {
       notifications: {
@@ -2574,26 +2530,6 @@ export const ptBR: TranslationResources = {
       connectedHosts: "Hosts conectados",
       offline: "Offline",
       versionDiffers: "A versão é diferente da deste dispositivo",
-      releaseChannel: {
-        label: "Canal de lançamento",
-        description: "Troque para Beta para receber atualizações antes e ajudar a moldá-las",
-        stable: "Stable",
-        beta: "Beta",
-      },
-      updates: {
-        label: "Atualizações do app",
-        readyToInstall: "Pronta para instalar: {{version}}",
-        installTitle: "Instalar atualização desktop",
-        installMessage: "Isso atualiza o Paseo neste computador",
-        installConfirm: "Instalar atualização",
-        update: "Atualizar",
-        updateTo: "Atualizar para {{version}}",
-        installing: "Instalando...",
-        check: "Verificar",
-        checking: "Verificando...",
-        alertTitle: "Erro",
-        alertMessage: "Não foi possível abrir o diálogo de confirmação da atualização.",
-      },
     },
     appearance: {
       theme: {

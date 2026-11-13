@@ -25,7 +25,6 @@ test("sidebar pins the local desktop daemon host first", async ({ page }) => {
         }
         if (command === "get_desktop_settings") {
           return {
-            releaseChannel: "stable",
             daemon: { manageBuiltInDaemon: false, keepRunningAfterQuit: true },
           };
         }

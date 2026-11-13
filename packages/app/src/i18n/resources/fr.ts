@@ -1518,54 +1518,9 @@ export const fr: TranslationResources = {
         "Les versions de l’application et du daemon ne correspondent pas. Mettez-les à jour vers la même version pour une meilleure expérience.",
       loadFailed: "Impossible de charger le statut du daemon de l’application de bureau.",
     },
-    updates: {
-      status: {
-        checking: "Recherche de mises à jour de l’application…",
-        installing: "Installation de la mise à jour de l’application…",
-        upToDate: "L’application est à jour.",
-        upToDateWithLastChecked: "À jour. Dernière vérification à {{time}}.",
-        pending: "Nous vous préviendrons quand la mise à jour sera prête.",
-        pendingWithLastChecked:
-          "Nous vous préviendrons quand la mise à jour sera prête. Dernière vérification à {{time}}.",
-        pendingWithVersion: "Mise à jour trouvée : {{version}}. Téléchargement…",
-        pendingWithVersionAndLastChecked:
-          "Mise à jour trouvée : {{version}}. Téléchargement… Dernière vérification à {{time}}.",
-        availableWithVersion: "Mise à jour prête : {{version}}",
-        availableWithVersionAndLastChecked:
-          "Mise à jour prête : {{version}}. Dernière vérification à {{time}}.",
-        available: "Une mise à jour de l’application est prête à être installée.",
-        availableWithLastChecked:
-          "Une mise à jour de l’application est prête à être installée. Dernière vérification à {{time}}.",
-        installed: "Mise à jour de l’application installée. Redémarrage requis.",
-        failed: "Échec de la mise à jour de l’application.",
-        idle: "Les mises à jour n’ont pas encore été vérifiées.",
-      },
-      installError: "Impossible d’installer la mise à jour de l’application de bureau.",
-      callout: {
-        installingTitle: "Installation de la mise à jour",
-        failedTitle: "Échec de la mise à jour",
-        availableTitle: "Mise à jour disponible",
-        genericError: "Une erreur s’est produite.",
-        whatsNew: "Nouveautés",
-        installingAction: "Installation…",
-        installAndRestart: "Installer et redémarrer",
-        installingDescription: "Installation et redémarrage…",
-        versionReady: "La version {{version}} est prête à être installée.",
-        newVersionReady: "Une nouvelle version est prête à être installée.",
-        restartWarning:
-          "La mise à jour de l’application arrêtera les agents en cours et fermera les sessions de terminal.",
-      },
-    },
     settings: {
       loadFailed: "Impossible de charger les paramètres de l’application de bureau.",
       saveFailed: "Impossible d’enregistrer les paramètres de l’application de bureau.",
-    },
-    rosetta: {
-      title: "Téléchargez la version Apple Silicon",
-      runningIntel: "Vous utilisez la version Intel de Paseo via Rosetta sur Apple Silicon.",
-      highCpu:
-        "Cela entraîne une forte utilisation du processeur. Téléchargez la version Apple Silicon pour corriger le problème.",
-      download: "Télécharger",
     },
     permissions: {
       notifications: {
@@ -2592,27 +2547,6 @@ export const fr: TranslationResources = {
       connectedHosts: "Hôtes connectés",
       offline: "Hors ligne",
       versionDiffers: "Version différente de celle de cet appareil",
-      releaseChannel: {
-        label: "Canal de publication",
-        description:
-          "Passez à la Bêta pour recevoir les mises à jour plus tôt et contribuer à les façonner",
-        stable: "Stable",
-        beta: "Bêta",
-      },
-      updates: {
-        label: "Mises à jour de l’application",
-        readyToInstall: "Prête à installer : {{version}}",
-        installTitle: "Installer la mise à jour de l’app de bureau",
-        installMessage: "Paseo sera mis à jour sur cet ordinateur",
-        installConfirm: "Installer la mise à jour",
-        update: "Mettre à jour",
-        updateTo: "Mettre à jour vers {{version}}",
-        installing: "Installation…",
-        check: "Vérifier",
-        checking: "Vérification…",
-        alertTitle: "Erreur",
-        alertMessage: "Impossible d’ouvrir la boîte de dialogue de confirmation de mise à jour.",
-      },
     },
     appearance: {
       theme: {

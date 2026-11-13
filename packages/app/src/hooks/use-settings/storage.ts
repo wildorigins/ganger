@@ -36,7 +36,6 @@ export const APP_SETTINGS_QUERY_KEY = ["app-settings"];
 export type SendShortcut = "enter" | "mod-enter";
 
 export type SendBehavior = ActiveTurnBehavior | "queue";
-export type ReleaseChannel = "stable" | "beta";
 export type ServiceUrlBehavior = "ask" | "in-app" | "external";
 export type WorkspaceTitleSource = "title" | "branch";
 export type PullRequestOpenLocation = "main" | "side" | "explorer";
@@ -135,7 +134,6 @@ export const DEFAULT_OPEN_IN_SIDE_PANE_PREFERENCES: OpenInSidePanePreferences = 
 
 export interface Settings extends AppSettings {
   manageBuiltInDaemon: boolean;
-  releaseChannel: ReleaseChannel;
 }
 
 export const DEFAULT_CLIENT_SETTINGS: AppSettings = {
@@ -172,7 +170,6 @@ export const DEFAULT_CLIENT_SETTINGS: AppSettings = {
 export const DEFAULT_APP_SETTINGS: Settings = {
   ...DEFAULT_CLIENT_SETTINGS,
   manageBuiltInDaemon: true,
-  releaseChannel: "stable",
 };
 
 function clampedNumber(min: number, max: number) {
@@ -206,7 +203,6 @@ type StoredAppSettingsFallback = AppSettings & {
   compactToolCalls?: boolean;
   toolCallDetailLevel?: "overview" | "detailed";
   manageBuiltInDaemon?: boolean;
-  releaseChannel?: ReleaseChannel;
   needsWrite: boolean;
 };
 
@@ -297,7 +293,6 @@ const StoredAppSettingsSchema = z
     openSupportingTabsInSidePanel: z.boolean().optional().catch(undefined),
     // COMPAT(rendererDesktopSettings): these fields used to share this renderer-owned key.
     manageBuiltInDaemon: z.boolean().optional().catch(undefined),
-    releaseChannel: z.enum(["stable", "beta"]).optional().catch(undefined),
   })
   .transform((stored) => {
     const { legacyPullRequestsInSidePane, ...openInSidePane } = stored.openInSidePane;
@@ -350,10 +345,7 @@ export interface KeyValueStorage {
 export interface DesktopSettingsBridge {
   isElectron(): boolean;
   loadDesktopSettings(): Promise<DesktopSettings>;
-  migrateLegacyDesktopSettings(input: {
-    manageBuiltInDaemon?: boolean;
-    releaseChannel?: ReleaseChannel;
-  }): Promise<void>;
+  migrateLegacyDesktopSettings(input: { manageBuiltInDaemon?: boolean }): Promise<void>;
 }
 
 export interface SettingsDeps {
@@ -450,7 +442,6 @@ export async function loadSettingsFromStorage(deps: SettingsDeps): Promise<Setti
     ...DEFAULT_APP_SETTINGS,
     ...appSettings,
     manageBuiltInDaemon: desktopSettings.daemon.manageBuiltInDaemon,
-    releaseChannel: desktopSettings.releaseChannel,
   };
 }
 
@@ -458,7 +449,6 @@ export function normalizeAppSettings(value: unknown): AppSettings {
   const {
     needsWrite: _needsWrite,
     manageBuiltInDaemon: _manageBuiltInDaemon,
-    releaseChannel: _releaseChannel,
     compactToolCalls: _compactToolCalls,
     toolCallDetailLevel: _toolCallDetailLevel,
     uiFontSize: _uiFontSize,
@@ -554,25 +544,18 @@ export function sanitizeFontFamily(value: unknown): string | null {
   return quote === null && !escaped ? trimmed : null;
 }
 
-async function loadLegacyDesktopSettingsFromStorage(storage: KeyValueStorage): Promise<{
-  manageBuiltInDaemon?: boolean;
-  releaseChannel?: ReleaseChannel;
-} | null> {
+async function loadLegacyDesktopSettingsFromStorage(
+  storage: KeyValueStorage,
+): Promise<{ manageBuiltInDaemon?: boolean } | null> {
   const stored = await loadRendererSettingsPayload(storage);
   if (!stored) {
     return null;
   }
 
-  const result: {
-    manageBuiltInDaemon?: boolean;
-    releaseChannel?: ReleaseChannel;
-  } = {};
+  const result: { manageBuiltInDaemon?: boolean } = {};
 
   if (stored.manageBuiltInDaemon !== undefined) {
     result.manageBuiltInDaemon = stored.manageBuiltInDaemon;
-  }
-  if (stored.releaseChannel !== undefined) {
-    result.releaseChannel = stored.releaseChannel;
   }
 
   return Object.keys(result).length > 0 ? result : null;
