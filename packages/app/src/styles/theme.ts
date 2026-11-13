@@ -371,6 +371,7 @@ export interface DarkThemeConfig {
   surface4: string;
   surfaceDiffEmpty: string;
   surfaceSidebar: string;
+  surfaceSidebarHover?: string;
   foregroundMuted: string;
   foregroundExtraMuted: string;
   border: string;
@@ -415,7 +416,7 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
     surface4: tint.surface4,
     surfaceDiffEmpty: tint.surfaceDiffEmpty,
     surfaceSidebar: tint.surfaceSidebar,
-    surfaceSidebarHover: tint.surface1,
+    surfaceSidebarHover: tint.surfaceSidebarHover ?? tint.surface1,
     surfaceSidebarSelected: tint.surface2,
     surfaceWorkspace: tint.surface1,
     interactionHighlight: "rgba(255, 255, 255, 0.08)",
@@ -484,6 +485,8 @@ const gangerDarkColors = buildDarkSemanticColors({
   surface4: "#4b4d51",
   surfaceDiffEmpty: "#2a2c30",
   surfaceSidebar: "#27292d",
+  // The sidebar is surface1 here, so hover needs its own step between it and the selected row.
+  surfaceSidebarHover: "#2b2d31",
   foreground: "#ffffff",
   foregroundSecondary: "#d0d1d2",
   foregroundMuted: "#9b9c9e",
