@@ -2,6 +2,11 @@ import {
   ChunkedTransport,
   ChunkedTransportProtocolError,
 } from "@getpaseo/protocol/chunked-transport";
+import {
+  isRequestFromThisPc,
+  isSecureChannelRequest,
+  NOT_THIS_PC_MESSAGE,
+} from "./this-pc-only.js";
 import { type WorkspaceRuntimeStore } from "./workspace-runtime-store/index.js";
 import {
   createAgentMessageDelivery,
@@ -144,7 +149,8 @@ import {
 const WS_CLOSE_DAEMON_AUTH_FAILED = 4401;
 
 export interface ExternalSocketMetadata {
-  transport: "relay" | "hub";
+  /** `secure`: another device on this PC's network, over the encrypted channel. */
+  transport: "relay" | "hub" | "secure";
   externalSessionKey?: string;
   relayConnectionId?: string;
   /** Negotiated endpoint security for relay-carried sockets. */
@@ -168,7 +174,7 @@ interface PendingConnection {
 
 interface WebSocketConnectionIdentity {
   connectionId: string;
-  transport: "direct" | "relay" | "hub";
+  transport: "direct" | "relay" | "hub" | "secure";
   peer: "loopback" | "local_ipc" | "external";
   browserOrigin: boolean;
   host?: string;
@@ -191,6 +197,8 @@ interface WebSocketServerConfig {
   daemonStatusRpc?: boolean;
   relayConfig?: boolean;
   startPaused?: boolean;
+  /** Runs the encrypted channel on a direct socket from another device, then admits it. */
+  attachSecureChannel?: (ws: WebSocket, request: IncomingMessage) => void;
 }
 
 type WebSocketRuntimeMetrics = SessionRuntimeMetrics & CheckoutDiffMetrics;
@@ -914,6 +922,14 @@ export class VoiceAssistantWebSocketServer {
       },
     });
     wss.on("connection", (ws, request) => {
+      if (isSecureChannelRequest(request)) {
+        if (!wsConfig.attachSecureChannel) {
+          ws.close(1008, "Encrypted connections are not available");
+          return;
+        }
+        wsConfig.attachSecureChannel(ws, request);
+        return;
+      }
       void this.attachAuthenticatedSocket(ws, request, password);
     });
     return wss;
@@ -971,6 +987,11 @@ export class VoiceAssistantWebSocketServer {
     }
 
     const requestMetadata = extractSocketRequestMetadata(req);
+    if (!isSecureChannelRequest(req) && !isRequestFromThisPc(req)) {
+      this.logger.warn(requestMetadata, "Rejected unencrypted connection from another device");
+      callback(false, 403, NOT_THIS_PC_MESSAGE);
+      return;
+    }
     const origin = requestMetadata.origin;
     const requestHost = requestMetadata.host ?? null;
     if (requestHost && !isHostnameAllowed(requestHost, hostnames)) {

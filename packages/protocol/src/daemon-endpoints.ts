@@ -232,6 +232,19 @@ export function buildDaemonWebSocketUrl(endpoint: string, opts: WebSocketUrlOpti
   return new URL(`${protocol}://${hostPart}:${port}/ws`).toString();
 }
 
+/**
+ * Query that asks the daemon to run the encrypted channel on a direct socket.
+ * Anything that is not on this PC must connect this way.
+ */
+export const SECURE_CHANNEL_SEARCH_PARAM = "channel";
+export const SECURE_CHANNEL_SEARCH_VALUE = "secure";
+
+export function buildSecureDaemonWebSocketUrl(endpoint: string, opts: WebSocketUrlOptions): string {
+  const url = new URL(buildDaemonWebSocketUrl(endpoint, opts));
+  url.searchParams.set(SECURE_CHANNEL_SEARCH_PARAM, SECURE_CHANNEL_SEARCH_VALUE);
+  return url.toString();
+}
+
 export function buildRelayWebSocketUrl(params: {
   endpoint: string;
   useTls: boolean;

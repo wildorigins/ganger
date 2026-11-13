@@ -1,3 +1,4 @@
+import type { Socket } from "node:net";
 import { unarchiveWorkspaceAgents } from "./workspace-archive-service.js";
 import { createRestartRecovery } from "./agent/restart-recovery/index.js";
 import { sendPromptToAgent, unarchiveAgentState } from "./agent/agent-prompt.js";
@@ -188,6 +189,11 @@ import { applyTerminalAgentHookSetting } from "../terminal/agent-hooks/terminal-
 import { loadOrCreateDaemonKeyPair } from "./daemon-keypair.js";
 import { createRelayRuntime, type RelayRuntime } from "./relay-runtime.js";
 import { admitSecuredRelaySocket } from "./websocket/secure-relay-ingress.js";
+import {
+  isFromThisPc,
+  isRequestFromThisPc,
+  NOT_THIS_PC_MESSAGE,
+} from "./this-pc-only.js";
 import type { PushNotificationSender } from "./push/index.js";
 import { getOrCreateServerId } from "./server-id.js";
 import { resolveDaemonVersion } from "./daemon-version.js";
@@ -772,6 +778,16 @@ export async function createPaseoDaemon(
     logger,
   });
 
+  // Other devices may only open the encrypted channel, which is a WebSocket
+  // upgrade and never reaches Express. Every HTTP route answers this PC alone.
+  app.use((req, res, next) => {
+    if (!isFromThisPc(req.socket.remoteAddress)) {
+      res.status(403).json({ error: NOT_THIS_PC_MESSAGE });
+      return;
+    }
+    next();
+  });
+
   // Service proxy classifies service hosts before daemon auth/route fallthrough.
   // Registered service hosts proxy directly; known service namespaces without a
   // route return 404 and never reach daemon APIs.
@@ -932,7 +948,13 @@ export async function createPaseoDaemon(
   // VoiceAssistantWebSocketServer attaches its own "upgrade" listener so that
   // script-bound upgrades are forwarded first. The handler is a no-op for
   // requests that don't match a registered script route.
-  httpServer.on("upgrade", serviceProxy.upgradeHandler({ passthroughUnknown: true }));
+  const serviceProxyUpgrade = serviceProxy.upgradeHandler({ passthroughUnknown: true });
+  httpServer.on("upgrade", (request, socket, head) => {
+    // Previews of services stay on this PC; another device's upgrade falls
+    // through to the daemon socket, which only accepts the encrypted channel.
+    if (!isRequestFromThisPc(request)) return;
+    serviceProxyUpgrade(request, socket as Socket, head);
+  });
 
   if (config.serviceProxy?.standaloneListen) {
     serviceProxyListenTarget = parseListenString(config.serviceProxy.standaloneListen);
@@ -1828,6 +1850,7 @@ export async function createPaseoDaemon(
               logger.info("Daemon password authentication enabled");
             }
 
+            const secureChannelLogger = logger.child({ module: "secure-channel" });
             wsServer = new VoiceAssistantWebSocketServer(
               httpServer,
               logger,
@@ -1844,6 +1867,24 @@ export async function createPaseoDaemon(
                 daemonStatusRpc: dependencies.serverFeatureOverrides?.daemonStatusRpc,
                 relayConfig: dependencies.serverFeatureOverrides?.relayConfig,
                 startPaused: true,
+                attachSecureChannel: (ws) => {
+                  void admitSecuredRelaySocket(
+                    ws,
+                    {
+                      daemonKeyPair: daemonKeyPair.keyPair,
+                      logger: secureChannelLogger,
+                      // A direct socket has no older peers to stay compatible with.
+                      requireProtectedMode: () => true,
+                    },
+                    async (secured) => {
+                      if (!wsServer) throw new Error("WebSocket server is not ready");
+                      await wsServer.attachExternalSocket(secured.socket, {
+                        transport: "secure",
+                        securityMode: secured.securityMode,
+                      });
+                    },
+                  );
+                },
               },
               workspaceAutoName,
               workspaceRuntimeStore,
