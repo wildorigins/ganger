@@ -879,12 +879,12 @@ describe.skipIf(process.platform === "win32").each([
       writeFileSync(linkedConfigPath, '{ "version": 1 }\n');
       symlinkSync(linkedConfigPath, configPath);
 
-      await save(home, { version: 1, daemon: { relay: { enabled: false } } });
+      await save(home, { version: 1, daemon: { listen: "127.0.0.1:6767" } });
 
       expect(lstatSync(configPath).isSymbolicLink()).toBe(true);
       expect(JSON.parse(readFileSync(linkedConfigPath, "utf8"))).toEqual({
         version: 1,
-        daemon: { relay: { enabled: false } },
+        daemon: { listen: "127.0.0.1:6767" },
       });
       expect(modeOf(dotfiles)).toBe(0o755);
       expect(modeOf(linkedConfigPath)).toBe(PRIVATE_FILE_MODE);

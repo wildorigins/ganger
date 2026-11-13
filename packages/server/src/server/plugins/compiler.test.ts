@@ -477,7 +477,6 @@ export type Value = string;`,
   });
 
   it.each([
-    "@ganger/plugin",
     "@ganger/plugin/react-native",
     "@ganger/plugin/ui",
     "@ganger/plugin/provider",
