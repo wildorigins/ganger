@@ -26,7 +26,7 @@ import { z } from "zod";
 import { createBranchChangeRouteHandler } from "./script-route-branch-handler.js";
 import { DaemonListener } from "./daemon-listener.js";
 import { DeviceAccessController } from "./device-access-controller.js";
-import { AgentNetworkController } from "./egress/controller.js";
+import { AgentNetworkController, apiKeyConnections } from "./egress/controller.js";
 import { createJobRolesStore } from "./job-roles.js";
 import { migrateConfigSecrets } from "./persisted-config.js";
 import { setTerminalNetworkHome } from "../terminal/terminal-network.js";
@@ -53,17 +53,7 @@ async function startAgentNetwork(input: {
       (await agentManager.listProviderAvailability())
         .filter((entry) => entry.available)
         .map((entry) => entry.provider),
-    listConnections: () =>
-      Object.entries(daemonConfigStore.get().providers ?? {}).flatMap(([id, provider]) => {
-        const entry = provider as {
-          extends?: unknown;
-          label?: unknown;
-          env?: Record<string, unknown>;
-        };
-        const baseUrl = entry.env?.OPENAI_BASE_URL;
-        if (entry.extends !== "codex" || typeof baseUrl !== "string") return [];
-        return [{ label: typeof entry.label === "string" ? entry.label : id, baseUrl }];
-      }),
+    listConnections: () => apiKeyConnections(daemonConfigStore.get().providers ?? {}),
     agentTitle: (agentId) => agentManager.getAgent(agentId)?.config.title ?? null,
     logger: input.logger.child({ module: "agent-network" }),
   });

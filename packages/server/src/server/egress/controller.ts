@@ -63,6 +63,21 @@ export interface AgentNetworkControllerOptions {
 const REFRESH_MS = 60_000;
 
 /**
+ * API key connections are saved as Codex providers pointed at the service's
+ * address; each one's host belongs on the allow list.
+ */
+export function apiKeyConnections(
+  providers: Record<string, unknown>,
+): Array<{ label: string; baseUrl: string }> {
+  return Object.entries(providers).flatMap(([id, provider]) => {
+    const entry = provider as { extends?: unknown; label?: unknown; env?: Record<string, unknown> };
+    const baseUrl = entry.env?.OPENAI_BASE_URL;
+    if (entry.extends !== "codex" || typeof baseUrl !== "string") return [];
+    return [{ label: typeof entry.label === "string" ? entry.label : id, baseUrl }];
+  });
+}
+
+/**
  * Agents started outside the sandbox: the daemon talks to OpenCode's server
  * over loopback, which a sandbox with its own network would cut off.
  */
