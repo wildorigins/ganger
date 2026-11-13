@@ -11,6 +11,7 @@ export const en = {
     modelsPicked_one: "{{count}} model picked",
     modelsPicked_other: "{{count}} models picked",
     status: {
+      installing: "Installing...",
       ready: "Ready",
       checking: "Checking...",
       problem: "Problem",
@@ -21,6 +22,10 @@ export const en = {
       stopped: "Stopped",
     },
     agents: {
+      install: "Install",
+      installHint: "Install it here, then sign in with your Claude account",
+      installInTerminal: "Finish in the terminal window, then close it",
+      installNoTerminal: "Ganger could not open a terminal window on this PC",
       title: "Coding agents",
       subtitle: "Signed in with your own plans. Ganger never sees your password.",
       ready: "Ready on this PC",
@@ -3281,6 +3286,7 @@ export const en = {
         retry: "Retry",
         retrying: "Retrying...",
         noSearchMatches: "No models match your search",
+        notInstalled: "{{name}} isn't installed on this PC yet. Install it, then press Retry.",
         noneDetected: "No models detected",
         discovered: "Discovered",
         custom: "Custom models",

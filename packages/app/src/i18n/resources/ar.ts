@@ -14,6 +14,7 @@ export const ar: TranslationResources = {
     modelsPicked_one: "تم اختيار نموذج واحد ({{count}})",
     modelsPicked_other: "تم اختيار {{count}} نماذج",
     status: {
+      installing: "جارٍ التثبيت...",
       ready: "جاهز",
       checking: "جارٍ التحقق...",
       problem: "مشكلة",
@@ -24,6 +25,10 @@ export const ar: TranslationResources = {
       stopped: "متوقف عن العمل",
     },
     agents: {
+      install: "تثبيت",
+      installHint: "ثبّته هنا، ثم سجّل الدخول بحساب Claude",
+      installInTerminal: "أكمل في نافذة الطرفية ثم أغلقها",
+      installNoTerminal: "تعذّر على Ganger فتح نافذة طرفية على هذا الحاسوب",
       title: "وكلاء البرمجة",
       subtitle: "مسجَّل الدخول باشتراكاتك الخاصة. لا يرى Ganger كلمة مرورك أبدًا.",
       ready: "جاهز على هذا الحاسوب",
@@ -3185,6 +3190,7 @@ export const ar: TranslationResources = {
         retry: "أعد المحاولة",
         retrying: "جارٍ إعادة المحاولة...",
         noSearchMatches: "لا توجد نماذج تطابق بحثك",
+        notInstalled: "لم يُثبَّت {{name}} على هذا الحاسوب بعد. ثبّته ثم اضغط إعادة المحاولة.",
         noneDetected: "لم يتم اكتشاف أي نماذج",
         discovered: "اكتشف",
         custom: "نماذج مخصصة",

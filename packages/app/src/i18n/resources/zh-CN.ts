@@ -14,6 +14,7 @@ export const zhCN: TranslationResources = {
     modelsPicked_one: "已选 {{count}} 个模型",
     modelsPicked_other: "已选 {{count}} 个模型",
     status: {
+      installing: "正在安装...",
       ready: "就绪",
       checking: "正在检查...",
       problem: "有问题",
@@ -24,6 +25,10 @@ export const zhCN: TranslationResources = {
       stopped: "已停止",
     },
     agents: {
+      install: "安装",
+      installHint: "在这里安装，然后用你的 Claude 账号登录",
+      installInTerminal: "在终端窗口中完成后关闭它",
+      installNoTerminal: "Ganger 无法在这台电脑上打开终端窗口",
       title: "编程智能体",
       subtitle: "使用你自己的套餐登录。Ganger 从不会看到你的密码。",
       ready: "已在这台电脑上就绪",
@@ -3110,6 +3115,7 @@ export const zhCN: TranslationResources = {
         retry: "重试",
         retrying: "正在重试...",
         noSearchMatches: "没有匹配搜索的 Model",
+        notInstalled: "这台电脑上还没有安装 {{name}}。安装后点击重试。",
         noneDetected: "未检测到 Model",
         discovered: "已发现",
         custom: "自定义 Models",

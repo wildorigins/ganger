@@ -23,17 +23,18 @@ const PRESENTATION_BY_MODE: Record<
     controlWidth: 46,
     railHeight: DESKTOP_WINDOW_CONTROLS_HEIGHT,
     controlHeight: DESKTOP_WINDOW_CONTROLS_HEIGHT - 1,
-    glyphSize: 16,
-    glyphStrokeWidth: 1,
+    glyphSize: 11,
+    glyphStrokeWidth: 1.3,
     hoverShape: "control",
   },
+  // Matches the Wild OS window frame: 46px square buttons with 11px glyphs.
   "custom-linux": {
-    controlWidth: 36,
+    controlWidth: 46,
     railHeight: DESKTOP_WINDOW_CONTROLS_HEIGHT,
     controlHeight: DESKTOP_WINDOW_CONTROLS_HEIGHT - 1,
-    glyphSize: 14,
-    glyphStrokeWidth: 1.5,
-    hoverShape: "circle",
+    glyphSize: 11,
+    glyphStrokeWidth: 1.3,
+    hoverShape: "control",
   },
 };
 

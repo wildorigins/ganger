@@ -15,6 +15,8 @@ import { AddConnectionDialog, type AddConnectionTarget } from "./add-connection-
 import { ListRow, PageHeading, PageSection, type StatusTone } from "./page-parts";
 import { QuickTasksPanel } from "./quick-tasks-panel";
 import { useLocalModelRuntimes } from "./use-local-model-runtimes";
+import { useAgentInstall, type AgentInstall } from "./use-agent-install";
+import { useToast } from "@/contexts/toast-context";
 
 export function ConnectionsScreen({ serverId }: { serverId: string }) {
   const { t } = useTranslation();
@@ -124,6 +126,7 @@ function AgentsSection({
   agents: ProviderSnapshotEntry[];
 }) {
   const { t } = useTranslation();
+  const agentInstall = useAgentInstall(serverId);
   return (
     <PageSection
       title={t("connections.agents.title")}
@@ -134,7 +137,13 @@ function AgentsSection({
         <Text style={styles.empty}>{t("connections.agents.loading")}</Text>
       ) : (
         agents.map((entry, index) => (
-          <AgentRow key={entry.provider} serverId={serverId} entry={entry} first={index === 0} />
+          <AgentRow
+            key={entry.provider}
+            serverId={serverId}
+            entry={entry}
+            first={index === 0}
+            agentInstall={agentInstall}
+          />
         ))
       )}
     </PageSection>
@@ -145,28 +154,72 @@ function AgentRow({
   serverId,
   entry,
   first,
+  agentInstall,
 }: {
   serverId: string;
   entry: ProviderSnapshotEntry;
   first: boolean;
+  agentInstall: AgentInstall;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
+  const { refresh } = useProvidersSnapshot(serverId);
   const openProviderSettings = useProviderSettingsStore((state) => state.open);
   const label = entry.label ?? entry.provider;
-  const status = agentStatus(entry, t);
-  const action = useMemo(
-    () => ({
-      label: t("connections.manage"),
-      onPress: () => openProviderSettings({ serverId, provider: entry.provider }),
-    }),
-    [entry.provider, openProviderSettings, serverId, t],
+  const installing = agentInstall.installing === entry.provider;
+  const offerInstall =
+    entry.status === "unavailable" &&
+    entry.enabled !== false &&
+    agentInstall.canInstall(entry.provider);
+  const status = useMemo(
+    () =>
+      installing
+        ? { tone: "muted" as const, label: t("connections.status.installing") }
+        : agentStatus(entry, t),
+    [entry, installing, t],
   );
+  const { install } = agentInstall;
+  const action = useMemo(() => {
+    if (!offerInstall) {
+      return {
+        label: t("connections.manage"),
+        onPress: () => openProviderSettings({ serverId, provider: entry.provider }),
+      };
+    }
+    if (installing) return null;
+    return {
+      label: t("connections.agents.install"),
+      testID: `connections-agent-install-${entry.provider}`,
+      onPress: () => {
+        void install(entry.provider).then((result) => {
+          if (result === "failed") {
+            toast.error(t("connections.agents.installNoTerminal"));
+            return null;
+          }
+          return refresh([entry.provider]);
+        });
+      },
+    };
+  }, [
+    entry.provider,
+    install,
+    installing,
+    offerInstall,
+    openProviderSettings,
+    refresh,
+    serverId,
+    t,
+    toast,
+  ]);
+  let subtitle = agentSubtitle(entry, t);
+  if (installing) subtitle = t("connections.agents.installInTerminal");
+  else if (offerInstall) subtitle = t("connections.agents.installHint");
   return (
     <ListRow
       first={first}
       letter={label.charAt(0).toUpperCase()}
       title={label}
-      subtitle={agentSubtitle(entry, t)}
+      subtitle={subtitle}
       status={status}
       action={action}
       testID={`connections-agent-${entry.provider}`}

@@ -41,7 +41,7 @@ describe("window chrome", () => {
       resolveWindowChromeObstruction({ mode: "custom-linux", isFullscreen: false, topBand: null }),
     ).toEqual({
       topLeft: null,
-      topRight: { width: 108, height: 36 },
+      topRight: { width: 138, height: 36 },
     });
   });
 

@@ -14,6 +14,7 @@ export const es: TranslationResources = {
     modelsPicked_one: "{{count}} modelo elegido",
     modelsPicked_other: "{{count}} modelos elegidos",
     status: {
+      installing: "Instalando...",
       ready: "Listo",
       checking: "Comprobando...",
       problem: "Problema",
@@ -24,6 +25,10 @@ export const es: TranslationResources = {
       stopped: "Detenido",
     },
     agents: {
+      install: "Instalar",
+      installHint: "Instálalo aquí y luego inicia sesión con tu cuenta de Claude",
+      installInTerminal: "Termina en la ventana de terminal y luego ciérrala",
+      installNoTerminal: "Ganger no pudo abrir una ventana de terminal en este PC",
       title: "Agentes de código",
       subtitle: "Con sesión iniciada con tus propios planes. Ganger nunca ve tu contraseña.",
       ready: "Listo en este PC",
@@ -3217,6 +3222,7 @@ export const es: TranslationResources = {
         retry: "Rever",
         retrying: "Reintentando...",
         noSearchMatches: "Ningún modelo coincide con tu búsqueda",
+        notInstalled: "{{name}} aún no está instalado en este PC. Instálalo y pulsa Reintentar.",
         noneDetected: "No se detectaron modelos",
         discovered: "descubierto",
         custom: "Modelos personalizados",

@@ -64,6 +64,13 @@ export interface DesktopOpenerBridge {
   openUrl?: (url: string) => Promise<void>;
 }
 
+export interface DesktopAgentSetupBridge {
+  /** Agents this PC can install from a terminal window. */
+  installable?: () => Promise<string[]>;
+  /** Resolves when the install window closes. */
+  install?: (provider: string) => Promise<"finished" | "unsupported" | "failed">;
+}
+
 export interface DesktopEditorTargetDescriptor {
   id: string;
   label: string;
@@ -183,6 +190,7 @@ export interface DesktopHostBridge {
   dialog?: DesktopDialogBridge;
   notification?: DesktopNotificationBridge;
   opener?: DesktopOpenerBridge;
+  agentSetup?: DesktopAgentSetupBridge;
   editor?: DesktopEditorBridge;
   webUtils?: DesktopWebUtilsBridge;
   menu?: DesktopMenuBridge;

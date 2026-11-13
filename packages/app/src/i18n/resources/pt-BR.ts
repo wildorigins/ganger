@@ -14,6 +14,7 @@ export const ptBR: TranslationResources = {
     modelsPicked_one: "{{count}} modelo escolhido",
     modelsPicked_other: "{{count}} modelos escolhidos",
     status: {
+      installing: "Instalando...",
       ready: "Pronto",
       checking: "Verificando...",
       problem: "Problema",
@@ -24,6 +25,10 @@ export const ptBR: TranslationResources = {
       stopped: "Parado",
     },
     agents: {
+      install: "Instalar",
+      installHint: "Instale aqui e depois entre com sua conta Claude",
+      installInTerminal: "Termine na janela do terminal e depois feche-a",
+      installNoTerminal: "O Ganger não conseguiu abrir uma janela de terminal neste PC",
       title: "Agentes de código",
       subtitle: "Conectados com seus próprios planos. O Ganger nunca vê sua senha.",
       ready: "Pronto neste PC",
@@ -3198,6 +3203,8 @@ export const ptBR: TranslationResources = {
         retry: "Tentar novamente",
         retrying: "Tentando novamente...",
         noSearchMatches: "Nenhum modelo corresponde à sua busca",
+        notInstalled:
+          "{{name}} ainda não está instalado neste PC. Instale e toque em Tentar novamente.",
         noneDetected: "Nenhum modelo detectado",
         discovered: "Descobertos",
         custom: "Modelos personalizados",

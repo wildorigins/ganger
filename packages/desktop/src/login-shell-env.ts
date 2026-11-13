@@ -540,4 +540,18 @@ export function inheritLoginShellEnv(input: LoginShellEnvDependencies = {}): voi
     });
     // Keep inherited environment if shell lookup fails.
   }
+  addUserBinToPath(deps);
+}
+
+// Agent installers put their command in ~/.local/bin, and a login shell only adds that
+// folder if it already existed at sign-in. Adding it here lets Ganger find an agent the
+// user installs while it is running.
+function addUserBinToPath(deps: Required<LoginShellEnvDependencies>): void {
+  if (deps.platform !== "linux") return;
+  const home = deps.env.HOME;
+  if (!home) return;
+  const userBin = `${home}/.local/bin`;
+  const current = deps.env.PATH ?? "";
+  if (current.split(":").includes(userBin)) return;
+  deps.env.PATH = current ? `${current}:${userBin}` : userBin;
 }

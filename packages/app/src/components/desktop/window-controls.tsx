@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { Pressable, View } from "react-native";
-import Svg, { Line, Rect } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import {
@@ -17,6 +17,17 @@ import type { Theme } from "@/styles/theme";
 
 type WindowControlKind = "minimize" | "maximize" | "restore" | "close";
 
+// The Wild OS window frame's glyphs (wildos-ui WindowButton): 12 unit paths drawn at 11px,
+// 1.3 strokes (1.2 for the squares), flat ends on minimise and round ones on close.
+const GLYPH_PATHS: Record<WindowControlKind, string> = {
+  minimize: "M1.5 6h9",
+  maximize:
+    "M3.3 1.5h5.4a1.8 1.8 0 0 1 1.8 1.8v5.4a1.8 1.8 0 0 1-1.8 1.8H3.3a1.8 1.8 0 0 1-1.8-1.8V3.3a1.8 1.8 0 0 1 1.8-1.8z",
+  restore:
+    "M3.6 3.5h4.7a1.4 1.4 0 0 1 1.4 1.4v4.7a1.4 1.4 0 0 1-1.4 1.4H3.6a1.4 1.4 0 0 1-1.4-1.4V4.9a1.4 1.4 0 0 1 1.4-1.4zM4.4 1.5h4.9a1.8 1.8 0 0 1 1.8 1.8v4.9",
+  close: "M2 2l8 8M10 2l-8 8",
+};
+
 function WindowControlGlyph({
   kind,
   color,
@@ -28,55 +39,23 @@ function WindowControlGlyph({
   size: number;
   strokeWidth: number;
 }) {
-  if (kind === "minimize") {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 16 16" style={styles.glyph}>
-        <Line x1={3} y1={8} x2={13} y2={8} stroke={color} strokeWidth={strokeWidth} />
-      </Svg>
-    );
-  }
-  if (kind === "restore") {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 16 16" style={styles.glyph}>
-        <Rect
-          x={5.5}
-          y={3.5}
-          width={7}
-          height={7}
-          fill="none"
-          stroke={color}
-          strokeWidth={strokeWidth}
-        />
-        <Line x1={3.5} y1={5.5} x2={3.5} y2={12.5} stroke={color} strokeWidth={strokeWidth} />
-        <Line x1={3} y1={12.5} x2={10.5} y2={12.5} stroke={color} strokeWidth={strokeWidth} />
-      </Svg>
-    );
-  }
-  if (kind === "close") {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 16 16" style={styles.glyph}>
-        <Line x1={4} y1={4} x2={12} y2={12} stroke={color} strokeWidth={strokeWidth} />
-        <Line x1={12} y1={4} x2={4} y2={12} stroke={color} strokeWidth={strokeWidth} />
-      </Svg>
-    );
-  }
+  const square = kind === "maximize" || kind === "restore";
   return (
-    <Svg width={size} height={size} viewBox="0 0 16 16" style={styles.glyph}>
-      <Rect
-        x={3.5}
-        y={3.5}
-        width={9}
-        height={9}
+    <Svg width={size} height={size} viewBox="0 0 12 12" style={styles.glyph}>
+      <Path
+        d={GLYPH_PATHS[kind]}
         fill="none"
         stroke={color}
-        strokeWidth={strokeWidth}
+        strokeWidth={square ? strokeWidth - 0.1 : strokeWidth}
+        strokeLinecap={kind === "close" ? "round" : "butt"}
+        strokeLinejoin="round"
       />
     </Svg>
   );
 }
 
 const ThemedWindowControlGlyph = withUnistyles(WindowControlGlyph);
-const mutedGlyphMapping = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
+const inkGlyphMapping = (theme: Theme) => ({ color: theme.colors.foreground });
 const whiteGlyphMapping = () => ({ color: "#ffffff" });
 
 function WindowControl({
@@ -103,13 +82,14 @@ function WindowControl({
               : styles.fullControlSurface,
             highlighted ? styles.controlHovered : null,
             closeHighlighted ? styles.closeHovered : null,
+            closeHighlighted && pressed ? styles.closePressed : null,
           ]}
         >
           <ThemedWindowControlGlyph
             kind={kind}
             size={presentation.glyphSize}
             strokeWidth={presentation.glyphStrokeWidth}
-            uniProps={closeHighlighted ? whiteGlyphMapping : mutedGlyphMapping}
+            uniProps={closeHighlighted ? whiteGlyphMapping : inkGlyphMapping}
           />
         </View>
       );
@@ -202,7 +182,11 @@ const styles = StyleSheet.create((theme) => ({
   controlHovered: {
     backgroundColor: theme.colors.interactionHighlight,
   },
+  // The Wild OS frame's close red, so Ganger agrees with every other window.
   closeHovered: {
-    backgroundColor: "rgba(232, 17, 35, 0.9)",
+    backgroundColor: "#c4463f",
+  },
+  closePressed: {
+    backgroundColor: "#a63a34",
   },
 }));

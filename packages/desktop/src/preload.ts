@@ -94,6 +94,10 @@ contextBridge.exposeInMainWorld("gangerDesktop", {
   opener: {
     openUrl: (url: string) => ipcRenderer.invoke("ganger:opener:openUrl", url),
   },
+  agentSetup: {
+    installable: () => ipcRenderer.invoke("ganger:agent-setup:installable"),
+    install: (provider: string) => ipcRenderer.invoke("ganger:agent-setup:install", provider),
+  },
   editor: {
     listTargets: (input?: { workspacePath?: string }) =>
       ipcRenderer.invoke("ganger:editor:listTargets", input),

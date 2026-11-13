@@ -14,6 +14,7 @@ export const ja: TranslationResources = {
     modelsPicked_one: "{{count}} 個のモデルを選択",
     modelsPicked_other: "{{count}} 個のモデルを選択",
     status: {
+      installing: "インストール中...",
       ready: "準備完了",
       checking: "確認中...",
       problem: "問題あり",
@@ -24,6 +25,10 @@ export const ja: TranslationResources = {
       stopped: "停止中",
     },
     agents: {
+      install: "インストール",
+      installHint: "ここでインストールし、Claude アカウントでサインインします",
+      installInTerminal: "ターミナルウィンドウで完了したら閉じてください",
+      installNoTerminal: "Ganger はこの PC でターミナルウィンドウを開けませんでした",
       title: "コーディングエージェント",
       subtitle: "ご自身のプランでサインイン済み。Ganger がパスワードを見ることはありません。",
       ready: "この PC で準備完了",
@@ -3189,6 +3194,8 @@ export const ja: TranslationResources = {
         retry: "再試行",
         retrying: "再試行中...",
         noSearchMatches: "検索に一致するモデルがありません",
+        notInstalled:
+          "{{name}} はまだこの PC にインストールされていません。インストールしてから再試行を押してください。",
         noneDetected: "モデルが検出されませんでした",
         discovered: "検出済み",
         custom: "カスタムモデル",

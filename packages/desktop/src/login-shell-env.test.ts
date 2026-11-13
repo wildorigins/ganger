@@ -111,6 +111,24 @@ async function createShellHome(): Promise<string> {
   return await mkdtemp(path.join(os.tmpdir(), "ganger-login-shell-env-"));
 }
 
+describe("login shell env user bin", () => {
+  it("adds ~/.local/bin on Linux so agents installed later are found", () => {
+    const env = createEnv(fakeHome);
+    const spawnSync: LoginShellSpawnSync = (_shell, args) =>
+      successResult(String((args as string[]).at(-1)), { ...env, PATH: "/usr/bin:/bin" });
+
+    inheritLoginShellEnv({
+      env,
+      logger: new RecordingLoginShellLogger(),
+      now: createTestClock().now,
+      platform: "linux",
+      spawnSync,
+    });
+
+    expect(env.PATH).toBe(`/usr/bin:/bin:${fakeHome}/.local/bin`);
+  });
+});
+
 describe("login shell env retry behavior", () => {
   it("applies the interactive env without retrying", () => {
     const env = createEnv(fakeHome);

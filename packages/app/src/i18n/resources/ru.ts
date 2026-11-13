@@ -14,6 +14,7 @@ export const ru: TranslationResources = {
     modelsPicked_one: "Выбрана {{count}} модель",
     modelsPicked_other: "Выбрано моделей: {{count}}",
     status: {
+      installing: "Установка...",
       ready: "Готов",
       checking: "Проверка...",
       problem: "Ошибка",
@@ -24,6 +25,10 @@ export const ru: TranslationResources = {
       stopped: "Остановлен",
     },
     agents: {
+      install: "Установить",
+      installHint: "Установите здесь, затем войдите в свой аккаунт Claude",
+      installInTerminal: "Завершите в окне терминала, затем закройте его",
+      installNoTerminal: "Ganger не смог открыть окно терминала на этом ПК",
       title: "Агенты для кода",
       subtitle: "Вход выполнен через ваши собственные тарифы. Ganger никогда не видит ваш пароль.",
       ready: "Готов на этом ПК",
@@ -3203,6 +3208,8 @@ export const ru: TranslationResources = {
         retry: "Повторить попытку",
         retrying: "Повторная попытка...",
         noSearchMatches: "Ни одна модель не соответствует вашему запросу",
+        notInstalled:
+          "{{name}} ещё не установлен на этом ПК. Установите его и нажмите «Повторить».",
         noneDetected: "Модели не обнаружены",
         discovered: "Обнаруженные модели",
         custom: "Пользовательские модели",

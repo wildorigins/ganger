@@ -597,10 +597,12 @@ export function ProviderDiagnosticSheet({
     [config?.providers, provider],
   );
   const providerSnapshotRefreshing = providerEntry?.status === "loading";
-  const providerErrorMessage =
-    providerEntry?.status === "error"
-      ? (providerEntry.error ?? t("settings.providers.diagnostic.unknownError"))
-      : null;
+  let providerErrorMessage: string | null = null;
+  if (providerEntry?.status === "error") {
+    providerErrorMessage = providerEntry.error ?? t("settings.providers.diagnostic.unknownError");
+  } else if (providerEntry?.status === "unavailable") {
+    providerErrorMessage = t("settings.providers.models.notInstalled", { name: providerLabel });
+  }
   const modelsRefreshing = isRefreshing || providerSnapshotRefreshing;
 
   const stableDiscoveredRef = useRef<ProviderDiscoveredModelsCache | null>(null);

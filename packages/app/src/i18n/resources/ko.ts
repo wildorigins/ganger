@@ -14,6 +14,7 @@ export const ko: TranslationResources = {
     modelsPicked_one: "모델 {{count}}개 선택됨",
     modelsPicked_other: "모델 {{count}}개 선택됨",
     status: {
+      installing: "설치 중...",
       ready: "준비됨",
       checking: "확인 중...",
       problem: "문제 있음",
@@ -24,6 +25,10 @@ export const ko: TranslationResources = {
       stopped: "중지됨",
     },
     agents: {
+      install: "설치",
+      installHint: "여기에 설치한 다음 Claude 계정으로 로그인하세요",
+      installInTerminal: "터미널 창에서 마친 후 창을 닫으세요",
+      installNoTerminal: "Ganger가 이 PC에서 터미널 창을 열지 못했습니다",
       title: "코딩 에이전트",
       subtitle: "내 요금제로 로그인되어 있습니다. Ganger는 비밀번호를 보지 않습니다.",
       ready: "이 PC에서 준비됨",
@@ -3171,6 +3176,8 @@ export const ko: TranslationResources = {
         retry: "다시 시도",
         retrying: "다시 시도 중...",
         noSearchMatches: "검색과 일치하는 모델이 없습니다",
+        notInstalled:
+          "{{name}}이(가) 아직 이 PC에 설치되지 않았습니다. 설치한 후 다시 시도를 누르세요.",
         noneDetected: "감지된 모델이 없습니다",
         discovered: "발견됨",
         custom: "사용자 지정 모델",
