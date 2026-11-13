@@ -1,0 +1,374 @@
+import { useCallback, useMemo, useState } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
+import { Text, View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+import { Plus } from "lucide-react-native";
+import type { ProviderSnapshotEntry } from "@ganger/protocol/agent-types";
+import type { LocalModelRuntimePayload } from "@ganger/protocol/messages";
+import { useIsCompactFormFactor } from "@/constants/layout";
+import { useDaemonConfig } from "@/hooks/use-daemon-config";
+import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
+import { useProviderSettingsStore } from "@/stores/provider-settings-store";
+import { listApiConnections, type ApiConnection } from "./api-connections";
+import { AddConnectionDialog, type AddConnectionTarget } from "./add-connection-dialog";
+import { ListRow, PageHeading, PageSection, type StatusTone } from "./page-parts";
+import { QuickTasksPanel } from "./quick-tasks-panel";
+import { useLocalModelRuntimes } from "./use-local-model-runtimes";
+
+export function ConnectionsScreen({ serverId }: { serverId: string }) {
+  const { t } = useTranslation();
+  const isCompact = useIsCompactFormFactor();
+  const { entries } = useProvidersSnapshot(serverId);
+  const { config } = useDaemonConfig(serverId);
+  const localRuntimes = useLocalModelRuntimes(serverId);
+  const [dialog, setDialog] = useState<AddConnectionTarget | null>(null);
+
+  const connections = useMemo(() => listApiConnections(config), [config]);
+  const connectionIds = useMemo(
+    () => new Set(connections.map((connection) => connection.providerId)),
+    [connections],
+  );
+  const agents = useMemo(
+    () => (entries ?? []).filter((entry) => !connectionIds.has(entry.provider)),
+    [connectionIds, entries],
+  );
+
+  const apiKeyConnections = useMemo(
+    () => connections.filter((connection) => connection.kind === "api_key"),
+    [connections],
+  );
+  const localConnections = useMemo(
+    () => connections.filter((connection) => connection.kind === "local"),
+    [connections],
+  );
+  const addAction = useMemo(
+    () => ({
+      label: t("connections.add"),
+      icon: Plus,
+      onPress: () => setDialog({ tab: "api_key" }),
+      testID: "connections-add",
+    }),
+    [t],
+  );
+  const closeDialog = useCallback(() => {
+    setDialog(null);
+    localRuntimes.refresh();
+  }, [localRuntimes]);
+
+  return (
+    <View style={styles.page} testID="connections-screen">
+      <PageHeading
+        title={t("connections.title")}
+        subtitle={t("connections.subtitle")}
+        action={addAction}
+      />
+      <View style={isCompact ? styles.columnsCompact : styles.columns}>
+        <View style={styles.mainColumn}>
+          <AgentsSection serverId={serverId} agents={agents} />
+          <ApiKeysSection connections={apiKeyConnections} onOpen={setDialog} />
+          <LocalModelsSection
+            runtimes={localRuntimes.runtimes}
+            loading={localRuntimes.isLoading}
+            connections={localConnections}
+            onOpen={setDialog}
+          />
+        </View>
+        <View style={isCompact ? undefined : styles.sideColumn}>
+          <QuickTasksPanel serverId={serverId} />
+        </View>
+      </View>
+      {dialog ? (
+        <AddConnectionDialog
+          serverId={serverId}
+          target={dialog}
+          connections={connections}
+          runtimes={localRuntimes.runtimes ?? []}
+          onClose={closeDialog}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function agentStatus(
+  entry: ProviderSnapshotEntry,
+  t: TFunction,
+): { tone: StatusTone; label: string } {
+  if (entry.enabled === false) return { tone: "muted", label: t("connections.status.off") };
+  switch (entry.status) {
+    case "ready":
+      return { tone: "success", label: t("connections.status.ready") };
+    case "loading":
+      return { tone: "muted", label: t("connections.status.checking") };
+    case "error":
+      return { tone: "danger", label: t("connections.status.problem") };
+    default:
+      return { tone: "muted", label: t("connections.status.notInstalled") };
+  }
+}
+
+function agentSubtitle(entry: ProviderSnapshotEntry, t: TFunction): string {
+  if (entry.status === "unavailable") return t("connections.agents.notInstalled");
+  if (entry.status === "error" && entry.error) return entry.error;
+  const modelCount = entry.models?.length ?? 0;
+  const models = modelCount > 0 ? t("connections.models", { count: modelCount }) : null;
+  return [entry.description, models].filter(Boolean).join(" · ") || t("connections.agents.ready");
+}
+
+function AgentsSection({
+  serverId,
+  agents,
+}: {
+  serverId: string;
+  agents: ProviderSnapshotEntry[];
+}) {
+  const { t } = useTranslation();
+  return (
+    <PageSection
+      title={t("connections.agents.title")}
+      subtitle={t("connections.agents.subtitle")}
+      testID="connections-agents"
+    >
+      {agents.length === 0 ? (
+        <Text style={styles.empty}>{t("connections.agents.loading")}</Text>
+      ) : (
+        agents.map((entry, index) => (
+          <AgentRow key={entry.provider} serverId={serverId} entry={entry} first={index === 0} />
+        ))
+      )}
+    </PageSection>
+  );
+}
+
+function AgentRow({
+  serverId,
+  entry,
+  first,
+}: {
+  serverId: string;
+  entry: ProviderSnapshotEntry;
+  first: boolean;
+}) {
+  const { t } = useTranslation();
+  const openProviderSettings = useProviderSettingsStore((state) => state.open);
+  const label = entry.label ?? entry.provider;
+  const status = agentStatus(entry, t);
+  const action = useMemo(
+    () => ({
+      label: t("connections.manage"),
+      onPress: () => openProviderSettings({ serverId, provider: entry.provider }),
+    }),
+    [entry.provider, openProviderSettings, serverId, t],
+  );
+  return (
+    <ListRow
+      first={first}
+      letter={label.charAt(0).toUpperCase()}
+      title={label}
+      subtitle={agentSubtitle(entry, t)}
+      status={status}
+      action={action}
+      testID={`connections-agent-${entry.provider}`}
+    />
+  );
+}
+
+function ApiKeysSection({
+  connections,
+  onOpen,
+}: {
+  connections: ApiConnection[];
+  onOpen: (target: AddConnectionTarget) => void;
+}) {
+  const { t } = useTranslation();
+  const customAction = useMemo(
+    () => ({
+      label: t("connections.addShort"),
+      onPress: () => onOpen({ tab: "api_key", service: "custom" }),
+    }),
+    [onOpen, t],
+  );
+  return (
+    <PageSection
+      title={t("connections.apiKeys.title")}
+      subtitle={t("connections.apiKeys.subtitle")}
+      testID="connections-api-keys"
+    >
+      {connections.map((connection, index) => (
+        <ConnectionRow
+          key={connection.providerId}
+          connection={connection}
+          first={index === 0}
+          onOpen={onOpen}
+        />
+      ))}
+      <ListRow
+        first={connections.length === 0}
+        letter="+"
+        title={t("connections.apiKeys.customTitle")}
+        subtitle={t("connections.apiKeys.customSubtitle")}
+        action={customAction}
+        testID="connections-api-key-custom"
+      />
+    </PageSection>
+  );
+}
+
+function ConnectionRow({
+  connection,
+  first,
+  onOpen,
+}: {
+  connection: ApiConnection;
+  first: boolean;
+  onOpen: (target: AddConnectionTarget) => void;
+}) {
+  const { t } = useTranslation();
+  const action = useMemo(
+    () => ({
+      label: t("connections.edit"),
+      onPress: () => onOpen({ tab: connection.kind, providerId: connection.providerId }),
+    }),
+    [connection.kind, connection.providerId, onOpen, t],
+  );
+  const status = useMemo(
+    () => ({ tone: "success" as const, label: t("connections.status.added") }),
+    [t],
+  );
+  return (
+    <ListRow
+      first={first}
+      letter={connection.label.charAt(0).toUpperCase()}
+      title={connection.label}
+      subtitle={`${connection.host} · ${t("connections.modelsPicked", { count: connection.models.length })}`}
+      status={status}
+      action={action}
+      testID={`connections-api-key-${connection.providerId}`}
+    />
+  );
+}
+
+function runtimeSubtitle(runtime: LocalModelRuntimePayload, t: TFunction): string {
+  const host = runtime.baseUrl
+    .replace(/^https?:\/\/(127\.0\.0\.1|localhost)/, "localhost")
+    .replace(/\/v1$/, "");
+  if (!runtime.installed) return t("connections.local.notFound");
+  if (!runtime.running) return `${host} · ${t("connections.local.serverOff")}`;
+  if (runtime.models.length === 0) return `${host} · ${t("connections.local.noModels")}`;
+  const shown = runtime.models.slice(0, 2).join(", ");
+  const more = runtime.models.length - 2;
+  return more > 0
+    ? `${host} · ${t("connections.local.modelsAndMore", { models: shown, count: more })}`
+    : `${host} · ${shown}`;
+}
+
+function LocalModelsSection({
+  runtimes,
+  loading,
+  connections,
+  onOpen,
+}: {
+  runtimes: LocalModelRuntimePayload[] | null;
+  loading: boolean;
+  connections: ApiConnection[];
+  onOpen: (target: AddConnectionTarget) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <PageSection
+      title={t("connections.local.title")}
+      subtitle={t("connections.local.subtitle")}
+      testID="connections-local"
+    >
+      {runtimes === null ? (
+        <Text style={styles.empty}>
+          {loading ? t("connections.local.looking") : t("connections.local.unavailable")}
+        </Text>
+      ) : (
+        runtimes.map((runtime, index) => (
+          <RuntimeRow
+            key={runtime.id}
+            runtime={runtime}
+            connection={connections.find((connection) => connection.baseUrl === runtime.baseUrl)}
+            first={index === 0}
+            onOpen={onOpen}
+          />
+        ))
+      )}
+    </PageSection>
+  );
+}
+
+function RuntimeRow({
+  runtime,
+  connection,
+  first,
+  onOpen,
+}: {
+  runtime: LocalModelRuntimePayload;
+  connection: ApiConnection | undefined;
+  first: boolean;
+  onOpen: (target: AddConnectionTarget) => void;
+}) {
+  const { t } = useTranslation();
+  const action = useMemo(
+    () =>
+      runtime.running
+        ? {
+            label: connection ? t("connections.local.models") : t("connections.addShort"),
+            onPress: () =>
+              onOpen(
+                connection
+                  ? { tab: "local", providerId: connection.providerId }
+                  : { tab: "local", runtimeId: runtime.id },
+              ),
+          }
+        : null,
+    [connection, onOpen, runtime.id, runtime.running, t],
+  );
+  let status: { tone: StatusTone; label: string };
+  if (runtime.running) status = { tone: "success", label: t("connections.status.running") };
+  else if (runtime.installed) status = { tone: "warning", label: t("connections.status.stopped") };
+  else status = { tone: "muted", label: t("connections.status.notInstalled") };
+
+  return (
+    <ListRow
+      first={first}
+      letter={runtime.label.charAt(0).toUpperCase()}
+      title={runtime.label}
+      subtitle={runtimeSubtitle(runtime, t)}
+      status={status}
+      action={action}
+      testID={`connections-local-${runtime.id}`}
+    />
+  );
+}
+
+const styles = StyleSheet.create((theme) => ({
+  page: {
+    gap: theme.spacing[4],
+  },
+  columns: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing[6],
+  },
+  columnsCompact: {
+    gap: theme.spacing[6],
+  },
+  mainColumn: {
+    flex: 1,
+    minWidth: 0,
+    gap: theme.spacing[6],
+  },
+  sideColumn: {
+    width: 300,
+    paddingTop: theme.spacing[1],
+  },
+  empty: {
+    color: theme.colors.foregroundMuted,
+    fontSize: theme.fontSize.sm,
+    padding: theme.spacing[4],
+  },
+}));

@@ -26,6 +26,8 @@ interface SegmentedControlProps<T extends string> {
   onValueChange: (value: T) => void;
   size?: ControlSize;
   hideLabels?: boolean;
+  /** Stretch across the available width on a filled track, segments sharing it evenly. */
+  fill?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -51,6 +53,7 @@ export function SegmentedControl<T extends string>({
   onValueChange,
   size: sizeProp,
   hideLabels = false,
+  fill = false,
   style,
   testID,
 }: SegmentedControlProps<T>) {
@@ -66,8 +69,8 @@ export function SegmentedControl<T extends string>({
   const iconSize = controlIconSize[size];
 
   const containerStyle = useMemo(
-    () => [styles.container, containerSizeStyle, style],
-    [containerSizeStyle, style],
+    () => [styles.container, containerSizeStyle, fill && styles.containerFill, style],
+    [containerSizeStyle, fill, style],
   );
 
   return (
@@ -83,6 +86,7 @@ export function SegmentedControl<T extends string>({
             iconSize={iconSize}
             hideLabels={hideLabels}
             segmentSizeStyle={segmentSizeStyle}
+            fill={fill}
             labelSizeStyle={labelSizeStyle}
             currentValue={value}
             onValueChange={onValueChange}
@@ -99,6 +103,7 @@ function SegmentItem<T extends string>({
   iconSize,
   hideLabels,
   segmentSizeStyle,
+  fill,
   labelSizeStyle,
   currentValue,
   onValueChange,
@@ -108,6 +113,7 @@ function SegmentItem<T extends string>({
   iconSize: number;
   hideLabels: boolean;
   segmentSizeStyle: StyleProp<ViewStyle>;
+  fill: boolean;
   labelSizeStyle: StyleProp<TextStyle>;
   currentValue: T;
   onValueChange: (value: T) => void;
@@ -125,12 +131,13 @@ function SegmentItem<T extends string>({
     ({ hovered, pressed }: PressableStateCallbackType & { hovered?: boolean }) => [
       styles.segment,
       segmentSizeStyle,
+      fill && styles.segmentFill,
       isSelected && styles.segmentSelected,
       Boolean(hovered) && !isSelected && styles.segmentHover,
       pressed && !isSelected && styles.segmentPressed,
       option.disabled && styles.segmentDisabled,
     ],
-    [isSelected, option.disabled, segmentSizeStyle],
+    [fill, isSelected, option.disabled, segmentSizeStyle],
   );
   const accessibilityState = useMemo(
     () => ({ selected: isSelected, disabled: option.disabled }),
@@ -184,6 +191,16 @@ const styles = StyleSheet.create((theme) => {
       justifyContent: "center",
       flexShrink: 0,
       gap: theme.spacing[1],
+    },
+    containerFill: {
+      alignSelf: "stretch",
+      padding: theme.spacing[1],
+      borderRadius: theme.borderRadius.xl,
+      backgroundColor: theme.colors.surface2,
+    },
+    segmentFill: {
+      flexGrow: 1,
+      flexBasis: 0,
     },
     segmentSm: {
       ...geometry.segmentedSegmentSm,

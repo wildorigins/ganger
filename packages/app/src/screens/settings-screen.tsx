@@ -21,7 +21,9 @@ import {
   Stethoscope,
   Info,
   Bell,
+  Plug,
   Shield,
+  ShieldCheck,
   Puzzle,
   Plus,
   FolderGit2,
@@ -96,6 +98,8 @@ import {
   HostTerminalsPage,
 } from "@/screens/settings/host-page";
 import { PluginSettingsContent } from "@/plugins/settings";
+import { ConnectionsScreen } from "@/connections/connections-screen";
+import { NetworkScreen } from "@/network/network-screen";
 import { usePluginDisplayName } from "@/plugins/plugin-list";
 import { HostPluginsPage } from "@/screens/settings/plugins-page";
 import { MetadataGenerationPage } from "@/screens/settings/metadata-generation-page";
@@ -229,6 +233,8 @@ interface HostSectionItem {
 const HOST_SECTION_ITEMS: HostSectionItem[] = [
   { id: "host", labelKey: "settings.hostSections.host", icon: Server },
   { id: "projects", labelKey: "settings.hostSections.projects", icon: FolderGit2 },
+  { id: "agent-connections", labelKey: "connections.title", icon: Plug },
+  { id: "network", labelKey: "network.title", icon: ShieldCheck },
   { id: "connections", labelKey: "settings.hostSections.connections", icon: Network },
   { id: "pair-device", labelKey: "openProject.tiles.pairDevice.title", icon: Smartphone },
   { id: "agents", labelKey: "settings.hostSections.agents", icon: Bot },
@@ -241,6 +247,13 @@ const HOST_SECTION_ITEMS: HostSectionItem[] = [
   { id: "plugins", labelKey: "settings.hostSections.plugins", icon: Blocks },
 ];
 
+/** Connections and Network draw the new interface's own page heading and columns. */
+function drawsOwnHeading(view: SettingsView): boolean {
+  return (
+    view.kind === "host" && (view.section === "agent-connections" || view.section === "network")
+  );
+}
+
 function renderHostSettingsContent(
   view: Extract<SettingsView, { kind: "host" }>,
   onHostRemoved: () => void,
@@ -248,6 +261,10 @@ function renderHostSettingsContent(
   switch (view.section) {
     case "projects":
       return <ProjectsScreen serverId={view.serverId} />;
+    case "agent-connections":
+      return <ConnectionsScreen serverId={view.serverId} />;
+    case "network":
+      return <NetworkScreen serverId={view.serverId} />;
     case "connections":
       return <HostConnectionsPage serverId={view.serverId} />;
     case "pair-device":
@@ -456,7 +473,7 @@ interface AboutSectionProps {
   isDesktopApp: boolean;
 }
 
-function AboutSection({ appVersion, appVersionText, isDesktopApp }: AboutSectionProps) {
+function AboutSection({ appVersion, appVersionText }: AboutSectionProps) {
   const { t } = useTranslation();
   return (
     <>
@@ -1213,7 +1230,11 @@ export default function SettingsScreen({ view }: SettingsScreenProps) {
   if (isCompactLayout) {
     return (
       <View style={styles.container}>
-        <PageLayout title={detailTitle} onBack={handleBackFromDetail}>
+        <PageLayout
+          title={detailTitle}
+          onBack={handleBackFromDetail}
+          ownHeading={drawsOwnHeading(view)}
+        >
           {content}
         </PageLayout>
       </View>
@@ -1244,6 +1265,7 @@ export default function SettingsScreen({ view }: SettingsScreenProps) {
               title={detailTitle}
               titleTestID="settings-detail-header-title"
               testID="settings-detail-scroll-body"
+              ownHeading={drawsOwnHeading(view)}
             >
               {content}
             </PageLayout>
