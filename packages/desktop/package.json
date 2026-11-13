@@ -2,7 +2,7 @@
   "name": "@ganger/desktop",
   "version": "0.16.0-beta.2",
   "private": true,
-  "description": "Ganger desktop app (Electron wrapper)",
+  "description": "Run AI coding agents on your own PC",
   "license": "Apache-2.0",
   "author": {
     "name": "Mohamed Boudra",

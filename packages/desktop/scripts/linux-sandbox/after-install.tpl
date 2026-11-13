@@ -23,6 +23,12 @@ if hash update-desktop-database 2>/dev/null; then
     update-desktop-database /usr/share/applications || true
 fi
 
+if hash gtk-update-icon-cache 2>/dev/null; then
+    for theme in /usr/share/icons/WildOS /usr/share/icons/hicolor; do
+        [ -d "$theme" ] && gtk-update-icon-cache -qf "$theme" || true
+    done
+fi
+
 # Install apparmor profile. (Ubuntu 24+)
 # First check if the version of AppArmor running on the device supports our profile.
 # This is in order to keep backwards compatibility with Ubuntu 22.04 which does not support abi/4.0.

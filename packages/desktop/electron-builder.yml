@@ -77,8 +77,14 @@ linux:
     - tar.gz
 deb:
   afterInstall: scripts/linux-sandbox/after-install.tpl
+  fpm:
+    - assets/wildos-ganger.svg=/usr/share/icons/WildOS/scalable/apps/wildos-ganger.svg
+    - assets/wildos-ganger.svg=/usr/share/icons/hicolor/scalable/apps/wildos-ganger.svg
 rpm:
   afterInstall: scripts/linux-sandbox/after-install.tpl
+  fpm:
+    - assets/wildos-ganger.svg=/usr/share/icons/WildOS/scalable/apps/wildos-ganger.svg
+    - assets/wildos-ganger.svg=/usr/share/icons/hicolor/scalable/apps/wildos-ganger.svg
 appImage:
   # A nonempty argument list replaces builder's hardcoded --no-sandbox default.
   executableArgs: ["--class=Ganger"]
