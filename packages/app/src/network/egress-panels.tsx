@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
-import { Ban, GitBranch, Globe, Plus, ShieldAlert, ShieldCheck } from "lucide-react-native";
+import { Ban, GitBranch, Globe, Plus } from "lucide-react-native";
 import type { EgressStatePayload } from "@ganger/protocol/messages";
 import { AdaptiveTextInput } from "@/components/adaptive-text-input";
 import { Button } from "@/components/ui/button";
@@ -16,12 +16,6 @@ const ThemedGitBranch = withUnistyles(GitBranch, (theme) => ({
   color: theme.colors.foregroundMuted,
 }));
 const ThemedBan = withUnistyles(Ban, (theme) => ({ color: theme.colors.statusDotDanger }));
-const ThemedShieldCheck = withUnistyles(ShieldCheck, (theme) => ({
-  color: theme.colors.statusDotSuccess,
-}));
-const ThemedShieldAlert = withUnistyles(ShieldAlert, (theme) => ({
-  color: theme.colors.statusDotWarning,
-}));
 
 type AllowedEntry = EgressStatePayload["allowed"][number];
 
@@ -218,36 +212,33 @@ function BlockedRow({
 }
 
 /**
- * The small Network card for the app's sidebar, from real counts. It says
- * "locked down" only when this system keeps agents to the list.
+ * What the sidebar's Network card says, from real counts. "Locked down" only
+ * when this system keeps agents to the list.
  */
-export function NetworkSummaryCard({ serverId }: { serverId: string }) {
+export function useNetworkSummaryText(serverId: string | null): {
+  locked: boolean;
+  title: string;
+  body: string | null;
+} {
   const { t } = useTranslation();
-  const { egress } = useEgress(serverId);
-  if (!egress) return null;
+  const { egress } = useEgress(serverId ?? "");
+  if (!egress) return { locked: false, title: t("network.title"), body: null };
   const summary = summarizeEgress(egress);
-  const locked = summary.kind === "locked";
-  const allowed = locked ? summary.allowedHosts.join(", ") : "";
-  let body: string;
-  if (!locked) body = t("network.summary.notEnforced", { count: summary.blockedToday });
-  else if (allowed) {
-    body = t("network.summary.locked", { hosts: allowed, count: summary.blockedToday });
-  } else body = t("network.summary.lockedNothing", { count: summary.blockedToday });
-  return (
-    <View style={styles.summary} testID="network-summary-card">
-      {locked ? (
-        <ThemedShieldCheck size={18} strokeWidth={2} />
-      ) : (
-        <ThemedShieldAlert size={18} strokeWidth={2} />
-      )}
-      <View style={styles.rowText}>
-        <Text style={styles.summaryTitle}>
-          {locked ? t("network.summary.lockedTitle") : t("network.summary.notEnforcedTitle")}
-        </Text>
-        <Text style={styles.summaryBody}>{body}</Text>
-      </View>
-    </View>
-  );
+  if (summary.kind !== "locked") {
+    return {
+      locked: false,
+      title: t("network.summary.notEnforcedTitle"),
+      body: t("network.summary.notEnforced", { count: summary.blockedToday }),
+    };
+  }
+  const hosts = summary.allowedHosts.join(", ");
+  return {
+    locked: true,
+    title: t("network.summary.lockedTitle"),
+    body: hosts
+      ? t("network.summary.locked", { hosts, count: summary.blockedToday })
+      : t("network.summary.lockedNothing", { count: summary.blockedToday }),
+  };
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -332,24 +323,5 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.foreground,
     fontSize: theme.fontSize.base,
     fontFamily: theme.fontFamily.mono,
-  },
-  summary: {
-    flexDirection: "row",
-    gap: theme.spacing[2],
-    padding: theme.spacing[3.5],
-    borderRadius: theme.borderRadius.xl,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface1,
-  },
-  summaryTitle: {
-    color: theme.colors.foreground,
-    fontSize: theme.fontSize.sm,
-    fontWeight: theme.fontWeight.semibold,
-  },
-  summaryBody: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
-    lineHeight: 17,
   },
 }));

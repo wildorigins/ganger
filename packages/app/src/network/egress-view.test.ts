@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EgressStatePayload } from "@ganger/protocol/messages";
-import { groupBlocked, summarizeEgress } from "./egress-view";
+import { groupBlocked, shortHostName, summarizeEgress } from "./egress-view";
 
 function egress(overrides: Partial<EgressStatePayload> = {}): EgressStatePayload {
   return {
@@ -40,7 +40,7 @@ describe("summarizeEgress", () => {
   it("says locked down only when the system enforces the list", () => {
     expect(summarizeEgress(egress())).toEqual({
       kind: "locked",
-      allowedHosts: ["Claude Code", "Codex", "Pushing branches"],
+      allowedHosts: ["Claude", "OpenAI", "GitHub"],
       blockedToday: 3,
     });
     expect(
@@ -78,5 +78,14 @@ describe("groupBlocked", () => {
         fromTerminal: true,
       },
     ]);
+  });
+});
+
+describe("shortHostName", () => {
+  it("names well-known services and keeps addresses", () => {
+    expect(shortHostName("api.anthropic.com")).toBe("Claude");
+    expect(shortHostName("registry.npmjs.org")).toBe("npm");
+    expect(shortHostName("*.example-analytics.io")).toBe("Example-analytics");
+    expect(shortHostName("127.0.0.1")).toBe("127.0.0.1");
   });
 });

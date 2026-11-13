@@ -7,6 +7,7 @@ import {
   Kanban,
   Plus,
   Shield,
+  ShieldAlert,
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react-native";
@@ -29,11 +30,14 @@ import {
   buildSchedulesRoute,
 } from "@/utils/host-routes";
 import type { Theme } from "@/styles/theme";
+import { useShellHostId } from "@/connections/shell-page";
+import { useNetworkSummaryText } from "@/network/egress-panels";
 
 const NAV_ICON_SIZE = 17;
 
 const secondaryIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundSecondary });
 const successIconMapping = (theme: Theme) => ({ color: theme.colors.statusDotSuccess });
+const warningIconMapping = (theme: Theme) => ({ color: theme.colors.statusDotWarning });
 
 function themed(icon: LucideIcon) {
   return withUnistyles(icon);
@@ -49,17 +53,16 @@ const NavIcons = {
   add: themed(Plus),
 };
 const ThemedShieldCheck = themed(ShieldCheck);
+const ThemedShieldAlert = themed(ShieldAlert);
 
 const SELECTED = { selected: true } as const;
 
 /** Runs before the sidebar navigates, so an overlay sidebar can close first. */
 const BeforeNavigateContext = createContext<(() => void) | undefined>(undefined);
 
-function navigateFromSidebar(href: string, beforeNavigate: (() => void) | undefined) {
+function navigateFromSidebar(href: Href, beforeNavigate: (() => void) | undefined) {
   beforeNavigate?.();
-  // Connections and Network are built on their own branch; until they merge, the typed route list
-  // does not know them.
-  router.navigate(href as Href);
+  router.navigate(href);
 }
 
 function parseJobRoute(pathname: string): { serverId: string; agentId: string } | null {
@@ -71,7 +74,7 @@ function parseJobRoute(pathname: string): { serverId: string; agentId: string } 
 interface ShellNavRowProps {
   icon: ThemedIcon;
   label: string;
-  href?: string;
+  href?: Href;
   onPress?: () => void;
   count?: string | number | null;
   active?: boolean;
@@ -120,7 +123,7 @@ function ShellNavRow({
 }
 
 function NetworkCard() {
-  const { t } = useTranslation();
+  const summary = useNetworkSummaryText(useShellHostId());
   const beforeNavigate = useContext(BeforeNavigateContext);
   const handlePress = useCallback(
     () => navigateFromSidebar(buildNetworkRoute(), beforeNavigate),
@@ -133,10 +136,14 @@ function NetworkCard() {
       style={styles.networkCard}
       testID="shell-network-card"
     >
-      <ThemedShieldCheck size={18} strokeWidth={2} uniProps={successIconMapping} />
+      {summary.locked ? (
+        <ThemedShieldCheck size={18} strokeWidth={2} uniProps={successIconMapping} />
+      ) : (
+        <ThemedShieldAlert size={18} strokeWidth={2} uniProps={warningIconMapping} />
+      )}
       <View style={styles.networkCardText}>
-        <Text style={styles.networkCardTitle}>{t("board.shell.networkTitle")}</Text>
-        <Text style={styles.networkCardBody}>{t("board.shell.networkBody")}</Text>
+        <Text style={styles.networkCardTitle}>{summary.title}</Text>
+        {summary.body ? <Text style={styles.networkCardBody}>{summary.body}</Text> : null}
       </View>
     </PressHighlight>
   );

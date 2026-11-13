@@ -46,7 +46,7 @@ export function summarizeEgress(egress: EgressStatePayload): NetworkSummary {
   const allowedHosts = egress.allowed
     .filter((entry) => entry.enabled)
     .sort((a, b) => b.today - a.today)
-    .map((entry) => entry.reason || entry.host);
+    .map((entry) => shortHostName(entry.host));
   return {
     kind: "locked",
     allowedHosts: Array.from(new Set(allowedHosts)).slice(0, 3),
@@ -59,4 +59,24 @@ export function formatTime(iso: string, locale?: string): string {
   return Number.isNaN(date.getTime())
     ? ""
     : date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+}
+
+const KNOWN_NAMES: Record<string, string> = {
+  anthropic: "Claude",
+  claude: "Claude",
+  openai: "OpenAI",
+  chatgpt: "OpenAI",
+  github: "GitHub",
+  githubcopilot: "GitHub",
+  npmjs: "npm",
+};
+
+/** A short name for a host in the sidebar card, such as GitHub for github.com. */
+export function shortHostName(host: string): string {
+  const bare = host.replace(/^\*\./, "");
+  if (/^[\d.:]+$/.test(bare)) return bare;
+  const labels = bare.split(".");
+  const domain = labels.length > 1 ? labels[labels.length - 2] : labels[0];
+  if (!domain) return bare;
+  return KNOWN_NAMES[domain] ?? domain.charAt(0).toUpperCase() + domain.slice(1);
 }
