@@ -19,12 +19,15 @@ import {
 import type { AgentSkillSelection } from "@ganger/protocol/messages";
 import type { SpeechSettingsPatch } from "@ganger/protocol/speech/rpc-schemas";
 import { mergeSpeechSettingsPatch, type SpeechSettingsOwner } from "./speech/speech-settings.js";
+import { deleteProviderSecrets, maskKeyringSecrets } from "./config-secrets.js";
+import { getSecretStore } from "./secret-store.js";
 
 export type { MutableDaemonConfig, MutableDaemonConfigPatch } from "@ganger/protocol/messages";
 
 type MutableDaemonConfig = import("@ganger/protocol/messages").MutableDaemonConfig;
 type MutableDaemonConfigPatch = import("@ganger/protocol/messages").MutableDaemonConfigPatch;
 type ProviderOverride = import("./agent/provider-launch-config.js").ProviderOverride;
+type DaemonSettings = NonNullable<PersistedConfig["daemon"]>;
 
 interface SupportedMutableConfigPatch {
   mcp?: { injectIntoAgents?: boolean };
@@ -218,8 +221,15 @@ function foldConfigProfiles<T extends { agentProfiles?: AgentProfile[] }>(input:
 
 /** The config API boundary: the unchanged app reads profile options from `featureValues`. */
 export function toWireDaemonConfig(config: MutableDaemonConfig): MutableDaemonConfig {
-  if (!config.agentProfiles) return config;
-  return { ...config, agentProfiles: config.agentProfiles.map(withLegacyProfileFeatureValues) };
+  return {
+    ...config,
+    providers: maskKeyringSecrets(config.providers),
+    // Tells the app where a new API key will be kept, for the note beside the key field.
+    secretStorage: getSecretStore().kind,
+    ...(config.agentProfiles
+      ? { agentProfiles: config.agentProfiles.map(withLegacyProfileFeatureValues) }
+      : {}),
+  };
 }
 
 function getValueAtPath(config: MutableDaemonConfig, path: string): unknown {
@@ -443,16 +453,29 @@ export class DaemonConfigStore {
    * changes with it, so a reload does not report the address as needing a restart.
    */
   public persistDaemonListen(listen: string): Promise<void> {
+    return this.persistAppliedDaemonSettings({ listen });
+  }
+
+  /**
+   * Saves `daemon` settings their owner has already applied while running, such
+   * as the network list or job roles, so a reload does not ask for a restart.
+   */
+  public persistAppliedDaemonSettings(patch: Partial<DaemonSettings>): Promise<void> {
     return this.enqueue(async () => {
-      const withListen = (config: PersistedConfig): PersistedConfig => ({
+      const withPatch = (config: PersistedConfig): PersistedConfig => ({
         ...config,
-        daemon: { ...config.daemon, listen },
+        daemon: { ...config.daemon, ...patch },
       });
       const persisted = await loadPersistedConfigAsync(this.gangerHome, this.logger);
-      await savePersistedConfigAsync(this.gangerHome, withListen(persisted), this.logger);
-      this.lastKnownPersisted = withListen(this.lastKnownPersisted);
-      this.startupPersisted = withListen(this.startupPersisted);
+      await savePersistedConfigAsync(this.gangerHome, withPatch(persisted), this.logger);
+      this.lastKnownPersisted = withPatch(this.lastKnownPersisted);
+      this.startupPersisted = withPatch(this.startupPersisted);
     });
+  }
+
+  /** The `daemon` section as last saved by this daemon or read from disk. */
+  public persistedDaemonSettings(): DaemonSettings {
+    return this.lastKnownPersisted.daemon ?? {};
   }
 
   public setAgentSkillSelection(selection: AgentSkillSelection): Promise<MutableDaemonConfig> {
@@ -749,6 +772,7 @@ export class DaemonConfigStore {
     const nextPersisted = merge(persisted);
     const knownNext = merge(this.lastKnownPersisted);
     await savePersistedConfigAsync(this.gangerHome, nextPersisted, this.logger);
+    deleteProviderSecrets(removeProviders);
     return { previous: persisted, knownNext };
   }
 }

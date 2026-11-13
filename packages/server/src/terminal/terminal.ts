@@ -15,6 +15,7 @@ import { basename, delimiter, dirname, extname, join, resolve as resolvePath } f
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createExternalProcessEnv } from "../server/ganger-env.js";
+import { wrapTerminalLaunch } from "./terminal-network.js";
 import {
   resolveExternalProcessPath,
   resolveGangerCliBinDir,
@@ -465,7 +466,9 @@ export function buildTerminalEnvironment(
   );
   const envWithHookCli = injectGangerHookCli(
     envWithAgentHooks,
-    input.gangerHookCliPath === undefined ? resolveGangerCliExecutablePath() : input.gangerHookCliPath,
+    input.gangerHookCliPath === undefined
+      ? resolveGangerCliExecutablePath()
+      : input.gangerHookCliPath,
   );
 
   if (basename(input.shell) !== "zsh") {
@@ -820,12 +823,17 @@ export async function createTerminal(
 
   await assertTerminalCommandCanStart({ command, cwd, env: terminalEnv });
 
-  const ptyProcess = pty.spawn(spawnCommand, spawnArgs, {
+  const launch = await wrapTerminalLaunch({
+    command: spawnCommand,
+    args: spawnArgs,
+    env: terminalEnv,
+  });
+  const ptyProcess = pty.spawn(launch.command, launch.args, {
     name: "xterm-256color",
     cols,
     rows,
     cwd,
-    env: terminalEnv,
+    env: launch.env,
   });
 
   function emitTitleChange(nextTitle: string | undefined): void {

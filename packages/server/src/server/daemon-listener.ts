@@ -18,6 +18,7 @@ import { isFromThisPc } from "./this-pc-only.js";
 export class DaemonListener {
   private primary: { server: net.Server; target: ListenTarget } | null = null;
   private loopback: net.Server | null = null;
+  private readonly extraSockets: Array<{ server: net.Server; path: string }> = [];
   private readonly sockets = new Set<net.Socket>();
 
   constructor(private readonly httpServer: HttpServer) {}
@@ -61,8 +62,23 @@ export class DaemonListener {
     }
   }
 
+  /**
+   * Also accepts connections on a Unix socket, which sandboxed agents reach
+   * through the shared filesystem. It stays when the TCP address changes.
+   */
+  async addUnixSocket(socketPath: string): Promise<void> {
+    await rm(socketPath, { force: true });
+    const server = this.createForwardingServer();
+    await listenOn(server, { path: socketPath });
+    this.extraSockets.push({ server, path: socketPath });
+  }
+
   async close(): Promise<void> {
     await this.closeListeners();
+    for (const extra of this.extraSockets.splice(0)) {
+      await closeServer(extra.server);
+      await rm(extra.path, { force: true });
+    }
     for (const socket of this.sockets) socket.destroy();
     this.sockets.clear();
   }

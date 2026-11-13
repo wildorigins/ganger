@@ -67,6 +67,7 @@ function spawnJsonlRpcProcess(launch: JsonlRpcLaunch): ChildProcessWithoutNullSt
     cwd: launch.cwd,
     envOverlay: launch.env,
     stdio: ["pipe", "pipe", "pipe"],
+    agentNetwork: true,
   });
   assertChildWithPipes(child);
   return child;

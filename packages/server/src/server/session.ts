@@ -2625,6 +2625,7 @@ export class Session {
       this.dispatchCreationMessage(msg, source) ??
       this.dispatchAgentLifecycleMessage(msg) ??
       this.dispatchAgentConfigMessage(msg) ??
+      this.dispatchNetworkAndConnectionMessage(msg) ??
       this.dispatchCheckoutMessage(msg) ??
       this.dispatchWorkspaceLifecycleMessage(msg) ??
       this.dispatchWorkspaceFileMessage(msg, source) ??
@@ -3184,6 +3185,31 @@ export class Session {
     }
   }
 
+  private dispatchNetworkAndConnectionMessage(
+    msg: SessionInboundMessage,
+  ): Promise<void> | undefined {
+    switch (msg.type) {
+      case "daemon.network.get_device_access.request":
+        return this.daemonSession.handleGetDeviceAccessRequest(msg);
+      case "daemon.network.set_device_access.request":
+        return this.daemonSession.handleSetDeviceAccessRequest(msg);
+      case "daemon.network.get_egress.request":
+        return this.daemonSession.handleGetEgressRequest(msg);
+      case "daemon.network.set_egress_host.request":
+        return this.daemonSession.handleSetEgressHostRequest(msg);
+      case "daemon.roles.get_job_roles.request":
+        return this.daemonSession.handleGetJobRolesRequest(msg);
+      case "daemon.roles.set_job_roles.request":
+        return this.daemonSession.handleSetJobRolesRequest(msg);
+      case "providers.openai_compatible.list_models.request":
+        return this.handleListOpenAiCompatibleModels(msg);
+      case "providers.local.list_runtimes.request":
+        return this.handleListLocalModelRuntimes(msg);
+      default:
+        return undefined;
+    }
+  }
+
   private dispatchAgentConfigMessage(msg: SessionInboundMessage): Promise<void> | undefined {
     switch (msg.type) {
       case "set_agent_mode_request":
@@ -3211,14 +3237,6 @@ export class Session {
         return this.daemonSession.handleGetPairingOfferRequest(msg);
       case "daemon.config.reload.request":
         return this.daemonSession.handleConfigReloadRequest(msg);
-      case "daemon.network.get_device_access.request":
-        return this.daemonSession.handleGetDeviceAccessRequest(msg);
-      case "daemon.network.set_device_access.request":
-        return this.daemonSession.handleSetDeviceAccessRequest(msg);
-      case "providers.openai_compatible.list_models.request":
-        return this.handleListOpenAiCompatibleModels(msg);
-      case "providers.local.list_runtimes.request":
-        return this.handleListLocalModelRuntimes(msg);
       case "diagnostics.request":
         return this.daemonSession.handleDiagnosticsRequest(msg);
       case "daemon.update.request":

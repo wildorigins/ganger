@@ -1541,6 +1541,42 @@ export const DaemonNetworkSetDeviceAccessRequestSchema = z.object({
   vpnAddress: z.string().nullable().optional(),
 });
 
+export const DaemonNetworkGetEgressRequestSchema = z.object({
+  type: z.literal("daemon.network.get_egress.request"),
+  requestId: z.string(),
+});
+
+export const DaemonNetworkSetEgressHostRequestSchema = z.object({
+  type: z.literal("daemon.network.set_egress_host.request"),
+  requestId: z.string(),
+  /** A host name or `*.domain`; a new one is added to the list. */
+  host: z.string(),
+  enabled: z.boolean(),
+});
+
+export const JobRoleSchema = z.object({
+  provider: z.string(),
+  model: z.string().optional(),
+});
+
+export const JobRolesSchema = z.object({
+  planner: JobRoleSchema.nullable().optional(),
+  worker: JobRoleSchema.nullable().optional(),
+  reviewer: JobRoleSchema.nullable().optional(),
+});
+
+export const DaemonRolesGetJobRolesRequestSchema = z.object({
+  type: z.literal("daemon.roles.get_job_roles.request"),
+  requestId: z.string(),
+});
+
+export const DaemonRolesSetJobRolesRequestSchema = z.object({
+  type: z.literal("daemon.roles.set_job_roles.request"),
+  requestId: z.string(),
+  /** Roles to change; null clears one, a missing one stays as it is. */
+  roles: JobRolesSchema,
+});
+
 export const ProvidersOpenAiCompatibleListModelsRequestSchema = z.object({
   type: z.literal("providers.openai_compatible.list_models.request"),
   requestId: z.string(),
@@ -3449,6 +3485,10 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   DaemonNetworkSetDeviceAccessRequestSchema,
   ProvidersOpenAiCompatibleListModelsRequestSchema,
   ProvidersLocalListRuntimesRequestSchema,
+  DaemonNetworkGetEgressRequestSchema,
+  DaemonNetworkSetEgressHostRequestSchema,
+  DaemonRolesGetJobRolesRequestSchema,
+  DaemonRolesSetJobRolesRequestSchema,
   DiagnosticsRequestSchema,
   PluginCatalogGetRequestSchema,
   PluginListRequestSchema,
@@ -3852,6 +3892,10 @@ export const ServerInfoStatusPayloadSchema = z
         deviceAccess: z.boolean().optional(),
         // COMPAT(apiKeyConnections): added in v0.16.0, remove gate after 2027-11-13.
         apiKeyConnections: z.boolean().optional(),
+        // COMPAT(agentEgress): added in v0.16.0, remove gate after 2027-11-13.
+        agentEgress: z.boolean().optional(),
+        // COMPAT(jobRoles): added in v0.16.0, remove gate after 2027-11-13.
+        jobRoles: z.boolean().optional(),
         // COMPAT(speechSettings): added in v0.12.0, remove gate after 2027-04-18.
         speechSettings: z.boolean().optional(),
         // COMPAT(plugins): added in v0.3.0, remove gate after 2027-08-07.
@@ -5426,6 +5470,65 @@ export const DaemonNetworkSetDeviceAccessResponseSchema = z.object({
       /** Why the change did not happen; `access` then shows what is still in effect. */
       error: z.string().nullable(),
     })
+    .passthrough(),
+});
+
+const EgressStateSchema = z.object({
+  enforcement: z.object({
+    /** True only when agents run in a sandbox whose one way out is Ganger's proxy. */
+    enforced: z.boolean(),
+    /** Why blocking is off on this system, when it is. */
+    reason: z.string().nullable(),
+    /** Agents the user has that run outside the sandbox, such as OpenCode. */
+    uncovered: z.array(z.string()).optional(),
+  }),
+  allowed: z.array(
+    z.object({
+      host: z.string(),
+      enabled: z.boolean(),
+      source: z.string(),
+      /** What needs it, such as "Claude Code". Empty for an address the user added. */
+      reason: z.string(),
+      /** Requests let through today. */
+      today: z.number(),
+    }),
+  ),
+  blocked: z.array(
+    z.object({
+      host: z.string(),
+      at: z.string(),
+      agentId: z.string().nullable(),
+      agentTitle: z.string().nullable(),
+    }),
+  ),
+  today: z.object({ allowed: z.number(), blocked: z.number() }),
+});
+
+export const DaemonNetworkGetEgressResponseSchema = z.object({
+  type: z.literal("daemon.network.get_egress.response"),
+  payload: z.object({ requestId: z.string(), egress: EgressStateSchema }).passthrough(),
+});
+
+export const DaemonNetworkSetEgressHostResponseSchema = z.object({
+  type: z.literal("daemon.network.set_egress_host.response"),
+  payload: z
+    .object({
+      requestId: z.string(),
+      egress: EgressStateSchema.nullable(),
+      error: z.string().nullable(),
+    })
+    .passthrough(),
+});
+
+export const DaemonRolesGetJobRolesResponseSchema = z.object({
+  type: z.literal("daemon.roles.get_job_roles.response"),
+  payload: z.object({ requestId: z.string(), roles: JobRolesSchema }).passthrough(),
+});
+
+export const DaemonRolesSetJobRolesResponseSchema = z.object({
+  type: z.literal("daemon.roles.set_job_roles.response"),
+  payload: z
+    .object({ requestId: z.string(), roles: JobRolesSchema, error: z.string().nullable() })
     .passthrough(),
 });
 
@@ -7293,6 +7396,10 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   DaemonNetworkSetDeviceAccessResponseSchema,
   ProvidersOpenAiCompatibleListModelsResponseSchema,
   ProvidersLocalListRuntimesResponseSchema,
+  DaemonNetworkGetEgressResponseSchema,
+  DaemonNetworkSetEgressHostResponseSchema,
+  DaemonRolesGetJobRolesResponseSchema,
+  DaemonRolesSetJobRolesResponseSchema,
   DiagnosticsResponseSchema,
   GetDaemonConfigResponseMessageSchema,
   SetDaemonConfigResponseMessageSchema,
@@ -7559,6 +7666,9 @@ export type DaemonNetworkSetDeviceAccessResponse = z.infer<
   typeof DaemonNetworkSetDeviceAccessResponseSchema
 >;
 export type LocalModelRuntimePayload = z.infer<typeof LocalModelRuntimeSchema>;
+export type EgressStatePayload = z.infer<typeof EgressStateSchema>;
+export type JobRole = z.infer<typeof JobRoleSchema>;
+export type JobRoles = z.infer<typeof JobRolesSchema>;
 export type DaemonConfigReloadResponse = z.infer<typeof DaemonConfigReloadResponseSchema>;
 export type DiagnosticsResponse = z.infer<typeof DiagnosticsResponseSchema>;
 export type GetProvidersSnapshotResponseMessage = z.infer<

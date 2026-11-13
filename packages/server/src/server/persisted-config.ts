@@ -1,4 +1,6 @@
 import { readFile } from "node:fs/promises";
+import { hydrateConfigSecrets, storeConfigSecrets } from "./config-secrets.js";
+import { KEYRING_PLACEHOLDER, SECRET_ENV_KEYS, getSecretStore } from "./secret-store.js";
 import { PluginRegistriesSchema } from "@ganger/protocol/plugin-registry";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -233,6 +235,13 @@ function normalizeAgentProviders(value: unknown): unknown {
   };
 }
 
+const JobRoleSchema = z
+  .object({
+    provider: z.string().min(1),
+    model: z.string().min(1).optional(),
+  })
+  .strict();
+
 export const PersistedConfigSchema = z
   .object({
     $schema: z.string().optional(),
@@ -244,6 +253,30 @@ export const PersistedConfigSchema = z
     daemon: z
       .object({
         listen: z.string().optional(),
+        network: z
+          .object({
+            allow: z
+              .array(z.string())
+              .optional()
+              .describe(
+                "Addresses agents may reach besides the ones Ganger allows for your agents, such as api.example.com or *.example.com.",
+              ),
+            off: z
+              .array(z.string())
+              .optional()
+              .describe("Addresses agents may not reach, including ones Ganger allows by default."),
+          })
+          .strict()
+          .optional(),
+        jobRoles: z
+          .object({
+            planner: JobRoleSchema.optional(),
+            worker: JobRoleSchema.optional(),
+            reviewer: JobRoleSchema.optional(),
+          })
+          .strict()
+          .optional()
+          .describe("The default provider and model for planning, working on and reviewing jobs."),
         hostnames: z.union([z.literal(true), z.array(z.string())]).optional(),
         allowedHosts: z.union([z.literal(true), z.array(z.string())]).optional(),
         trustedProxies: z
@@ -572,7 +605,7 @@ function parseConfigFile(configPath: string, raw: string, logger?: LoggerLike): 
       .join("\n");
     throw new Error(`[Config] Invalid config in ${configPath}:\n${issues}`);
   }
-  return result.data as PersistedConfig;
+  return hydrateConfigSecrets(result.data as PersistedConfig);
 }
 
 /** Editors such as Windows Notepad save UTF-8 with a byte order mark, which JSON.parse rejects. */
@@ -678,7 +711,40 @@ function serializePersistedConfig(config: PersistedConfig): string {
     throw new Error(`[Config] Invalid config to save:\n${issues}`);
   }
 
-  return JSON.stringify(result.data, null, 2) + "\n";
+  return JSON.stringify(storeConfigSecrets(result.data), null, 2) + "\n";
+}
+
+/**
+ * Moves API keys that config.json still holds in plain text into the keyring,
+ * when there is one. Runs when the daemon starts.
+ */
+export async function migrateConfigSecrets(
+  gangerHome: string,
+  logger?: LoggerLike,
+): Promise<boolean> {
+  if (getSecretStore().kind !== "keyring") return false;
+  const configPath = getConfigPath(gangerHome);
+  let raw: string;
+  try {
+    raw = await readFile(configPath, "utf-8");
+  } catch {
+    return false;
+  }
+  const plain = parseConfigText(raw) as {
+    agents?: { providers?: Record<string, { env?: Record<string, string> }> };
+  };
+  const holdsPlainKey = Object.values(plain.agents?.providers ?? {}).some((provider) =>
+    SECRET_ENV_KEYS.some((key) => {
+      const value = provider.env?.[key];
+      return (
+        value !== undefined && value !== "" && value !== "local" && value !== KEYRING_PLACEHOLDER
+      );
+    }),
+  );
+  if (!holdsPlainKey) return false;
+  await savePersistedConfigAsync(gangerHome, parseConfigFile(configPath, raw), logger);
+  getLogger(logger)?.info("Moved API keys from config.json to the keyring");
+  return true;
 }
 
 export async function savePersistedConfigAsync(

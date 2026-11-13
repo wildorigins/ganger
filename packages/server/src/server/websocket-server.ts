@@ -2039,6 +2039,10 @@ export class VoiceAssistantWebSocketServer {
         deviceAccess: this.daemonRuntimeConfig?.deviceAccess !== undefined,
         // COMPAT(apiKeyConnections): added in v0.16.0, remove gate after 2027-11-13.
         apiKeyConnections: true,
+        // COMPAT(agentEgress): added in v0.16.0, remove gate after 2027-11-13.
+        agentEgress: this.daemonRuntimeConfig?.agentNetwork !== undefined,
+        // COMPAT(jobRoles): added in v0.16.0, remove gate after 2027-11-13.
+        jobRoles: this.daemonRuntimeConfig?.jobRoles !== undefined,
         // COMPAT(speechSettings): added in v0.12.0, remove gate after 2027-04-18.
         speechSettings: true,
         // COMPAT(plugins): added in v0.3.0, remove gate after 2027-08-07.

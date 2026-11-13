@@ -5,6 +5,8 @@ import { getPidLockInfo } from "../../pid-lock.js";
 import { readUnconfirmedTerminalCleanup } from "../../../terminal/terminal-worker-reaper.js";
 import { generateLocalPairingOffer } from "../../pairing-offer.js";
 import type { DeviceAccessController, DeviceAccessState } from "../../device-access-controller.js";
+import type { AgentNetworkController } from "../../egress/controller.js";
+import type { JobRoles } from "@ganger/protocol/messages";
 import {
   collectDaemonDiagnostics,
   type DaemonWebSocketRuntimeDiagnosticSnapshot,
@@ -20,6 +22,14 @@ export interface DaemonRuntimeConfig {
   worktreesRoot?: string;
   desktopManaged?: boolean;
   deviceAccess?: DeviceAccessController;
+  agentNetwork?: AgentNetworkController;
+  jobRoles?: JobRolesStore;
+}
+
+/** The default provider and model for planning, working on and reviewing jobs. */
+export interface JobRolesStore {
+  get(): JobRoles;
+  set(patch: JobRoles): Promise<JobRoles>;
 }
 
 export interface DaemonSessionHost {
@@ -222,13 +232,88 @@ export class DaemonSession {
     });
   }
 
+  async handleGetEgressRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.network.get_egress.request" }>,
+  ): Promise<void> {
+    const agentNetwork = this.daemonRuntimeConfig?.agentNetwork;
+    if (!agentNetwork) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    this.host.emit({
+      type: "daemon.network.get_egress.response",
+      payload: { requestId: msg.requestId, egress: await agentNetwork.getState() },
+    });
+  }
+
+  async handleSetEgressHostRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.network.set_egress_host.request" }>,
+  ): Promise<void> {
+    const agentNetwork = this.daemonRuntimeConfig?.agentNetwork;
+    if (!agentNetwork) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    try {
+      const egress = await agentNetwork.setHost(msg.host, msg.enabled);
+      this.host.emit({
+        type: "daemon.network.set_egress_host.response",
+        payload: { requestId: msg.requestId, egress, error: null },
+      });
+    } catch (error) {
+      this.host.emit({
+        type: "daemon.network.set_egress_host.response",
+        payload: {
+          requestId: msg.requestId,
+          egress: null,
+          error: error instanceof Error ? error.message : String(error),
+        },
+      });
+    }
+  }
+
+  async handleGetJobRolesRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.roles.get_job_roles.request" }>,
+  ): Promise<void> {
+    const jobRoles = this.daemonRuntimeConfig?.jobRoles;
+    if (!jobRoles) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    this.host.emit({
+      type: "daemon.roles.get_job_roles.response",
+      payload: { requestId: msg.requestId, roles: jobRoles.get() },
+    });
+  }
+
+  async handleSetJobRolesRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.roles.set_job_roles.request" }>,
+  ): Promise<void> {
+    const jobRoles = this.daemonRuntimeConfig?.jobRoles;
+    if (!jobRoles) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    let error: string | null = null;
+    let roles = jobRoles.get();
+    try {
+      roles = await jobRoles.set(msg.roles);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    }
+    this.host.emit({
+      type: "daemon.roles.set_job_roles.response",
+      payload: { requestId: msg.requestId, roles, error },
+    });
+  }
+
   private emitUnsupported(requestId: string, requestType: SessionInboundMessage["type"]): void {
     this.host.emit({
       type: "rpc_error",
       payload: {
         requestId,
         requestType,
-        error: "This host cannot change who can reach it.",
+        error: "Update the host to use this.",
         code: "handler_error",
       },
     });

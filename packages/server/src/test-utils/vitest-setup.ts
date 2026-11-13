@@ -8,6 +8,8 @@ dotenv.config({ path: path.resolve(serverRoot, ".env.test"), override: true });
 dotenv.config({ path: path.resolve(serverRoot, "../.env") });
 
 process.env.GANGER_SUPERVISED = "0";
+// Tests never write API keys into the real keyring of the machine running them.
+process.env.GANGER_SECRET_STORE = "config";
 process.env.GIT_TERMINAL_PROMPT = "0";
 process.env.GIT_SSH_COMMAND = "ssh -oBatchMode=yes";
 process.env.SSH_ASKPASS = "/usr/bin/false";
