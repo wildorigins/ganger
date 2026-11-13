@@ -708,6 +708,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.foregroundSecondary,
   },
   footer: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
