@@ -106,6 +106,7 @@ export const zhCN: TranslationResources = {
       title: "此系统上的拦截已关闭",
     },
     summary: {
+      more: "另外 {{count}} 个",
       notEnforced_other: "此系统无法让智能体只用列表中的地址。今天拒绝了 {{count}} 次调用。",
       notEnforced_one: "此系统无法让智能体只用列表中的地址。今天拒绝了 {{count}} 次调用。",
       notEnforcedTitle: "网络未锁定",

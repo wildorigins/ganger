@@ -46,12 +46,33 @@ export function summarizeEgress(egress: EgressStatePayload): NetworkSummary {
   const allowedHosts = egress.allowed
     .filter((entry) => entry.enabled)
     .sort((a, b) => b.today - a.today)
-    .map((entry) => shortHostName(entry.host));
+    // An address such as 127.0.0.1 reads better as what uses it, such as Ollama.
+    .map((entry) =>
+      /^[\d.:]+$/.test(entry.host) && entry.reason ? entry.reason : shortHostName(entry.host),
+    );
   return {
     kind: "locked",
-    allowedHosts: Array.from(new Set(allowedHosts)).slice(0, 3),
+    allowedHosts: Array.from(new Set(allowedHosts)),
     blockedToday,
   };
+}
+
+/**
+ * "Claude, OpenAI and GitHub": at most three names, then "and N more", joined
+ * the way the language joins a list.
+ */
+export function joinNames(
+  names: readonly string[],
+  locale: string,
+  more: (count: number) => string,
+) {
+  const shown = names.slice(0, 3);
+  const parts = names.length > 3 ? [...shown, more(names.length - 3)] : shown;
+  try {
+    return new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(parts);
+  } catch {
+    return parts.join(", ");
+  }
 }
 
 export function formatTime(iso: string, locale?: string): string {

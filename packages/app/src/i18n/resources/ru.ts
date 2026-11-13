@@ -110,6 +110,7 @@ export const ru: TranslationResources = {
       title: "Блокировка на этой системе выключена",
     },
     summary: {
+      more: "ещё {{count}}",
       notEnforced_other:
         "Эта система не может удерживать агентов в рамках списка. Отклонено сегодня: {{count}}.",
       notEnforced_one:

@@ -112,6 +112,7 @@ export const ja: TranslationResources = {
       title: "このシステムではブロックがオフです",
     },
     summary: {
+      more: "ほか {{count}} 件",
       notEnforced_other:
         "このシステムではエージェントをリストに従わせられません。今日は {{count}} 件を拒否しました。",
       notEnforced_one:

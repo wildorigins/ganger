@@ -110,6 +110,7 @@ export const es: TranslationResources = {
       title: "El bloqueo está desactivado en este sistema",
     },
     summary: {
+      more: "{{count}} más",
       notEnforced_other:
         "Este sistema no puede limitar a los agentes a la lista. Hoy se rechazaron {{count}} llamadas.",
       notEnforced_one:

@@ -110,6 +110,7 @@ export const ptBR: TranslationResources = {
       title: "O bloqueio está desligado neste sistema",
     },
     summary: {
+      more: "mais {{count}}",
       notEnforced_other:
         "Este sistema não consegue prender os agentes à lista. {{count}} chamadas foram recusadas hoje.",
       notEnforced_one:

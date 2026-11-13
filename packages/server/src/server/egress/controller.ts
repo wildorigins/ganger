@@ -19,6 +19,7 @@ import {
   detectSandbox,
   writeAgentNetworkRuntime,
   writeSandboxEntry,
+  writeSshHelper,
   type AgentNetworkRuntime,
   type SandboxStatus,
 } from "./sandbox.js";
@@ -104,6 +105,7 @@ export class AgentNetworkController {
       bwrapPath: this.status.enforced ? this.status.bwrapPath : null,
       nodePath: process.execPath,
       entryPath: sandboxed ? await writeSandboxEntry(runtimeDir) : "",
+      sshHelperPath: process.platform === "win32" ? "" : await writeSshHelper(runtimeDir),
       proxyPort: this.proxy.port,
       proxySocket: this.proxy.socketPath,
       daemonPort: input.daemonPort,

@@ -45,6 +45,7 @@ const PROVIDER_HOSTS: Record<string, { label: string; hosts: string[] }> = {
 
 const ALWAYS: DefaultHost[] = [
   { host: "github.com", reason: "Pushing branches and opening pull requests" },
+  { host: "ssh.github.com", reason: "Git over SSH on port 443" },
   { host: "registry.npmjs.org", reason: "Installing packages" },
 ];
 

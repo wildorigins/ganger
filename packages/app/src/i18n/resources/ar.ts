@@ -108,6 +108,7 @@ export const ar: TranslationResources = {
       title: "الحظر متوقف على هذا النظام",
     },
     summary: {
+      more: "{{count}} أخرى",
       notEnforced_other: "لا يستطيع هذا النظام إلزام الوكلاء بالقائمة. رُفضت اليوم {{count}} اتصالات.",
       notEnforced_one: "لا يستطيع هذا النظام إلزام الوكلاء بالقائمة. رُفض اليوم {{count}} اتصال.",
       notEnforcedTitle: "الشبكة غير مقفلة",

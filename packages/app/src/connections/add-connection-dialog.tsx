@@ -1,3 +1,4 @@
+import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
@@ -374,6 +375,7 @@ function ApiKeyTab({
           autoCapitalize="none"
           autoCorrect={false}
           style={styles.input}
+          dataSet={CODE_SURFACE_DATASET}
           accessibilityLabel={t("connections.dialog.address")}
           testID="add-connection-address"
         />
@@ -387,6 +389,7 @@ function ApiKeyTab({
           autoCorrect={false}
           secureTextEntry
           style={styles.input}
+          dataSet={CODE_SURFACE_DATASET}
           accessibilityLabel={t("connections.dialog.key")}
           testID="add-connection-key"
         />
@@ -612,6 +615,7 @@ function ModelChecklist({
           autoCapitalize="none"
           autoCorrect={false}
           style={styles.input}
+          dataSet={CODE_SURFACE_DATASET}
           accessibilityLabel={t("connections.dialog.searchModels")}
         />
       ) : null}
@@ -653,7 +657,7 @@ function ModelCheckRow({
       <View style={checked ? styles.checkboxChecked : styles.checkbox}>
         {checked ? <ThemedCheck size={13} strokeWidth={3} /> : null}
       </View>
-      <Text style={styles.modelId} numberOfLines={1}>
+      <Text style={styles.modelId} dataSet={CODE_SURFACE_DATASET} numberOfLines={1}>
         {model}
       </Text>
     </PressHighlight>

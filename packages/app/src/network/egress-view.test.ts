@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EgressStatePayload } from "@ganger/protocol/messages";
-import { groupBlocked, shortHostName, summarizeEgress } from "./egress-view";
+import { groupBlocked, joinNames, shortHostName, summarizeEgress } from "./egress-view";
 
 function egress(overrides: Partial<EgressStatePayload> = {}): EgressStatePayload {
   return {
@@ -87,5 +87,16 @@ describe("shortHostName", () => {
     expect(shortHostName("registry.npmjs.org")).toBe("npm");
     expect(shortHostName("*.example-analytics.io")).toBe("Example-analytics");
     expect(shortHostName("127.0.0.1")).toBe("127.0.0.1");
+  });
+});
+
+describe("joinNames", () => {
+  const more = (count: number) => `${count} more`;
+  it("names up to three, then says how many more", () => {
+    expect(joinNames(["Claude", "OpenAI", "GitHub"], "en", more)).toBe(
+      "Claude, OpenAI, and GitHub",
+    );
+    expect(joinNames(["Claude", "GitHub"], "en-GB", more)).toBe("Claude and GitHub");
+    expect(joinNames(["A", "B", "C", "D", "E"], "en-GB", more)).toBe("A, B, C and 2 more");
   });
 });

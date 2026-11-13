@@ -1,3 +1,4 @@
+import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
@@ -8,7 +9,13 @@ import { AdaptiveTextInput } from "@/components/adaptive-text-input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { PagePanel } from "@/connections/page-parts";
-import { formatTime, groupBlocked, summarizeEgress, type BlockedHostView } from "./egress-view";
+import {
+  formatTime,
+  groupBlocked,
+  joinNames,
+  summarizeEgress,
+  type BlockedHostView,
+} from "./egress-view";
 import { useEgress, type EgressControls } from "./use-egress";
 
 const ThemedGlobe = withUnistyles(Globe, (theme) => ({ color: theme.colors.foregroundMuted }));
@@ -94,7 +101,7 @@ function AllowedRow({
     <View style={styles.row} testID={`network-allowed-${entry.host}`}>
       <Icon size={17} strokeWidth={2} />
       <View style={styles.rowText}>
-        <Text style={styles.host} numberOfLines={1}>
+        <Text style={styles.host} dataSet={CODE_SURFACE_DATASET} numberOfLines={1}>
           {entry.host}
         </Text>
         <Text style={styles.rowHint} numberOfLines={1}>
@@ -129,6 +136,7 @@ function AddAddressRow({ controls, onDone }: { controls: EgressControls; onDone:
         autoCorrect={false}
         autoFocus
         style={styles.input}
+        dataSet={CODE_SURFACE_DATASET}
         accessibilityLabel={t("network.allowed.add")}
         testID="network-add-address-input"
       />
@@ -196,7 +204,7 @@ function BlockedRow({
     <View style={styles.row} testID={`network-blocked-${entry.host}`}>
       <ThemedBan size={17} strokeWidth={2} />
       <View style={styles.rowText}>
-        <Text style={styles.host} numberOfLines={1}>
+        <Text style={styles.host} dataSet={CODE_SURFACE_DATASET} numberOfLines={1}>
           {entry.host}
         </Text>
         <Text style={styles.rowHint} numberOfLines={2}>
@@ -220,7 +228,7 @@ export function useNetworkSummaryText(serverId: string | null): {
   title: string;
   body: string | null;
 } {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { egress } = useEgress(serverId ?? "");
   if (!egress) return { locked: false, title: t("network.title"), body: null };
   const summary = summarizeEgress(egress);
@@ -231,7 +239,9 @@ export function useNetworkSummaryText(serverId: string | null): {
       body: t("network.summary.notEnforced", { count: summary.blockedToday }),
     };
   }
-  const hosts = summary.allowedHosts.join(", ");
+  const hosts = joinNames(summary.allowedHosts, i18n.language, (count) =>
+    t("network.summary.more", { count }),
+  );
   return {
     locked: true,
     title: t("network.summary.lockedTitle"),

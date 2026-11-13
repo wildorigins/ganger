@@ -13,6 +13,8 @@ export interface AgentNetworkRuntime {
   bwrapPath: string | null;
   nodePath: string;
   entryPath: string;
+  /** Tunnels SSH through the proxy, for git over SSH. Empty on Windows. */
+  sshHelperPath: string;
   proxyPort: number;
   proxySocket: string | null;
   /** The daemon's port on 127.0.0.1, which agents use for Ganger's tools. */
@@ -31,18 +33,19 @@ export interface Launch {
 const PROXY_VARIABLES = ["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"];
 const NO_PROXY = "localhost,127.0.0.1,::1";
 
+/**
+ * Only the network is the sandbox's own. Processes stay in the user's process
+ * view, so dev servers started elsewhere can be seen and stopped from inside.
+ */
 export const SANDBOX_BWRAP_ARGS = [
   "--die-with-parent",
   "--unshare-net",
-  "--unshare-pid",
   "--bind",
   "/",
   "/",
   "--dev-bind",
   "/dev",
   "/dev",
-  "--proc",
-  "/proc",
 ];
 
 /**
@@ -114,10 +117,14 @@ export function buildAgentLaunch(
 ): Launch {
   const agentTag = tag ?? (launch.env.GANGER_AGENT_ID || "agent");
   const url = proxyUrl(runtime, agentTag);
+  const authorization = Buffer.from(`${encodeURIComponent(agentTag)}:x`).toString("base64");
   const env: Record<string, string | undefined> = { ...launch.env, NO_PROXY, no_proxy: NO_PROXY };
   for (const name of PROXY_VARIABLES) {
     env[name] = url;
     env[name.toLowerCase()] = url;
+  }
+  if (runtime.sshHelperPath) {
+    env.GIT_SSH_COMMAND = gitSshCommand(runtime, authorization);
   }
   if (!runtime.bwrapPath || !runtime.proxySocket) return { ...launch, env };
 
@@ -131,23 +138,42 @@ export function buildAgentLaunch(
       port,
       socket: runtime.proxySocket,
       connect: `127.0.0.1:${port}`,
-      authorization: `Basic ${Buffer.from(`${encodeURIComponent(agentTag)}:x`).toString("base64")}`,
+      authorization: `Basic ${authorization}`,
     });
   }
   const spec: SandboxSpec = { forwards };
+  // The shell starts the forwarder, waits until it listens, then becomes the
+  // agent: the agent is Bubblewrap's own child, so it dies with the sandbox.
+  const script = `${electronNode()}"$0" "$1" "$$" "$2" || exit 125; shift 2; exec "$@"`;
   return {
     command: runtime.bwrapPath,
     args: [
       ...SANDBOX_BWRAP_ARGS,
       "--",
+      "/bin/sh",
+      "-c",
+      script,
       runtime.nodePath,
       runtime.entryPath,
       JSON.stringify(spec),
       launch.command,
       ...launch.args,
     ],
-    env: process.versions.electron ? { ...env, ELECTRON_RUN_AS_NODE: "1" } : env,
+    env,
   };
+}
+
+function electronNode(): string {
+  return process.versions.electron ? "ELECTRON_RUN_AS_NODE=1 " : "";
+}
+
+/**
+ * git's SSH command with a ProxyCommand through Ganger's proxy. The user's own
+ * ~/.ssh/config and SSH_AUTH_SOCK still apply; only the way out changes.
+ */
+export function gitSshCommand(runtime: AgentNetworkRuntime, authorization: string): string {
+  const proxyCommand = `${electronNode()}"${runtime.nodePath}" "${runtime.sshHelperPath}" ${runtime.proxyPort} ${authorization} %h %p`;
+  return `ssh -o 'ProxyCommand=${proxyCommand}'`;
 }
 
 export interface SandboxForward {
@@ -163,15 +189,15 @@ interface SandboxSpec {
 }
 
 /**
- * Runs first inside the sandbox: opens the forwarded ports on 127.0.0.1, then
- * starts the agent and passes on its exit code and stop signals.
+ * Runs first inside the sandbox. Started with the agent's process id, it starts
+ * a copy of itself in the background that opens the forwarded ports on
+ * 127.0.0.1, returns once they listen, and the copy stops when the agent does.
  */
 export const SANDBOX_ENTRY_SOURCE = `import net from "node:net";
-import { constants } from "node:os";
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-const [specJson, command, ...args] = process.argv.slice(2);
-const spec = JSON.parse(specJson);
+const [mode, ...rest] = process.argv.slice(2);
 
 function tunnel(client, forward) {
   const upstream = net.connect(forward.socket);
@@ -209,32 +235,76 @@ function tunnel(client, forward) {
   });
 }
 
-await Promise.all(
-  spec.forwards.map(
-    (forward) =>
-      new Promise((resolve, reject) => {
-        const server = net.createServer((client) => tunnel(client, forward));
-        server.once("error", reject);
-        server.listen(forward.port, "127.0.0.1", () => {
-          server.unref();
-          resolve();
-        });
-      }),
-  ),
-);
-
-delete process.env.ELECTRON_RUN_AS_NODE;
-const child = spawn(command, args, { stdio: "inherit" });
-for (const signal of ["SIGTERM", "SIGINT", "SIGHUP", "SIGQUIT", "SIGUSR1", "SIGUSR2"]) {
-  process.on(signal, () => child.kill(signal));
+async function serve(agentPid, spec) {
+  await Promise.all(
+    spec.forwards.map(
+      (forward) =>
+        new Promise((resolve, reject) => {
+          const server = net.createServer((client) => tunnel(client, forward));
+          server.once("error", reject);
+          server.listen(forward.port, "127.0.0.1", resolve);
+        }),
+    ),
+  );
+  process.stdout.write("ready\\n");
+  setInterval(() => {
+    try {
+      process.kill(agentPid, 0);
+    } catch {
+      process.exit(0);
+    }
+  }, 1000);
 }
-child.on("error", (error) => {
-  process.stderr.write(String(error.message) + "\\n");
-  process.exit(127);
+
+if (mode === "--serve") {
+  await serve(Number(rest[0]), JSON.parse(rest[1]));
+} else {
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "--serve", mode, rest[0]], {
+    detached: true,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  child.stdout.on("data", (chunk) => {
+    if (!String(chunk).includes("ready")) return;
+    child.stdout.destroy();
+    child.unref();
+    process.exit(0);
+  });
+  child.on("exit", () => process.exit(1));
+}
+`;
+
+/**
+ * ssh's ProxyCommand: opens a CONNECT tunnel through Ganger's proxy to the
+ * host and port ssh asks for, then joins it to ssh's stdin and stdout.
+ */
+export const SSH_HELPER_SOURCE = `import net from "node:net";
+
+const [proxyPort, authorization, host, port] = process.argv.slice(2);
+const target = host.includes(":") ? "[" + host + "]:" + port : host + ":" + port;
+const socket = net.connect(Number(proxyPort), "127.0.0.1", () => {
+  socket.write("CONNECT " + target + " HTTP/1.1\\r\\nHost: " + target + "\\r\\nProxy-Authorization: Basic " + authorization + "\\r\\n\\r\\n");
 });
-child.on("exit", (code, signal) => {
-  process.exit(code ?? 128 + ((signal && constants.signals[signal]) || 1));
+let buffered = Buffer.alloc(0);
+const onData = (chunk) => {
+  buffered = Buffer.concat([buffered, chunk]);
+  const end = buffered.indexOf("\\r\\n\\r\\n");
+  if (end < 0) return;
+  socket.off("data", onData);
+  if (!/^HTTP\\/1\\.[01] 200/.test(buffered.toString("latin1", 0, end))) {
+    process.stderr.write("Ganger blocked " + host + ". To let agents reach it, allow it in Ganger under Network.\\n");
+    process.exit(1);
+  }
+  const rest = buffered.subarray(end + 4);
+  if (rest.length > 0) process.stdout.write(rest);
+  socket.pipe(process.stdout);
+  process.stdin.pipe(socket);
+};
+socket.on("data", onData);
+socket.on("error", (error) => {
+  process.stderr.write(error.message + "\\n");
+  process.exit(1);
 });
+socket.on("close", () => process.exit(0));
 `;
 
 export async function writeSandboxEntry(runtimeDir: string): Promise<string> {
@@ -242,6 +312,13 @@ export async function writeSandboxEntry(runtimeDir: string): Promise<string> {
   const entryPath = path.join(runtimeDir, "sandbox-entry.mjs");
   await writeFile(entryPath, SANDBOX_ENTRY_SOURCE, { mode: 0o644 });
   return entryPath;
+}
+
+export async function writeSshHelper(runtimeDir: string): Promise<string> {
+  await mkdir(runtimeDir, { recursive: true });
+  const helperPath = path.join(runtimeDir, "ssh-proxy.mjs");
+  await writeFile(helperPath, SSH_HELPER_SOURCE, { mode: 0o644 });
+  return helperPath;
 }
 
 /**

@@ -105,6 +105,7 @@ export const en = {
       title: "Blocking is off on this system",
     },
     summary: {
+      more: "{{count}} more",
       notEnforced_other:
         "This system cannot hold agents to the list. {{count}} calls were refused today.",
       notEnforced_one:

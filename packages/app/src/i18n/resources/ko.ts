@@ -110,6 +110,7 @@ export const ko: TranslationResources = {
       title: "이 시스템에서는 차단이 꺼져 있습니다",
     },
     summary: {
+      more: "외 {{count}}개",
       notEnforced_other:
         "이 시스템에서는 에이전트를 목록에 묶어 둘 수 없습니다. 오늘 {{count}}건을 거부했습니다.",
       notEnforced_one:
