@@ -2,7 +2,14 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { Logger } from "pino";
 import { z } from "zod";
-import { readJobLimits, type JobCheckpoint, type JobState } from "@ganger/protocol/jobs";
+import {
+  DEFAULT_JOB_DEFAULTS,
+  readJobLimits,
+  readJobPermissions,
+  type JobCheckpoint,
+  type JobDefaults,
+  type JobState,
+} from "@ganger/protocol/jobs";
 import type { AgentProvider, AgentUsage } from "../agent/agent-sdk-types.js";
 import type { AgentManager, AgentManagerEvent, ManagedAgent } from "../agent/agent-manager.js";
 import { writeFileAtomic } from "../atomic-file.js";
@@ -40,6 +47,13 @@ const JobRecordSchema = z.object({
   /** Where the limits count from: the job's start, or the last time it stopped by itself. */
   limitBase: z.object({ runningMs: z.number(), tokens: z.number() }),
   checkpoints: z.array(StoredCheckpointSchema),
+  /** The defaults when the job started; later changes to the defaults leave it alone. */
+  defaults: z
+    .object({
+      permissions: z.record(z.string(), z.enum(["allowed", "ask", "never"])),
+      limits: z.object({ minutes: z.number(), tokens: z.number() }),
+    })
+    .optional(),
 });
 type JobRecord = z.infer<typeof JobRecordSchema>;
 
@@ -55,6 +69,8 @@ export interface JobSupervisorOptions {
   now?: () => Date;
   git?: RunGitCommand;
   checkIntervalMs?: number;
+  /** The levels and limits a job has until it sets its own, read each time they are needed. */
+  defaults?: () => JobDefaults;
 }
 
 // OpenAI-style usage counts cached input inside the input total; Anthropic-style keeps it apart.
@@ -118,6 +134,7 @@ export class JobSupervisor {
   private readonly now: () => Date;
   private readonly git: RunGitCommand | undefined;
   private readonly checkIntervalMs: number;
+  private readonly defaults: () => JobDefaults;
   private readonly records = new Map<string, JobRecord>();
   private readonly queues = new Map<string, Promise<unknown>>();
   /** Tokens the running turn has reported so far, before the turn's own total arrives. */
@@ -133,13 +150,19 @@ export class JobSupervisor {
     this.now = options.now ?? (() => new Date());
     this.git = options.git;
     this.checkIntervalMs = options.checkIntervalMs ?? CHECK_INTERVAL_MS;
+    this.defaults = options.defaults ?? (() => DEFAULT_JOB_DEFAULTS);
   }
 
   start(): void {
     this.agentManager.setPermissionPolicy((agent, request) => {
       if (!isJob(agent)) return null;
       return (
-        decideJobPermission({ request, labels: agent.labels, cwd: agent.cwd })?.response ?? null
+        decideJobPermission({
+          request,
+          labels: agent.labels,
+          cwd: agent.cwd,
+          defaults: this.defaultsFor(agent.id).permissions,
+        })?.response ?? null
       );
     });
     this.unsubscribe = this.agentManager.subscribe((event) => this.onEvent(event), {
@@ -215,6 +238,7 @@ export class JobSupervisor {
   }
 
   private async onTurnStarted(record: JobRecord, agent: ManagedAgent, at: Date): Promise<void> {
+    if (!record.defaults) record.defaults = this.defaults();
     if (!record.turnStartedAt) record.turnStartedAt = at.toISOString();
     record.stopped = null;
     if (record.checkpoints.length === 0) {
@@ -318,7 +342,7 @@ export class JobSupervisor {
       if (!record.turnStartedAt) continue;
       const agent = this.agentManager.getAgent(agentId);
       if (!agent || agent.lifecycle !== "running") continue;
-      const limits = readJobLimits(agent.labels);
+      const limits = readJobLimits(agent.labels, this.defaultsFor(agentId).limits);
       const runningMs = record.runningMs + (now.getTime() - Date.parse(record.turnStartedAt));
       const tokens = record.tokens + (this.turnUsage.get(agentId) ?? 0);
       const overTime = runningMs - record.limitBase.runningMs >= limits.minutes * 60_000;
@@ -348,13 +372,26 @@ export class JobSupervisor {
   }
 
   private toState(record: JobRecord): JobState {
+    const labels = this.agentManager.getAgent(record.agentId)?.labels;
+    const defaults = this.defaultsFor(record.agentId);
     return {
+      permissions: readJobPermissions(labels, defaults.permissions),
+      limits: readJobLimits(labels, defaults.limits),
       agentId: record.agentId,
       runningMs: record.runningMs,
       turnStartedAt: record.turnStartedAt,
       tokens: record.tokens,
       stopped: record.stopped,
       checkpoints: record.checkpoints.map(toPublicCheckpoint),
+    };
+  }
+
+  private defaultsFor(agentId: string): JobDefaults {
+    const kept = this.records.get(agentId)?.defaults;
+    if (!kept) return this.defaults();
+    return {
+      permissions: { ...this.defaults().permissions, ...kept.permissions },
+      limits: kept.limits,
     };
   }
 

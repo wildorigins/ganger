@@ -1,5 +1,10 @@
 import path from "node:path";
-import { classifyJobCommand, readJobPermissions, type JobAction } from "@ganger/protocol/jobs";
+import {
+  classifyJobCommand,
+  readJobPermissions,
+  type JobAction,
+  type JobPermissions,
+} from "@ganger/protocol/jobs";
 import type { AgentPermissionRequest, AgentPermissionResponse } from "../agent/agent-sdk-types.js";
 
 export interface JobPermissionDecision {
@@ -41,10 +46,11 @@ export function decideJobPermission(input: {
   request: Pick<AgentPermissionRequest, "kind" | "detail">;
   labels: Record<string, string>;
   cwd: string;
+  defaults?: JobPermissions;
 }): JobPermissionDecision | null {
   const action = jobActionFor(input.request, input.cwd);
   if (!action) return null;
-  const level = readJobPermissions(input.labels)[action];
+  const level = readJobPermissions(input.labels, input.defaults)[action];
   if (level === "allowed") return { action, response: { behavior: "allow" } };
   if (level === "never") {
     return {

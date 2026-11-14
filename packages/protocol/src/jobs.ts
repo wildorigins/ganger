@@ -22,7 +22,23 @@ export const DEFAULT_JOB_PERMISSIONS: JobPermissions = {
 };
 
 /** A job stops by itself once it has run this long or used this many tokens. */
-export const DEFAULT_JOB_LIMITS = { minutes: 45, tokens: 500_000 } as const;
+export interface JobLimits {
+  minutes: number;
+  tokens: number;
+}
+
+export const DEFAULT_JOB_LIMITS: JobLimits = { minutes: 45, tokens: 500_000 };
+
+/** What a new job may do and when it stops, before the job's own labels change anything. */
+export interface JobDefaults {
+  permissions: JobPermissions;
+  limits: JobLimits;
+}
+
+export const DEFAULT_JOB_DEFAULTS: JobDefaults = {
+  permissions: DEFAULT_JOB_PERMISSIONS,
+  limits: DEFAULT_JOB_LIMITS,
+};
 
 /**
  * Agent labels that carry a job's own settings. Labels travel with the agent, so every device
@@ -41,8 +57,12 @@ function isLevel(value: string | undefined): value is JobActionLevel {
   return value !== undefined && (JOB_ACTION_LEVELS as readonly string[]).includes(value);
 }
 
-export function readJobPermissions(labels: Record<string, string> | undefined): JobPermissions {
-  const permissions = { ...DEFAULT_JOB_PERMISSIONS };
+/** A job's levels: its own labels where it has them, the defaults for the rest. */
+export function readJobPermissions(
+  labels: Record<string, string> | undefined,
+  defaults: JobPermissions = DEFAULT_JOB_PERMISSIONS,
+): JobPermissions {
+  const permissions = { ...defaults };
   for (const action of JOB_ACTIONS) {
     const value = labels?.[JOB_LABELS.permission(action)];
     if (isLevel(value)) permissions[action] = value;
@@ -55,13 +75,13 @@ function readPositive(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-export function readJobLimits(labels: Record<string, string> | undefined): {
-  minutes: number;
-  tokens: number;
-} {
+export function readJobLimits(
+  labels: Record<string, string> | undefined,
+  defaults: JobLimits = DEFAULT_JOB_LIMITS,
+): JobLimits {
   return {
-    minutes: readPositive(labels?.[JOB_LABELS.stopMinutes], DEFAULT_JOB_LIMITS.minutes),
-    tokens: readPositive(labels?.[JOB_LABELS.stopTokens], DEFAULT_JOB_LIMITS.tokens),
+    minutes: readPositive(labels?.[JOB_LABELS.stopMinutes], defaults.minutes),
+    tokens: readPositive(labels?.[JOB_LABELS.stopTokens], defaults.tokens),
   };
 }
 
@@ -138,5 +158,14 @@ export const JobStateSchema = z.object({
   /** Set when the job stopped by itself, until the next turn starts. */
   stopped: z.object({ reason: z.enum(["time", "tokens"]), at: z.string() }).nullable(),
   checkpoints: z.array(JobCheckpointSchema),
+  /** The levels and limits in force: the job's own where it set them, the defaults otherwise. */
+  permissions: z.object({
+    edit: z.enum(JOB_ACTION_LEVELS),
+    run: z.enum(JOB_ACTION_LEVELS),
+    install: z.enum(JOB_ACTION_LEVELS),
+    commit: z.enum(JOB_ACTION_LEVELS),
+    push: z.enum(JOB_ACTION_LEVELS),
+  }),
+  limits: z.object({ minutes: z.number(), tokens: z.number() }),
 });
 export type JobState = z.infer<typeof JobStateSchema>;

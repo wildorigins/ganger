@@ -185,6 +185,35 @@ describe("JobSupervisor", () => {
     }
   });
 
+  it("keeps the defaults a job started with, and its own labels win over them", async () => {
+    supervisor.stop();
+    let defaults = {
+      permissions: {
+        edit: "allowed",
+        run: "allowed",
+        install: "ask",
+        commit: "allowed",
+        push: "never",
+      } as const,
+      limits: { minutes: 30, tokens: 100_000 },
+    };
+    supervisor = new JobSupervisor({
+      agentManager: manager as never,
+      gangerHome: home,
+      logger: pino({ level: "silent" }),
+      now: () => clock,
+      defaults: () => defaults,
+    });
+    supervisor.start();
+    manager.emit({ type: "turn_started", provider: "claude" });
+    await settle();
+    defaults = { ...defaults, limits: { minutes: 90, tokens: 1 } };
+    manager.agent.labels = { [JOB_LABELS.permission("push")]: "ask" };
+    const state = await supervisor.getState("a1");
+    expect(state.limits).toEqual({ minutes: 30, tokens: 100_000 });
+    expect(state.permissions).toMatchObject({ run: "allowed", push: "ask" });
+  });
+
   it("answers permission requests from the job's levels", () => {
     const allow = manager.policy?.(manager.agent, {
       id: "p1",
