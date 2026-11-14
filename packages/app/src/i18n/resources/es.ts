@@ -3621,7 +3621,7 @@ export const es: TranslationResources = {
       addJob: "Añadir un trabajo",
       ownWorkspace:
         "Da a cada trabajo su propia rama y carpeta, para que los agentes nunca toquen el trabajo de otro",
-      review: "Que Codex revise cada trabajo antes de llegar a Revisión",
+      review: "Que {{agent}} revise cada trabajo antes de llegar a Revisión",
       ignoreSlots: "Empezar ya los trabajos que no esperan a otros, aunque se pase del límite de 3",
       help: "El agente que elijas lee el proyecto y divide el objetivo en trabajos. Nada empieza hasta que pulses Empezar. Los trabajos que esperan a otros empiezan cuando esos terminan, de tres en tres.",
       howItWorks: "Cómo funciona la planificación",

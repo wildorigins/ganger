@@ -91,7 +91,7 @@ const PLANNING_TIMEOUT_MS = 5 * 60_000;
 /** Asks an agent in the project to split the goal, then archives that agent. */
 export async function runPlanner(
   client: DaemonClient,
-  input: { goal: string; provider: string; cwd: string },
+  input: { goal: string; provider: string; jobProvider: string; cwd: string },
 ): Promise<PlanDraft | null> {
   const agent = await client.createAgent({
     provider: input.provider,
@@ -102,7 +102,7 @@ export async function runPlanner(
   });
   try {
     const result = await client.waitForFinish(agent.id, PLANNING_TIMEOUT_MS);
-    return parsePlan(result.lastMessage, input.provider);
+    return parsePlan(result.lastMessage, input.jobProvider);
   } finally {
     void client.archiveAgent(agent.id).catch(() => undefined);
   }

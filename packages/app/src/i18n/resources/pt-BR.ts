@@ -3601,7 +3601,7 @@ export const ptBR: TranslationResources = {
       addJob: "Adicionar uma tarefa",
       ownWorkspace:
         "Dar a cada tarefa seu próprio branch e pasta, para que os agentes nunca mexam no trabalho um do outro",
-      review: "Pedir ao Codex que revise cada tarefa antes de chegar à Revisão",
+      review: "Pedir ao {{agent}} que revise cada tarefa antes de chegar à Revisão",
       ignoreSlots: "Iniciar já as tarefas que não esperam outras, mesmo acima do limite de 3",
       help: "O agente escolhido lê o projeto e divide o objetivo em tarefas. Nada começa até você tocar em Iniciar. Tarefas que esperam outras começam quando essas terminam, três de cada vez.",
       howItWorks: "Como o planejamento funciona",

@@ -3507,7 +3507,7 @@ export const zhCN: TranslationResources = {
       removeJob: "移除任务",
       addJob: "添加任务",
       ownWorkspace: "给每个任务单独的分支和文件夹，代理之间不会互相改动",
-      review: "让 Codex 在任务进入待审阅前逐个审阅",
+      review: "让 {{agent}} 在任务进入待审阅前逐个审阅",
       ignoreSlots: "不依赖其他任务的任务立即开始，即使超过 3 个的上限",
       help: "你选择的代理会阅读项目，并把目标拆成任务。在你按下开始之前什么都不会运行。依赖其他任务的任务会在那些任务完成后开始，每次三个。",
       howItWorks: "规划如何运作",

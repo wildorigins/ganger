@@ -3681,7 +3681,7 @@ export const en = {
       addJob: "Add a job",
       ownWorkspace:
         "Give each job its own branch and folder, so agents never touch each other's work",
-      review: "Have Codex review every job before it reaches Review",
+      review: "Have {{agent}} review every job before it reaches Review",
       ignoreSlots: "Start jobs that don't wait on others straight away, even past the 3-slot limit",
       help: "The agent you pick reads the project and splits the goal into jobs. Nothing starts until you press Start. Jobs that wait on others start when those finish, three at a time.",
       howItWorks: "How planning works",

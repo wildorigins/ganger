@@ -14,6 +14,8 @@ export interface WaitingJob extends PlannedJob {
   ownWorkspace: boolean;
   /** Starts as soon as its parts are done, even when every slot is busy. */
   ignoreSlots: boolean;
+  /** The agent that reviews the job before it reaches Review. */
+  reviewer?: string;
 }
 
 const WaitingJobSchema = z.object({
@@ -34,6 +36,7 @@ const WaitingJobSchema = z.object({
   prompt: z.string(),
   ownWorkspace: z.boolean(),
   ignoreSlots: z.boolean(),
+  reviewer: z.string().optional(),
 });
 
 const PersistedSchema = z.object({ jobs: z.array(WaitingJobSchema) });

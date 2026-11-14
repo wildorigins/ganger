@@ -20,6 +20,7 @@ import { getHostRuntimeStore } from "@/runtime/host-runtime";
 import { ShellTextInput } from "@/shell/shell-text-input";
 import { describeAfter } from "@/board/board-model";
 import { usePlannedJobsStore, type WaitingJob } from "@/board/planned-jobs-store";
+import { useJobRoles } from "@/board/use-job-roles";
 import {
   newJobKey,
   removePlanJob,
@@ -38,9 +39,11 @@ interface PlannerProject {
   repoRoot: string;
 }
 
-const REVIEWER_PROVIDER = "codex";
-const REVIEW_NOTE =
-  "\n\nWhen the work is done and the checks pass, use Ganger's tools to start a Codex agent that reviews your changes, then fix what it finds.";
+const DEFAULT_REVIEWER = "codex";
+
+function reviewNote(reviewer: string): string {
+  return `\n\nWhen the work is done and the checks pass, use Ganger's tools to start a ${reviewer} agent that reviews your changes, then fix what it finds.`;
+}
 
 const ThemedCheck = withUnistyles(Check);
 const ThemedPlus = withUnistyles(Plus);
@@ -84,6 +87,13 @@ function useProviderOptions(serverId: string | null): SelectFieldOption<string>[
         })),
     [entries],
   );
+}
+
+function pickAvailable(
+  options: SelectFieldOption<string>[],
+  provider: string | undefined,
+): string | null {
+  return provider && options.some((option) => option.value === provider) ? provider : null;
 }
 
 function labelFor(options: SelectFieldOption<string>[], value: string | null) {
@@ -202,7 +212,7 @@ const JobRow = memo(function JobRow({
           accessibilityLabel={t("board.planner.more", { number })}
           style={styles.more}
         >
-          <ThemedMore size={16} uniProps={secondaryMapping} />
+          <ThemedMore size={18} uniProps={secondaryMapping} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={remove}>{t("board.planner.removeJob")}</DropdownMenuItem>
@@ -259,7 +269,7 @@ function PlanOptions({
   setOwnWorkspace,
   review,
   setReview,
-  canReview,
+  reviewerLabel,
   ignoreSlots,
   setIgnoreSlots,
   showHelp,
@@ -268,7 +278,7 @@ function PlanOptions({
   setOwnWorkspace: (value: boolean) => void;
   review: boolean;
   setReview: (value: boolean) => void;
-  canReview: boolean;
+  reviewerLabel: string | null;
   ignoreSlots: boolean;
   setIgnoreSlots: (value: boolean) => void;
   showHelp: boolean;
@@ -281,8 +291,12 @@ function PlanOptions({
         onChange={setOwnWorkspace}
         label={t("board.planner.ownWorkspace")}
       />
-      {canReview ? (
-        <Checkbox checked={review} onChange={setReview} label={t("board.planner.review")} />
+      {reviewerLabel ? (
+        <Checkbox
+          checked={review}
+          onChange={setReview}
+          label={t("board.planner.review", { agent: reviewerLabel })}
+        />
       ) : null}
       <Checkbox
         checked={ignoreSlots}
@@ -299,7 +313,7 @@ function buildWaitingJobs(input: {
   jobs: PlanDraftJob[];
   project: PlannerProject;
   goal: string;
-  review: boolean;
+  reviewer: { provider: string; label: string } | null;
   ownWorkspace: boolean;
   ignoreSlots: boolean;
 }): WaitingJob[] {
@@ -321,14 +335,20 @@ function buildWaitingJobs(input: {
     projectId: input.project.projectId,
     repoRoot: input.project.repoRoot,
     provider: job.provider,
-    prompt: `${job.title.trim()}\n\n${job.description.trim() || input.goal}\n\nThis is part ${index + 1} of ${count} of "${input.plan.title}". The goal: ${input.goal}${input.review ? REVIEW_NOTE : ""}`,
+    prompt: `${job.title.trim()}\n\n${job.description.trim() || input.goal}\n\nThis is part ${index + 1} of ${count} of "${input.plan.title}". The goal: ${input.goal}${input.reviewer ? reviewNote(input.reviewer.label) : ""}`,
     ownWorkspace: input.ownWorkspace,
     ignoreSlots: input.ignoreSlots,
+    ...(input.reviewer ? { reviewer: input.reviewer.provider } : {}),
   }));
 }
 
 /** Runs the planner for a goal and keeps its latest answer, ignoring replies to older runs. */
-function usePlanRun(project: PlannerProject | null, plannedBy: string | null, goal: string) {
+function usePlanRun(
+  project: PlannerProject | null,
+  plannedBy: string | null,
+  worker: string | null,
+  goal: string,
+) {
   const toast = useToast();
   const { t } = useTranslation();
   const [plan, setPlan] = useState<PlanDraft | null>(null);
@@ -346,6 +366,7 @@ function usePlanRun(project: PlannerProject | null, plannedBy: string | null, go
       draft = await runPlanner(client, {
         goal: trimmed,
         provider: plannedBy,
+        jobProvider: worker ?? plannedBy,
         cwd: project.repoRoot,
       });
       if (!draft) toast.error(t("board.planner.noPlan"));
@@ -353,9 +374,9 @@ function usePlanRun(project: PlannerProject | null, plannedBy: string | null, go
       toast.error(error instanceof Error ? error.message : t("board.planner.failed"));
     }
     if (run !== runId.current) return;
-    setPlan(draft ?? singleJobPlan(trimmed, plannedBy));
+    setPlan(draft ?? singleJobPlan(trimmed, worker ?? plannedBy));
     setPlanning(false);
-  }, [goal, plannedBy, project, t, toast]);
+  }, [goal, plannedBy, project, t, toast, worker]);
 
   // Planning starts as soon as there is a goal, a project and an agent to plan with.
   const started = useRef(false);
@@ -366,6 +387,33 @@ function usePlanRun(project: PlannerProject | null, plannedBy: string | null, go
   }, [goal, planNow, plannedBy, project]);
 
   return { plan, setPlan, planning, planNow };
+}
+
+/** The agents that plan, do and review the jobs: the roles set under Connections, when available. */
+function usePlannerAgents(serverId: string | null, providerOptions: SelectFieldOption<string>[]) {
+  const roles = useJobRoles(serverId);
+  const [plannerProvider, setPlannerProvider] = useState<string | null>(null);
+  const plannedBy =
+    plannerProvider ??
+    pickAvailable(providerOptions, roles.planner?.provider) ??
+    providerOptions[0]?.value ??
+    null;
+  const worker = pickAvailable(providerOptions, roles.worker?.provider) ?? plannedBy;
+  const reviewerProvider = pickAvailable(
+    providerOptions,
+    roles.reviewer?.provider ?? DEFAULT_REVIEWER,
+  );
+  const reviewer = useMemo(
+    () =>
+      reviewerProvider
+        ? {
+            provider: reviewerProvider,
+            label: labelFor(providerOptions, reviewerProvider)?.label ?? "",
+          }
+        : null,
+    [providerOptions, reviewerProvider],
+  );
+  return { plannedBy, setPlannerProvider, worker, reviewer };
 }
 
 export function PlannerSheet({
@@ -388,15 +436,16 @@ export function PlannerSheet({
     projects[0] ??
     null;
   const providerOptions = useProviderOptions(project?.serverId ?? null);
-  const [plannerProvider, setPlannerProvider] = useState<string | null>(null);
-  const plannedBy = plannerProvider ?? providerOptions[0]?.value ?? null;
-  const { plan, setPlan, planning, planNow } = usePlanRun(project, plannedBy, goal);
+  const { plannedBy, setPlannerProvider, worker, reviewer } = usePlannerAgents(
+    project?.serverId ?? null,
+    providerOptions,
+  );
+  const { plan, setPlan, planning, planNow } = usePlanRun(project, plannedBy, worker, goal);
   const [ownWorkspace, setOwnWorkspace] = useState(true);
   const [review, setReview] = useState(true);
   const [ignoreSlots, setIgnoreSlots] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const addJobs = usePlannedJobsStore((state) => state.addJobs);
-  const canReview = providerOptions.some((option) => option.value === REVIEWER_PROVIDER);
 
   const updateJob = useCallback(
     (index: number, job: PlanDraftJob) =>
@@ -415,13 +464,14 @@ export function PlannerSheet({
     [setPlan],
   );
   const addJob = useCallback(() => {
-    if (!plannedBy) return;
-    const job = { key: newJobKey(), title: "", description: "", after: [], provider: plannedBy };
+    const provider = worker ?? plannedBy;
+    if (!provider) return;
+    const job = { key: newJobKey(), title: "", description: "", after: [], provider };
     setPlan((current) => ({
       title: current?.title ?? (goal.trim() || "New plan"),
       jobs: [...(current?.jobs ?? []), job],
     }));
-  }, [goal, plannedBy, setPlan]);
+  }, [goal, plannedBy, setPlan, worker]);
 
   const jobs = useMemo(() => plan?.jobs.filter((job) => job.title.trim()) ?? [], [plan]);
   const start = useCallback(() => {
@@ -432,13 +482,13 @@ export function PlannerSheet({
         jobs,
         project,
         goal: goal.trim(),
-        review: review && canReview,
+        reviewer: review ? reviewer : null,
         ownWorkspace,
         ignoreSlots,
       }),
     );
     onClose(true);
-  }, [addJobs, canReview, goal, ignoreSlots, jobs, onClose, ownWorkspace, plan, project, review]);
+  }, [addJobs, goal, ignoreSlots, jobs, onClose, ownWorkspace, plan, project, review, reviewer]);
   const cancel = useCallback(() => onClose(false), [onClose]);
   const toggleHelp = useCallback(() => setShowHelp((value) => !value), []);
   const planAgain = useCallback(() => void planNow(), [planNow]);
@@ -510,7 +560,7 @@ export function PlannerSheet({
             />
           </View>
           <Text style={styles.inlineLabel}>{t("board.planner.plannedBy")}</Text>
-          <View style={styles.select}>
+          <View style={styles.plannedBySelect}>
             <SelectField
               label={t("board.planner.plannedBy")}
               field={false}
@@ -545,7 +595,7 @@ export function PlannerSheet({
           setOwnWorkspace={setOwnWorkspace}
           review={review}
           setReview={setReview}
-          canReview={canReview}
+          reviewerLabel={reviewer?.label ?? null}
           ignoreSlots={ignoreSlots}
           setIgnoreSlots={setIgnoreSlots}
           showHelp={showHelp}
@@ -557,7 +607,7 @@ export function PlannerSheet({
 
 const styles = StyleSheet.create((theme) => ({
   body: {
-    gap: theme.spacing[4],
+    gap: theme.spacing[3.5],
   },
   fieldRow: {
     flexWrap: "wrap",
@@ -581,6 +631,9 @@ const styles = StyleSheet.create((theme) => ({
   select: {
     width: { xs: "100%", md: 190 },
   },
+  plannedBySelect: {
+    width: { xs: "100%", md: 170 },
+  },
   goalInput: {
     flex: 1,
     minHeight: 64,
@@ -598,9 +651,10 @@ const styles = StyleSheet.create((theme) => ({
     fontFamily: theme.fontFamily.ui,
   },
   planHeading: {
+    paddingTop: theme.spacing[1.5],
     fontSize: 13,
     fontWeight: theme.fontWeight.medium,
-    color: theme.colors.foreground,
+    color: theme.colors.foregroundSecondary,
   },
   jobs: {
     gap: theme.spacing[2],
@@ -614,13 +668,13 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface1,
+    backgroundColor: theme.colors.surfaceCard,
   },
   jobNumber: {
     width: 24,
     height: 24,
     borderRadius: theme.borderRadius.full,
-    backgroundColor: theme.colors.surface3,
+    backgroundColor: theme.colors.surfaceCardHover,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -632,7 +686,7 @@ const styles = StyleSheet.create((theme) => ({
   jobText: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 3,
   },
   jobTitleRow: {
     flexDirection: "row",
@@ -648,26 +702,28 @@ const styles = StyleSheet.create((theme) => ({
     fontFamily: theme.fontFamily.ui,
   },
   jobDescription: {
-    fontSize: theme.fontSize.sm,
+    fontSize: 12.5,
     color: theme.colors.foregroundSecondary,
     fontFamily: theme.fontFamily.ui,
   },
   afterChip: {
+    height: 20,
+    justifyContent: "center",
     paddingHorizontal: theme.spacing[2],
-    paddingVertical: 2,
     borderRadius: theme.borderRadius.md,
-    backgroundColor: theme.colors.surface3,
+    backgroundColor: theme.colors.surfaceCardHover,
   },
   afterChipText: {
     fontSize: 11,
+    fontWeight: theme.fontWeight.medium,
     color: theme.colors.foregroundSecondary,
   },
   jobProvider: {
     width: { xs: 112, md: 136 },
   },
   more: {
-    width: 28,
-    height: 28,
+    width: 30,
+    height: 30,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.borderRadius.md,

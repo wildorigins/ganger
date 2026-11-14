@@ -18,6 +18,7 @@ export interface JobStartRequest {
   projectId: string;
   repoRoot: string;
   ownWorkspace: boolean;
+  reviewer?: string;
 }
 
 function slugify(text: string): string {
@@ -36,6 +37,7 @@ export function buildJobLabels(job: JobStartRequest): Record<string, string> {
     [PLAN_LABELS.part]: String(job.part),
     [PLAN_LABELS.parts]: String(job.parts),
     ...(job.after.length > 0 ? { [PLAN_LABELS.after]: job.after.join(",") } : {}),
+    ...(job.reviewer ? { [PLAN_LABELS.reviewer]: job.reviewer } : {}),
   };
 }
 

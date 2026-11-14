@@ -3634,7 +3634,7 @@ export const fr: TranslationResources = {
       addJob: "Ajouter une tâche",
       ownWorkspace:
         "Donner à chaque tâche sa propre branche et son propre dossier, pour que les agents ne touchent jamais au travail des autres",
-      review: "Faire relire chaque tâche par Codex avant qu'elle passe en À relire",
+      review: "Faire relire chaque tâche par {{agent}} avant qu'elle passe en À relire",
       ignoreSlots:
         "Démarrer tout de suite les tâches qui n'attendent personne, même au-delà de la limite de 3",
       help: "L'agent choisi lit le projet et découpe l'objectif en tâches. Rien ne démarre avant que vous appuyiez sur Démarrer. Les tâches qui en attendent d'autres démarrent quand celles-ci sont finies, trois à la fois.",
