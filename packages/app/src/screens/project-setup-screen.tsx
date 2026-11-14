@@ -11,11 +11,10 @@ import { getIsElectron } from "@/constants/platform";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useToast } from "@/contexts/toast-api-context";
 import { useBoard } from "@/board/use-board";
-import { useProjects } from "@/hooks/use-projects";
+import { useGitHubRepo } from "@/issues/use-open-issues";
 import { CheckRow, PageCard, PageHeader, PillButton, ToggleSwitch } from "@/pages/page-kit";
 import { useProjectChoices, type ProjectChoice } from "@/pages/project-options";
 import {
-  githubRepo,
   readChecks,
   readJobs,
   readPackageScripts,
@@ -212,12 +211,7 @@ function GitHubCard({
 }) {
   const { t } = useTranslation();
   const client = useHostRuntimeClient(project.serverId);
-  const { projects } = useProjects();
-  const remote = projects
-    .flatMap((entry) => entry.hosts)
-    .find((host) => host.serverId === project.serverId && host.projectId === project.projectId)
-    ?.gitRuntime?.remoteUrl;
-  const repo = githubRepo(remote);
+  const repo = useGitHubRepo(project);
   const branches = useFetchQuery({
     queryKey: ["project-branches", project.serverId, project.repoRoot],
     queryFn: async () =>

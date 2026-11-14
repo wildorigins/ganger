@@ -37,6 +37,7 @@ import {
 } from "@/shell/settings-sections";
 import { JOBS_ROUTE, TEMPLATES_ROUTE } from "@/shell/shell-sidebar";
 import { buildProjectSetupRoute } from "@/project-setup/routes";
+import { useIssuesDialogStore } from "@/issues/issues-dialog-store";
 import { ShellTextInput } from "@/shell/shell-text-input";
 import { ToneIcon } from "@/shell/shell-icons";
 
@@ -260,6 +261,19 @@ function usePaletteItems(query: string, onPlan: (goal: string) => void): Palette
       keywords: ["theme", "light", "dark", "mode", "appearance"],
       always: false,
       run: () => void updateSettings({ theme: isDark ? "light" : "dark" }),
+    });
+    items.push({
+      id: "github-issues",
+      section: "actions",
+      icon: "templates",
+      title: t("issues.title"),
+      detail: t("shell.rail.board"),
+      keywords: ["github", "issues", "issue", "start"],
+      always: false,
+      run: () => {
+        go(buildBoardRoute());
+        useIssuesDialogStore.getState().open(null);
+      },
     });
     items.push({
       id: "add-project",

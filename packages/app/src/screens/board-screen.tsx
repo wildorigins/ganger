@@ -18,6 +18,8 @@ import {
 import { PlannerSheet } from "@/board/planner-sheet";
 import { usePlannerShortcut } from "@/board/job-shortcuts";
 import { ProjectSetupButton } from "@/project-setup/project-setup-button";
+import { IssuesButton } from "@/issues/issues-button";
+import { IssuesDialogHost } from "@/issues/start-from-issues-dialog";
 import { useBoard, useBoardClock } from "@/board/use-board";
 import { useShellSearchStore } from "@/shell/app-top-bar";
 import { ShellTextInput } from "@/shell/shell-text-input";
@@ -147,6 +149,7 @@ export function BoardScreen() {
             style={styles.goalInput}
             testID="board-goal-input"
           />
+          <IssuesButton projectName={projectName} />
           <Button
             variant="default"
             onPress={openPlanner}
@@ -169,6 +172,7 @@ export function BoardScreen() {
             onClose={closePlanner}
           />
         ) : null}
+        <IssuesDialogHost />
       </View>
     </View>
   );
