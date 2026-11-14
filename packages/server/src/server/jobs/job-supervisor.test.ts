@@ -83,6 +83,7 @@ describe("JobSupervisor", () => {
       labels: {},
       internal: false,
       lifecycle: "running",
+      pendingPermissions: new Map(),
     } as unknown as ManagedAgent);
     supervisor = new JobSupervisor({
       agentManager: manager as never,
@@ -180,6 +181,30 @@ describe("JobSupervisor", () => {
       expect(manager.cancel).toHaveBeenCalledWith("a1");
       const state = await supervisor.getState("a1");
       expect(state.stopped).toEqual({ reason: "time", at: clock.toISOString() });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves a job waiting for the user's answer running", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      supervisor.stop();
+      supervisor = new JobSupervisor({
+        agentManager: manager as never,
+        gangerHome: home,
+        logger: pino({ level: "silent" }),
+        now: () => clock,
+        checkIntervalMs: 1_000,
+      });
+      supervisor.start();
+      manager.agent.labels = { [JOB_LABELS.stopMinutes]: "1" };
+      manager.agent.pendingPermissions.set("p1", {} as never);
+      manager.emit({ type: "turn_started", provider: "claude" });
+      await settle();
+      clock = new Date("2026-11-14T11:00:00Z");
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(manager.cancel).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

@@ -342,6 +342,8 @@ export class JobSupervisor {
       if (!record.turnStartedAt) continue;
       const agent = this.agentManager.getAgent(agentId);
       if (!agent || agent.lifecycle !== "running") continue;
+      // A job waiting for the user's answer is not running away; stopping it would lose the question.
+      if (agent.pendingPermissions.size > 0) continue;
       const limits = readJobLimits(agent.labels, this.defaultsFor(agentId).limits);
       const runningMs = record.runningMs + (now.getTime() - Date.parse(record.turnStartedAt));
       const tokens = record.tokens + (this.turnUsage.get(agentId) ?? 0);
