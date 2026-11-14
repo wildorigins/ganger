@@ -143,10 +143,13 @@ export async function readAuth(
   }
   const auth = authSchema.safeParse(await readJson(route.path));
   if (!auth.success || !auth.data.tokens?.access_token) return null;
+  // The access token carries its own expiry, so a lapsed one is renewed before the vendor is asked.
+  const exp = jwtClaims(auth.data.tokens.access_token)?.["exp"];
   return {
     token: auth.data.tokens.access_token,
     accountId: auth.data.tokens.account_id,
     idToken: auth.data.tokens.id_token,
+    ...(typeof exp === "number" && Number.isFinite(exp) ? { expires: exp * 1000 } : {}),
   };
 }
 

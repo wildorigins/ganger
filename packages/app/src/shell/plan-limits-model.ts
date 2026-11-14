@@ -18,6 +18,8 @@ export interface PlanLimitBlock {
   lines: PlanLimitLine[];
   /** A sentence instead of lines, for something with no limits or no report. */
   note: string | null;
+  /** The agent to sign in to again, once its sign-in cannot be renewed. */
+  signIn: string | null;
 }
 
 const MINUTE_MS = 60_000;
@@ -108,6 +110,18 @@ function balanceLine(balance: UsageBalance, t: TFunction, locale: string | undef
   return { kind: "amount" as const, key: balance.id, label: balance.label, value };
 }
 
+/** Whether the agent's sign-in needs the user, and what to say while Ganger renews it. */
+function signInState(
+  entry: UsageReportEntry,
+  t: TFunction,
+): { signIn: string | null; note: string | null } {
+  if (entry.report.status !== "unavailable" || entry.report.problem.kind === "no_quota")
+    return { signIn: null, note: null };
+  const { problem } = entry.report;
+  if (problem.signIn) return { signIn: problem.signIn, note: t("providerUsage.signedOut") };
+  return { signIn: null, note: problem.renewFailed ? t("providerUsage.renewFailed") : null };
+}
+
 function accountName(entry: UsageReportEntry): string {
   return entry.account.label ? `${entry.sourceLabel} (${entry.account.label})` : entry.sourceLabel;
 }
@@ -124,13 +138,15 @@ export function buildPlanLimitBlocks(input: {
   const blocks: PlanLimitBlock[] = reports.map((entry) => {
     const report =
       entry.report.status === "available" ? entry.report : (entry.lastSuccessful?.report ?? null);
+    const { signIn, note: problemNote } = signInState(entry, t);
     if (!report) {
       return {
         key: entry.id,
         name: accountName(entry),
         plan: null,
         lines: [],
-        note: t("shell.limits.noReport"),
+        note: problemNote ?? t("shell.limits.noReport"),
+        signIn,
       };
     }
     const lines: PlanLimitLine[] = [];
@@ -147,7 +163,8 @@ export function buildPlanLimitBlocks(input: {
       name: accountName(entry),
       plan: report.planLabel ?? null,
       lines,
-      note: lines.length === 0 ? t("shell.limits.noLimits") : null,
+      note: problemNote ?? (lines.length === 0 ? t("shell.limits.noLimits") : null),
+      signIn,
     };
   });
   for (const runtime of runtimes) {
@@ -158,6 +175,7 @@ export function buildPlanLimitBlocks(input: {
       plan: t("shell.limits.onThisPc"),
       lines: [],
       note: t("shell.limits.freeAndUnlimited"),
+      signIn: null,
     });
   }
   return blocks;

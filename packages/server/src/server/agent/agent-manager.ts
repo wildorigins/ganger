@@ -1,3 +1,4 @@
+import type { SignInRenewal, SignInRenewalReason } from "./sign-in-renewal.js";
 import type { AttachedAgentTool, PluginAgentToolsRuntime } from "../plugins/agent-tools.js";
 import { ProviderOptionsValidationError } from "./provider-options.js";
 import type { AgentToolResult } from "@ganger/plugin/server";
@@ -1284,6 +1285,15 @@ export class AgentManager {
       return false;
     }
     return true;
+  }
+
+  /** Has an agent's own tool renew its sign-in; null when that agent has no way to. */
+  async renewProviderSignIn(
+    provider: string,
+    reason: SignInRenewalReason,
+  ): Promise<SignInRenewal | null> {
+    const client = this.clients.get(provider as AgentProvider);
+    return client?.renewSignIn ? client.renewSignIn(reason) : null;
   }
 
   async listProviderAvailability(): Promise<ProviderAvailability[]> {

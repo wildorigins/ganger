@@ -2819,6 +2819,8 @@ export const fr: TranslationResources = {
       minutesAgo: "il y a {{value}} min",
       updated: "Mis à jour {{relativeTime}}",
     },
+    signedOut: "Déconnecté. Reconnectez-vous pour voir ces limites.",
+    renewFailed: "Ganger n'a pas pu renouveler la connexion. Il réessaiera dans quelques minutes.",
   },
   settings: {
     title: "Paramètres",

@@ -3,6 +3,8 @@ import type { AgentUsageSession } from "../../agent/agent-sdk-types.js";
 import type { UsageScope } from "@ganger/plugin/server/usage";
 import { z } from "zod";
 import type { Logger } from "pino";
+import type { SignInRenewal, SignInRenewalReason } from "../../agent/sign-in-renewal.js";
+import { USAGE_SOURCE_NEEDS } from "./needs.js";
 import {
   UsageReportSchema,
   type ProviderUsage,
@@ -67,7 +69,32 @@ export class UsageSourceRegistry {
     private readonly deadlineMs = 20_000,
     // Which sources may run now; see needs.ts.
     private readonly isActive: (sourceId: string) => Promise<boolean> = async () => true,
+    private readonly renewSignIn?: RenewSignIn,
+    private readonly renewalTtlMs = 120_000,
   ) {}
+
+  private readonly renewals = new Map<string, { at: number; outcome: Promise<RenewalOutcome> }>();
+
+  /**
+   * One renewal per agent at a time, and none again for two minutes: every login and account
+   * of that agent shares the same stored sign-in.
+   */
+  private renew(harness: string, reason: SignInRenewalReason): Promise<RenewalOutcome> {
+    const key = `${harness}:${reason}`;
+    const now = this.now();
+    const previous = this.renewals.get(key);
+    if (previous && now - previous.at < this.renewalTtlMs) return previous.outcome;
+    const outcome = (async (): Promise<RenewalOutcome> => {
+      try {
+        return (await this.renewSignIn?.(harness, reason)) ?? null;
+      } catch (error) {
+        this.logger.warn({ harness, err: error }, "Sign-in renewal failed");
+        return "failed";
+      }
+    })();
+    this.renewals.set(key, { at: now, outcome });
+    return outcome;
+  }
 
   sourceLabel(id: string): string | undefined {
     return this.sources.get(id)?.label;
@@ -370,7 +397,27 @@ export class UsageSourceRegistry {
     return { report: loginErrors[loginErrors.length - 1]!.report, loginErrors };
   }
 
+  /**
+   * A sign-in that ran out, or that the vendor turned away, is renewed by the agent's own tool
+   * and the limits asked for again. Only a sign-in the vendor refuses to renew asks the user to
+   * sign in again.
+   */
   private async fetchLogin(source: UsageSource, input: unknown): Promise<UsageReport> {
+    const first = await this.fetchOnce(source, input);
+    const problem = renewableProblem(first);
+    if (!problem) return withSignIn(source.id, first);
+    const outcome = await this.renew(problem.refreshedBy, problem.kind);
+    if (outcome === null) return withSignIn(source.id, first);
+    if (outcome === "signed_out") return signedOut(source.id, problem);
+    if (outcome === "failed") return renewalFailed(problem);
+    const second = await this.fetchOnce(source, input);
+    const still = renewableProblem(second);
+    if (still?.refreshedBy === problem.refreshedBy)
+      return still.kind === "rejected" ? signedOut(source.id, still) : renewalFailed(still);
+    return withSignIn(source.id, second);
+  }
+
+  private async fetchOnce(source: UsageSource, input: unknown): Promise<UsageReport> {
     try {
       return UsageReportSchema.parse(await source.fetch(input));
     } catch (error) {
@@ -380,13 +427,60 @@ export class UsageSourceRegistry {
   }
 }
 
+type SignInProblem = Extract<UsageProblem, { kind: "expired" | "rejected" }>;
+
+/** Asks an agent's own tool to renew its sign-in; null when that agent has no way to. */
+export type RenewSignIn = (
+  harness: string,
+  reason: SignInRenewalReason,
+) => Promise<SignInRenewal | null>;
+
+type RenewalOutcome = SignInRenewal | null;
+
+function renewableProblem(report: UsageReport): (SignInProblem & { refreshedBy: string }) | null {
+  if (report.status !== "unavailable" || report.problem.kind === "no_quota") return null;
+  const { problem } = report;
+  return problem.refreshedBy ? { ...problem, refreshedBy: problem.refreshedBy } : null;
+}
+
+/**
+ * A login of the agent's own sign-in that nothing renews any more is fixed by signing in to
+ * that agent again. A login another tool keeps (Pi's, say) keeps that tool's remedy.
+ */
+function withSignIn(sourceId: string, report: UsageReport): UsageReport {
+  if (report.status !== "unavailable" || report.problem.kind === "no_quota") return report;
+  const signIn = USAGE_SOURCE_NEEDS[sourceId]?.signIn;
+  const { problem } = report;
+  if (!signIn || (problem.refreshedBy && problem.refreshedBy !== signIn)) return report;
+  return { status: "unavailable", problem: replaceRemedy(problem, { signIn }) };
+}
+
+function signedOut(sourceId: string, problem: SignInProblem): UsageReport {
+  const signIn = USAGE_SOURCE_NEEDS[sourceId]?.signIn;
+  return { status: "unavailable", problem: replaceRemedy(problem, signIn ? { signIn } : {}) };
+}
+
+function renewalFailed(problem: SignInProblem): UsageReport {
+  return { status: "unavailable", problem: replaceRemedy(problem, { renewFailed: true }) };
+}
+
+// Ganger has already asked the tool named in refreshedBy, so the user is never told to run it.
+function replaceRemedy(
+  problem: SignInProblem,
+  remedy: { signIn?: string; renewFailed?: boolean },
+): SignInProblem {
+  const next = { ...problem, ...remedy };
+  delete next.refreshedBy;
+  return next;
+}
+
 // The legacy RPC has only an error string; the current app owns its own presentation.
 // COMPAT(providerUsageList): added in v0.1.98, remove after 2027-03-26.
 function legacyProblem(problem: UsageProblem, now: number): string {
   if (problem.kind === "no_quota") return problem.detail;
-  const remedy = problem.refreshedBy
-    ? `Run ${problem.refreshedBy} to refresh it.`
-    : "Sign in again.";
+  let remedy = "Sign in again.";
+  if (problem.renewFailed) remedy = "Ganger tries again in a few minutes.";
+  else if (problem.refreshedBy) remedy = `Run ${problem.refreshedBy} to refresh it.`;
   if (problem.kind === "rejected") return `Login rejected (HTTP ${problem.status}). ${remedy}`;
   const elapsed = Math.max(0, now - Date.parse(problem.expiresAt));
   let ago = "just now";

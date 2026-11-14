@@ -1,3 +1,4 @@
+import type { SignInRenewal, SignInRenewalReason } from "../sign-in-renewal.js";
 import type { ProviderOptions } from "@ganger/protocol/agent-types";
 import { applyProviderOptionsPatch } from "../option-controls.js";
 import { assertChangesAreLive, validateProviderOptions } from "../provider-options.js";
@@ -669,6 +670,17 @@ async function checkCodexLaunchAvailable(launch: ResolvedProviderLaunch) {
     command: "codex",
     resolvePath: findDefaultCodexBinary,
   });
+}
+
+async function readCodexAccessToken(authPath: string): Promise<string | null> {
+  try {
+    const auth = JSON.parse(await fs.readFile(authPath, "utf8")) as {
+      tokens?: { access_token?: unknown };
+    };
+    return typeof auth.tokens?.access_token === "string" ? auth.tokens.access_token : null;
+  } catch {
+    return null;
+  }
 }
 
 function resolveCodexHomeDir(env: NodeJS.ProcessEnv): string {
@@ -8121,6 +8133,36 @@ export class CodexAppServerAgentClient implements AgentClient {
     const launch = await resolveCodexLaunch(this.runtimeSettings);
     const availability = await checkCodexLaunchAvailable(launch);
     return availability.available;
+  }
+
+  /**
+   * Codex's app server renews a sign-in that has run out as it loads it, under Codex's own
+   * lock on ~/.codex/auth.json, and `account/read` with `refreshToken` renews one the vendor
+   * turned away early. Neither starts a thread or uses any of the plan.
+   */
+  async renewSignIn(reason: SignInRenewalReason): Promise<SignInRenewal> {
+    const authPath = path.join(
+      resolveCodexHomeDir(buildCodexAppServerEnv(this.runtimeSettings)),
+      "auth.json",
+    );
+    const before = await readCodexAccessToken(authPath);
+    let client: CodexAppServerClient | undefined;
+    try {
+      client = await this.startAppServer();
+      const account = toObjectRecord(
+        await client.request("account/read", { refreshToken: reason === "rejected" }, 30_000),
+      );
+      if (account?.account) return "renewed";
+      if (account?.requiresOpenaiAuth === true) return "signed_out";
+    } catch (error) {
+      // account/read also asks which workspace the account routes to, which can fail on its
+      // own; the renewal itself shows in auth.json.
+      this.logger.info({ err: error }, "Codex could not read its account");
+    } finally {
+      await client?.dispose().catch(() => undefined);
+    }
+    const after = await readCodexAccessToken(authPath);
+    return after && after !== before ? "renewed" : "failed";
   }
 
   async getDiagnostic(): Promise<{ diagnostic: string }> {

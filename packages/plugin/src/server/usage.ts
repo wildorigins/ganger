@@ -38,9 +38,19 @@ export interface UsageDetail {
   tone?: UsageWindow["tone"];
 }
 
+/**
+ * `refreshedBy` names the tool that renews the login. Ganger sets `signIn` and `renewFailed`
+ * itself after asking that tool; a source leaves them out.
+ */
+interface SignInRemedy {
+  refreshedBy?: string;
+  signIn?: string;
+  renewFailed?: boolean;
+}
+
 export type UsageProblem =
-  | { kind: "expired"; expiresAt: string; refreshedBy?: string }
-  | { kind: "rejected"; status: number; refreshedBy?: string }
+  | ({ kind: "expired"; expiresAt: string } & SignInRemedy)
+  | ({ kind: "rejected"; status: number } & SignInRemedy)
   | { kind: "no_quota"; detail: string };
 
 export type UsageReport =

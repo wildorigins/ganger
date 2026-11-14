@@ -7,6 +7,8 @@ import { formatAgo } from "./format";
 export const usageCopy = {
   problem: (problem: UsageProblem, now: Date = new Date(), t: TFunction = i18n.t): string => {
     if (problem.kind === "no_quota") return problem.detail;
+    if (problem.signIn) return t("providerUsage.signedOut");
+    if (problem.renewFailed) return t("providerUsage.renewFailed");
     const remedy = problem.refreshedBy
       ? t("providerUsage.runToRefresh", { command: problem.refreshedBy })
       : t("providerUsage.signInAgain");

@@ -2728,6 +2728,8 @@ export const zhCN: TranslationResources = {
       minutesAgo: "{{value}}分钟前",
       updated: "更新于 {{relativeTime}}",
     },
+    signedOut: "已退出登录。请重新登录以查看这些限额。",
+    renewFailed: "Ganger 无法续期登录。几分钟后会再试一次。",
   },
   settings: {
     title: "设置",

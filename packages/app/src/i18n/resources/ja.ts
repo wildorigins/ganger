@@ -2794,6 +2794,8 @@ export const ja: TranslationResources = {
       minutesAgo: "{{value}}分前",
       updated: "更新: {{relativeTime}}",
     },
+    signedOut: "サインアウトしています。これらの上限を見るには、もう一度サインインしてください。",
+    renewFailed: "Ganger はサインインを更新できませんでした。数分後にもう一度試します。",
   },
   settings: {
     title: "設定",

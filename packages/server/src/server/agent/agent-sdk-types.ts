@@ -1,3 +1,4 @@
+import type { SignInRenewal, SignInRenewalReason } from "./sign-in-renewal.js";
 import type {
   AgentOptionControl,
   AgentOptionSelectControl,
@@ -867,6 +868,12 @@ export interface AgentClient {
    */
   isAvailable(signal?: AbortSignal, options?: FetchCatalogOptions): Promise<boolean>;
   getDiagnostic?(): Promise<{ diagnostic: string }>;
+  /**
+   * Has the agent's own command-line tool renew its stored sign-in, without starting a session
+   * or using any of the plan. The tool owns the token file, its lock and refresh-token rotation,
+   * so Ganger never writes the file itself and the agent's sign-in stays valid.
+   */
+  renewSignIn?(reason: SignInRenewalReason): Promise<SignInRenewal>;
   /**
    * Archive a durable native session (best-effort). Runtime release belongs to AgentSession.close().
    * Called when Ganger archives an agent so the provider's own UI reflects the same state.

@@ -2799,6 +2799,8 @@ export const ru: TranslationResources = {
       minutesAgo: "{{value}} мин назад",
       updated: "Обновлено {{relativeTime}}",
     },
+    signedOut: "Вы вышли из аккаунта. Войдите снова, чтобы видеть эти лимиты.",
+    renewFailed: "Ganger не смог обновить вход. Он попробует снова через несколько минут.",
   },
   settings: {
     title: "Настройки",

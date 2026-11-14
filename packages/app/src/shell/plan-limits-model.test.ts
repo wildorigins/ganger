@@ -103,6 +103,40 @@ describe("buildPlanLimitBlocks", () => {
     ]);
   });
 
+  it("asks to sign in again only once the sign-in cannot be renewed", () => {
+    const signedOut = report({
+      report: {
+        status: "unavailable",
+        problem: { kind: "rejected", status: 401, signIn: "claude" },
+      },
+    });
+    expect(
+      buildPlanLimitBlocks({ reports: [signedOut], runtimes: [], now: NOW, t })[0],
+    ).toMatchObject({ note: "providerUsage.signedOut", signIn: "claude", lines: [] });
+    const stillShown = report({
+      report: {
+        status: "unavailable",
+        problem: { kind: "rejected", status: 401, signIn: "claude" },
+      },
+      lastSuccessful: {
+        fetchedAt: "2026-11-09T09:00:00Z",
+        report: { status: "available", windows: [{ id: "weekly", label: "Weekly", usedPct: 5 }] },
+      },
+    });
+    const block = buildPlanLimitBlocks({ reports: [stillShown], runtimes: [], now: NOW, t })[0];
+    expect(block.lines).toHaveLength(1);
+    expect(block).toMatchObject({ note: "providerUsage.signedOut", signIn: "claude" });
+    const retrying = report({
+      report: {
+        status: "unavailable",
+        problem: { kind: "expired", expiresAt: "2026-11-09T09:00:00Z", renewFailed: true },
+      },
+    });
+    expect(
+      buildPlanLimitBlocks({ reports: [retrying], runtimes: [], now: NOW, t })[0],
+    ).toMatchObject({ note: "providerUsage.renewFailed", signIn: null });
+  });
+
   it("falls back to the last good report, else says there is none", () => {
     const failed = report({ report: { status: "error", error: "timeout" } });
     expect(buildPlanLimitBlocks({ reports: [failed], runtimes: [], now: NOW, t })[0].note).toBe(
@@ -151,6 +185,7 @@ describe("buildPlanLimitBlocks", () => {
         plan: "shell.limits.onThisPc",
         lines: [],
         note: "shell.limits.freeAndUnlimited",
+        signIn: null,
       },
     ]);
   });

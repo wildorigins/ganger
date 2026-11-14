@@ -2775,6 +2775,8 @@ export const ko: TranslationResources = {
       minutesAgo: "{{value}}분 전",
       updated: "{{relativeTime}}에 업데이트됨",
     },
+    signedOut: "로그아웃되었습니다. 이 한도를 보려면 다시 로그인하세요.",
+    renewFailed: "Ganger가 로그인을 갱신하지 못했습니다. 몇 분 후에 다시 시도합니다.",
   },
   settings: {
     title: "설정",

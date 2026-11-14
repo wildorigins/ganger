@@ -32,6 +32,7 @@ import { readPluginProviderIcon } from "./provider-icon.js";
 import {
   type AgentUsageLookup,
   type ListUsageReportsOptions,
+  type RenewSignIn,
   UsageSourceRegistry,
 } from "./usage-sources/index.js";
 import { USAGE_SOURCE_NEEDS, isUsageSourceActive, type UsageGate } from "./usage-sources/needs.js";
@@ -73,6 +74,8 @@ interface PluginServiceDependencies {
   usageAgents?: AgentUsageLookup;
   /** Which usage sources may run; without it every source may. */
   usageGate?: UsageGate;
+  /** Has an agent's own tool renew a sign-in that ran out. */
+  renewSignIn?: RenewSignIn;
   settingsDirectory?: string;
   runtime?: PluginRuntimePort;
   managedSources?: ManagedPluginSources;
@@ -127,6 +130,7 @@ export class PluginService {
       gate
         ? (sourceId) => isUsageSourceActive(sourceId, gate, () => this.installedProviders(gate))
         : undefined,
+      dependencies.renewSignIn,
     );
     this.runtime =
       dependencies.runtime ??

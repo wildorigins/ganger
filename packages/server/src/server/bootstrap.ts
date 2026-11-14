@@ -652,6 +652,7 @@ export async function createGangerDaemon(
       isTurnedOff: (host) =>
         (daemonConfigStore.persistedDaemonSettings().network?.off ?? []).includes(host),
     },
+    renewSignIn: (harness, reason) => agentManager.renewProviderSignIn(harness, reason),
     managedSources: new ManagedPluginSources(config.gangerHome, {
       registries: config.pluginRegistries,
       defaultUrl: config.pluginRegistryUrl,

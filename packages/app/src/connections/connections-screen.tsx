@@ -179,12 +179,21 @@ export function planSummary(
 function agentSetupStep(
   entry: ProviderSnapshotEntry,
   agentInstall: AgentInstall,
+  report: UsageReportEntry | undefined,
 ): "install" | "sign-in" | null {
   if (entry.enabled === false) return null;
   if (entry.status === "unavailable") {
     return agentInstall.canInstall(entry.provider) ? "install" : null;
   }
-  return agentInstall.isSignedIn(entry.provider) === false ? "sign-in" : null;
+  if (agentInstall.isSignedIn(entry.provider) === false) return "sign-in";
+  // The vendor no longer accepts the agent's sign-in and it could not be renewed.
+  return signInProblem(report) === entry.provider ? "sign-in" : null;
+}
+
+function signInProblem(report: UsageReportEntry | undefined): string | null {
+  if (report?.report.status !== "unavailable" || report.report.problem.kind === "no_quota")
+    return null;
+  return report.report.problem.signIn ?? null;
 }
 
 function agentStatus(
@@ -273,7 +282,7 @@ function AgentRow({
   const openProviderSettings = useProviderSettingsStore((state) => state.open);
   const label = agentName(entry);
   const busy = agentInstall.busy === entry.provider;
-  const step = agentSetupStep(entry, agentInstall);
+  const step = agentSetupStep(entry, agentInstall, report);
   const plan = planSummary(report, t, i18n.resolvedLanguage);
   // A plan report means the agent is signed in to the user's own account.
   const signedIn = agentInstall.isSignedIn(entry.provider) === true || plan !== null;

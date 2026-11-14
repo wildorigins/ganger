@@ -2817,6 +2817,9 @@ export const es: TranslationResources = {
       minutesAgo: "hace {{value}} min",
       updated: "Actualizado {{relativeTime}}",
     },
+    signedOut: "Sesión cerrada. Vuelve a iniciar sesión para ver estos límites.",
+    renewFailed:
+      "Ganger no pudo renovar el inicio de sesión. Lo intentará de nuevo en unos minutos.",
   },
   settings: {
     title: "Ajustes",

@@ -5,6 +5,9 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { useLocalModelRuntimes } from "@/connections/use-local-model-runtimes";
+import { useAgentInstall, type AgentInstall } from "@/connections/use-agent-install";
+import { useQueryClient } from "@tanstack/react-query";
+import { refreshReports } from "@/usage/queries";
 import { formatPct } from "@/usage/format";
 import { useUsageDisplay } from "@/usage/display";
 import { useUsageHostId } from "@/usage/hosts";
@@ -129,6 +132,19 @@ function PlanLimitsBody({
     router.navigate(buildGangerSettingsRoute("permissions"));
   }, [onClose]);
 
+  const agentInstall = useAgentInstall(serverId ?? "");
+  const queryClient = useQueryClient();
+  const { signIn } = agentInstall;
+  // The agent's own sign-in, in a terminal, as on Connections; the limits load again after it.
+  const signInAgain = useCallback(
+    (provider: string) => {
+      void signIn(provider).then(() =>
+        serverId ? refreshReports(queryClient, serverId).catch(() => undefined) : undefined,
+      );
+    },
+    [queryClient, serverId, signIn],
+  );
+
   const jobDefaults = useSettingsPages(serverId ?? "").settings?.jobDefaults ?? null;
   const subtitle = jobDefaults
     ? describePausePolicy(jobDefaults, t, (percent) => formatPct(percent, i18n.resolvedLanguage))
@@ -146,7 +162,12 @@ function PlanLimitsBody({
       </View>
       <ScrollView style={styles.blocks}>
         {blocks.map((block) => (
-          <LimitBlock key={block.key} block={block} />
+          <LimitBlock
+            key={block.key}
+            block={block}
+            agentInstall={agentInstall}
+            onSignIn={signInAgain}
+          />
         ))}
         {empty ? (
           <View style={styles.block}>
@@ -161,7 +182,15 @@ function PlanLimitsBody({
   );
 }
 
-function FootButton({ label, onPress }: { label: string; onPress: () => void }) {
+function FootButton({
+  label,
+  onPress,
+  testID,
+}: {
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}) {
   const [hovered, setHovered] = useState(false);
   const handleHoverIn = useCallback(() => setHovered(true), []);
   const handleHoverOut = useCallback(() => setHovered(false), []);
@@ -172,6 +201,7 @@ function FootButton({ label, onPress }: { label: string; onPress: () => void }) 
       onHoverIn={handleHoverIn}
       onHoverOut={handleHoverOut}
       style={[styles.footButton, hovered && styles.footButtonHovered]}
+      testID={testID}
     >
       <Text numberOfLines={1} style={styles.footButtonLabel}>
         {label}
@@ -180,7 +210,23 @@ function FootButton({ label, onPress }: { label: string; onPress: () => void }) 
   );
 }
 
-function LimitBlock({ block }: { block: PlanLimitBlock }) {
+function LimitBlock({
+  block,
+  agentInstall,
+  onSignIn,
+}: {
+  block: PlanLimitBlock;
+  agentInstall: AgentInstall;
+  onSignIn: (provider: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { signIn } = block;
+  const handleSignIn = useCallback(() => {
+    if (signIn) onSignIn(signIn);
+  }, [onSignIn, signIn]);
+  // Sign in opens a terminal on this PC, so it is offered only where the desktop app can.
+  const canSignIn = signIn !== null && agentInstall.canInstall(signIn);
+  const inTerminal = signIn !== null && agentInstall.busy === signIn;
   return (
     <View style={styles.block} testID="plan-limits-block">
       <View style={styles.blockHead}>
@@ -197,6 +243,21 @@ function LimitBlock({ block }: { block: PlanLimitBlock }) {
         <LimitLine key={line.key} line={line} />
       ))}
       {block.note ? <Text style={styles.note}>{block.note}</Text> : null}
+      {canSignIn ? (
+        <View style={styles.blockActions}>
+          {inTerminal ? (
+            <Text numberOfLines={1} style={styles.note}>
+              {t("connections.status.inTerminal")}
+            </Text>
+          ) : (
+            <FootButton
+              label={t("connections.agents.signIn")}
+              onPress={handleSignIn}
+              testID={`plan-limits-sign-in-${signIn}`}
+            />
+          )}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -342,6 +403,11 @@ const styles = StyleSheet.create((theme) => ({
   note: {
     fontSize: 12.5,
     color: theme.colors.foregroundSecondary,
+  },
+  // The button's own padding lines its label up with the text above.
+  blockActions: {
+    flexDirection: "row",
+    marginLeft: -10,
   },
   foot: {
     paddingVertical: 10,

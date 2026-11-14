@@ -16,7 +16,12 @@ export interface UsageSourceNeeds {
 }
 
 export const USAGE_SOURCE_NEEDS: Readonly<Record<string, UsageSourceNeeds>> = {
-  claude: { providers: ["claude", "pi", "omp"], hosts: ["api.anthropic.com"], signIn: "claude" },
+  claude: {
+    providers: ["claude", "pi", "omp"],
+    // platform.claude.com renews the sign-in.
+    hosts: ["api.anthropic.com", "platform.claude.com"],
+    signIn: "claude",
+  },
   codex: {
     providers: ["codex", "opencode", "pi", "omp"],
     hosts: ["chatgpt.com"],

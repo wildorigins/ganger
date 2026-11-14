@@ -2800,6 +2800,8 @@ export const ptBR: TranslationResources = {
       minutesAgo: "há {{value}} min",
       updated: "Atualizado {{relativeTime}}",
     },
+    signedOut: "Sessão encerrada. Entre novamente para ver estes limites.",
+    renewFailed: "O Ganger não conseguiu renovar o login. Ele tentará de novo em alguns minutos.",
   },
   settings: {
     title: "Configurações",

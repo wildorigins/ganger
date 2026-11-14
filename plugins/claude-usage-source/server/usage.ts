@@ -80,6 +80,8 @@ const SCOPED_WEEKLY_KIND = "weekly_scoped";
 
 interface ClaudeCredentialRecord {
   expires?: number;
+  /** Claude Code empties the stored tokens when Anthropic refuses to renew them. */
+  signedOut?: boolean;
   oauth: { accessToken: string } & NonNullable<ClaudeCredentials["claudeAiOauth"]>;
 }
 
@@ -384,7 +386,10 @@ export async function discover(
       input.route.store
     ];
     const fallback = { key: hashAccountKey(JSON.stringify(input.route)), harness, input };
-    if (credentials.expires !== undefined && credentials.expires <= (lookup.now ?? Date.now)()) {
+    if (
+      credentials.signedOut ||
+      (credentials.expires !== undefined && credentials.expires <= (lookup.now ?? Date.now)())
+    ) {
       accounts.push(fallback);
       continue;
     }
@@ -456,7 +461,7 @@ function enabled(value: string | undefined): boolean {
   return value === "1" || value?.toLowerCase() === "true" || value?.toLowerCase() === "yes";
 }
 
-/** Re-read the selected login; the harness owns token refresh. */
+/** Re-read the selected login; the harness owns token refresh, which Ganger asks it for. */
 export async function resolveClaudeCredentials(
   input: UsageInput,
   lookup: ClaudeCredentialLookup = {},
@@ -486,6 +491,7 @@ async function readCredentialFile(path: string): Promise<ClaudeCredentialRecord 
 
 function toCredentialRecord(credentials: ClaudeCredentials): ClaudeCredentialRecord | null {
   const oauth = credentials.claudeAiOauth;
+  if (oauth?.accessToken === "") return { signedOut: true, oauth: { ...oauth, accessToken: "" } };
   return oauth?.accessToken
     ? { oauth: { ...oauth, accessToken: oauth.accessToken }, expires: oauth.expiresAt }
     : null;
@@ -554,6 +560,8 @@ export async function fetchUsage(
 
   const credentials = await resolveClaudeCredentials(input, credentialLookup);
   if (!credentials) throw new Error("Claude login store no longer exists");
+  // Nothing renews an emptied sign-in; Ganger offers to sign in again.
+  if (credentials.signedOut) return unavailable({ kind: "rejected", status: 401 });
   const refreshedBy =
     input.route.store === "claude" || input.route.store === "keychain"
       ? "claude"

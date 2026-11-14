@@ -6910,17 +6910,16 @@ export const ProviderUsageListResponseMessageSchema = z.object({
   }),
 });
 
+// signIn: the agent (a provider id) whose own sign-in fixes the login, set once Ganger knows
+// renewing it will not. renewFailed: Ganger could not renew the sign-in just now.
+const SignInRemedySchema = {
+  refreshedBy: z.string().optional(),
+  signIn: z.string().optional(),
+  renewFailed: z.boolean().optional(),
+};
 export const UsageProblemSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("expired"),
-    expiresAt: z.iso.datetime(),
-    refreshedBy: z.string().optional(),
-  }),
-  z.object({
-    kind: z.literal("rejected"),
-    status: z.number().int(),
-    refreshedBy: z.string().optional(),
-  }),
+  z.object({ kind: z.literal("expired"), expiresAt: z.iso.datetime(), ...SignInRemedySchema }),
+  z.object({ kind: z.literal("rejected"), status: z.number().int(), ...SignInRemedySchema }),
   z.object({ kind: z.literal("no_quota"), detail: z.string() }),
 ]);
 const AvailableUsageReportSchema = z.object({

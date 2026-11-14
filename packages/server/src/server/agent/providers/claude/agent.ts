@@ -7,6 +7,7 @@ import type { ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { promises } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { LRUCache } from "lru-cache";
 import { createImportDescriptorScheduler } from "./import-descriptor-scheduler.js";
@@ -154,6 +155,8 @@ import {
 import { withTimeout } from "../../../../utils/promise-timeout.js";
 import { terminateWithTreeKill } from "../../../../utils/tree-kill.js";
 import { execCommand } from "../../../../utils/spawn.js";
+import type { SignInRenewal } from "../../sign-in-renewal.js";
+import { refreshClaudeSignIn } from "./oauth-refresh.js";
 import { composeSystemPromptParts } from "../../system-prompt.js";
 
 const fsPromises = promises;
@@ -1864,6 +1867,14 @@ export class ClaudeAgentClient implements AgentClient {
     });
     const availability = await checkProviderLaunchAvailable(launch);
     return availability.available;
+  }
+
+  /** Renews the stored sign-in exactly as Claude Code does; see oauth-refresh.ts. */
+  async renewSignIn(): Promise<SignInRenewal> {
+    const env = { ...process.env, ...this.runtimeSettings?.env };
+    const configDir =
+      env.CLAUDE_CONFIG_DIR ?? path.join(env.HOME || env.USERPROFILE || os.homedir(), ".claude");
+    return refreshClaudeSignIn({ configDir });
   }
 
   async getDiagnostic(): Promise<{ diagnostic: string }> {

@@ -2795,6 +2795,8 @@ export const ar: TranslationResources = {
       minutesAgo_other: "قبل {{value}} دقيقة",
       updated: "تم التحديث {{relativeTime}}",
     },
+    signedOut: "تم تسجيل الخروج. سجّل الدخول مرة أخرى لترى هذه الحدود.",
+    renewFailed: "لم يتمكن Ganger من تجديد تسجيل الدخول. سيحاول مرة أخرى خلال بضع دقائق.",
   },
   settings: {
     title: "إعدادات",

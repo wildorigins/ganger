@@ -13,6 +13,14 @@ test.each([
   ],
   [{ kind: "rejected", status: 401 }, "Login rejected (HTTP 401). Sign in again."],
   [{ kind: "no_quota", detail: "No active coding plan" }, "No active coding plan"],
+  [
+    { kind: "rejected", status: 401, signIn: "claude" },
+    "Signed out. Sign in again to see these limits.",
+  ],
+  [
+    { kind: "expired", expiresAt: "2026-10-01T09:00:00Z", renewFailed: true },
+    "Ganger could not renew the sign-in. It tries again in a few minutes.",
+  ],
 ] as const)("problem %j", (problem, sentence) => {
   expect(usageCopy.problem(problem, new Date("2026-10-01T12:00:00Z"))).toBe(sentence);
 });

@@ -2789,6 +2789,8 @@ export const en = {
       minutesAgo: "{{value}}m ago",
       updated: "Updated {{relativeTime}}",
     },
+    signedOut: "Signed out. Sign in again to see these limits.",
+    renewFailed: "Ganger could not renew the sign-in. It tries again in a few minutes.",
   },
   settings: {
     title: "Settings",
