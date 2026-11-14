@@ -3711,6 +3711,7 @@ export const ptBR: TranslationResources = {
       starting: "Iniciando",
       waitingForAnswer: "Aguardando sua resposta",
       stoppedWithError: "Parou com um erro",
+      reviewing: "Sendo revisado",
       working: "Em andamento",
       finished: "Concluída",
       waitsForOne: "Aguarda a parte {{part}}",

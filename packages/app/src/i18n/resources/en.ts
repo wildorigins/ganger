@@ -3789,6 +3789,7 @@ export const en = {
       starting: "Starting",
       waitingForAnswer: "Waiting for your answer",
       stoppedWithError: "Stopped with an error",
+      reviewing: "Being reviewed",
       working: "Working",
       finished: "Finished",
       waitsForOne: "Waits for part {{part}}",

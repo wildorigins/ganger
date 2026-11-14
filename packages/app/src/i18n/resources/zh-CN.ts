@@ -3613,6 +3613,7 @@ export const zhCN: TranslationResources = {
       starting: "正在启动",
       waitingForAnswer: "等待你的回答",
       stoppedWithError: "因错误停止",
+      reviewing: "审查中",
       working: "进行中",
       finished: "已完成",
       waitsForOne: "等待第 {{part}} 部分",

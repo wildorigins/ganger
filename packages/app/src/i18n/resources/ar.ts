@@ -3693,6 +3693,7 @@ export const ar: TranslationResources = {
       starting: "يبدأ",
       waitingForAnswer: "بانتظار إجابتك",
       stoppedWithError: "توقف بسبب خطأ",
+      reviewing: "قيد المراجعة",
       working: "قيد العمل",
       finished: "انتهى",
       waitsForOne: "ينتظر الجزء {{part}}",

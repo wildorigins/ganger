@@ -1,4 +1,5 @@
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
+import { PARENT_AGENT_ID_LABEL } from "@ganger/protocol/agent-labels";
 import { JOB_LABELS } from "@ganger/protocol/jobs";
 import { PLANNER_LABEL } from "@/board/planner";
 import { readAttempt } from "@/board/compare-model";
@@ -304,6 +305,27 @@ function byPart(a: BoardJob, b: BoardJob): number {
   return (a.part?.index ?? 0) - (b.part?.index ?? 0);
 }
 
+/**
+ * Jobs whose reviewer is still at work. Such a job has passed its checks but is not ready for
+ * you yet: the reviewer's findings may still send it back to its agent.
+ */
+export function jobsBeingReviewed(agents: readonly AggregatedAgent[]): Set<string> {
+  const ids = new Set<string>();
+  for (const agent of agents) {
+    if (agent.archivedAt || !agent.labels?.[REVIEWER_LABEL]) continue;
+    const jobId = agent.labels[PARENT_AGENT_ID_LABEL];
+    if (!jobId) continue;
+    if (
+      agent.status === "initializing" ||
+      agent.status === "running" ||
+      agent.turn.phase === "open"
+    ) {
+      ids.add(jobId);
+    }
+  }
+  return ids;
+}
+
 export function buildBoardModel(input: {
   agents: readonly AggregatedAgent[];
   plannedJobs: readonly PlannedJob[];
@@ -329,8 +351,14 @@ export function buildBoardModel(input: {
     (agent) =>
       !agent.archivedAt && !agent.labels?.[PLANNER_LABEL] && !agent.labels?.[REVIEWER_LABEL],
   );
+  const reviewing = jobsBeingReviewed(input.agents);
   const jobs = [...foldAttempts(liveAgents), ...input.plannedJobs.map(jobFromPlanned)];
   for (const job of jobs) {
+    if (job.column === "review" && job.agentId && reviewing.has(job.agentId)) {
+      job.column = "working";
+      job.status = { key: "board.status.reviewing" };
+      job.tone = "running";
+    }
     if (job.projectName) {
       jobCountByProject.set(job.projectName, (jobCountByProject.get(job.projectName) ?? 0) + 1);
     }

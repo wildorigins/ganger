@@ -3682,6 +3682,7 @@ export const ko: TranslationResources = {
       starting: "시작 중",
       waitingForAnswer: "답을 기다리는 중",
       stoppedWithError: "오류로 멈춤",
+      reviewing: "리뷰 중",
       working: "진행 중",
       finished: "완료",
       waitsForOne: "{{part}}번 대기 중",

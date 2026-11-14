@@ -3743,6 +3743,7 @@ export const fr: TranslationResources = {
       starting: "Démarrage",
       waitingForAnswer: "Attend votre réponse",
       stoppedWithError: "Arrêtée sur une erreur",
+      reviewing: "En cours de relecture",
       working: "En cours",
       finished: "Terminée",
       waitsForOne: "Attend la partie {{part}}",

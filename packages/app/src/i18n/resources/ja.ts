@@ -3703,6 +3703,7 @@ export const ja: TranslationResources = {
       starting: "開始中",
       waitingForAnswer: "あなたの回答待ち",
       stoppedWithError: "エラーで停止",
+      reviewing: "レビュー中",
       working: "作業中",
       finished: "完了",
       waitsForOne: "パート {{part}} 待ち",

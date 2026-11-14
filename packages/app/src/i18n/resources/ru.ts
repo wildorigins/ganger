@@ -3719,6 +3719,7 @@ export const ru: TranslationResources = {
       starting: "Запуск",
       waitingForAnswer: "Ждёт вашего ответа",
       stoppedWithError: "Остановлена с ошибкой",
+      reviewing: "Проверяется",
       working: "В работе",
       finished: "Готово",
       waitsForOne: "Ждёт часть {{part}}",

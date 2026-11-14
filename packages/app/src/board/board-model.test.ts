@@ -83,6 +83,31 @@ describe("agents that belong to a job", () => {
     });
     expect(model.jobCount).toBe(1);
   });
+
+  it("keep a job in Working while its reviewer is still at work", () => {
+    const passed = { "ganger-checks": "passed" };
+    const reviewer = (status: AggregatedAgent["status"]) =>
+      agent({
+        id: "reviewer",
+        status,
+        labels: { "ganger-reviewer": "1", "ganger.parent-agent-id": "job" },
+      });
+    const reviewing = buildBoardModel({
+      agents: [agent({ id: "job", labels: passed }), reviewer("running")],
+      plannedJobs: [],
+      now,
+    });
+    expect(reviewing.columns.working.map((job) => job.status.key)).toEqual([
+      "board.status.reviewing",
+    ]);
+    expect(reviewing.columns.review).toEqual([]);
+    const reviewed = buildBoardModel({
+      agents: [agent({ id: "job", labels: passed }), reviewer("idle")],
+      plannedJobs: [],
+      now,
+    });
+    expect(reviewed.columns.review.map((job) => job.agentId)).toEqual(["job"]);
+  });
 });
 
 describe("two attempts", () => {
