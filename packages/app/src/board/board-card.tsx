@@ -6,7 +6,12 @@ import type { TFunction } from "i18next";
 import { StyleSheet } from "react-native-unistyles";
 import { Button } from "@/components/ui/button";
 import { PressHighlight } from "@/components/ui/press-highlight";
-import { formatElapsed, type BoardJob, type BoardTone } from "@/board/board-model";
+import {
+  describeQuestion,
+  formatElapsed,
+  type BoardJob,
+  type BoardTone,
+} from "@/board/board-model";
 import { describeJobActivity, type JobActivity } from "@/board/job-activity";
 import { canMergeJob } from "@/board/merge";
 import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtime";
@@ -30,7 +35,7 @@ function useJobQuestion(serverId: string, agentId: string | null): string | null
     if (!agentId) return null;
     const request = state.sessions[serverId]?.agents.get(agentId)?.pendingPermissions[0];
     if (!request) return null;
-    return request.description?.trim() || request.title?.trim() || null;
+    return describeQuestion(request);
   });
 }
 

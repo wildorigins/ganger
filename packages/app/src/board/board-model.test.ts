@@ -4,6 +4,7 @@ import {
   boardColumnForAgent,
   buildBoardModel,
   describeAfter,
+  describeQuestion,
   formatElapsed,
   PLAN_LABELS,
   readPart,
@@ -55,6 +56,56 @@ function waiting(overrides: Partial<WaitingJob> = {}): WaitingJob {
     ...overrides,
   };
 }
+
+describe("describeQuestion", () => {
+  it("reads the agent's own question", () => {
+    expect(
+      describeQuestion({
+        kind: "question",
+        title: "Questions",
+        input: { questions: [{ question: "Rewrite them, or keep Node 20?" }] },
+      }),
+    ).toBe("Rewrite them, or keep Node 20?");
+  });
+
+  it("falls back to the description, then the title", () => {
+    expect(describeQuestion({ kind: "tool", title: "Bash", description: "npm i" })).toBe("npm i");
+    expect(describeQuestion({ kind: "tool", title: "Bash" })).toBe("Bash");
+  });
+});
+
+describe("board order", () => {
+  it("keeps the parts of a plan together, ahead of jobs outside any plan", () => {
+    const model = buildBoardModel({
+      agents: [
+        agent({ id: "loose", title: "Rewrite the install guide", status: "running" }),
+        agent({
+          id: "p3",
+          title: "Reminder settings page",
+          status: "running",
+          labels: {
+            [PLAN_LABELS.planTitle]: "Booking reminders",
+            [PLAN_LABELS.part]: "3",
+            [PLAN_LABELS.parts]: "4",
+          },
+        }),
+        agent({
+          id: "p1",
+          title: "Email reminders the day before",
+          status: "running",
+          labels: {
+            [PLAN_LABELS.planTitle]: "Booking reminders",
+            [PLAN_LABELS.part]: "1",
+            [PLAN_LABELS.parts]: "4",
+          },
+        }),
+      ],
+      plannedJobs: [],
+      now,
+    });
+    expect(model.columns.working.map((job) => job.agentId)).toEqual(["p1", "p3", "loose"]);
+  });
+});
 
 describe("boardColumnForAgent", () => {
   it("puts a running turn in Working", () => {

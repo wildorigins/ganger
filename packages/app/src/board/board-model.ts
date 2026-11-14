@@ -28,6 +28,7 @@ export const PLAN_LABELS = {
   part: "ganger-part",
   parts: "ganger-parts",
   after: "ganger-after",
+  reviewer: "ganger-reviewer",
 } as const;
 
 export interface BoardJobPart {
@@ -93,6 +94,23 @@ export function describeAfter(after: readonly number[]): {
   const contiguous = sorted.every((value, i) => i === 0 || value === sorted[i - 1] + 1);
   if (contiguous) return { form: "Range", values: { first: sorted[0], last } };
   return { form: "List", values: { list: sorted.slice(0, -1).join(", "), last } };
+}
+
+/** The words a waiting job puts to the user: the agent's own question when it asked one. */
+export function describeQuestion(request: {
+  kind?: string;
+  title?: string;
+  description?: string;
+  input?: Record<string, unknown>;
+}): string | null {
+  if (request.kind === "question") {
+    const questions = request.input?.questions;
+    const first = Array.isArray(questions) ? (questions[0] as { question?: unknown }) : null;
+    if (first && typeof first.question === "string" && first.question.trim()) {
+      return first.question.trim();
+    }
+  }
+  return request.description?.trim() || request.title?.trim() || null;
 }
 
 function isWaitingOnUser(agent: AggregatedAgent): boolean {
@@ -229,7 +247,9 @@ const COLUMN_ORDER: Record<BoardColumnId, (a: BoardJob, b: BoardJob) => number> 
   review: (a, b) => (b.since?.getTime() ?? 0) - (a.since?.getTime() ?? 0),
 };
 
+/** Parts of a plan stay together in order, and jobs outside any plan follow them. */
 function byPart(a: BoardJob, b: BoardJob): number {
+  if (Boolean(a.planTitle) !== Boolean(b.planTitle)) return a.planTitle ? -1 : 1;
   const plan = (a.planTitle ?? "").localeCompare(b.planTitle ?? "");
   if (plan !== 0) return plan;
   return (a.part?.index ?? 0) - (b.part?.index ?? 0);
