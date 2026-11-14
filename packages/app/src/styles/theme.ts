@@ -225,6 +225,14 @@ export interface LightThemeConfig {
   surface4: string;
   surfaceDiffEmpty: string;
   surfaceSidebar: string;
+  /** A raised card on the window, such as a job on the board. */
+  surfaceCard?: string;
+  surfaceCardHover?: string;
+  surfaceDialog?: string;
+  surfaceDialogFooter?: string;
+  borderDialog?: string;
+  surfaceField?: string;
+  borderField?: string;
   foreground: string;
   foregroundSecondary?: string;
   foregroundMuted: string;
@@ -271,6 +279,13 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
     surfaceSidebar: tint.surfaceSidebar,
     surfaceSidebarHover: tint.surface3,
     surfaceSidebarSelected: tint.surface4,
+    surfaceCard: tint.surfaceCard ?? tint.surface2,
+    surfaceCardHover: tint.surfaceCardHover ?? tint.surface3,
+    surfaceDialog: tint.surfaceDialog ?? tint.surface0,
+    surfaceDialogFooter: tint.surfaceDialogFooter ?? tint.surface0,
+    borderDialog: tint.borderDialog ?? tint.surface2,
+    surfaceField: tint.surfaceField ?? tint.surface2,
+    borderField: tint.borderField ?? "transparent",
     surfaceWorkspace: tint.surface0,
     interactionHighlight: "rgba(0, 0, 0, 0.06)",
 
@@ -324,22 +339,29 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
   };
 }
 
-// The Wild OS light window from the canvas (board 19.5). Text steps are black at 90%, 61% and 45%
-// over the window, flattened to solid colours like the dark palette.
 const lightSemanticColors = buildLightSemanticColors({
-  surface0: "#f0f0f0",
-  surface1: "#e9e9e9",
-  surface2: "#fafafa",
-  surface3: "#e2e2e2",
-  surface4: "#d4d4d4",
-  surfaceDiffEmpty: "#ebebeb",
-  surfaceSidebar: "#ebebeb",
+  // Window rgba(243,243,243,0.96); cards white 72%; edge black 7.3%; divider black 5.8%;
+  // selected black 3.7%. Text is black at 90%, 61% and 45%.
+  surface0: "#f3f3f3",
+  surface1: "#f8f8f8",
+  surface2: "#fcfcfc",
+  surface3: "#e7e7e7",
+  surface4: "#eaeaea",
+  surfaceDiffEmpty: "#eeeeee",
+  surfaceSidebar: "#f3f3f3",
+  surfaceCard: "#fcfcfc",
+  surfaceCardHover: "#e7e7e7",
+  surfaceDialog: "#f8f8f8",
+  surfaceDialogFooter: "#efefef",
+  borderDialog: "#e1e1e1",
+  surfaceField: "rgba(255,255,255,0.72)",
+  borderField: "rgba(0,0,0,0.073)",
   foreground: "#191919",
-  foregroundSecondary: "#5f5f5f",
-  foregroundMuted: "#858585",
-  foregroundExtraMuted: "#a3a3a3",
-  border: "#e0e0e0",
-  borderAccent: "#d4d4d4",
+  foregroundSecondary: "#606060",
+  foregroundMuted: "#878787",
+  foregroundExtraMuted: "#a5a5a5",
+  border: "#e5e5e5",
+  borderAccent: "#e1e1e1",
   accent: "#3563d8",
   accentBright: "#2a54c4",
   accentForeground: "#ffffff",
@@ -371,6 +393,14 @@ export interface DarkThemeConfig {
   surface4: string;
   surfaceDiffEmpty: string;
   surfaceSidebar: string;
+  /** A raised card on the window, such as a job on the board. */
+  surfaceCard?: string;
+  surfaceCardHover?: string;
+  surfaceDialog?: string;
+  surfaceDialogFooter?: string;
+  borderDialog?: string;
+  surfaceField?: string;
+  borderField?: string;
   surfaceSidebarHover?: string;
   foregroundMuted: string;
   foregroundExtraMuted: string;
@@ -418,6 +448,13 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
     surfaceSidebar: tint.surfaceSidebar,
     surfaceSidebarHover: tint.surfaceSidebarHover ?? tint.surface1,
     surfaceSidebarSelected: tint.surface2,
+    surfaceCard: tint.surfaceCard ?? tint.surface2,
+    surfaceCardHover: tint.surfaceCardHover ?? tint.surface3,
+    surfaceDialog: tint.surfaceDialog ?? tint.surface0,
+    surfaceDialogFooter: tint.surfaceDialogFooter ?? tint.surface0,
+    borderDialog: tint.borderDialog ?? tint.surface2,
+    surfaceField: tint.surfaceField ?? tint.surface2,
+    borderField: tint.borderField ?? "transparent",
     surfaceWorkspace: tint.surface1,
     interactionHighlight: "rgba(255, 255, 255, 0.08)",
 
@@ -475,30 +512,38 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
 // Dark tint definitions
 // ---------------------------------------------------------------------------
 
-// Ganger: the Wild OS window palette from the canvas boards (section 19). Text steps are white at
-// 100%, 79% and 55% over the window surface, flattened to solid colours so Unistyles can hash them.
 const gangerDarkColors = buildDarkSemanticColors({
-  surface0: "#232529",
-  surface1: "#27292d",
-  surface2: "#2e3034",
-  surface3: "#37393d",
-  surface4: "#4b4d51",
-  surfaceDiffEmpty: "#2a2c30",
-  surfaceSidebar: "#27292d",
-  // The sidebar is surface1 here, so hover needs its own step between it and the selected row.
-  surfaceSidebarHover: "#2b2d31",
+  // Wild OS design system v2, flattened onto the window so Unistyles can hash solid colours.
+  // Window rgba(24,26,34,0.95); panels and dialogs rgba(32,34,44,0.96); cards white 5.1%,
+  // hover 8.4%, selected 6.1%; subtle border white 7%, edge white 9.3%.
+  surface0: "#171920",
+  surface1: "#1f212a",
+  surface2: "#25272e",
+  surface3: "#2b2c33",
+  surface4: "#3a3c43",
+  surfaceDiffEmpty: "#1d1f26",
+  surfaceSidebar: "#171920",
+  surfaceSidebarHover: "#2b2c33",
+  surfaceCard: "#22242b",
+  surfaceCardHover: "#2b2c33",
+  surfaceDialog: "#1f212a",
+  surfaceDialogFooter: "#1a1c23",
+  borderDialog: "#34363e",
+  // Fields sit on a window or a dialog, so they tint whatever is behind them.
+  surfaceField: "rgba(255,255,255,0.051)",
+  borderField: "rgba(255,255,255,0.093)",
   foreground: "#ffffff",
-  foregroundSecondary: "#d0d1d2",
-  foregroundMuted: "#9b9c9e",
-  foregroundExtraMuted: "#75777a",
-  border: "#37393d",
-  borderAccent: "#404246",
+  foregroundSecondary: "#cdcecf",
+  foregroundMuted: "#95969a",
+  foregroundExtraMuted: "#6e7076",
+  border: "#27292f",
+  borderAccent: "#2d2e35",
   accent: "#8fb4ff",
   accentBright: "#b3ccff",
   accentForeground: "#0d1530",
   destructive: "#d9604f",
-  terminalBlack: "#1d1f22",
-  terminalBrightBlack: "#4b4d51",
+  terminalBlack: "#13151b",
+  terminalBrightBlack: "#3a3c43",
   statusDots: {
     statusDotSuccess: "#3dd68c",
     statusDotDanger: "#ff8a7a",

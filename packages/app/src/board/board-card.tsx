@@ -217,12 +217,12 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing[3.5],
     paddingBottom: 13,
     borderRadius: 10,
-    backgroundColor: theme.colors.surface2,
+    backgroundColor: theme.colors.surfaceCard,
     borderWidth: 1,
     borderColor: theme.colors.border,
   },
   cardHovered: {
-    backgroundColor: theme.colors.surface3,
+    backgroundColor: theme.colors.surfaceCardHover,
   },
   cardHeading: {
     gap: theme.spacing[1],

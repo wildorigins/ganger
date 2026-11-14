@@ -44,7 +44,7 @@ export function resolveSystemWindowTheme(): WindowTheme {
 }
 
 export function getWindowBackgroundColor(theme: WindowTheme): string {
-  return theme === "dark" ? "#232529" : "#f0f0f0";
+  return theme === "dark" ? "#171920" : "#f3f3f3";
 }
 
 export function getMainWindowChromeOptions(input: {

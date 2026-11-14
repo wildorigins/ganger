@@ -143,7 +143,13 @@ export function BoardScreen() {
             style={styles.goalInput}
             testID="board-goal-input"
           />
-          <Button variant="default" onPress={openPlanner} testID="board-plan-it">
+          <Button
+            variant="default"
+            onPress={openPlanner}
+            style={styles.planIt}
+            textStyle={styles.planItText}
+            testID="board-plan-it"
+          >
             {t("board.planIt")}
           </Button>
         </View>
@@ -225,9 +231,16 @@ const styles = StyleSheet.create((theme) => ({
     paddingLeft: theme.spacing[4],
     paddingRight: 10,
     borderRadius: theme.borderRadius.xl,
-    backgroundColor: theme.colors.surface2,
+    backgroundColor: theme.colors.surfaceCard,
     borderWidth: 1,
     borderColor: theme.colors.border,
+  },
+  planIt: {
+    paddingHorizontal: 18,
+  },
+  planItText: {
+    fontSize: 13,
+    fontWeight: theme.fontWeight.semibold,
   },
   goalInput: {
     flex: 1,
@@ -246,17 +259,18 @@ const styles = StyleSheet.create((theme) => ({
   column: {
     flex: 1,
     minWidth: 0,
-    padding: 10,
     gap: 10,
-    borderRadius: theme.borderRadius.xl,
-    backgroundColor: theme.colors.surface1,
   },
   columnHeader: {
-    height: 28,
+    height: 35,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
-    paddingHorizontal: theme.spacing[1.5],
+    paddingHorizontal: 2,
+    paddingBottom: 6,
+    marginBottom: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
   },
   columnTitle: {
     fontSize: 13.5,
