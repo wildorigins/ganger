@@ -16,6 +16,25 @@ ownership and workspace recovery. Notification generation and presence remain
 daemon concerns. Notifications are local: the app raises them while it is open,
 and nothing reaches a closed phone app.
 
+## Job notifications
+
+The daemon decides which client is told (`agent-attention-policy.ts`: the
+device the user touched last, nobody when they are looking at the agent). The
+app then words it as a job (`@/notify`): which kinds are wanted, sound, and
+quiet hours come from the host's `notifications` config, so every device agrees.
+Quiet hours hold a notification in memory until the window ends and drop it if
+the job no longer needs the user by then; nothing is persisted, so a reload
+during quiet hours loses what was held, and the board still lists the job.
+
+Buttons and the reply field come back as a `notification-action` desktop event
+and are carried out by `@/notify/actions`, apart from the tap routing above.
+Electron has no buttons or reply on Linux, so the desktop talks to
+`org.freedesktop.Notifications` itself over the session bus
+(`packages/desktop/src/features/dbus`). Plasma draws a reply field only for a
+notification that offers the `inline-reply` action and says it can in
+`GetCapabilities`. Signals from other apps' notifications arrive on the same
+match rule; only ids Ganger raised are acted on.
+
 ## Native delivery
 
 Keep the router instance at module scope. Android's `singleTask` Activity can
