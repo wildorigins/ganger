@@ -14,7 +14,7 @@ import { useSessionStore } from "@/stores/session-store";
 import { useWorkspace } from "@/stores/session-store-hooks";
 import { useToast } from "@/contexts/toast-api-context";
 import { confirmDialog } from "@/utils/confirm-dialog";
-import { buildHostJobRoute } from "@/utils/host-routes";
+import { buildHostJobRoute, buildHostReviewRoute } from "@/utils/host-routes";
 
 export function ToneDot({ tone }: { tone: BoardTone }) {
   return <View style={[styles.dot, styles.dotTone(tone)]} />;
@@ -141,8 +141,10 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
   const title = job.title || t("board.newJob");
   const tone = activity?.tone ?? job.tone;
   const open = useCallback(() => {
-    if (job.agentId) router.navigate(buildHostJobRoute(job.serverId, job.agentId));
-  }, [job.agentId, job.serverId]);
+    if (!job.agentId) return;
+    const review = job.column === "review";
+    router.navigate((review ? buildHostReviewRoute : buildHostJobRoute)(job.serverId, job.agentId));
+  }, [job.agentId, job.column, job.serverId]);
   const handleHoverIn = useCallback(() => setHovered(true), []);
   const handleHoverOut = useCallback(() => setHovered(false), []);
   return (

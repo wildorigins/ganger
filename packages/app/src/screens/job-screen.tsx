@@ -48,7 +48,7 @@ import { useWorkspace } from "@/stores/session-store-hooks";
 import { navigateToWorkspace } from "@/stores/navigation-active-workspace-store";
 import { openDesktopTarget, useDesktopOpenTargets } from "@/workspace/desktop-open-targets";
 import { buildWorkspaceTabPersistenceKey, type WorkspaceTabTarget } from "@/workspace-tabs/model";
-import { buildBoardRoute } from "@/utils/host-routes";
+import { buildBoardRoute, buildHostReviewRoute } from "@/utils/host-routes";
 import type { Theme } from "@/styles/theme";
 
 type JobTab = "chat" | "preview" | "changes" | "terminal" | "files";
@@ -293,6 +293,10 @@ function JobHeader({
     : null;
   const meta = [projectName, partText].filter(Boolean);
   const goBack = useCallback(() => router.navigate(buildBoardRoute()), []);
+  const openReview = useCallback(
+    () => router.navigate(buildHostReviewRoute(agent.serverId, agent.id)),
+    [agent.id, agent.serverId],
+  );
   const stop = useCallback(() => void client?.cancelAgent(agent.id), [agent.id, client]);
   const title = agent.title?.trim() || t("board.newJob");
   const statusText = t(state.status.key, state.status.values);
@@ -363,6 +367,11 @@ function JobHeader({
         {state.column === "working" ? (
           <Button variant="outline" size="sm" leftIcon={Square} onPress={stop}>
             {t("board.job.stop")}
+          </Button>
+        ) : null}
+        {state.column === "review" ? (
+          <Button variant="default" size="sm" leftIcon={GitCompare} onPress={openReview}>
+            {t("review.job.reviewChanges")}
           </Button>
         ) : null}
       </View>
