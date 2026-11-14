@@ -1,0 +1,95 @@
+import { Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { StyleSheet } from "react-native-unistyles";
+import { WorkingRing } from "@/board/board-card";
+import { JobIcon } from "@/board/job-icons";
+import type { CheckState, JobChecks } from "@/board/job-timeline";
+
+function CheckMark({ state }: { state: CheckState }) {
+  if (state === "running") return <WorkingRing />;
+  if (state === "passed")
+    return <JobIcon name="check" size={14} tone="success" strokeWidth={2.2} />;
+  if (state === "failed") return <JobIcon name="cross" size={14} tone="danger" strokeWidth={2.2} />;
+  return <View style={styles.notRun} />;
+}
+
+/** The footer under the job's tools: the latest tests, type check and lint, and who reviews. */
+export function JobChecksBar({
+  checks,
+  reviewerLabel,
+}: {
+  checks: JobChecks;
+  reviewerLabel: string | null;
+}) {
+  const { t } = useTranslation();
+  const testsLabel =
+    checks.tests.state === "passed" && checks.tests.passed !== null
+      ? t("job.checks.testsPassed", { count: checks.tests.passed })
+      : t("job.checks.tests");
+  return (
+    <View style={styles.bar} testID="job-checks">
+      <Text style={styles.title}>{t("job.checks.title")}</Text>
+      <View style={styles.check}>
+        <CheckMark state={checks.tests.state} />
+        <Text numberOfLines={1} style={styles.label}>
+          {testsLabel}
+        </Text>
+      </View>
+      <View style={styles.check}>
+        <CheckMark state={checks.types.state} />
+        <Text style={styles.label}>{t("job.checks.types")}</Text>
+      </View>
+      <View style={styles.check}>
+        <CheckMark state={checks.lint.state} />
+        <Text style={styles.label}>{t("job.checks.lint")}</Text>
+      </View>
+      <View style={styles.spacer} />
+      {reviewerLabel ? (
+        <Text numberOfLines={1} style={styles.reviewer}>
+          {t("job.checks.reviewer", { agent: reviewerLabel })}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create((theme) => ({
+  bar: {
+    height: 44,
+    flexShrink: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 18,
+    paddingHorizontal: 16,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+  },
+  title: {
+    fontSize: 12.5,
+    color: theme.colors.foregroundMuted,
+  },
+  check: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  label: {
+    fontSize: 12.5,
+    color: theme.colors.foregroundSecondary,
+  },
+  notRun: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: theme.colors.foregroundMuted,
+  },
+  spacer: {
+    flex: 1,
+  },
+  reviewer: {
+    flexShrink: 1,
+    fontSize: 12.5,
+    color: theme.colors.foregroundSecondary,
+  },
+}));

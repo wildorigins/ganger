@@ -20,6 +20,7 @@ import { useWorkspace } from "@/stores/session-store-hooks";
 import { useToast } from "@/contexts/toast-api-context";
 import { confirmDialog } from "@/utils/confirm-dialog";
 import { buildHostJobRoute, buildHostReviewRoute } from "@/utils/host-routes";
+import { openJobDetails } from "@/board/job-header";
 
 export function ToneDot({ tone }: { tone: BoardTone }) {
   return <View style={[styles.dot, styles.dotTone(tone)]} />;
@@ -145,10 +146,12 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
   const statusText = activity ? t(activity.text) : t(job.status.key, job.status.values);
   const title = job.title || t("board.newJob");
   const tone = activity?.tone ?? job.tone;
+  // A job waiting on the user opens on the panel where its request is answered.
   const open = useCallback(() => {
     if (!job.agentId) return;
-    const review = job.column === "review";
-    router.navigate((review ? buildHostReviewRoute : buildHostJobRoute)(job.serverId, job.agentId));
+    if (job.column === "needs-you") openJobDetails(job.serverId, job.agentId);
+    else if (job.column === "review") router.navigate(buildHostReviewRoute(job.serverId, job.agentId));
+    else router.navigate(buildHostJobRoute(job.serverId, job.agentId));
   }, [job.agentId, job.column, job.serverId]);
   const handleHoverIn = useCallback(() => setHovered(true), []);
   const handleHoverOut = useCallback(() => setHovered(false), []);

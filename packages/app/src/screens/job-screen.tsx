@@ -1,13 +1,9 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import {
-  ChevronLeft,
-  ExternalLink,
   FileText,
-  GitBranch,
   GitCompare,
   Globe,
   MessageSquare,
-  Square,
   SquareTerminal,
   type LucideIcon,
 } from "lucide-react-native";
@@ -23,16 +19,19 @@ import {
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
-import { Button } from "@/components/ui/button";
-import { CompactHeader } from "@/components/headers/compact-header";
+import type { AgentPermissionRequest } from "@ganger/protocol/agent-types";
+import {
+  classifyJobCommand,
+  JOB_LABELS,
+  type JobAction,
+  type JobActionLevel,
+  type JobCheckpoint,
+} from "@ganger/protocol/jobs";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { getIsElectron } from "@/constants/platform";
 import { useToast } from "@/contexts/toast-api-context";
-import { ToneDot, WorkingRing } from "@/board/board-card";
-import { boardColumnForAgent, formatElapsed, PLAN_LABELS, readPart } from "@/board/board-model";
-import { useBoardClock } from "@/board/use-board";
-import { useBrowserStore } from "@/desktop/browser/store";
+import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { ensurePanelsRegistered } from "@/panels/register-panels";
 import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtime";
 import {
@@ -43,13 +42,31 @@ import type { WorkspaceTabDescriptor } from "@/screens/workspace/workspace-tabs-
 import { SheetPaneHostProvider, type SheetPaneHost } from "@/screens/workspace/sheet-pane/host";
 import { DiffDocumentWorkspaceCacheProvider } from "@/git/diff-document/workspace-cache";
 import { WorkspaceFocusProvider } from "@/workspace/focus";
-import { useSessionStore, type Agent } from "@/stores/session-store";
+import { useSessionStore, type Agent, type WorkspaceDescriptor } from "@/stores/session-store";
 import { useWorkspace } from "@/stores/session-store-hooks";
 import { navigateToWorkspace } from "@/stores/navigation-active-workspace-store";
 import { openDesktopTarget, useDesktopOpenTargets } from "@/workspace/desktop-open-targets";
 import { buildWorkspaceTabPersistenceKey, type WorkspaceTabTarget } from "@/workspace-tabs/model";
-import { buildBoardRoute, buildHostReviewRoute } from "@/utils/host-routes";
+import { confirmDialog } from "@/utils/confirm-dialog";
+import { buildHostCompareRoute } from "@/utils/host-routes";
 import type { Theme } from "@/styles/theme";
+import { pickSecondAttemptProvider, startSecondAttempt } from "@/board/attempts";
+import { PLAN_LABELS } from "@/board/board-model";
+import { JobChat, useJobStreamItems } from "@/board/job-chat";
+import { JobChecksBar } from "@/board/job-checks";
+import { JobDetailsPanel } from "@/board/job-details";
+import { JobHeader, useRequestedJobView, type JobView } from "@/board/job-header";
+import { JobPreview } from "@/board/job-preview";
+import {
+  countEditedFiles,
+  jobActivityKey,
+  readJobChecks,
+  type JobChecks,
+} from "@/board/job-timeline";
+import { formatClock } from "@/board/job-usage";
+import { useBoardClock } from "@/board/use-board";
+import { useJobRoles } from "@/board/use-job-roles";
+import { useJobState } from "@/board/use-job-state";
 
 type JobTab = "chat" | "preview" | "changes" | "terminal" | "files";
 
@@ -73,8 +90,6 @@ const COMPACT_JOB_TABS: readonly JobTabEntry[] = [
   ...JOB_TABS,
 ];
 
-const ThemedBranch = withUnistyles(GitBranch);
-const mutedIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
 const secondaryIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundSecondary });
 const foregroundIconMapping = (theme: Theme) => ({ color: theme.colors.foreground });
 const TAB_ICONS = new Map(
@@ -107,9 +122,9 @@ function useViewedJobTimeline(serverId: string, agentId: string): void {
 }
 
 /** The local address a workspace service listens on, for the Preview tab to open. */
-function previewUrlFor(scripts: { port: number | null }[] | undefined): string {
+function previewUrlFor(scripts: { port: number | null }[] | undefined): string | null {
   const port = scripts?.find((script) => script.port)?.port;
-  return port ? `http://localhost:${port}` : "about:blank";
+  return port ? `http://localhost:${port}` : null;
 }
 
 function buildJobPaneContent(input: {
@@ -214,9 +229,11 @@ function JobTabButton({
   active,
   onSelect,
   showIcon,
+  count,
 }: {
   tab: JobTabEntry;
   showIcon: boolean;
+  count: number | null;
   active: boolean;
   onSelect: (tab: JobTab) => void;
 }) {
@@ -228,7 +245,7 @@ function JobTabButton({
       accessibilityRole="tab"
       accessibilityState={active ? SELECTED : UNSELECTED}
       onPress={select}
-      style={[styles.tab, active && styles.tabActive]}
+      style={styles.tab}
       testID={`job-tab-${tab.id}`}
     >
       {Icon && showIcon ? (
@@ -238,7 +255,11 @@ function JobTabButton({
           uniProps={active ? foregroundIconMapping : secondaryIconMapping}
         />
       ) : null}
-      <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{t(tab.label)}</Text>
+      <Text numberOfLines={1} style={[styles.tabLabel, active && styles.tabLabelActive]}>
+        {t(tab.label)}
+      </Text>
+      {count !== null ? <Text style={styles.tabCount}>{count}</Text> : null}
+      {active ? <View style={styles.tabUnderline} /> : null}
     </PressHighlight>
   );
 }
@@ -259,124 +280,6 @@ function useOpenFolder(path: string | null) {
     );
   }, [fileManager, path, t, toast]);
   return isElectron && fileManager && path ? open : null;
-}
-
-function JobHeader({
-  agent,
-  projectName,
-  workspaceDirectory,
-  onOpenTerminal,
-  compact,
-}: {
-  agent: Agent;
-  projectName: string | null;
-  workspaceDirectory: string | null;
-  onOpenTerminal: () => void;
-  compact: boolean;
-}) {
-  const now = useBoardClock();
-  const client = useHostRuntimeClient(agent.serverId);
-  const openFolder = useOpenFolder(workspaceDirectory);
-  const state = boardColumnForAgent({
-    ...agent,
-    pendingPermissionCount: agent.pendingPermissions.length,
-    serverLabel: "",
-  });
-  const elapsed = formatElapsed(state.since, now);
-  const part = readPart(agent.labels);
-  const planTitle = agent.labels[PLAN_LABELS.planTitle];
-  const branch = agent.projectPlacement?.checkout.currentBranch ?? null;
-  const { t } = useTranslation();
-  const partValues = part ? { index: part.index, total: part.total, plan: planTitle ?? "" } : null;
-  const partText = partValues
-    ? t(planTitle ? "board.job.partOfPlan" : "board.job.partOf", partValues)
-    : null;
-  const meta = [projectName, partText].filter(Boolean);
-  const goBack = useCallback(() => router.navigate(buildBoardRoute()), []);
-  const openReview = useCallback(
-    () => router.navigate(buildHostReviewRoute(agent.serverId, agent.id)),
-    [agent.id, agent.serverId],
-  );
-  const stop = useCallback(() => void client?.cancelAgent(agent.id), [agent.id, client]);
-  const title = agent.title?.trim() || t("board.newJob");
-  const statusText = t(state.status.key, state.status.values);
-  const statusLine = elapsed ? `${statusText} · ${t(elapsed.key, elapsed.values)}` : statusText;
-
-  if (compact) {
-    return (
-      <>
-        <CompactHeader navigation="back" onBack={goBack} title={title} />
-        <View style={styles.compactMeta}>
-          {state.tone === "running" ? <WorkingRing /> : <ToneDot tone={state.tone} />}
-          <Text numberOfLines={1} style={styles.meta}>
-            {[statusLine, ...meta].join(" · ")}
-          </Text>
-          {state.column === "working" ? (
-            <Button variant="outline" size="sm" leftIcon={Square} onPress={stop}>
-              {t("board.job.stop")}
-            </Button>
-          ) : null}
-        </View>
-      </>
-    );
-  }
-
-  return (
-    <View style={styles.header}>
-      <Button
-        variant="ghost"
-        size="sm"
-        leftIcon={ChevronLeft}
-        accessibilityLabel={t("board.job.back")}
-        onPress={goBack}
-      />
-      <View style={styles.headerText}>
-        <View style={styles.titleRow}>
-          <Text numberOfLines={1} style={styles.title}>
-            {title}
-          </Text>
-          <View style={styles.status}>
-            {state.tone === "running" ? <WorkingRing /> : <ToneDot tone={state.tone} />}
-            <Text style={styles.statusText}>{statusLine}</Text>
-          </View>
-        </View>
-        <View style={styles.metaRow}>
-          <Text numberOfLines={1} style={styles.meta}>
-            {meta.join(" · ")}
-          </Text>
-          {branch ? (
-            <>
-              {meta.length > 0 ? <Text style={styles.meta}>·</Text> : null}
-              <ThemedBranch size={13} uniProps={mutedIconMapping} />
-              <Text numberOfLines={1} style={styles.branch}>
-                {branch}
-              </Text>
-            </>
-          ) : null}
-        </View>
-      </View>
-      <View style={styles.actions}>
-        {openFolder ? (
-          <Button variant="outline" size="sm" leftIcon={ExternalLink} onPress={openFolder}>
-            {t("board.job.openFolder")}
-          </Button>
-        ) : null}
-        <Button variant="outline" size="sm" leftIcon={SquareTerminal} onPress={onOpenTerminal}>
-          {t("board.job.openTerminal")}
-        </Button>
-        {state.column === "working" ? (
-          <Button variant="outline" size="sm" leftIcon={Square} onPress={stop}>
-            {t("board.job.stop")}
-          </Button>
-        ) : null}
-        {state.column === "review" ? (
-          <Button variant="default" size="sm" leftIcon={GitCompare} onPress={openReview}>
-            {t("review.job.reviewChanges")}
-          </Button>
-        ) : null}
-      </View>
-    </View>
-  );
 }
 
 /** Opens the job's first terminal, making one when the workspace has none. */
@@ -409,34 +312,32 @@ function useJobTerminal(input: {
   return terminalId;
 }
 
-function usePreviewBrowser(scripts: { port: number | null }[] | undefined, wanted: boolean) {
-  const createBrowser = useBrowserStore((state) => state.createBrowser);
-  const [browserId, setBrowserId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!wanted || browserId) return;
-    setBrowserId(createBrowser({ initialUrl: previewUrlFor(scripts) }));
-  }, [browserId, createBrowser, scripts, wanted]);
-  return browserId;
-}
-
 function JobTools({
   serverId,
   workspaceId,
   directory,
-  scripts,
   agentId,
   tabs,
   tab,
   onSelectTab,
+  previewUrl,
+  changedFiles,
+  checks,
+  reviewerLabel,
+  showChecks,
 }: {
   serverId: string;
   workspaceId: string;
   directory: string | null;
-  scripts: { port: number | null }[] | undefined;
   agentId: string;
   tabs: readonly JobTabEntry[];
   tab: JobTab;
   onSelectTab: (tab: JobTab) => void;
+  previewUrl: string | null;
+  changedFiles: number;
+  checks: JobChecks;
+  reviewerLabel: string | null;
+  showChecks: boolean;
 }) {
   const terminalId = useJobTerminal({
     serverId,
@@ -444,7 +345,6 @@ function JobTools({
     directory,
     wanted: tab === "terminal",
   });
-  const browserId = usePreviewBrowser(scripts, tab === "preview");
   const openTab = useCallback(
     (target: WorkspaceTabTarget) => {
       if (target.kind === "files" || target.kind === "file") onSelectTab("files");
@@ -456,11 +356,11 @@ function JobTools({
   );
   const target = useMemo<WorkspaceTabTarget | null>(() => {
     if (tab === "chat") return { kind: "agent", agentId };
-    if (tab === "preview") return browserId ? { kind: "browser", browserId } : null;
     if (tab === "changes") return { kind: "working_diff" };
     if (tab === "terminal") return terminalId ? { kind: "terminal", terminalId } : null;
-    return { kind: "files" };
-  }, [agentId, browserId, tab, terminalId]);
+    if (tab === "files") return { kind: "files" };
+    return null;
+  }, [agentId, tab, terminalId]);
 
   return (
     <View style={styles.tools}>
@@ -472,10 +372,12 @@ function JobTools({
             active={entry.id === tab}
             onSelect={onSelectTab}
             showIcon={tabs.length === JOB_TABS.length}
+            count={entry.id === "changes" && changedFiles > 0 ? changedFiles : null}
           />
         ))}
       </View>
       <View style={styles.toolBody}>
+        {tab === "preview" ? <JobPreview initialUrl={previewUrl} /> : null}
         {target ? (
           <JobPanel
             key={JSON.stringify(target)}
@@ -487,6 +389,7 @@ function JobTools({
           />
         ) : null}
       </View>
+      {showChecks ? <JobChecksBar checks={checks} reviewerLabel={reviewerLabel} /> : null}
     </View>
   );
 }
@@ -497,6 +400,205 @@ function resolveJobTab(picked: JobTab | null, isCompact: boolean): JobTab {
   return picked && picked !== "chat" ? picked : "preview";
 }
 
+function useProviderLabel(serverId: string) {
+  const { entries } = useProvidersSnapshot(serverId);
+  return useCallback(
+    (provider: string | null | undefined) => {
+      if (!provider) return null;
+      return entries?.find((entry) => entry.provider === provider)?.label ?? provider;
+    },
+    [entries],
+  );
+}
+
+/** What the job's buttons do: change its levels, go back to a checkpoint, try it again. */
+function useJobActions(agent: Agent | null, workspace: WorkspaceDescriptor | null) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const client = useHostRuntimeClient(agent?.serverId ?? "");
+  const jobState = useJobState(agent?.serverId ?? "", agent?.id ?? "");
+  const roles = useJobRoles(agent?.serverId ?? null);
+  const { entries } = useProvidersSnapshot(agent?.serverId ?? null);
+  const [attemptBusy, setAttemptBusy] = useState(false);
+
+  const setLevel = useCallback(
+    async (action: JobAction, level: JobActionLevel) => {
+      if (!client || !agent) return;
+      try {
+        await client.updateAgent(agent.id, { labels: { [JOB_LABELS.permission(action)]: level } });
+        await jobState.refetch();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t("job.details.changeFailed"));
+      }
+    },
+    [agent, client, jobState, t, toast],
+  );
+  const changeLevel = useCallback(
+    (action: JobAction, level: JobActionLevel) => void setLevel(action, level),
+    [setLevel],
+  );
+  const alwaysAllow = useCallback(
+    async (request: AgentPermissionRequest) => {
+      const detail = request.detail;
+      if (!detail) return;
+      const action: JobAction =
+        detail.type === "shell" ? classifyJobCommand(detail.command) : "edit";
+      await setLevel(action, "allowed");
+    },
+    [setLevel],
+  );
+  const restore = useCallback(
+    (checkpoint: JobCheckpoint) => {
+      if (!client || !agent) return;
+      const time = formatClock(new Date(checkpoint.at));
+      void (async () => {
+        const confirmed = await confirmDialog({
+          title: t("job.details.confirmTitle", { time }),
+          message: t("job.details.confirmMessage", { time }),
+          confirmLabel: t("job.details.confirm"),
+        });
+        if (!confirmed) return;
+        try {
+          jobState.replace(await client.restoreJobCheckpoint(agent.id, checkpoint.id));
+          toast.show(t("job.details.restored", { time }));
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : t("job.details.restoreFailed"));
+        }
+      })();
+    },
+    [agent, client, jobState, t, toast],
+  );
+  const available = useMemo(
+    () =>
+      (entries ?? [])
+        .filter((entry) => entry.enabled !== false && entry.status !== "unavailable")
+        .map((entry) => entry.provider),
+    [entries],
+  );
+  const secondProvider = agent
+    ? pickSecondAttemptProvider(agent.provider, available, [
+        roles.reviewer?.provider,
+        roles.worker?.provider,
+        "codex",
+        "claude",
+      ])
+    : null;
+  const secondAttempt = useCallback(() => {
+    if (!client || !agent || !workspace || !secondProvider) return;
+    setAttemptBusy(true);
+    void startSecondAttempt(client, {
+      agent: { id: agent.id, title: agent.title, labels: agent.labels },
+      provider: secondProvider,
+      projectId: workspace.projectId,
+      repoRoot: workspace.projectRootPath,
+    })
+      .then((group) => {
+        const label = entries?.find((entry) => entry.provider === secondProvider)?.label;
+        toast.show(t("job.header.startedAttempt", { agent: label ?? secondProvider }));
+        router.navigate(buildHostCompareRoute(agent.serverId, group));
+        return null;
+      })
+      .catch((error: unknown) =>
+        toast.error(error instanceof Error ? error.message : t("job.header.attemptFailed")),
+      )
+      .finally(() => setAttemptBusy(false));
+  }, [agent, client, entries, secondProvider, t, toast, workspace]);
+  const hasAttempt = Boolean(agent?.labels[JOB_LABELS.attemptGroup]);
+  return {
+    jobState,
+    changeLevel,
+    alwaysAllow,
+    restore,
+    secondAttempt: secondProvider && workspace && !hasAttempt ? secondAttempt : null,
+    attemptBusy,
+  };
+}
+
+function useJobView(agentId: string) {
+  const params = useLocalSearchParams<{ view?: string }>();
+  const [view, setView] = useState<JobView>(params.view === "details" ? "details" : "work");
+  const requestedView = useRequestedJobView((state) => state.views[agentId] ?? null);
+  const clearRequestedView = useRequestedJobView((state) => state.clear);
+  useEffect(() => {
+    if (!requestedView) return;
+    setView(requestedView);
+    clearRequestedView(agentId);
+  }, [agentId, clearRequestedView, requestedView]);
+  const toggleView = useCallback(
+    () => setView((current) => (current === "work" ? "details" : "work")),
+    [],
+  );
+  return { view, setView, toggleView };
+}
+
+function JobBody({
+  agent,
+  workspaceId,
+  workspace,
+  view,
+  tab,
+  onSelectTab,
+}: {
+  agent: Agent;
+  workspaceId: string;
+  workspace: WorkspaceDescriptor | null;
+  view: JobView;
+  tab: JobTab;
+  onSelectTab: (tab: JobTab) => void;
+}) {
+  const { t } = useTranslation();
+  const isCompact = useIsCompactFormFactor();
+  const items = useJobStreamItems(agent.serverId, agent.id);
+  const checks = useMemo(() => readJobChecks(items), [items]);
+  const changedFiles = useMemo(() => countEditedFiles(items), [items]);
+  const providerLabel = useProviderLabel(agent.serverId);
+  const actions = useJobActions(agent, workspace);
+  const now = useBoardClock();
+  const details = view === "details" && !isCompact;
+  const previewUrl =
+    previewUrlFor(workspace?.scripts) ??
+    (checks.serverPort ? `http://localhost:${checks.serverPort}` : null);
+  return (
+    <View style={styles.body}>
+      {isCompact ? null : (
+        <View style={details ? styles.chatWide : styles.chat}>
+          <JobChat
+            agent={agent}
+            providerLabel={providerLabel(agent.provider) ?? agent.provider}
+            activity={agent.status === "running" ? t(jobActivityKey(items)) : null}
+            wide={details}
+            permissions={actions.jobState.state?.permissions ?? null}
+            onAlwaysAllow={actions.alwaysAllow}
+          />
+        </View>
+      )}
+      {details ? (
+        <JobDetailsPanel
+          state={actions.jobState.state}
+          now={now}
+          onChangeLevel={actions.changeLevel}
+          onRestore={actions.restore}
+        />
+      ) : (
+        <JobTools
+          serverId={agent.serverId}
+          workspaceId={workspaceId}
+          directory={workspace?.workspaceDirectory ?? null}
+          agentId={agent.id}
+          tabs={isCompact ? COMPACT_JOB_TABS : JOB_TABS}
+          tab={tab}
+          onSelectTab={onSelectTab}
+          previewUrl={previewUrl}
+          changedFiles={changedFiles}
+          checks={checks}
+          reviewerLabel={providerLabel(agent.labels[PLAN_LABELS.reviewer])}
+          showChecks={!isCompact}
+        />
+      )}
+    </View>
+  );
+}
+
 export function JobScreen({ serverId, agentId }: { serverId: string; agentId: string }) {
   ensurePanelsRegistered();
   const { t } = useTranslation();
@@ -505,9 +607,14 @@ export function JobScreen({ serverId, agentId }: { serverId: string; agentId: st
   const workspace = useWorkspace(serverId, agent?.workspaceId ?? null);
   const isCompact = useIsCompactFormFactor();
   const [pickedTab, setTab] = useState<JobTab | null>(null);
+  const { view, setView, toggleView } = useJobView(agentId);
   const tab = resolveJobTab(pickedTab, isCompact);
-  const openTerminal = useCallback(() => setTab("terminal"), []);
-  const chatTarget = useMemo<WorkspaceTabTarget>(() => ({ kind: "agent", agentId }), [agentId]);
+  const openTerminal = useCallback(() => {
+    setView("work");
+    setTab("terminal");
+  }, [setView]);
+  const openFolder = useOpenFolder(workspace?.workspaceDirectory ?? null);
+  const actions = useJobActions(agent, workspace);
   const openChatTab = useCallback(
     (target: WorkspaceTabTarget) => {
       if (agent?.workspaceId)
@@ -516,7 +623,7 @@ export function JobScreen({ serverId, agentId }: { serverId: string; agentId: st
     [agent?.workspaceId, serverId],
   );
 
-  if (!agent || !agent.workspaceId) {
+  if (!agent?.workspaceId) {
     return (
       <View style={styles.empty}>
         <Text style={styles.emptyText}>
@@ -531,34 +638,23 @@ export function JobScreen({ serverId, agentId }: { serverId: string; agentId: st
       <JobHeader
         agent={agent}
         projectName={agent.projectPlacement?.projectName ?? workspace?.projectDisplayName ?? null}
-        workspaceDirectory={workspace?.workspaceDirectory ?? null}
-        onOpenTerminal={openTerminal}
+        view={view}
         compact={isCompact}
+        onToggleView={toggleView}
+        onOpenFolder={openFolder}
+        onOpenTerminal={openTerminal}
+        onSecondAttempt={actions.secondAttempt}
+        attemptBusy={actions.attemptBusy}
       />
       <JobPaneProviders serverId={serverId} workspaceId={agent.workspaceId} onOpenTab={openChatTab}>
-        <View style={styles.body}>
-          {isCompact ? null : (
-            <View style={styles.chat}>
-              <JobPanel
-                serverId={serverId}
-                workspaceId={agent.workspaceId}
-                target={chatTarget}
-                interactive
-                onOpenTab={openChatTab}
-              />
-            </View>
-          )}
-          <JobTools
-            serverId={serverId}
-            workspaceId={agent.workspaceId}
-            directory={workspace?.workspaceDirectory ?? null}
-            scripts={workspace?.scripts}
-            agentId={agentId}
-            tabs={isCompact ? COMPACT_JOB_TABS : JOB_TABS}
-            tab={tab}
-            onSelectTab={setTab}
-          />
-        </View>
+        <JobBody
+          agent={agent}
+          workspaceId={agent.workspaceId}
+          workspace={workspace}
+          view={view}
+          tab={tab}
+          onSelectTab={setTab}
+        />
       </JobPaneProviders>
     </View>
   );
@@ -580,72 +676,6 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: theme.fontSize.base,
     color: theme.colors.foregroundMuted,
   },
-  header: {
-    height: 72,
-    flexShrink: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[2],
-    paddingLeft: theme.spacing[4],
-    paddingRight: theme.spacing[6],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  headerText: {
-    flex: 1,
-    minWidth: 0,
-    gap: theme.spacing[1],
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[3],
-  },
-  title: {
-    flexShrink: 1,
-    fontSize: theme.fontSize.xl,
-    fontWeight: theme.fontWeight.semibold,
-    color: theme.colors.foreground,
-  },
-  status: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  statusText: {
-    fontSize: 12.5,
-    color: theme.colors.foregroundSecondary,
-  },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minWidth: 0,
-  },
-  meta: {
-    flexShrink: 1,
-    fontSize: theme.fontSize.sm,
-    color: theme.colors.foregroundMuted,
-  },
-  branch: {
-    flexShrink: 1,
-    fontSize: theme.fontSize.sm,
-    fontFamily: theme.fontFamily.mono,
-    color: theme.colors.foregroundMuted,
-  },
-  compactMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[2],
-    paddingHorizontal: theme.spacing[4],
-    paddingBottom: theme.spacing[2],
-    minHeight: 36,
-  },
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
   body: {
     flex: 1,
     minHeight: 0,
@@ -657,30 +687,37 @@ const styles = StyleSheet.create((theme) => ({
     borderRightWidth: 1,
     borderRightColor: theme.colors.border,
   },
+  chatWide: {
+    flex: 1,
+    minWidth: 0,
+  },
   tools: {
     flex: 1,
     minWidth: 0,
   },
   tabs: {
-    height: 40,
     flexShrink: 0,
     flexDirection: "row",
     alignItems: "stretch",
-    gap: theme.spacing[1],
-    paddingHorizontal: theme.spacing[3],
+    paddingHorizontal: 8,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
   },
   tab: {
+    height: 40,
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[2],
-    paddingHorizontal: 10,
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
+    gap: 7,
+    paddingHorizontal: 12,
   },
-  tabActive: {
-    borderBottomColor: theme.colors.accent,
+  tabUnderline: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    bottom: 0,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: theme.colors.accent,
   },
   tabLabel: {
     fontSize: 13,
@@ -689,6 +726,10 @@ const styles = StyleSheet.create((theme) => ({
   tabLabelActive: {
     color: theme.colors.foreground,
     fontWeight: theme.fontWeight.medium,
+  },
+  tabCount: {
+    fontSize: 11.5,
+    color: theme.colors.foregroundMuted,
   },
   toolBody: {
     flex: 1,

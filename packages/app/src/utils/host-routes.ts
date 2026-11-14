@@ -452,6 +452,11 @@ export function buildHostReviewRoute(serverId: string, agentId: string) {
   return `/h/${encodeURIComponent(serverId)}/review/${encodeURIComponent(agentId)}` as const;
 }
 
+/** Two attempts at one job, side by side. */
+export function buildHostCompareRoute(serverId: string, group: string) {
+  return `/h/${encodeURIComponent(serverId)}/compare/${encodeURIComponent(group)}` as const;
+}
+
 export function buildOpenProjectRoute() {
   return "/open-project" as const;
 }
