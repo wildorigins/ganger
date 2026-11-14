@@ -12,6 +12,7 @@ import {
   buildMcpServerLaunch,
   detectSandbox,
   filesystemArgs,
+  moveClaudeConfigIntoClaudeFolder,
   planSandboxFilesystem,
   writeSandboxEntry,
   writeSandboxLauncher,
@@ -19,6 +20,10 @@ import {
 } from "./sandbox.js";
 
 const execFileAsync = promisify(execFile);
+const hasClaude = await execFileAsync("claude", ["--version"]).then(
+  () => true,
+  () => false,
+);
 const status = await detectSandbox();
 
 // Real Bubblewrap with a made-up home, kept out of /tmp because the sandbox leaves /tmp writable.
@@ -249,5 +254,100 @@ process.stdout.write(JSON.stringify({ body, outside }));
       await proxy.close();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+
+  describe("Claude Code's config", () => {
+    let claudeHome: string;
+    let project: string;
+
+    beforeAll(async () => {
+      claudeHome = path.join(root, "claude-home");
+      project = path.join(claudeHome, "project");
+      await mkdir(path.join(claudeHome, ".claude"), { recursive: true });
+      await mkdir(path.join(claudeHome, ".ganger", "runtime"), { recursive: true });
+      await mkdir(project, { recursive: true });
+      await writeFile(path.join(claudeHome, ".claude.json"), '{"numStartups":3}');
+    });
+
+    /** Runs Claude Code's way of saving: a temporary file and a lock beside it, then a rename. */
+    async function saveLikeClaude(): Promise<string> {
+      const save = path.join(project, "save.mjs");
+      await writeFile(
+        save,
+        `import fs from "node:fs";
+const target = fs.realpathSync(process.env.HOME + "/.claude.json");
+try {
+  fs.mkdirSync(target + ".lock");
+  fs.writeFileSync(target + ".tmp.1.ab", JSON.stringify({ numStartups: 4 }));
+  fs.renameSync(target + ".tmp.1.ab", target);
+  fs.rmdirSync(target + ".lock");
+  process.stdout.write("saved");
+} catch (error) {
+  process.stdout.write(error.code);
+}
+`,
+      );
+      const plan = await planSandboxFilesystem({
+        home: claudeHome,
+        gangerHome: path.join(claudeHome, ".ganger"),
+      });
+      const { stdout } = await execFileAsync(
+        "/bin/sh",
+        [
+          launcher,
+          bwrap,
+          project,
+          ...SANDBOX_BWRAP_ARGS,
+          ...filesystemArgs(plan),
+          "--chdir",
+          project,
+          "--",
+          process.execPath,
+          save,
+        ],
+        { env: { ...process.env, HOME: claudeHome } },
+      );
+      return stdout.trim();
+    }
+
+    test("cannot be saved beside a read-only home until it moves into ~/.claude", async () => {
+      expect(await saveLikeClaude()).toBe("EROFS");
+      expect(await moveClaudeConfigIntoClaudeFolder(claudeHome)).toBe(true);
+      expect(await saveLikeClaude()).toBe("saved");
+      const config = path.join(claudeHome, ".claude.json");
+      expect(JSON.parse(await readFile(config, "utf8"))).toEqual({ numStartups: 4 });
+      expect((await execFileAsync("readlink", [config])).stdout.trim()).toBe(
+        ".claude/.claude.json",
+      );
+      // A second look changes nothing.
+      expect(await moveClaudeConfigIntoClaudeFolder(claudeHome)).toBe(true);
+    });
+
+    test.skipIf(!hasClaude)("is saved by the real Claude Code in the sandbox", async () => {
+      await moveClaudeConfigIntoClaudeFolder(claudeHome);
+      const plan = await planSandboxFilesystem({
+        home: claudeHome,
+        gangerHome: path.join(claudeHome, ".ganger"),
+      });
+      await execFileAsync(
+        "/bin/sh",
+        [
+          launcher,
+          bwrap,
+          project,
+          ...SANDBOX_BWRAP_ARGS,
+          ...filesystemArgs(plan),
+          "--chdir",
+          project,
+          "--",
+          "/bin/sh",
+          "-c",
+          "claude -p hi < /dev/null > /dev/null 2>&1; exit 0",
+        ],
+        { env: { ...process.env, HOME: claudeHome }, timeout: 60_000 },
+      );
+      const saved = JSON.parse(await readFile(path.join(claudeHome, ".claude.json"), "utf8"));
+      expect(saved.firstStartVersion).toBeTruthy();
+    });
   });
 });

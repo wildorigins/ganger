@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { link, lstat, mkdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { findExecutableWithoutProbing } from "../../executable-resolution/executable-resolution.js";
@@ -162,6 +162,40 @@ export async function planSandboxFilesystem(input: {
     writable: writable.map((entry) => entry.path),
     scratch: scratch.filter((entry) => entry.directory).map((entry) => entry.path),
   };
+}
+
+/**
+ * Claude Code saves ~/.claude.json by writing a temporary file beside it and renaming it over
+ * the old one, under a lock file beside it, so it needs to create files next to it. In the
+ * sandbox the home folder is read-only, so the file moves into ~/.claude, which agents may
+ * write, and ~/.claude.json becomes a link to it. Claude Code follows the link, inside the
+ * sandbox and out, so its settings, sign-in and MCP servers stay the same everywhere.
+ *
+ * Done once, outside the sandbox. A hard link keeps the content under both names until the
+ * link replaces the old name in one rename, so there is no moment without the file. Returns
+ * whether ~/.claude.json now points into ~/.claude.
+ */
+export async function moveClaudeConfigIntoClaudeFolder(home: string): Promise<boolean> {
+  const config = path.join(home, ".claude.json");
+  const folder = path.join(home, ".claude");
+  const moved = path.join(folder, ".claude.json");
+  let info;
+  try {
+    info = await lstat(config);
+  } catch {
+    return false;
+  }
+  if (info.isSymbolicLink()) return true;
+  if (!info.isFile()) return false;
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+  const existing = await lstat(moved).catch(() => null);
+  if (existing && existing.ino !== info.ino) return false;
+  if (!existing) await link(config, moved);
+  const temporary = `${config}.ganger-link`;
+  await rm(temporary, { force: true });
+  await symlink(path.join(".claude", ".claude.json"), temporary);
+  await rename(temporary, config);
+  return true;
 }
 
 /** Bubblewrap arguments for the filesystem, before the job folder is added. */

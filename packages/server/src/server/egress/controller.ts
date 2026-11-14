@@ -20,6 +20,7 @@ import {
   detectSandbox,
   writeAgentNetworkRuntime,
   buildMcpServerLaunch,
+  moveClaudeConfigIntoClaudeFolder,
   planSandboxFilesystem,
   writeSandboxEntry,
   writeSandboxLauncher,
@@ -217,8 +218,13 @@ export class AgentNetworkController {
     return this.runtime ? buildMcpServerLaunch(this.runtime, server) : server;
   }
 
-  private planFilesystem() {
-    return planSandboxFilesystem({ home: os.homedir(), gangerHome: this.options.gangerHome });
+  private async planFilesystem() {
+    const home = os.homedir();
+    // Claude Code installed since the last look gets its config moved before it next starts.
+    await moveClaudeConfigIntoClaudeFolder(home).catch((error) =>
+      this.options.logger?.warn({ err: error }, "Could not move ~/.claude.json into ~/.claude"),
+    );
+    return planSandboxFilesystem({ home, gangerHome: this.options.gangerHome });
   }
 
   /** Reads the list again now, after something it depends on changed. */
