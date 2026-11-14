@@ -17,7 +17,13 @@ import {
 } from "@/utils/host-routes";
 import { readAttempt } from "@/board/compare-model";
 import { ToneDot, WorkingRing } from "@/board/board-card";
-import { boardColumnForAgent, formatElapsed, PLAN_LABELS, readPart } from "@/board/board-model";
+import {
+  boardColumnForAgent,
+  formatElapsed,
+  jobsBeingReviewed,
+  PLAN_LABELS,
+  readPart,
+} from "@/board/board-model";
 import { JobIcon } from "@/board/job-icons";
 import { PillButton } from "@/board/pill-button";
 import { useBoardClock } from "@/board/use-board";
@@ -49,11 +55,25 @@ export function openJobDetails(serverId: string, agentId: string): void {
 export function useJobStatus(agent: Agent) {
   const now = useBoardClock();
   const { t } = useTranslation();
-  const state = boardColumnForAgent({
+  const reviewing = useSessionStore((store) => {
+    const agents = store.sessions[agent.serverId]?.agents;
+    return agents ? jobsBeingReviewed(agents.values()).has(agent.id) : false;
+  });
+  const column = boardColumnForAgent({
     ...agent,
     pendingPermissionCount: agent.pendingPermissions.length,
     serverLabel: "",
   });
+  // The board keeps a job whose reviewer is at work in Working, and so does its own header.
+  const state =
+    reviewing && column.column === "review"
+      ? {
+          ...column,
+          column: "working" as const,
+          status: { key: "board.status.reviewing" },
+          tone: "running" as const,
+        }
+      : column;
   const elapsed = formatElapsed(state.since, now);
   const statusText = t(state.status.key, state.status.values);
   return {

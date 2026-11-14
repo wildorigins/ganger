@@ -95,19 +95,31 @@ function ReviewHeader({
   providerLabel,
   totals,
   branch,
+  reviewing,
 }: {
   agent: Agent;
   projectName: string | null;
   providerLabel: string;
   totals: DiffTotals | null;
   branch: string | null;
+  /** The job's reviewer is still at work, so it is not ready for you yet. */
+  reviewing: boolean;
 }) {
   const { t } = useTranslation();
-  const state = boardColumnForAgent({
+  const column = boardColumnForAgent({
     ...agent,
     pendingPermissionCount: agent.pendingPermissions.length,
     serverLabel: "",
   });
+  const state =
+    reviewing && column.column === "review"
+      ? {
+          ...column,
+          column: "working" as const,
+          status: { key: "board.status.reviewing" },
+          tone: "running" as const,
+        }
+      : column;
   const statusText =
     state.column === "review"
       ? t("review.job.readyToReview")
@@ -496,6 +508,7 @@ function ReviewBody({
         providerLabel={insights.providerLabel}
         totals={diff.totals}
         branch={diff.branch}
+        reviewing={insights.reviewer?.running ?? false}
       />
       <View style={[styles.body, isCompact && styles.bodyCompact]}>
         <ReviewAside

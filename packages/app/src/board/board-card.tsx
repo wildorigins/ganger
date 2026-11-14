@@ -102,8 +102,11 @@ const ACTIVITY_TAIL = 12;
  */
 function useJobActivity(job: BoardJob): JobActivity | null {
   const [activity, setActivity] = useState<JobActivity | null>(null);
-  const running = job.column === "working";
-  const wanted = job.kind === "agent" && !job.attemptGroup && (running || job.column === "review");
+  // Only the agent's own turn is described from its timeline. While Ganger runs the project's
+  // checks or the reviewer looks at the job, the agent is idle and its card says so instead.
+  const running = job.status.key === "board.status.working";
+  const finished = job.status.key === "board.status.finished";
+  const wanted = job.kind === "agent" && !job.attemptGroup && (running || finished);
   useEffect(() => {
     if (!wanted || !job.agentId) {
       setActivity(null);

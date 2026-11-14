@@ -309,7 +309,14 @@ function byPart(a: BoardJob, b: BoardJob): number {
  * Jobs whose reviewer is still at work. Such a job has passed its checks but is not ready for
  * you yet: the reviewer's findings may still send it back to its agent.
  */
-export function jobsBeingReviewed(agents: readonly AggregatedAgent[]): Set<string> {
+export function jobsBeingReviewed(
+  agents: Iterable<{
+    archivedAt?: Date | null;
+    labels?: Record<string, string>;
+    status: string;
+    turn?: { phase: string };
+  }>,
+): Set<string> {
   const ids = new Set<string>();
   for (const agent of agents) {
     if (agent.archivedAt || !agent.labels?.[REVIEWER_LABEL]) continue;
@@ -318,7 +325,7 @@ export function jobsBeingReviewed(agents: readonly AggregatedAgent[]): Set<strin
     if (
       agent.status === "initializing" ||
       agent.status === "running" ||
-      agent.turn.phase === "open"
+      agent.turn?.phase === "open"
     ) {
       ids.add(jobId);
     }
