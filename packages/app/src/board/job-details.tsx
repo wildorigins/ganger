@@ -167,6 +167,9 @@ export function JobDetailsPanel({
   const [editing, setEditing] = useState(false);
   const toggleEditing = useCallback(() => setEditing((value) => !value), []);
   const checkpoints = state ? state.checkpoints.toReversed() : [];
+  // The board clock ticks every half minute, so "Now" never reads earlier than the newest checkpoint.
+  const latest = checkpoints[0] ? Date.parse(checkpoints[0].at) : 0;
+  const nowTime = new Date(Math.max(now.getTime(), latest));
   let limitLine: string | null = null;
   if (state?.stopped) {
     limitLine = t(
@@ -235,7 +238,7 @@ export function JobDetailsPanel({
             <>
               <View style={styles.checkpoint}>
                 <View style={[styles.checkpointDot, styles.checkpointNow]} />
-                <Text style={styles.checkpointTime}>{formatClock(now)}</Text>
+                <Text style={styles.checkpointTime}>{formatClock(nowTime)}</Text>
                 <Text numberOfLines={1} style={styles.checkpointLabel}>
                   {t("job.details.now")}
                 </Text>
