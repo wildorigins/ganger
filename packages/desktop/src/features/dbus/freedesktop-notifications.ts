@@ -41,6 +41,8 @@ export interface NotificationServerEvents {
   action: [id: number, actionId: string];
   reply: [id: number, text: string];
   closed: [id: number];
+  /** The session bus connection ended, so this object can show nothing more. */
+  disconnected: [];
 }
 
 const URGENCY = { low: 0, normal: 1, critical: 2 } as const;
@@ -87,6 +89,7 @@ export class FreedesktopNotifications extends EventEmitter<NotificationServerEve
   ) {
     super();
     connection.on("signal", (message: DbusMessage) => this.onSignal(message));
+    connection.on("close", () => this.emit("disconnected"));
   }
 
   /** Null when no notification server answers, so the caller falls back to Electron's own. */

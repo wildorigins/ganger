@@ -160,6 +160,8 @@ const linuxNotifications = new Map<
 function getLinuxServer(): Promise<FreedesktopNotifications | null> {
   if (process.platform !== "linux") return Promise.resolve(null);
   linuxServer ??= FreedesktopNotifications.open().then((server) => {
+    // Nothing answered yet, perhaps because the desktop is still starting: ask again next time.
+    if (!server) linuxServer = null;
     server?.on("action", (id, actionId) => {
       const shown = linuxNotifications.get(id);
       if (!shown || actionId === INLINE_REPLY_ACTION) return;
@@ -171,6 +173,11 @@ function getLinuxServer(): Promise<FreedesktopNotifications | null> {
       if (shown) act(shown.sender, shown.request, "reply", text);
     });
     server?.on("closed", (id) => linuxNotifications.delete(id));
+    // A restarted notification service or session bus is found again on the next notification.
+    server?.on("disconnected", () => {
+      linuxServer = null;
+      linuxNotifications.clear();
+    });
     return server;
   });
   return linuxServer;
