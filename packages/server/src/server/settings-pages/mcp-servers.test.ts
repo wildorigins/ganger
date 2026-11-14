@@ -46,7 +46,7 @@ describe("MCP servers for agents", () => {
     expect(onlineMcpServerAddresses(servers)).toEqual([]);
     const on = servers.map((server): UserMcpServer => Object.assign({}, server, { enabled: true }));
     expect(onlineMcpServerAddresses(on)).toEqual([
-      { label: "docs-search", baseUrl: "https://docs.example.dev/mcp" },
+      { label: "docs-search, added with its MCP server", baseUrl: "https://docs.example.dev/mcp" },
     ]);
   });
 });

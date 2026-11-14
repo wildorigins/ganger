@@ -73,7 +73,8 @@ export function apiKeyConnections(
     const entry = provider as { extends?: unknown; label?: unknown; env?: Record<string, unknown> };
     const baseUrl = entry.env?.OPENAI_BASE_URL;
     if (entry.extends !== "codex" || typeof baseUrl !== "string") return [];
-    return [{ label: typeof entry.label === "string" ? entry.label : id, baseUrl }];
+    const name = typeof entry.label === "string" ? entry.label : id;
+    return [{ label: `${name}, added with its connection`, baseUrl }];
   });
 }
 

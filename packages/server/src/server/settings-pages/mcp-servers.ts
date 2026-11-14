@@ -53,7 +53,7 @@ export function onlineMcpServerAddresses(
 ): Array<{ label: string; baseUrl: string }> {
   return servers.flatMap((server) =>
     server.enabled && server.transport.type !== "stdio"
-      ? [{ label: server.name, baseUrl: server.transport.url }]
+      ? [{ label: `${server.name}, added with its MCP server`, baseUrl: server.transport.url }]
       : [],
   );
 }

@@ -8,7 +8,8 @@ import type { EgressStatePayload } from "@ganger/protocol/messages";
 import { AdaptiveTextInput } from "@/components/adaptive-text-input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { PagePanel } from "@/connections/page-parts";
+import { LinkButton, PagePanel } from "@/connections/page-parts";
+import { WEIGHT_MEDIUM } from "@/shell/frame-type";
 import {
   formatTime,
   groupBlocked,
@@ -212,9 +213,7 @@ function BlockedRow({
         </Text>
       </View>
       <Text style={styles.countNarrow}>{t("network.blocked.times", { count: entry.count })}</Text>
-      <Button variant="ghost" size="sm" onPress={handleAllow} disabled={busy}>
-        {t("network.allowed.allow")}
-      </Button>
+      <LinkButton label={t("network.allowed.allow")} onPress={handleAllow} disabled={busy} />
     </View>
   );
 }
@@ -260,10 +259,10 @@ const styles = StyleSheet.create((theme) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[3],
+    gap: 12,
     minHeight: 52,
-    paddingHorizontal: theme.spacing[4],
-    paddingVertical: theme.spacing[2],
+    paddingHorizontal: 18,
+    paddingVertical: 8,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
   },
@@ -274,32 +273,32 @@ const styles = StyleSheet.create((theme) => ({
   },
   host: {
     color: theme.colors.foreground,
-    fontSize: theme.fontSize.base,
-    fontWeight: theme.fontWeight.medium,
+    fontSize: 13.5,
+    fontWeight: WEIGHT_MEDIUM,
     fontFamily: theme.fontFamily.mono,
   },
   rowHint: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
+    color: theme.colors.foregroundSecondary,
+    fontSize: 12,
   },
   count: {
-    width: 96,
+    width: 110,
     textAlign: "right",
     color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
+    fontSize: 12.5,
     fontVariant: ["tabular-nums"],
   },
   countNarrow: {
-    width: 64,
+    width: 70,
     textAlign: "right",
     color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
+    fontSize: 12.5,
   },
   empty: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
-    paddingHorizontal: theme.spacing[4],
-    paddingVertical: theme.spacing[3],
+    color: theme.colors.foregroundSecondary,
+    fontSize: 12.5,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
   },

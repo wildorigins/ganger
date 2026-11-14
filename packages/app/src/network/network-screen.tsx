@@ -10,6 +10,7 @@ import { PressHighlight } from "@/components/ui/press-highlight";
 import { AdaptiveTextInput } from "@/components/adaptive-text-input";
 import { PairDeviceSection } from "@/desktop/components/pair-device-section";
 import { PageHeading, PagePanel } from "@/connections/page-parts";
+import { WEIGHT_SEMIBOLD } from "@/shell/frame-type";
 import { useDeviceAccess, type DeviceAccessControls } from "./use-device-access";
 import { AllowedPanel, BlockedPanel } from "./egress-panels";
 import { useEgress } from "./use-egress";
@@ -275,7 +276,7 @@ function SendsNothingPanel() {
     <PagePanel testID="network-sends-nothing">
       <View style={styles.sendsNothing}>
         <ThemedShieldCheck size={20} strokeWidth={2} />
-        <View style={styles.optionText}>
+        <View style={styles.sendsNothingText}>
           <Text style={styles.panelTitle}>{t("network.sendsNothing.title")}</Text>
           <Text style={styles.sendsNothingBody}>{t("network.sendsNothing.body")}</Text>
         </View>
@@ -286,7 +287,7 @@ function SendsNothingPanel() {
 
 const styles = StyleSheet.create((theme) => ({
   page: {
-    gap: theme.spacing[4],
+    gap: 18,
   },
   notice: {
     gap: theme.spacing[1],
@@ -304,39 +305,39 @@ const styles = StyleSheet.create((theme) => ({
   columns: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: theme.spacing[4],
+    gap: 18,
   },
   columnsCompact: {
     flexDirection: "column",
-    gap: theme.spacing[4],
+    gap: 18,
   },
   mainColumn: {
     flex: 1.35,
     minWidth: 0,
-    gap: theme.spacing[4],
+    gap: 18,
   },
   sideColumn: {
     flex: 1,
     minWidth: 0,
-    gap: theme.spacing[4],
+    gap: 18,
   },
   sideColumnCompact: {
-    gap: theme.spacing[4],
+    gap: 18,
   },
   panelBody: {
-    paddingHorizontal: theme.spacing[4],
-    paddingBottom: theme.spacing[4],
+    paddingHorizontal: 18,
+    paddingBottom: 16,
   },
   optionsBody: {
-    paddingHorizontal: theme.spacing[4],
-    paddingBottom: theme.spacing[3],
+    paddingHorizontal: 18,
+    paddingBottom: 12,
   },
   option: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: theme.spacing[3],
-    paddingVertical: theme.spacing[2],
-    borderRadius: theme.borderRadius.md,
+    gap: 10,
+    paddingVertical: 8,
+    borderRadius: 6,
   },
   radio: {
     marginTop: 1,
@@ -361,11 +362,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   optionLabel: {
     color: theme.colors.foreground,
-    fontSize: theme.fontSize.base,
+    fontSize: 13.5,
   },
   optionHint: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
+    color: theme.colors.foregroundSecondary,
+    fontSize: 12,
   },
   vpnPicker: {
     gap: theme.spacing[2],
@@ -395,28 +396,34 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: theme.fontSize.base,
   },
   note: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
-    paddingTop: theme.spacing[2],
+    color: theme.colors.foregroundSecondary,
+    fontSize: 12,
+    paddingTop: 8,
   },
   error: {
     color: theme.colors.statusDanger,
-    fontSize: theme.fontSize.sm,
-    paddingTop: theme.spacing[2],
+    fontSize: 12,
+    paddingTop: 8,
   },
   sendsNothing: {
     flexDirection: "row",
-    gap: theme.spacing[3],
-    padding: theme.spacing[4],
+    gap: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+  },
+  sendsNothingText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
   },
   panelTitle: {
     color: theme.colors.foreground,
-    fontSize: theme.fontSize.lg,
-    fontWeight: theme.fontWeight.semibold,
+    fontSize: 15,
+    fontWeight: WEIGHT_SEMIBOLD,
   },
   sendsNothingBody: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
-    lineHeight: 19,
+    color: theme.colors.foregroundSecondary,
+    fontSize: 12.5,
+    lineHeight: 18.75,
   },
 }));
