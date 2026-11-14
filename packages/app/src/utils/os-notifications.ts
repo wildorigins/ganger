@@ -7,6 +7,11 @@ interface OsNotificationPayload {
   title: string;
   body?: string;
   data?: Record<string, unknown>;
+  /** Buttons and a reply field, where the desktop shows them; a browser ignores them. */
+  buttons?: { id: string; label: string; focus: boolean }[];
+  reply?: { placeholder: string; submitLabel: string } | null;
+  silent?: boolean;
+  urgency?: "low" | "normal" | "critical";
 }
 
 export interface WebNotificationClickDetail {
@@ -21,19 +26,11 @@ let permissionRequest: Promise<boolean> | null = null;
 let notificationIconUrl: string | null | undefined;
 
 function getDesktopNotificationSender():
-  | ((payload: {
-      title: string;
-      body?: string;
-      data?: Record<string, unknown>;
-    }) => Promise<boolean>)
+  | ((payload: OsNotificationPayload) => Promise<boolean>)
   | null {
   const sendNotification = getDesktopHost()?.notification?.sendNotification;
   return typeof sendNotification === "function"
-    ? (sendNotification as (payload: {
-        title: string;
-        body?: string;
-        data?: Record<string, unknown>;
-      }) => Promise<boolean>)
+    ? (sendNotification as (payload: OsNotificationPayload) => Promise<boolean>)
     : null;
 }
 
