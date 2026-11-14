@@ -36,6 +36,7 @@ import {
   GANGER_SETTINGS_SECTIONS,
 } from "@/shell/settings-sections";
 import { JOBS_ROUTE, TEMPLATES_ROUTE } from "@/shell/shell-sidebar";
+import { buildProjectSetupRoute } from "@/project-setup/routes";
 import { ShellTextInput } from "@/shell/shell-text-input";
 import { ToneIcon } from "@/shell/shell-icons";
 
@@ -155,6 +156,18 @@ function usePaletteItems(query: string, onPlan: (goal: string) => void): Palette
         keywords: [project.projectName],
         always: false,
         run: () => go(buildBoardRoute(project.projectName)),
+        more: [
+          {
+            id: `project-setup:${project.viewKey}`,
+            section: "projects",
+            icon: "settings",
+            title: t("project.setupFor", { project: name }),
+            detail: t("shell.palette.project"),
+            keywords: ["setup", "checks", "agents.md", project.projectName],
+            always: false,
+            run: () => go(buildProjectSetupRoute(project.projectName)),
+          },
+        ],
       });
     }
 

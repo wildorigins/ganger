@@ -1,7 +1,7 @@
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { constants as fsConstants, realpath } from "fs";
-import { copyFile, mkdir, rm, stat } from "fs/promises";
+import { copyFile, mkdir, readFile, rm, stat } from "fs/promises";
 import { join, basename, dirname, isAbsolute, resolve, sep } from "path";
 import net from "node:net";
 import { createHash } from "node:crypto";
@@ -11,7 +11,7 @@ import {
   buildStringCommandShellInvocation,
   createStringCommandShellEnv,
 } from "./string-command-shell.js";
-import { readGangerConfig } from "./ganger-config-file.js";
+import { readGangerConfig, type ReadGangerConfigResult } from "./ganger-config-file.js";
 export {
   GangerConfigRawSchema,
   GangerLifecycleCommandRawSchema,
@@ -257,6 +257,50 @@ export class InvalidGitBranchNameError extends Error {
 
 export { readGangerConfig, type ReadGangerConfigResult } from "./ganger-config-file.js";
 
+/**
+ * The checkout a git worktree was cut from, read from the worktree's `.git` file. Listings call
+ * this for every workspace, so it reads one small file instead of starting git; an ordinary
+ * checkout or a plain folder has no such file and answers null.
+ */
+async function findWorktreeSourceCheckout(directory: string): Promise<string | null> {
+  try {
+    const pointer = await readFile(join(directory, ".git"), "utf8");
+    const gitDir = /^gitdir:\s*(.+)$/m.exec(pointer)?.[1]?.trim();
+    const marker = `${sep}.git${sep}worktrees${sep}`;
+    if (!gitDir || !gitDir.includes(marker)) return null;
+    return gitDir.slice(0, gitDir.indexOf(marker));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A workspace's ganger.json with the scripts from the project's own copy laid over it. A job
+ * worktree is cut from a commit, but Project setup saves the run command in the project folder,
+ * and the user expects it to work for jobs that are already running.
+ */
+export async function readWorkspaceGangerConfig(
+  workspaceDirectory: string,
+  read: (root: string) => Promise<ReadGangerConfigResult> = readGangerConfig,
+): Promise<ReadGangerConfigResult> {
+  const own = await read(workspaceDirectory);
+  if (!own.ok) return own;
+  const sourceRoot = await findWorktreeSourceCheckout(workspaceDirectory);
+  if (!sourceRoot || sourceRoot === workspaceDirectory) return own;
+  const source = await read(sourceRoot);
+  if (!source.ok || !source.config) return own;
+  const { scripts, jobs } = source.config;
+  if (!jobs && (!scripts || Object.keys(scripts).length === 0)) return own;
+  return {
+    ok: true,
+    config: {
+      ...own.config,
+      scripts: { ...own.config?.scripts, ...scripts },
+      ...(jobs ? { jobs } : {}),
+    },
+  };
+}
+
 export function gangerConfigParseError(failure: { configPath: string; error: unknown }): Error {
   const detail = failure.error instanceof Error ? failure.error.message : String(failure.error);
   return new Error(`Failed to parse ganger.json at ${failure.configPath}: ${detail}`, {
@@ -274,6 +318,21 @@ async function readGangerConfigOrThrow(repoRoot: string): Promise<GangerConfig |
 
 export async function getWorktreeSetupCommands(repoRoot: string): Promise<string[]> {
   return (await readGangerConfigOrThrow(repoRoot))?.worktree?.setup ?? [];
+}
+
+/**
+ * A job's setup script is the one in the project's own ganger.json, where Project setup saves it,
+ * so a change works for the next job before anyone commits it. A project without one there falls
+ * back to the copy in the worktree.
+ */
+async function getJobSetupCommands(worktreePath: string, repoRootPath?: string): Promise<string[]> {
+  const sourceRoot =
+    repoRootPath ?? (await inferRepoRootPathFromWorktreePath(worktreePath).catch(() => null));
+  if (sourceRoot && sourceRoot !== worktreePath) {
+    const fromSource = await getWorktreeSetupCommands(sourceRoot).catch(() => []);
+    if (fromSource.length > 0) return fromSource;
+  }
+  return getWorktreeSetupCommands(worktreePath);
 }
 
 export async function getWorktreeTeardownCommands(repoRoot: string): Promise<string[]> {
@@ -601,7 +660,7 @@ async function assertPortAvailable(port: number): Promise<void> {
   });
 }
 
-async function inferRepoRootPathFromWorktreePath(worktreePath: string): Promise<string> {
+export async function inferRepoRootPathFromWorktreePath(worktreePath: string): Promise<string> {
   try {
     const commonDir = await getGitCommonDir(worktreePath);
     const normalizedCommonDir = await normalizePathForOwnership(commonDir);
@@ -637,8 +696,10 @@ export async function runWorktreeSetupCommands(options: {
   signal?: AbortSignal;
   onEvent?: (event: WorktreeSetupCommandProgressEvent) => void;
 }): Promise<WorktreeSetupCommandResult[]> {
-  // Read ganger.json from the worktree (it will have the same content as the source repo)
-  const setupCommands = await getWorktreeSetupCommands(options.worktreePath);
+  const setupCommands = await getJobSetupCommands(
+    options.worktreePath,
+    options.repoRootPath ?? options.runtimeEnv?.GANGER_SOURCE_CHECKOUT_PATH,
+  );
   if (setupCommands.length === 0) {
     return [];
   }

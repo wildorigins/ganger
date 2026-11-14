@@ -4071,4 +4071,53 @@ export const ja: TranslationResources = {
       },
     },
   },
+  project: {
+    usedByOne: "{{count}} 件のジョブが使用",
+    usedByMany: "{{count}} 件のジョブが使用",
+    notFound: "このプロジェクトは接続中のホストにありません。",
+    openFolder: "フォルダーを開く",
+    openFolderFailed: "フォルダーを開けませんでした。",
+    setupFor: "{{project}} の設定",
+    saveFailed: "ganger.json を保存できませんでした。",
+    configUnreadable:
+      "このプロジェクトの ganger.json を読めませんでした。エディターで直してから戻ってください。",
+    agentsChanged:
+      "その間にディスク上の AGENTS.md が変わりました。ページを開き直して確認してください。",
+    setup: {
+      title: "新しいジョブフォルダーの準備",
+      subtitle: "エージェントが始まる前に、新しいジョブフォルダーごとに実行されます。",
+    },
+    run: {
+      title: "アプリを起動",
+      subtitle: "ジョブにプレビューが必要なとき、Ganger が空いているポートで起動します。",
+      openPreview: "アプリが起動したら自動でプレビューを開く",
+    },
+    checks: {
+      title: "レビュー前のチェック",
+      subtitle: "これに通ったジョブだけがレビューに進みます。",
+      none: "このプロジェクトにはまだテスト、型チェック、lint、ビルドのスクリプトがありません。",
+      status: {
+        running: "チェック中",
+        fixing: "チェックで見つかった問題を修正中",
+        passed: "チェックに合格",
+        failed: "{{check}} がまだ失敗しています",
+      },
+    },
+    agents: {
+      title: "エージェントへの指示",
+      subtitle:
+        "どのエージェントも最初にこれを読みます。プロジェクトに AGENTS.md として保存されます。",
+      edit: "編集",
+      save: "保存",
+      empty: "AGENTS.md はまだありません。編集を選んで書きましょう。",
+    },
+    github: {
+      title: "GitHub",
+      branch: "開始ブランチ",
+      branchFrom: "{{branch}} から分岐",
+      noBranches: "ブランチが見つかりません",
+      noRemote: "GitHub のリモートがありません",
+      showIssues: "ジョブを始めるときにオープンな issue を表示",
+    },
+  },
 } as const;

@@ -122,6 +122,8 @@ Both fields accept a multiline shell script or an array of commands; commands ru
 
 Commands run with the worktree as `cwd`. Use `$GANGER_SOURCE_CHECKOUT_PATH` to reach files in the original checkout (untracked config, local caches, etc).
 
+`setup` and `scripts` are read from the `ganger.json` in the project folder, where Project setup saves them, so a change applies before it is committed: a new setup script to the next job, a changed script or service to jobs already running too. A project folder without them falls back to the copy in the worktree.
+
 ## Scripts and services
 
 `scripts` are named commands you can run inside a worktree on demand. Mark one as a _service_ and Ganger supervises it as a long-running process, assigns it a port, and routes HTTP traffic to it through the daemon's reverse proxy.
@@ -245,6 +247,34 @@ Open terminals automatically when a worktree is created. Useful for tailing logs
   }
 }
 ```
+
+## Jobs
+
+The `jobs` section is what Project setup edits: how a job's app runs in Preview, the checks that must pass before a job reaches Review, and where new jobs branch from.
+
+```json
+{
+  "scripts": {
+    "app": { "type": "service", "command": "npm run dev -- --port $PORT" }
+  },
+  "jobs": {
+    "previewScript": "app",
+    "openPreview": true,
+    "checks": [
+      { "name": "Tests", "command": "npm test", "enabled": true },
+      { "name": "Build", "command": "npm run build", "enabled": false }
+    ],
+    "baseBranch": "main",
+    "showIssues": true
+  }
+}
+```
+
+- `previewScript` names the service Preview starts on a free port. That service alone also gets `$PORT`, since other services, such as a Ganger daemon under development, read `PORT` as their own setting.
+- `openPreview` starts the app as soon as the job view opens, not only when Preview is chosen.
+- `checks` run in the job's folder, one after another, each time its agent finishes a turn. A failing check goes back to the agent with the end of its output, up to three times; after that the job waits for you on the Board. Checks run in the agents' network sandbox.
+- `baseBranch` is what new job worktrees branch from when the request names no base.
+- `showIssues` offers the project's open GitHub issues when starting a job.
 
 ## Environment variables
 

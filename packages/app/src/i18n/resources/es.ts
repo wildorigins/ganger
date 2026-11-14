@@ -4102,4 +4102,52 @@ export const es: TranslationResources = {
       },
     },
   },
+  project: {
+    usedByOne: "lo usa {{count}} trabajo",
+    usedByMany: "lo usan {{count}} trabajos",
+    notFound: "Este proyecto no está en ningún host conectado.",
+    openFolder: "Abrir carpeta",
+    openFolderFailed: "No se pudo abrir la carpeta.",
+    setupFor: "Configuración de {{project}}",
+    saveFailed: "No se pudo guardar ganger.json.",
+    configUnreadable:
+      "No se pudo leer el ganger.json de este proyecto. Arréglalo en un editor y vuelve.",
+    agentsChanged:
+      "AGENTS.md cambió en el disco mientras tanto. Abre la página otra vez para verlo.",
+    setup: {
+      title: "Preparar la carpeta de un trabajo nuevo",
+      subtitle: "Se ejecuta en cada carpeta de trabajo nueva antes de que empiece el agente.",
+    },
+    run: {
+      title: "Ejecutar la app",
+      subtitle: "Ganger lo arranca cuando un trabajo necesita Vista previa, en un puerto libre.",
+      openPreview: "Abrir Vista previa sola cuando la app esté en marcha",
+    },
+    checks: {
+      title: "Comprobaciones antes de Revisión",
+      subtitle: "Un trabajo solo llega a Revisión cuando pasan.",
+      none: "Este proyecto aún no tiene scripts de pruebas, tipos, lint ni build.",
+      status: {
+        running: "Ejecutando comprobaciones",
+        fixing: "Arreglando lo que encontraron las comprobaciones",
+        passed: "Comprobaciones superadas",
+        failed: "{{check}} sigue fallando",
+      },
+    },
+    agents: {
+      title: "Instrucciones para los agentes",
+      subtitle: "Todos los agentes leen esto primero. Se guarda como AGENTS.md en el proyecto.",
+      edit: "Editar",
+      save: "Guardar",
+      empty: "Aún no hay AGENTS.md. Elige Editar para escribirlo.",
+    },
+    github: {
+      title: "GitHub",
+      branch: "Rama de partida",
+      branchFrom: "Partir de {{branch}}",
+      noBranches: "No se encontraron ramas",
+      noRemote: "Sin remoto de GitHub",
+      showIssues: "Mostrar las incidencias abiertas al empezar un trabajo",
+    },
+  },
 };

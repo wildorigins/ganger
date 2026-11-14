@@ -12,6 +12,7 @@ import { useSchedules } from "@/hooks/use-schedules";
 import { summarizeEgress } from "@/network/egress-view";
 import { useEgress } from "@/network/use-egress";
 import { useTemplateCount } from "@/screens/templates-screen";
+import { projectNameFromSetupPath } from "@/project-setup/routes";
 import { buildBoardRoute, buildSchedulesRoute } from "@/utils/host-routes";
 import { useShellHostId } from "@/connections/shell-page";
 import { WEIGHT_MEDIUM, WEIGHT_REGULAR, WEIGHT_SEMIBOLD } from "@/shell/frame-type";
@@ -147,6 +148,8 @@ function useSelectedProjectName(agents: ReturnType<typeof useBoard>["agents"]): 
   const params = useGlobalSearchParams<{ project?: string }>();
   return useMemo(() => {
     if (pathname === "/board") return typeof params.project === "string" ? params.project : null;
+    const setupProject = projectNameFromSetupPath(pathname);
+    if (setupProject) return setupProject;
     const job = parseJobRoute(pathname);
     if (!job) return null;
     const agent = agents.find(

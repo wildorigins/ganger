@@ -1,8 +1,12 @@
 import type { Logger } from "pino";
+import type { GangerJobCheck } from "@ganger/protocol/ganger-config-schema";
 import type { AgentManager, AgentManagerEvent } from "../agent/agent-manager.js";
 import type { AgentUsage } from "../agent/agent-sdk-types.js";
 import { projectTimelineRows } from "../agent/timeline-projection.js";
+import { readGangerConfig } from "../../utils/ganger-config-file.js";
+import { inferRepoRootPathFromWorktreePath } from "../../utils/worktree.js";
 import { isJobAgent, readTimeline, settleOutcome } from "./job-history.js";
+import { JobChecks, runCheckInShell, type RunCheckCommand } from "./job-checks.js";
 import { isJobMerged, readJobChanges, type JobChangeSnapshot } from "./job-git.js";
 import { addFiles, capChat, JobRecordStore, type JobRecord } from "./job-records.js";
 import { TemplateStore, type TemplateSchedules } from "./template-store.js";
@@ -15,17 +19,30 @@ export interface JobWorkspaceFacts {
 export interface JobsServiceDeps {
   gangerHome: string;
   logger: Logger;
-  agentManager: Pick<AgentManager, "subscribe" | "getAgent" | "getTimelineRows">;
+  agentManager: Pick<AgentManager, "subscribe" | "getAgent" | "getTimelineRows" | "setLabels">;
   getWorkspace: (workspaceId: string) => Promise<JobWorkspaceFacts | null>;
   /** The workspace an agent belonged to, also after it is archived and unloaded. */
   getAgentWorkspaceId: (agentId: string) => Promise<string | null>;
+  sendToAgent: (agentId: string, prompt: string) => Promise<void>;
   schedules: TemplateSchedules;
   readChanges?: typeof readJobChanges;
   isMerged?: typeof isJobMerged;
+  runCheck?: RunCheckCommand;
 }
 
 function turnTokens(usage: AgentUsage | undefined): number {
   return (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
+}
+
+/** The project's own ganger.json, also for a job that works in a worktree of it. */
+export async function readProjectChecks(cwd: string): Promise<GangerJobCheck[]> {
+  const root = await inferRepoRootPathFromWorktreePath(cwd).catch(() => cwd);
+  for (const candidate of new Set([root, cwd])) {
+    const result = await readGangerConfig(candidate);
+    const checks = result.ok ? result.config?.jobs?.checks : undefined;
+    if (checks) return checks;
+  }
+  return [];
 }
 
 type TurnEnd = Extract<
@@ -35,12 +52,13 @@ type TurnEnd = Extract<
 
 /**
  * Keeps a record of every job for the Jobs page: its chat, the files it changed, its tokens and
- * how it ended. It also owns templates.
+ * how it ended. It also runs the project's checks when a job's agent finishes, and owns templates.
  */
 export class JobsService {
   readonly records: JobRecordStore;
   readonly templates: TemplateStore;
   private readonly deps: JobsServiceDeps;
+  private readonly checks: JobChecks;
   private readonly readChanges: typeof readJobChanges;
   private readonly isMerged: typeof isJobMerged;
   private readonly pending = new Map<string, Promise<void>>();
@@ -52,6 +70,13 @@ export class JobsService {
     this.templates = new TemplateStore({ gangerHome: deps.gangerHome, schedules: deps.schedules });
     this.readChanges = deps.readChanges ?? readJobChanges;
     this.isMerged = deps.isMerged ?? isJobMerged;
+    this.checks = new JobChecks({
+      logger: deps.logger,
+      readChecks: readProjectChecks,
+      runCommand: deps.runCheck ?? runCheckInShell,
+      setLabels: (agentId, labels) => deps.agentManager.setLabels(agentId, labels),
+      sendToAgent: deps.sendToAgent,
+    });
   }
 
   async start(): Promise<void> {
@@ -74,6 +99,10 @@ export class JobsService {
   private handleEvent(event: AgentManagerEvent): void {
     if (event.type !== "agent_stream") return;
     const streamEvent = event.event;
+    if (streamEvent.type === "turn_started") {
+      this.checks.cancel(event.agentId);
+      return;
+    }
     if (
       streamEvent.type === "turn_completed" ||
       streamEvent.type === "turn_failed" ||
@@ -110,10 +139,14 @@ export class JobsService {
     this.records.update(agentId, (record) =>
       applyTurn(record, { event, timeline, changes, lastError: agent.lastError ?? null }),
     );
+    if (event.type === "turn_completed" && agent.pendingPermissions.size === 0) {
+      await this.checks.runAfterTurn({ id: agentId, cwd: agent.cwd });
+    }
   }
 
   /** Settles how an archived job ended, reading from git whether its work was merged. */
   onAgentArchived(agentId: string): Promise<void> {
+    this.checks.forget(agentId);
     const done = new Promise<void>((resolve) => {
       this.track(agentId, async () => {
         try {

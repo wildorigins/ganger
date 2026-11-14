@@ -4114,4 +4114,51 @@ export const fr: TranslationResources = {
       },
     },
   },
+  project: {
+    usedByOne: "utilisé par {{count}} tâche",
+    usedByMany: "utilisé par {{count}} tâches",
+    notFound: "Ce projet n'est sur aucun hôte connecté.",
+    openFolder: "Ouvrir le dossier",
+    openFolderFailed: "Impossible d'ouvrir le dossier.",
+    setupFor: "Configuration de {{project}}",
+    saveFailed: "Impossible d'enregistrer ganger.json.",
+    configUnreadable:
+      "Impossible de lire le ganger.json de ce projet. Corrigez-le dans un éditeur, puis revenez.",
+    agentsChanged: "AGENTS.md a changé sur le disque entre-temps. Rouvrez la page pour le voir.",
+    setup: {
+      title: "Préparer le dossier d'une nouvelle tâche",
+      subtitle: "S'exécute dans chaque nouveau dossier de tâche avant que l'agent démarre.",
+    },
+    run: {
+      title: "Lancer l'application",
+      subtitle: "Ganger la lance quand une tâche a besoin de l'aperçu, sur un port libre.",
+      openPreview: "Ouvrir l'aperçu tout seul quand l'application tourne",
+    },
+    checks: {
+      title: "Vérifications avant la relecture",
+      subtitle: "Une tâche n'arrive en relecture que si elles passent.",
+      none: "Ce projet n'a pas encore de script de test, de types, de lint ou de build.",
+      status: {
+        running: "Vérifications en cours",
+        fixing: "Correction de ce que les vérifications ont trouvé",
+        passed: "Vérifications réussies",
+        failed: "{{check}} échoue encore",
+      },
+    },
+    agents: {
+      title: "Instructions pour les agents",
+      subtitle: "Chaque agent lit ceci d'abord. Enregistré sous AGENTS.md dans le projet.",
+      edit: "Modifier",
+      save: "Enregistrer",
+      empty: "Pas encore d'AGENTS.md. Choisissez Modifier pour en écrire un.",
+    },
+    github: {
+      title: "GitHub",
+      branch: "Branche de départ",
+      branchFrom: "Partir de {{branch}}",
+      noBranches: "Aucune branche trouvée",
+      noRemote: "Pas de dépôt distant GitHub",
+      showIssues: "Afficher les tickets ouverts au lancement d'une tâche",
+    },
+  },
 };

@@ -7,7 +7,7 @@ import {
   isServiceScript,
   gangerConfigParseError,
   processCarriageReturns,
-  readGangerConfig,
+  readWorkspaceGangerConfig,
   runWorktreeSetupCommands,
   type WorktreeConfig,
   type WorktreeSetupCommandResult,
@@ -27,7 +27,10 @@ import {
   requirePlannedWorkspaceServicePort,
   refreshWorkspaceServicePort,
 } from "./workspace-service-port-registry.js";
-import type { GangerServicePortAllocation } from "@ganger/protocol/ganger-config-schema";
+import type {
+  GangerConfig,
+  GangerServicePortAllocation,
+} from "@ganger/protocol/ganger-config-schema";
 
 const MAX_WORKTREE_SETUP_COMMAND_OUTPUT_BYTES = 64 * 1024;
 const WORKTREE_SETUP_TRUNCATION_MARKER = "\n...<output truncated in the middle>...\n";
@@ -515,6 +518,20 @@ async function acquireWorkspaceScriptTerminal(params: {
   return { terminal, reusableTerminal };
 }
 
+/**
+ * Project setup writes the run command with $PORT. Only the Preview service gets it, since other
+ * services, such as a Ganger daemon under development, read PORT as their own setting.
+ */
+function withPreviewPort(
+  env: Record<string, string>,
+  scriptName: string,
+  config: GangerConfig | null,
+  port: number,
+): Record<string, string> {
+  if (scriptName !== config?.jobs?.previewScript) return env;
+  return { ...env, PORT: String(port) };
+}
+
 export async function spawnWorkspaceScript(
   options: SpawnWorkspaceScriptOptions,
 ): Promise<WorktreeScriptResult> {
@@ -534,7 +551,7 @@ export async function spawnWorkspaceScript(
     logger,
     onLifecycleChanged,
   } = options;
-  const configResult = await readGangerConfig(repoRoot);
+  const configResult = await readWorkspaceGangerConfig(repoRoot);
   if (!configResult.ok) {
     throw gangerConfigParseError(configResult);
   }
@@ -577,7 +594,7 @@ export async function spawnWorkspaceScript(
       });
       hostname = serviceSetup.hostname;
       port = serviceSetup.port;
-      env = serviceSetup.env;
+      env = withPreviewPort(serviceSetup.env, scriptName, configResult.config, port);
       routeRegistered = true;
     }
 

@@ -6,7 +6,7 @@ import type {
 } from "@ganger/protocol/messages";
 import type { GangerConfig } from "@ganger/protocol/ganger-config-schema";
 import { readGangerConfigOrLastKnown } from "../utils/ganger-config-file.js";
-import { getScriptConfigs, isServiceScript } from "../utils/worktree.js";
+import { getScriptConfigs, isServiceScript, readWorkspaceGangerConfig } from "../utils/worktree.js";
 import { deriveProjectSlug } from "./workspace-git-metadata.js";
 import type { ScriptHealthEntry, ScriptHealthState } from "./script-health-monitor.js";
 import type {
@@ -38,7 +38,7 @@ export async function readGangerConfigForProjection(
   workspaceDirectory: string,
   logger: Logger,
 ): Promise<GangerConfig | null> {
-  const result = await readGangerConfigOrLastKnown(workspaceDirectory);
+  const result = await readWorkspaceGangerConfig(workspaceDirectory, readGangerConfigOrLastKnown);
   if (result.ok) {
     return result.config;
   }

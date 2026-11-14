@@ -71,11 +71,36 @@ export const GangerMetadataGenerationSchema = z
   .passthrough()
   .catch({});
 
+export const GangerJobCheckSchema = z
+  .object({
+    name: z.string(),
+    command: z.string(),
+    enabled: z.boolean().optional(),
+  })
+  .passthrough();
+
+/** How jobs in this project start, preview and reach Review. Project setup edits it. */
+export const GangerJobsConfigRawSchema = z
+  .object({
+    /** The service under `scripts` that Preview starts on a free port. */
+    previewScript: z.string().optional(),
+    /** Switch to Preview by itself once the app is running. */
+    openPreview: z.boolean().optional(),
+    /** Run in the job's folder when its agent finishes; a job reaches Review only if they pass. */
+    checks: z.array(GangerJobCheckSchema).optional(),
+    /** New job worktrees branch from this instead of the default branch. */
+    baseBranch: z.string().optional(),
+    /** Offer the project's open GitHub issues when starting a job. */
+    showIssues: z.boolean().optional(),
+  })
+  .passthrough();
+
 export const GangerConfigRawSchema = z
   .object({
     worktree: GangerWorktreeConfigRawSchema.optional(),
     scripts: z.record(z.string(), GangerScriptEntryRawSchema).optional(),
     metadataGeneration: GangerMetadataGenerationSchema.optional(),
+    jobs: GangerJobsConfigRawSchema.optional(),
   })
   .passthrough();
 
@@ -92,6 +117,7 @@ export const GangerConfigSchema = GangerConfigRawSchema.extend({
   worktree: WorktreeConfigSchema.optional(),
   scripts: z.record(z.string(), ScriptEntrySchema).optional().catch({}),
   metadataGeneration: GangerMetadataGenerationSchema.optional(),
+  jobs: GangerJobsConfigRawSchema.optional().catch(undefined),
 })
   .passthrough()
   .catch({});
@@ -115,6 +141,8 @@ export type GangerScriptEntryRaw = z.infer<typeof GangerScriptEntryRawSchema>;
 export type GangerMetadataGenerationEntry = z.infer<typeof GangerMetadataGenerationEntrySchema>;
 export type GangerMetadataGeneration = z.infer<typeof GangerMetadataGenerationSchema>;
 export type GangerServicePortAllocation = z.infer<typeof GangerServicePortAllocationSchema>;
+export type GangerJobCheck = z.infer<typeof GangerJobCheckSchema>;
+export type GangerJobsConfig = z.infer<typeof GangerJobsConfigRawSchema>;
 export type GangerConfigRaw = z.infer<typeof GangerConfigRawSchema>;
 export type GangerConfig = z.infer<typeof GangerConfigSchema>;
 export type GangerConfigRevision = z.infer<typeof GangerConfigRevisionSchema>;

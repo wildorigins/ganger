@@ -57,6 +57,7 @@ import { JobChecksBar } from "@/board/job-checks";
 import { JobDetailsPanel } from "@/board/job-details";
 import { JobHeader, useAttemptGroup, useRequestedJobView, type JobView } from "@/board/job-header";
 import { JobPreview } from "@/board/job-preview";
+import { useJobPreviewUrl } from "@/project-setup/use-job-preview";
 import {
   countEditedFiles,
   jobActivityKey,
@@ -556,7 +557,15 @@ function JobBody({
   const actions = useJobActions(agent, workspace);
   const now = useBoardClock();
   const details = view === "details" && !isCompact;
+  // Starts the project's run command on a free port, as Project setup describes.
+  const appUrl = useJobPreviewUrl({
+    serverId: agent.serverId,
+    workspaceId: agent.workspaceId ?? null,
+    scripts: workspace?.scripts,
+    wanted: !isCompact,
+  });
   const previewUrl =
+    appUrl ??
     previewUrlFor(workspace?.scripts) ??
     (checks.serverPort ? `http://localhost:${checks.serverPort}` : null);
   return (

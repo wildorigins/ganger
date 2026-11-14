@@ -17,6 +17,7 @@ import {
 } from "@/board/board-model";
 import { PlannerSheet } from "@/board/planner-sheet";
 import { usePlannerShortcut } from "@/board/job-shortcuts";
+import { ProjectSetupButton } from "@/project-setup/project-setup-button";
 import { useBoard, useBoardClock } from "@/board/use-board";
 import { useShellSearchStore } from "@/shell/app-top-bar";
 import { ShellTextInput } from "@/shell/shell-text-input";
@@ -124,6 +125,7 @@ export function BoardScreen() {
           <View style={styles.header}>
             <View style={styles.headerTitle}>
               <Text style={styles.title}>{title}</Text>
+              {projectName ? <ProjectSetupButton projectName={projectName} /> : null}
               <Text style={styles.summary}>{summary}</Text>
             </View>
             {board.finishedTodayCount > 0 ? (

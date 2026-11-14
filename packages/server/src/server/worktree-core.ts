@@ -3,6 +3,7 @@ import type { PluginLifecycle } from "./plugins/lifecycle/index.js";
 import { createNameId } from "mnemonic-id";
 
 import type { ForgeService } from "../services/forge-service.js";
+import { readGangerConfig } from "../utils/ganger-config-file.js";
 import {
   createWorktree,
   resolveDefaultWorktreePath,
@@ -232,11 +233,19 @@ async function resolveDefaultBranch(
 ): Promise<string> {
   const baseBranch = deps.resolveDefaultBranch
     ? await deps.resolveDefaultBranch(repoRoot)
-    : await deps.workspaceGitService?.resolveDefaultBranch(repoRoot);
+    : ((await readProjectBaseBranch(repoRoot)) ??
+      (await deps.workspaceGitService?.resolveDefaultBranch(repoRoot)));
   if (!baseBranch) {
     throw new Error("Unable to resolve repository default branch");
   }
   return baseBranch;
+}
+
+/** The branch Project setup says new jobs start from, when it names one. */
+async function readProjectBaseBranch(repoRoot: string): Promise<string | null> {
+  const result = await readGangerConfig(repoRoot).catch(() => null);
+  const branch = result?.ok ? result.config?.jobs?.baseBranch?.trim() : undefined;
+  return branch || null;
 }
 
 export async function resolveWorktreeRepoRoot(

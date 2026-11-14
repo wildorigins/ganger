@@ -4047,4 +4047,51 @@ export const ko: TranslationResources = {
       },
     },
   },
+  project: {
+    usedByOne: "작업 {{count}}개가 사용 중",
+    usedByMany: "작업 {{count}}개가 사용 중",
+    notFound: "이 프로젝트는 연결된 호스트에 없습니다.",
+    openFolder: "폴더 열기",
+    openFolderFailed: "폴더를 열 수 없습니다.",
+    setupFor: "{{project}} 설정",
+    saveFailed: "ganger.json을 저장할 수 없습니다.",
+    configUnreadable:
+      "이 프로젝트의 ganger.json을 읽을 수 없습니다. 편집기에서 고친 뒤 다시 오세요.",
+    agentsChanged: "그사이 디스크의 AGENTS.md가 바뀌었습니다. 페이지를 다시 열어 확인하세요.",
+    setup: {
+      title: "새 작업 폴더 준비",
+      subtitle: "에이전트가 시작되기 전에 새 작업 폴더마다 실행됩니다.",
+    },
+    run: {
+      title: "앱 실행",
+      subtitle: "작업에 미리보기가 필요할 때 Ganger가 빈 포트에서 실행합니다.",
+      openPreview: "앱이 실행되면 미리보기를 자동으로 열기",
+    },
+    checks: {
+      title: "검토 전 확인",
+      subtitle: "이 확인을 통과해야 작업이 검토로 넘어갑니다.",
+      none: "이 프로젝트에는 아직 테스트, 타입 검사, 린트, 빌드 스크립트가 없습니다.",
+      status: {
+        running: "확인 실행 중",
+        fixing: "확인에서 나온 문제를 고치는 중",
+        passed: "확인 통과",
+        failed: "{{check}}이(가) 아직 실패합니다",
+      },
+    },
+    agents: {
+      title: "에이전트 지침",
+      subtitle: "모든 에이전트가 이것을 먼저 읽습니다. 프로젝트에 AGENTS.md로 저장됩니다.",
+      edit: "편집",
+      save: "저장",
+      empty: "아직 AGENTS.md가 없습니다. 편집을 눌러 작성하세요.",
+    },
+    github: {
+      title: "GitHub",
+      branch: "시작 브랜치",
+      branchFrom: "{{branch}}에서 분기",
+      noBranches: "브랜치가 없습니다",
+      noRemote: "GitHub 원격 저장소 없음",
+      showIssues: "작업을 시작할 때 열린 이슈 보여주기",
+    },
+  },
 };

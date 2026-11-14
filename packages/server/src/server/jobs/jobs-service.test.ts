@@ -1,10 +1,11 @@
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import pino from "pino";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { AgentManagerEvent, AgentSubscriber } from "../agent/agent-manager.js";
 import type { AgentTimelineRow } from "../agent/agent-timeline-store-types.js";
+import { CHECKS_LABEL } from "./job-checks.js";
 import { JobRecordStore } from "./job-records.js";
 import { JobsService, type JobsServiceDeps } from "./jobs-service.js";
 
@@ -34,6 +35,7 @@ function rows(): AgentTimelineRow[] {
 describe("JobsService", () => {
   let home: string;
   let subscriber: AgentSubscriber | null;
+  let labels: Record<string, string>;
   let archivedWorkspace: string | null;
 
   function makeService(overrides: Partial<JobsServiceDeps> = {}) {
@@ -58,9 +60,13 @@ describe("JobsService", () => {
         },
         getAgent: (id: string) => (id === "a1" ? agent : null),
         getTimelineRows: async () => rows(),
+        setLabels: async (_id: string, next: Record<string, string>) => {
+          labels = { ...labels, ...next };
+        },
       } as unknown as JobsServiceDeps["agentManager"],
       getWorkspace: async () => ({ kind: "worktree", baseBranch: "main" }),
       getAgentWorkspaceId: async () => archivedWorkspace,
+      sendToAgent: async () => undefined,
       schedules: {
         create: async () => {
           throw new Error("unused");
@@ -90,6 +96,7 @@ describe("JobsService", () => {
   beforeEach(() => {
     home = mkdtempSync(path.join(tmpdir(), "jobs-service-"));
     subscriber = null;
+    labels = {};
     archivedWorkspace = "w1";
   });
   afterEach(() => rmSync(home, { recursive: true, force: true }));
@@ -146,6 +153,23 @@ describe("JobsService", () => {
     });
     await service.onAgentArchived("a1");
     expect(service.records.get("a1")?.outcome).toBe("not_kept");
+    await service.stop();
+  });
+
+  test("runs the project's checks from ganger.json after a finished turn", async () => {
+    writeFileSync(
+      path.join(home, "ganger.json"),
+      JSON.stringify({ jobs: { checks: [{ name: "Tests", command: "true", enabled: true }] } }),
+    );
+    const service = makeService();
+    await service.start();
+    emit({
+      type: "agent_stream",
+      agentId: "a1",
+      event: { type: "turn_completed", provider: "claude" },
+    });
+    await service.settled();
+    expect(labels[CHECKS_LABEL]).toBe("passed");
     await service.stop();
   });
 });

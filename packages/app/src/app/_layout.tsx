@@ -864,6 +864,7 @@ function AppWithSidebar({ children }: { children: ReactNode }) {
       pathname === "/board" ||
       pathname === "/jobs" ||
       pathname === "/templates" ||
+      pathname.startsWith("/project/") ||
       gangerSettingsSectionFromPath(pathname) !== null ||
       pathname === "/new" ||
       pathname === "/sessions" ||
@@ -905,6 +906,7 @@ function RootStack() {
         <Stack.Screen name="network" />
         <Stack.Screen name="jobs" />
         <Stack.Screen name="templates" />
+        <Stack.Screen name="project/[name]/setup" />
         <Stack.Screen name="settings/connections" />
         <Stack.Screen name="settings/network" />
         <Stack.Screen name="settings/mcp-servers" />

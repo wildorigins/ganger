@@ -3,7 +3,12 @@ import { parseListenString, type ListenTarget } from "./listen-target.js";
 export { parseListenString, type ListenTarget } from "./listen-target.js";
 import { unarchiveWorkspaceAgents } from "./workspace-archive-service.js";
 import { createRestartRecovery } from "./agent/restart-recovery/index.js";
-import { sendPromptToAgent, unarchiveAgentState } from "./agent/agent-prompt.js";
+import {
+  sendPreparedPromptToAgent,
+  sendPromptToAgent,
+  unarchiveAgentState,
+} from "./agent/agent-prompt.js";
+import { formatSystemNotificationPrompt } from "./agent/agent-messages/index.js";
 import { JobsService } from "./jobs/jobs-service.js";
 import { createIdleRuntimeCleanup } from "./agent/idle-runtime-cleanup/index.js";
 import {
@@ -1418,6 +1423,16 @@ export async function createGangerDaemon(
       agentManager.getAgent(agentId)?.workspaceId ??
       (await agentStorage.get(agentId))?.workspaceId ??
       null,
+    sendToAgent: async (agentId, prompt) => {
+      await sendPreparedPromptToAgent({
+        agentManager,
+        agentStorage,
+        agentId,
+        prompt: formatSystemNotificationPrompt(prompt),
+        unarchive: false,
+        logger,
+      });
+    },
   });
   await jobs.start();
   daemonRuntimeConfig.jobHistory = jobs;

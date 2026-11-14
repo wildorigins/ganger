@@ -4079,4 +4079,51 @@ export const ptBR: TranslationResources = {
       },
     },
   },
+  project: {
+    usedByOne: "usado por {{count}} trabalho",
+    usedByMany: "usado por {{count}} trabalhos",
+    notFound: "Este projeto não está em nenhum host conectado.",
+    openFolder: "Abrir pasta",
+    openFolderFailed: "Não foi possível abrir a pasta.",
+    setupFor: "Configuração de {{project}}",
+    saveFailed: "Não foi possível salvar o ganger.json.",
+    configUnreadable:
+      "Não foi possível ler o ganger.json deste projeto. Corrija-o num editor e volte.",
+    agentsChanged: "O AGENTS.md mudou no disco nesse meio-tempo. Abra a página de novo para vê-lo.",
+    setup: {
+      title: "Preparar a pasta de um trabalho novo",
+      subtitle: "Roda em cada pasta de trabalho nova antes de o agente começar.",
+    },
+    run: {
+      title: "Rodar o app",
+      subtitle: "O Ganger inicia isto quando um trabalho precisa da Prévia, numa porta livre.",
+      openPreview: "Abrir a Prévia sozinha quando o app estiver rodando",
+    },
+    checks: {
+      title: "Verificações antes da Revisão",
+      subtitle: "Um trabalho só chega à Revisão quando elas passam.",
+      none: "Este projeto ainda não tem script de teste, tipos, lint ou build.",
+      status: {
+        running: "Rodando verificações",
+        fixing: "Corrigindo o que as verificações acharam",
+        passed: "Verificações aprovadas",
+        failed: "{{check}} ainda falha",
+      },
+    },
+    agents: {
+      title: "Instruções para os agentes",
+      subtitle: "Todo agente lê isto primeiro. Salvo como AGENTS.md no projeto.",
+      edit: "Editar",
+      save: "Salvar",
+      empty: "Ainda não há AGENTS.md. Escolha Editar para escrever um.",
+    },
+    github: {
+      title: "GitHub",
+      branch: "Branch de partida",
+      branchFrom: "Partir de {{branch}}",
+      noBranches: "Nenhum branch encontrado",
+      noRemote: "Sem remoto do GitHub",
+      showIssues: "Mostrar issues abertas ao começar um trabalho",
+    },
+  },
 };

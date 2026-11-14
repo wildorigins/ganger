@@ -2,6 +2,7 @@ import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import { JOB_LABELS } from "@ganger/protocol/jobs";
 import { PLANNER_LABEL } from "@/board/planner";
 import { readAttempt } from "@/board/compare-model";
+import { checksPlacement } from "@/project-setup/checks-status";
 
 export type BoardColumnId = "up-next" | "working" | "needs-you" | "review";
 
@@ -164,11 +165,14 @@ export function boardColumnForAgent(agent: AggregatedAgent): {
       since: startedAt ?? agent.lastActivityAt,
     };
   }
+  const since = agent.attentionTimestamp ?? agent.lastActivityAt;
+  const checks = checksPlacement(agent.labels);
+  if (checks) return { ...checks, since };
   return {
     column: "review",
     status: { key: "board.status.finished" },
     tone: "success",
-    since: agent.attentionTimestamp ?? agent.lastActivityAt,
+    since,
   };
 }
 

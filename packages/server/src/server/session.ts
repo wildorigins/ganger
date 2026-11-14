@@ -3225,12 +3225,6 @@ export class Session {
         return this.daemonSession.handleGetJobStateRequest(msg);
       case "job.restore_checkpoint.request":
         return this.daemonSession.handleRestoreJobCheckpointRequest(msg);
-      case "jobs.list.request":
-        return this.jobsSession?.handleJobsList(msg);
-      case "templates.list.request":
-      case "templates.save.request":
-      case "templates.delete.request":
-        return this.jobsSession?.handleTemplates(msg);
       case "providers.openai_compatible.list_models.request":
         return this.handleListOpenAiCompatibleModels(msg);
       case "providers.local.list_runtimes.request":
@@ -3245,6 +3239,19 @@ export class Session {
         return this.daemonSession.handleGetStorageUsageRequest(msg);
       case "daemon.storage.clean_up.request":
         return this.daemonSession.handleStorageCleanUpRequest(msg);
+      default:
+        return this.dispatchJobsMessage(msg);
+    }
+  }
+
+  private dispatchJobsMessage(msg: SessionInboundMessage): Promise<void> | undefined {
+    switch (msg.type) {
+      case "jobs.list.request":
+        return this.jobsSession?.handleJobsList(msg);
+      case "templates.list.request":
+      case "templates.save.request":
+      case "templates.delete.request":
+        return this.jobsSession?.handleTemplates(msg);
       default:
         return undefined;
     }

@@ -175,12 +175,13 @@ describe("searchJob", () => {
 });
 
 describe("buildJobHistory", () => {
-  test("lists jobs newest first, leaves out planners, filters and searches", () => {
+  test("lists jobs newest first, leaves out planners and reviewers, filters and searches", () => {
     const agents = [
       agent({ id: "old", title: "Update dependencies", archivedAt: "2026-11-09T10:00:00.000Z" }),
       agent({ id: "new", title: "Fix broken links", archivedAt: "2026-11-12T10:00:00.000Z" }),
       agent({ id: "open", title: "Add a cookie banner", status: "running" }),
       agent({ id: "plan", title: "Planning", labels: { "ganger-planner": "1" } }),
+      agent({ id: "review", title: "Review", labels: { "ganger-reviewer": "1" } }),
     ];
     const records = new Map<string, JobRecord>([
       ["old", record({ agentId: "old", outcome: "merged", tokens: 71_000 })],

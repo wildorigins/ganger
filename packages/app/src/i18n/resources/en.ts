@@ -4157,6 +4157,53 @@ export const en = {
       },
     },
   },
+  project: {
+    usedByOne: "used by {{count}} job",
+    usedByMany: "used by {{count}} jobs",
+    notFound: "This project is not on a connected host.",
+    openFolder: "Open folder",
+    openFolderFailed: "The folder could not be opened.",
+    setupFor: "{{project}} setup",
+    saveFailed: "ganger.json could not be saved.",
+    configUnreadable:
+      "This project's ganger.json could not be read. Fix it in an editor, then come back.",
+    agentsChanged: "AGENTS.md changed on disk meanwhile. Open the page again to see it.",
+    setup: {
+      title: "Get a new job folder ready",
+      subtitle: "Runs in every new job folder before the agent starts.",
+    },
+    run: {
+      title: "Run the app",
+      subtitle: "Ganger starts this when a job needs Preview, on a free port.",
+      openPreview: "Open Preview by itself when the app is running",
+    },
+    checks: {
+      title: "Checks before Review",
+      subtitle: "A job only reaches Review when these pass.",
+      none: "This project has no test, typecheck, lint or build script yet.",
+      status: {
+        running: "Running checks",
+        fixing: "Fixing what the checks found",
+        passed: "Checks passed",
+        failed: "{{check}} still fails",
+      },
+    },
+    agents: {
+      title: "Instructions for agents",
+      subtitle: "Every agent reads this first. Saved as AGENTS.md in the project.",
+      edit: "Edit",
+      save: "Save",
+      empty: "No AGENTS.md yet. Choose Edit to write one.",
+    },
+    github: {
+      title: "GitHub",
+      branch: "Branch to start from",
+      branchFrom: "Branch from {{branch}}",
+      noBranches: "No branches found",
+      noRemote: "No GitHub remote",
+      showIssues: "Show open issues when starting a job",
+    },
+  },
 } as const;
 
 type WidenStringLeaves<T> = {
