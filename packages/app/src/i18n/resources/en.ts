@@ -2635,6 +2635,7 @@ export const en = {
         title: "Checks",
         tests: "Tests",
         testsPassed: "Tests, {{count}} passed",
+        namedPassed: "{{name}}, {{count}} passed",
         types: "Types",
         lint: "Lint",
         reviewer: "Reviewer ({{reviewer}})",

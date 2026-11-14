@@ -2661,6 +2661,7 @@ export const es: TranslationResources = {
         title: "Comprobaciones",
         tests: "Pruebas",
         testsPassed: "Pruebas, {{count}} superadas",
+        namedPassed: "{{name}}, {{count}} superadas",
         types: "Tipos",
         lint: "Lint",
         reviewer: "Revisor ({{reviewer}})",

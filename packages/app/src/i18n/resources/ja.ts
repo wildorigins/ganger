@@ -2636,6 +2636,7 @@ export const ja: TranslationResources = {
         title: "チェック",
         tests: "テスト",
         testsPassed: "テスト、{{count}} 件成功",
+        namedPassed: "{{name}}、{{count}} 件成功",
         types: "型",
         lint: "Lint",
         reviewer: "レビュアー ({{reviewer}})",

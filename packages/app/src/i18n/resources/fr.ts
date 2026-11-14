@@ -2662,6 +2662,7 @@ export const fr: TranslationResources = {
         title: "Vérifications",
         tests: "Tests",
         testsPassed: "Tests, {{count}} réussis",
+        namedPassed: "{{name}}, {{count}} réussis",
         types: "Types",
         lint: "Lint",
         reviewer: "Relecteur ({{reviewer}})",

@@ -35,6 +35,7 @@ import {
   firstSentence,
   latestAssistantText,
   plainSummary,
+  readProjectCheckResults,
   type DiffTotals,
   type ReviewCheck,
   type ReviewRow,
@@ -189,7 +190,12 @@ export function useReviewInsights(serverId: string, agentId: string, agent: Agen
     () => (working ? "" : plainSummary(latestAssistantText(timeline))),
     [timeline, working],
   );
-  const checks: ReviewCheck[] = useMemo(() => buildReviewChecks(timeline), [timeline]);
+  // The project's own checks, which Ganger runs before the reviewer, say more than the ones the
+  // agent happened to run.
+  const checks: ReviewCheck[] = useMemo(
+    () => readProjectCheckResults(agent?.labels) ?? buildReviewChecks(timeline),
+    [agent?.labels, timeline],
+  );
   const reviewerAgent = useSessionStore((state) => {
     const agents = state.sessions[serverId]?.agents;
     return agents ? findReviewer(agents.values(), agentId) : null;

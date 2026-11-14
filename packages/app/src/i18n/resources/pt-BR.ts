@@ -2645,6 +2645,7 @@ export const ptBR: TranslationResources = {
         title: "Verificações",
         tests: "Testes",
         testsPassed: "Testes, {{count}} aprovados",
+        namedPassed: "{{name}}, {{count}} aprovados",
         types: "Tipos",
         lint: "Lint",
         reviewer: "Revisor ({{reviewer}})",

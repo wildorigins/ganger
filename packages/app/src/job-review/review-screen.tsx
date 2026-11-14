@@ -159,6 +159,12 @@ function CheckLine({ state, label }: { state: ReviewCheck["state"]; label: strin
 }
 
 function checkLabel(check: ReviewCheck, t: TFunction): string {
+  if (check.kind === "project") {
+    const name = check.name ?? "";
+    return check.passed !== null
+      ? t("review.job.checks.namedPassed", { name, count: check.passed })
+      : name;
+  }
   if (check.kind === "tests" && check.passed !== null) {
     return t("review.job.checks.testsPassed", { count: check.passed });
   }
@@ -184,7 +190,11 @@ function ChecksBox({
     <View style={styles.checks}>
       <Text style={styles.sectionLabel}>{t("review.job.checks.title")}</Text>
       {checks.map((check) => (
-        <CheckLine key={check.kind} state={check.state} label={checkLabel(check, t)} />
+        <CheckLine
+          key={`${check.kind}:${check.name ?? ""}`}
+          state={check.state}
+          label={checkLabel(check, t)}
+        />
       ))}
       {reviewer ? (
         <CheckLine

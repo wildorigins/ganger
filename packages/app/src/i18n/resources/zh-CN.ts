@@ -2575,6 +2575,7 @@ export const zhCN: TranslationResources = {
         title: "检查",
         tests: "测试",
         testsPassed: "测试，{{count}} 项通过",
+        namedPassed: "{{name}}，{{count}} 项通过",
         types: "类型",
         lint: "Lint",
         reviewer: "审查者 ({{reviewer}})",

@@ -2641,6 +2641,7 @@ export const ru: TranslationResources = {
         title: "Проверки",
         tests: "Тесты",
         testsPassed: "Тесты, пройдено: {{count}}",
+        namedPassed: "{{name}}, пройдено: {{count}}",
         types: "Типы",
         lint: "Линтер",
         reviewer: "Ревьюер ({{reviewer}})",

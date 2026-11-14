@@ -2619,6 +2619,7 @@ export const ko: TranslationResources = {
         title: "검사",
         tests: "테스트",
         testsPassed: "테스트, {{count}}개 통과",
+        namedPassed: "{{name}}, {{count}}개 통과",
         types: "타입",
         lint: "린트",
         reviewer: "리뷰어 ({{reviewer}})",

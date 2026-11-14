@@ -10,6 +10,7 @@ import {
   findReviewer,
   firstSentence,
   hunkLabel,
+  readProjectCheckResults,
   latestAssistantText,
   parsePassedCount,
   plainSummary,
@@ -155,6 +156,24 @@ describe("checks", () => {
     expect(parsePassedCount("==== 12 passed, 1 skipped in 0.3s ====")).toBe(12);
     expect(parsePassedCount("  4 passing (20ms)")).toBe(4);
     expect(parsePassedCount("all good")).toBeNull();
+  });
+
+  it("reads the project's checks Ganger ran on the job", () => {
+    expect(
+      readProjectCheckResults({
+        "ganger-checks-results": JSON.stringify([
+          { name: "Tests", state: "passed", passed: 118 },
+          { name: "Types", state: "failed" },
+          { name: "", state: "passed" },
+          { name: "Lint", state: "unknown" },
+        ]),
+      }),
+    ).toEqual([
+      { kind: "project", name: "Tests", state: "passed", passed: 118 },
+      { kind: "project", name: "Types", state: "failed", passed: null },
+    ]);
+    expect(readProjectCheckResults({ "ganger-checks-results": "not json" })).toBeNull();
+    expect(readProjectCheckResults({})).toBeNull();
   });
 
   it("reports the last run of each check", () => {

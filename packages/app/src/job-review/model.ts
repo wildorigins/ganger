@@ -140,10 +140,48 @@ export type ReviewCheckKind = "tests" | "types" | "lint";
 export type ReviewCheckState = "passed" | "failed" | "running";
 
 export interface ReviewCheck {
-  kind: ReviewCheckKind;
+  /** A check the agent ran itself, or one from the project's own list under Project setup. */
+  kind: ReviewCheckKind | "project";
+  /** The project check's name, as Project setup shows it. */
+  name?: string;
   state: ReviewCheckState;
   /** How many tests passed, when the runner said. */
   passed: number | null;
+}
+
+/** The label the daemon keeps each project check's latest result in, as JSON. */
+export const CHECKS_RESULTS_LABEL = "ganger-checks-results";
+
+/**
+ * The project's checks as Ganger last ran them on the job, in their order. Null when Ganger has not
+ * run any, so the screen falls back to the checks the agent ran itself.
+ */
+export function readProjectCheckResults(
+  labels: Record<string, string> | undefined,
+): ReviewCheck[] | null {
+  const raw = labels?.[CHECKS_RESULTS_LABEL];
+  if (!raw) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed)) return null;
+  const checks: ReviewCheck[] = [];
+  for (const entry of parsed) {
+    if (!entry || typeof entry !== "object") continue;
+    const { name, state, passed } = entry as Record<string, unknown>;
+    if (typeof name !== "string" || !name.trim()) continue;
+    if (state !== "passed" && state !== "failed" && state !== "running") continue;
+    checks.push({
+      kind: "project",
+      name,
+      state,
+      passed: typeof passed === "number" && Number.isFinite(passed) ? passed : null,
+    });
+  }
+  return checks.length > 0 ? checks : null;
 }
 
 const TYPES_COMMAND =

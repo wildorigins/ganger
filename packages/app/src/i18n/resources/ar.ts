@@ -2606,6 +2606,7 @@ export const ar: TranslationResources = {
         title: "الفحوصات",
         tests: "الاختبارات",
         testsPassed: "الاختبارات، نجح {{count}}",
+        namedPassed: "{{name}}، نجح {{count}}",
         types: "الأنواع",
         lint: "التدقيق",
         reviewer: "المراجع ({{reviewer}})",
