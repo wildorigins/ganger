@@ -41,10 +41,6 @@ interface PlannerProject {
 
 const DEFAULT_REVIEWER = "codex";
 
-function reviewNote(reviewer: string): string {
-  return `\n\nWhen the work is done and the checks pass, use Ganger's tools to start a ${reviewer} agent that reviews your changes, then fix what it finds.`;
-}
-
 const ThemedCheck = withUnistyles(Check);
 const ThemedPlus = withUnistyles(Plus);
 const ThemedHelp = withUnistyles(CircleHelp);
@@ -335,7 +331,7 @@ function buildWaitingJobs(input: {
     projectId: input.project.projectId,
     repoRoot: input.project.repoRoot,
     provider: job.provider,
-    prompt: `${job.title.trim()}\n\n${job.description.trim() || input.goal}\n\nThis is part ${index + 1} of ${count} of "${input.plan.title}". The goal: ${input.goal}${input.reviewer ? reviewNote(input.reviewer.label) : ""}`,
+    prompt: `${job.title.trim()}\n\n${job.description.trim() || input.goal}\n\nThis is part ${index + 1} of ${count} of "${input.plan.title}". The goal: ${input.goal}`,
     ownWorkspace: input.ownWorkspace,
     ignoreSlots: input.ignoreSlots,
     ...(input.reviewer ? { reviewer: input.reviewer.provider } : {}),

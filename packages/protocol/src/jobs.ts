@@ -51,6 +51,8 @@ export const JOB_LABELS = {
   /** Two attempts at one job share a group; each knows its letter. */
   attemptGroup: "ganger-attempt-group",
   attempt: "ganger-attempt",
+  /** The provider that reviews the job once its agent finishes. */
+  reviewedBy: "ganger-reviewed-by",
 } as const;
 
 function isLevel(value: string | undefined): value is JobActionLevel {

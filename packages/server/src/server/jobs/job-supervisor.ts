@@ -23,6 +23,7 @@ import {
 } from "./job-checkpoints.js";
 import { decideJobPermission } from "./job-permission-policy.js";
 import { askingModeFor, jobNeedsAsking } from "./job-modes.js";
+import { JobReviews } from "./job-reviews.js";
 
 /** The short-lived agent that writes a plan; it is not a job. */
 const PLANNER_LABEL = "ganger-planner";
@@ -67,6 +68,8 @@ type SupervisedAgentManager = Pick<
   | "setPermissionPolicy"
   | "setCreateConfigPolicy"
   | "setAgentMode"
+  | "createAgent"
+  | "setLabels"
 >;
 
 export interface JobSupervisorOptions {
@@ -76,6 +79,8 @@ export interface JobSupervisorOptions {
   now?: () => Date;
   git?: RunGitCommand;
   checkIntervalMs?: number;
+  /** Sends a prompt to an agent; without it, jobs that ask for a review are not reviewed. */
+  runPrompt?: (agentId: string, prompt: string) => Promise<void>;
   /** The levels and limits a job has until it sets its own, read each time they are needed. */
   defaults?: () => JobDefaults;
 }
@@ -142,6 +147,7 @@ export class JobSupervisor {
   private readonly git: RunGitCommand | undefined;
   private readonly checkIntervalMs: number;
   private readonly defaults: () => JobDefaults;
+  private readonly reviews: JobReviews | null;
   private readonly records = new Map<string, JobRecord>();
   private readonly queues = new Map<string, Promise<unknown>>();
   /** Tokens the running turn has reported so far, before the turn's own total arrives. */
@@ -161,6 +167,9 @@ export class JobSupervisor {
     this.git = options.git;
     this.checkIntervalMs = options.checkIntervalMs ?? CHECK_INTERVAL_MS;
     this.defaults = options.defaults ?? (() => DEFAULT_JOB_DEFAULTS);
+    this.reviews = options.runPrompt
+      ? new JobReviews(options.agentManager, options.runPrompt, this.logger)
+      : null;
   }
 
   start(): void {
@@ -252,6 +261,7 @@ export class JobSupervisor {
         const tokens = usageTokens(agent.provider, reported) || (this.turnUsage.get(agent.id) ?? 0);
         this.turnUsage.delete(agent.id);
         void this.track(agent, (record) => this.onTurnEnded(record, agent, tokens, at));
+        if (stream.type === "turn_completed") this.reviews?.onTurnCompleted(agent);
         return;
       }
       default:

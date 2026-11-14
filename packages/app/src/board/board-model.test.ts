@@ -74,6 +74,17 @@ describe("describeQuestion", () => {
   });
 });
 
+describe("agents that belong to a job", () => {
+  it("leave the reviewer the daemon starts off the board", () => {
+    const model = buildBoardModel({
+      agents: [agent({ id: "job" }), agent({ id: "reviewer", labels: { "ganger-reviewer": "1" } })],
+      plannedJobs: [],
+      now,
+    });
+    expect(model.jobCount).toBe(1);
+  });
+});
+
 describe("two attempts", () => {
   it("show as one card that opens their comparison", () => {
     const labels = (letter: string) => ({ "ganger-attempt-group": "g1", "ganger-attempt": letter });

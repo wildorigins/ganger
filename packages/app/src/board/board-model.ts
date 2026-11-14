@@ -1,4 +1,5 @@
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
+import { JOB_LABELS } from "@ganger/protocol/jobs";
 import { PLANNER_LABEL } from "@/board/planner";
 import { readAttempt } from "@/board/compare-model";
 
@@ -29,8 +30,12 @@ export const PLAN_LABELS = {
   part: "ganger-part",
   parts: "ganger-parts",
   after: "ganger-after",
-  reviewer: "ganger-reviewer",
+  /** The provider that reviews the job; the daemon starts the reviewer when the job finishes. */
+  reviewer: JOB_LABELS.reviewedBy,
 } as const;
+
+/** Marks the agent the daemon starts to review a job; it belongs to the job, not the board. */
+export const REVIEWER_LABEL = "ganger-reviewer";
 
 export interface BoardJobPart {
   index: number;
@@ -317,7 +322,8 @@ export function buildBoardModel(input: {
   const query = input.query?.trim().toLowerCase() ?? "";
 
   const liveAgents = input.agents.filter(
-    (agent) => !agent.archivedAt && !agent.labels?.[PLANNER_LABEL],
+    (agent) =>
+      !agent.archivedAt && !agent.labels?.[PLANNER_LABEL] && !agent.labels?.[REVIEWER_LABEL],
   );
   const jobs = [...foldAttempts(liveAgents), ...input.plannedJobs.map(jobFromPlanned)];
   for (const job of jobs) {

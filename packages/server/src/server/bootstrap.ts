@@ -34,6 +34,7 @@ import { DeviceAccessController } from "./device-access-controller.js";
 import { AgentNetworkController, apiKeyConnections } from "./egress/controller.js";
 import { createJobRolesStore } from "./job-roles.js";
 import { JobSupervisor } from "./jobs/job-supervisor.js";
+import { startAgentRun } from "./agent/agent-prompt.js";
 import {
   createSettingsPagesStore,
   type SettingsPagesStore,
@@ -1053,6 +1054,9 @@ export async function createGangerDaemon(
     gangerHome: config.gangerHome,
     defaults: () => jobDefaultsFromSettings(settingsPages.get().jobDefaults),
     logger,
+    runPrompt: async (agentId, prompt) => {
+      await startAgentRun(agentManager, agentId, prompt, logger);
+    },
   });
   jobSupervisor.start();
   daemonRuntimeConfig.jobs = jobSupervisor;
