@@ -2622,7 +2622,7 @@ export const ja: TranslationResources = {
       saveAccessibility: "レビューコメントを保存",
     },
     job: {
-      back: "ボードに戻る",
+      back: "戻る",
       readyToReview: "レビュー待ち",
       loading: "ジョブを読み込み中",
       loadingChanges: "変更を読み込み中",
@@ -3777,7 +3777,7 @@ export const ja: TranslationResources = {
       failed: "計画できません",
     },
     job: {
-      back: "ボードに戻る",
+      back: "戻る",
       openFolder: "フォルダーを開く",
       openFolderFailed: "フォルダーを開けません",
       openTerminal: "ターミナルで開く",

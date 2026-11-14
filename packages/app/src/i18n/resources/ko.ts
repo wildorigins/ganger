@@ -2605,7 +2605,7 @@ export const ko: TranslationResources = {
       saveAccessibility: "리뷰 댓글 저장",
     },
     job: {
-      back: "보드로 돌아가기",
+      back: "뒤로",
       readyToReview: "검토 준비됨",
       loading: "작업을 불러오는 중",
       loadingChanges: "변경 사항을 불러오는 중",
@@ -3755,7 +3755,7 @@ export const ko: TranslationResources = {
       failed: "계획할 수 없습니다",
     },
     job: {
-      back: "보드로 돌아가기",
+      back: "뒤로",
       openFolder: "폴더 열기",
       openFolderFailed: "폴더를 열 수 없습니다",
       openTerminal: "터미널에서 열기",

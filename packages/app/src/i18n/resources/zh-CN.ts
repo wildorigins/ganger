@@ -2560,7 +2560,7 @@ export const zhCN: TranslationResources = {
       saveAccessibility: "保存 review 评论",
     },
     job: {
-      back: "返回看板",
+      back: "返回",
       readyToReview: "待审查",
       loading: "正在加载任务",
       loadingChanges: "正在加载更改",
@@ -3685,7 +3685,7 @@ export const zhCN: TranslationResources = {
       failed: "无法规划",
     },
     job: {
-      back: "返回看板",
+      back: "返回",
       openFolder: "打开文件夹",
       openFolderFailed: "无法打开文件夹",
       openTerminal: "在终端中打开",

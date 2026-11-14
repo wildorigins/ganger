@@ -2591,7 +2591,7 @@ export const ar: TranslationResources = {
       saveAccessibility: "حفظ تعليق المراجعة",
     },
     job: {
-      back: "العودة إلى اللوحة",
+      back: "رجوع",
       readyToReview: "جاهز للمراجعة",
       loading: "جارٍ تحميل المهمة",
       loadingChanges: "جارٍ تحميل التغييرات",
@@ -3765,7 +3765,7 @@ export const ar: TranslationResources = {
       failed: "تعذّر التخطيط",
     },
     job: {
-      back: "العودة إلى اللوحة",
+      back: "رجوع",
       openFolder: "فتح المجلد",
       openFolderFailed: "تعذّر فتح المجلد",
       openTerminal: "فتح في الطرفية",

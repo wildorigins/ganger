@@ -2627,7 +2627,7 @@ export const ru: TranslationResources = {
       saveAccessibility: "Сохранить комментарий к ревью",
     },
     job: {
-      back: "Назад к доске",
+      back: "Назад",
       readyToReview: "Готово к проверке",
       loading: "Загрузка задачи",
       loadingChanges: "Загрузка изменений",
@@ -3792,7 +3792,7 @@ export const ru: TranslationResources = {
       failed: "Не удалось спланировать",
     },
     job: {
-      back: "Назад к доске",
+      back: "Назад",
       openFolder: "Открыть папку",
       openFolderFailed: "Не удалось открыть папку",
       openTerminal: "Открыть в Терминале",

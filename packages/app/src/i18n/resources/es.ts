@@ -2647,7 +2647,7 @@ export const es: TranslationResources = {
       saveAccessibility: "Guardar comentario de revisión",
     },
     job: {
-      back: "Volver al tablero",
+      back: "Atrás",
       readyToReview: "Listo para revisar",
       loading: "Cargando la tarea",
       loadingChanges: "Cargando los cambios",
@@ -3808,7 +3808,7 @@ export const es: TranslationResources = {
       failed: "No se pudo planificar",
     },
     job: {
-      back: "Volver al tablero",
+      back: "Atrás",
       openFolder: "Abrir carpeta",
       openFolderFailed: "No se pudo abrir la carpeta",
       openTerminal: "Abrir en Terminal",

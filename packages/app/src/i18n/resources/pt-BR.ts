@@ -2631,7 +2631,7 @@ export const ptBR: TranslationResources = {
       saveAccessibility: "Salvar comentário de revisão",
     },
     job: {
-      back: "Voltar ao quadro",
+      back: "Voltar",
       readyToReview: "Pronto para revisar",
       loading: "Carregando a tarefa",
       loadingChanges: "Carregando as alterações",
@@ -3786,7 +3786,7 @@ export const ptBR: TranslationResources = {
       failed: "Não foi possível planejar",
     },
     job: {
-      back: "Voltar ao quadro",
+      back: "Voltar",
       openFolder: "Abrir pasta",
       openFolderFailed: "Não foi possível abrir a pasta",
       openTerminal: "Abrir no Terminal",

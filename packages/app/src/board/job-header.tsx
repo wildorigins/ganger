@@ -135,8 +135,13 @@ function useStopJob(agent: Agent) {
   return useCallback(() => void client?.cancelAgent(agent.id), [agent.id, client]);
 }
 
-function goBackToBoard() {
-  router.navigate(buildBoardRoute());
+/**
+ * The back arrow on a job, its Review and its comparison returns to the page the job was opened
+ * from, such as Jobs or a project's board, and to the Board when there is none.
+ */
+export function leaveJob(): void {
+  if (router.canGoBack()) router.back();
+  else router.navigate(buildBoardRoute());
 }
 
 function StatusMark({ tone }: { tone: ReturnType<typeof useJobStatus>["state"]["tone"] }) {
@@ -153,7 +158,7 @@ function CompactJobHeader({ agent, projectName }: JobHeaderProps) {
     <>
       <CompactHeader
         navigation="back"
-        onBack={goBackToBoard}
+        onBack={leaveJob}
         title={agent.title?.trim() || t("board.newJob")}
       />
       <View style={styles.compactMeta}>
@@ -250,7 +255,7 @@ export function JobHeader(props: JobHeaderProps) {
       <PressHighlight
         accessibilityRole="button"
         accessibilityLabel={t("board.job.back")}
-        onPress={goBackToBoard}
+        onPress={leaveJob}
         style={styles.back}
       >
         <JobIcon name="back" size={18} tone="foreground" />

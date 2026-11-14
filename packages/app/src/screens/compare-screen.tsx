@@ -12,7 +12,7 @@ import { useHostRuntimeClient } from "@/runtime/host-runtime";
 import { useSessionStore, type Agent } from "@/stores/session-store";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import { confirmDialog } from "@/utils/confirm-dialog";
-import { buildBoardRoute, buildHostJobRoute } from "@/utils/host-routes";
+import { buildHostJobRoute } from "@/utils/host-routes";
 import { ToneDot } from "@/board/board-card";
 import {
   buildAttemptFacts,
@@ -25,6 +25,7 @@ import { JobIcon } from "@/board/job-icons";
 import { formatTokens, jobRunningMs, splitMinutes } from "@/board/job-usage";
 import { PillButton } from "@/board/pill-button";
 import { agentNameFor } from "@/connections/agent-name";
+import { leaveJob } from "@/board/job-header";
 
 const TIMELINE_TAIL = 200;
 
@@ -212,7 +213,6 @@ export function CompareScreen({ serverId, group }: { serverId: string; group: st
   const first = attempts[0]?.agent ?? null;
   const working = attempts.filter((attempt) => attempt.agent.status === "running").length;
   const statusKey = describeAttemptsStatus(working, attempts.length);
-  const goBack = useCallback(() => router.navigate(buildBoardRoute()), []);
   const keep = useCallback(
     (attempt: Attempt) => {
       const other = attempts.find((entry) => entry.letter !== attempt.letter);
@@ -253,7 +253,7 @@ export function CompareScreen({ serverId, group }: { serverId: string; group: st
         <PressHighlight
           accessibilityRole="button"
           accessibilityLabel={t("board.job.back")}
-          onPress={goBack}
+          onPress={leaveJob}
           style={styles.back}
         >
           <JobIcon name="back" size={18} tone="foreground" />

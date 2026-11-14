@@ -2648,7 +2648,7 @@ export const fr: TranslationResources = {
       saveAccessibility: "Enregistrer le commentaire de revue",
     },
     job: {
-      back: "Retour au tableau",
+      back: "Retour",
       readyToReview: "Prêt à relire",
       loading: "Chargement de la tâche",
       loadingChanges: "Chargement des modifications",
@@ -3818,7 +3818,7 @@ export const fr: TranslationResources = {
       failed: "Impossible de planifier",
     },
     job: {
-      back: "Retour au tableau",
+      back: "Retour",
       openFolder: "Ouvrir le dossier",
       openFolderFailed: "Impossible d'ouvrir le dossier",
       openTerminal: "Ouvrir dans le Terminal",

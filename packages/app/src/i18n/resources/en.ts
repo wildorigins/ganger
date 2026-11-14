@@ -2620,7 +2620,7 @@ export const en = {
       saveAccessibility: "Save review comment",
     },
     job: {
-      back: "Back to the board",
+      back: "Back",
       readyToReview: "Ready to review",
       loading: "Loading the job",
       loadingChanges: "Loading the changes",
@@ -3863,7 +3863,7 @@ export const en = {
       failed: "Unable to plan",
     },
     job: {
-      back: "Back to the board",
+      back: "Back",
       openFolder: "Open folder",
       openFolderFailed: "Unable to open the folder",
       openTerminal: "Open in Terminal",

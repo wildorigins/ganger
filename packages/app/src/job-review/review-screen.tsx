@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import {
   Check,
   ChevronLeft,
@@ -25,7 +24,6 @@ import { type Agent } from "@/stores/session-store";
 import { useWorkspace } from "@/stores/session-store-hooks";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import type { Theme } from "@/styles/theme";
-import { buildBoardRoute } from "@/utils/host-routes";
 import { formatJobDuration } from "./format";
 import { fileName, type DiffTotals, type ReviewCheck } from "./model";
 import { ReviewDiff } from "./review-diff";
@@ -40,6 +38,7 @@ import {
   type ReviewBusy,
   type ReviewerSummary,
 } from "./use-review";
+import { leaveJob } from "@/board/job-header";
 
 // Enough for a paragraph of what changed; the file list stays on screen below it.
 const SUMMARY_LINES = 8;
@@ -131,10 +130,9 @@ function ReviewHeader({
     describeTotals(totals, t),
     branch,
   ].filter((part): part is string => Boolean(part));
-  const goBack = useCallback(() => router.navigate(buildBoardRoute()), []);
   return (
     <View style={styles.header}>
-      <BackButton label={t("review.job.back")} onPress={goBack} />
+      <BackButton label={t("review.job.back")} onPress={leaveJob} />
       <View style={styles.headerText}>
         <View style={styles.titleRow}>
           <Text numberOfLines={1} style={styles.title}>
