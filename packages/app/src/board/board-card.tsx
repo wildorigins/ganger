@@ -21,6 +21,7 @@ import { useWorkspace } from "@/stores/session-store-hooks";
 import { useToast } from "@/contexts/toast-api-context";
 import { confirmDialog } from "@/utils/confirm-dialog";
 import {
+  buildBoardRoute,
   buildHostCompareRoute,
   buildHostJobRoute,
   buildHostReviewRoute,
@@ -146,6 +147,25 @@ function useJobActivity(job: BoardJob): JobActivity | null {
   return activity;
 }
 
+/**
+ * Opens a job where its next step is: two attempts on their comparison, a job waiting on you on
+ * the panel where its request is answered, a finished one in Review, the rest on the job itself.
+ * The Board's cards and the command palette both open jobs this way.
+ */
+export function openBoardJob(
+  job: Pick<BoardJob, "agentId" | "attemptGroup" | "column" | "serverId" | "projectName">,
+): void {
+  if (!job.agentId) {
+    router.navigate(buildBoardRoute(job.projectName));
+    return;
+  }
+  if (job.attemptGroup) router.navigate(buildHostCompareRoute(job.serverId, job.attemptGroup));
+  else if (job.column === "needs-you") openJobDetails(job.serverId, job.agentId);
+  else if (job.column === "review")
+    router.navigate(buildHostReviewRoute(job.serverId, job.agentId));
+  else router.navigate(buildHostJobRoute(job.serverId, job.agentId));
+}
+
 export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; now: Date }) {
   const [hovered, setHovered] = useState(false);
   const { settings } = useAppSettings();
@@ -158,15 +178,7 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
   const statusText = activity ? t(activity.text) : t(job.status.key, job.status.values);
   const title = job.title || t("board.newJob");
   const tone = activity?.tone ?? job.tone;
-  // A job waiting on the user opens on the panel where its request is answered.
-  const open = useCallback(() => {
-    if (!job.agentId) return;
-    if (job.attemptGroup) router.navigate(buildHostCompareRoute(job.serverId, job.attemptGroup));
-    else if (job.column === "needs-you") openJobDetails(job.serverId, job.agentId);
-    else if (job.column === "review")
-      router.navigate(buildHostReviewRoute(job.serverId, job.agentId));
-    else router.navigate(buildHostJobRoute(job.serverId, job.agentId));
-  }, [job.agentId, job.attemptGroup, job.column, job.serverId]);
+  const open = useCallback(() => openBoardJob(job), [job]);
   const handleHoverIn = useCallback(() => setHovered(true), []);
   const handleHoverOut = useCallback(() => setHovered(false), []);
   return (

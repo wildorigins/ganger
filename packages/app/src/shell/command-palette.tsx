@@ -18,7 +18,7 @@ import { useOpenAddProject } from "@/hooks/use-open-add-project";
 import { useProjects } from "@/hooks/use-projects";
 import { useKeyboardShortcutsStore } from "@/stores/keyboard-shortcuts-store";
 import { THEME_OPTIONS } from "@/styles/theme";
-import { buildBoardRoute, buildHostJobRoute, buildSchedulesRoute } from "@/utils/host-routes";
+import { buildBoardRoute, buildSchedulesRoute } from "@/utils/host-routes";
 import { WEIGHT_SEMIBOLD } from "@/shell/frame-type";
 import { KeyHint } from "@/shell/key-hint";
 import {
@@ -40,6 +40,7 @@ import { buildProjectSetupRoute } from "@/project-setup/routes";
 import { useIssuesDialogStore } from "@/issues/issues-dialog-store";
 import { ShellTextInput } from "@/shell/shell-text-input";
 import { ToneIcon } from "@/shell/shell-icons";
+import { openBoardJob } from "@/board/board-card";
 
 const SELECTED = { selected: true } as const;
 
@@ -61,11 +62,6 @@ function go(href: Href) {
 
 function columnTitleKey(job: BoardJob): string {
   return BOARD_COLUMNS.find((column) => column.id === job.column)?.titleKey ?? "board.title";
-}
-
-function openJob(job: BoardJob) {
-  if (job.agentId) go(buildHostJobRoute(job.serverId, job.agentId));
-  else go(buildBoardRoute(job.projectName));
 }
 
 /** Rows other parts of the app register, such as a job's model and mode switches. */
@@ -116,7 +112,7 @@ function usePaletteItems(query: string, onPlan: (goal: string) => void): Palette
         detail: job.projectName ? `${status} · ${job.projectName}` : status,
         keywords: [job.projectName ?? "", job.planTitle ?? ""],
         always: true,
-        run: () => openJob(job),
+        run: () => openBoardJob(job),
         more: [
           {
             id: `job-open:${job.key}`,
@@ -126,7 +122,7 @@ function usePaletteItems(query: string, onPlan: (goal: string) => void): Palette
             detail: null,
             keywords: [],
             always: true,
-            run: () => openJob(job),
+            run: () => openBoardJob(job),
           },
           ...(job.projectName
             ? [
@@ -208,7 +204,7 @@ function usePaletteItems(query: string, onPlan: (goal: string) => void): Palette
         keywords: ["answer", "reply", "question", job.projectName ?? ""],
         always: true,
         pinned: true,
-        run: () => openJob(job),
+        run: () => openBoardJob(job),
       });
     });
 
