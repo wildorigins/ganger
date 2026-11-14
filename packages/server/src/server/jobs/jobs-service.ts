@@ -24,6 +24,8 @@ export interface JobsServiceDeps {
   /** The workspace an agent belonged to, also after it is archived and unloaded. */
   getAgentWorkspaceId: (agentId: string) => Promise<string | null>;
   sendToAgent: (agentId: string, prompt: string) => Promise<void>;
+  /** A finished job passed its checks, or has none, so its reviewer may start. */
+  onReadyForReview?: (agentId: string) => void;
   schedules: TemplateSchedules;
   readChanges?: typeof readJobChanges;
   isMerged?: typeof isJobMerged;
@@ -140,7 +142,8 @@ export class JobsService {
       applyTurn(record, { event, timeline, changes, lastError: agent.lastError ?? null }),
     );
     if (event.type === "turn_completed" && agent.pendingPermissions.size === 0) {
-      await this.checks.runAfterTurn({ id: agentId, cwd: agent.cwd });
+      const checks = await this.checks.runAfterTurn({ id: agentId, cwd: agent.cwd });
+      if (checks === "passed" || checks === "none") this.deps.onReadyForReview?.(agentId);
     }
   }
 

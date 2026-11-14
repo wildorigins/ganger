@@ -1445,6 +1445,7 @@ export async function createGangerDaemon(
         logger,
       });
     },
+    onReadyForReview: (agentId) => jobSupervisor.readyForReview(agentId),
   });
   await jobs.start();
   daemonRuntimeConfig.jobHistory = jobs;

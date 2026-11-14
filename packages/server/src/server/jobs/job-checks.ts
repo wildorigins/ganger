@@ -5,8 +5,17 @@ import { spawnProcess } from "../../utils/spawn.js";
 /** The label the Board reads to place a job while its checks run, pass or fail. */
 export const CHECKS_LABEL = "ganger-checks";
 export const CHECKS_FAILED_LABEL = "ganger-checks-failed";
+/** Each check's latest result, as JSON, so Review can list them beside the reviewer's verdict. */
+export const CHECKS_RESULTS_LABEL = "ganger-checks-results";
 
 export type ChecksState = "running" | "passed" | "fixing" | "failed";
+
+export interface CheckResult {
+  name: string;
+  state: "running" | "passed" | "failed";
+  /** How many tests passed, when the check printed a count. */
+  passed?: number;
+}
 
 /** How many times the agent is sent back to fix failing checks before the job needs you. */
 export const MAX_FIX_ROUNDS = 3;
@@ -35,6 +44,13 @@ export interface JobChecksDeps {
 
 export function enabledChecks(checks: readonly GangerJobCheck[]): GangerJobCheck[] {
   return checks.filter((check) => check.enabled !== false && check.command.trim().length > 0);
+}
+
+/** The passed count a test runner prints last, such as vitest's "Tests  118 passed (118)". */
+export function readPassedCount(output: string): number | null {
+  const matches = [...output.matchAll(/(\d+)\s+(?:tests?\s+)?passed/gi)];
+  const last = matches.at(-1)?.[1];
+  return last === undefined ? null : Number(last);
 }
 
 export function buildFixPrompt(input: { check: GangerJobCheck; result: CheckRunResult }): string {
@@ -107,26 +123,47 @@ export class JobChecks {
     this.rounds.delete(agentId);
   }
 
-  async runAfterTurn(agent: { id: string; cwd: string }): Promise<ChecksState | null> {
+  /**
+   * Runs the checks after a finished turn. "none" means the project has no checks, so the job may
+   * go on to its reviewer at once; null means the run stopped or could not start.
+   */
+  async runAfterTurn(agent: { id: string; cwd: string }): Promise<ChecksState | "none" | null> {
     const checks = enabledChecks(await this.deps.readChecks(agent.cwd).catch(() => []));
-    if (checks.length === 0) return null;
+    if (checks.length === 0) return "none";
     this.cancel(agent.id);
     const controller = new AbortController();
     this.running.set(agent.id, controller);
-    await this.deps.setLabels(agent.id, { [CHECKS_LABEL]: "running", [CHECKS_FAILED_LABEL]: "" });
+    const results: CheckResult[] = checks.map((check) => ({ name: check.name, state: "running" }));
+    await this.deps.setLabels(agent.id, {
+      [CHECKS_LABEL]: "running",
+      [CHECKS_FAILED_LABEL]: "",
+      [CHECKS_RESULTS_LABEL]: JSON.stringify(results),
+    });
     try {
-      for (const check of checks) {
+      for (const [index, check] of checks.entries()) {
         const result = await this.deps.runCommand({
           command: check.command,
           cwd: agent.cwd,
           signal: controller.signal,
         });
         if (controller.signal.aborted) return null;
+        const passed = readPassedCount(result.output);
+        results[index] = {
+          name: check.name,
+          state: result.exitCode === 0 ? "passed" : "failed",
+          ...(passed === null ? {} : { passed }),
+        };
         if (result.exitCode === 0) continue;
-        return await this.handleFailure(agent.id, check, result);
+        // The checks after a failure did not run, so they are left out rather than shown as running.
+        return await this.handleFailure(agent.id, check, result, {
+          [CHECKS_RESULTS_LABEL]: JSON.stringify(results.slice(0, index + 1)),
+        });
       }
       this.rounds.delete(agent.id);
-      await this.deps.setLabels(agent.id, { [CHECKS_LABEL]: "passed" });
+      await this.deps.setLabels(agent.id, {
+        [CHECKS_LABEL]: "passed",
+        [CHECKS_RESULTS_LABEL]: JSON.stringify(results),
+      });
       return "passed";
     } catch (error) {
       this.deps.logger.warn({ err: error, agentId: agent.id }, "Job checks could not run");
@@ -140,6 +177,7 @@ export class JobChecks {
     agentId: string,
     check: GangerJobCheck,
     result: CheckRunResult,
+    results: Record<string, string>,
   ): Promise<ChecksState> {
     const round = (this.rounds.get(agentId) ?? 0) + 1;
     this.rounds.set(agentId, round);
@@ -148,12 +186,14 @@ export class JobChecks {
       await this.deps.setLabels(agentId, {
         [CHECKS_LABEL]: "failed",
         [CHECKS_FAILED_LABEL]: check.name,
+        ...results,
       });
       return "failed";
     }
     await this.deps.setLabels(agentId, {
       [CHECKS_LABEL]: "fixing",
       [CHECKS_FAILED_LABEL]: check.name,
+      ...results,
     });
     await this.deps.sendToAgent(agentId, buildFixPrompt({ check, result }));
     return "fixing";

@@ -44,9 +44,9 @@ function setup() {
 }
 
 describe("JobReviews", () => {
-  it("starts one labelled reviewer when the job first finishes", async () => {
+  it("starts one labelled reviewer once the job is ready for review", async () => {
     const { job, manager, runPrompt, reviews } = setup();
-    reviews.onTurnCompleted(job);
+    reviews.onReadyForReview(job);
     await vi.waitFor(() => expect(runPrompt).toHaveBeenCalledTimes(1));
     const [config, , options] = manager.createAgent.mock.calls[0]!;
     expect(config).toMatchObject({ provider: "codex", cwd: "/work/booking-app" });
@@ -57,14 +57,21 @@ describe("JobReviews", () => {
       "ganger-can-push": "never",
     });
     expect(runPrompt.mock.calls[0]?.[0]).toBe("reviewer");
-    reviews.onTurnCompleted(job);
+    reviews.onReadyForReview(job);
     await Promise.resolve();
     expect(manager.createAgent).toHaveBeenCalledTimes(1);
   });
 
+  it("does not start a reviewer just because the job's turn ended", async () => {
+    const { job, manager, reviews } = setup();
+    reviews.onTurnCompleted(job);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(manager.createAgent).not.toHaveBeenCalled();
+  });
+
   it("sends the reviewer's findings back to the job once", async () => {
     const { agents, job, runPrompt, reviews } = setup();
-    reviews.onTurnCompleted(job);
+    reviews.onReadyForReview(job);
     await vi.waitFor(() => expect(runPrompt).toHaveBeenCalledTimes(1));
     const reviewer = agents.get("reviewer")!;
     reviews.onTurnCompleted(reviewer);
@@ -78,7 +85,7 @@ describe("JobReviews", () => {
 
   it("leaves jobs without a reviewer alone", async () => {
     const { manager, reviews } = setup();
-    reviews.onTurnCompleted(fakeAgent("plain", {}));
+    reviews.onReadyForReview(fakeAgent("plain", {}));
     await Promise.resolve();
     expect(manager.createAgent).not.toHaveBeenCalled();
   });

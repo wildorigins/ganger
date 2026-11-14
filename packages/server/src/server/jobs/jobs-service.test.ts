@@ -5,7 +5,7 @@ import pino from "pino";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { AgentManagerEvent, AgentSubscriber } from "../agent/agent-manager.js";
 import type { AgentTimelineRow } from "../agent/agent-timeline-store-types.js";
-import { CHECKS_LABEL } from "./job-checks.js";
+import { CHECKS_LABEL, CHECKS_RESULTS_LABEL } from "./job-checks.js";
 import { JobRecordStore } from "./job-records.js";
 import { JobsService, type JobsServiceDeps } from "./jobs-service.js";
 
@@ -170,6 +170,64 @@ describe("JobsService", () => {
     });
     await service.settled();
     expect(labels[CHECKS_LABEL]).toBe("passed");
+    await service.stop();
+  });
+
+  test("starts the reviewer only once the checks pass, after a failure went back to the agent", async () => {
+    writeFileSync(
+      path.join(home, "ganger.json"),
+      JSON.stringify({ jobs: { checks: [{ name: "Tests", command: "npm test", enabled: true }] } }),
+    );
+    const order: string[] = [];
+    let failing = true;
+    const service = makeService({
+      runCheck: async () => {
+        order.push(failing ? "checks failed" : "checks passed");
+        return failing ? { exitCode: 1, output: "1 failed" } : { exitCode: 0, output: "3 passed" };
+      },
+      sendToAgent: async () => {
+        order.push("sent back to the agent");
+      },
+      onReadyForReview: (agentId) => order.push(`reviewer starts for ${agentId}`),
+    });
+    await service.start();
+    const finish = () =>
+      emit({
+        type: "agent_stream",
+        agentId: "a1",
+        event: { type: "turn_completed", provider: "claude" },
+      });
+    finish();
+    await service.settled();
+    expect(order).toEqual(["checks failed", "sent back to the agent"]);
+    expect(labels[CHECKS_LABEL]).toBe("fixing");
+    failing = false;
+    finish();
+    await service.settled();
+    expect(order).toEqual([
+      "checks failed",
+      "sent back to the agent",
+      "checks passed",
+      "reviewer starts for a1",
+    ]);
+    expect(labels[CHECKS_LABEL]).toBe("passed");
+    expect(JSON.parse(labels[CHECKS_RESULTS_LABEL] ?? "[]")).toEqual([
+      { name: "Tests", state: "passed", passed: 3 },
+    ]);
+    await service.stop();
+  });
+
+  test("a project without checks goes straight to its reviewer", async () => {
+    const ready: string[] = [];
+    const service = makeService({ onReadyForReview: (agentId) => ready.push(agentId) });
+    await service.start();
+    emit({
+      type: "agent_stream",
+      agentId: "a1",
+      event: { type: "turn_completed", provider: "claude" },
+    });
+    await service.settled();
+    expect(ready).toEqual(["a1"]);
     await service.stop();
   });
 });

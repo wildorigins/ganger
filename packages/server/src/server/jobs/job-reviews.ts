@@ -45,9 +45,9 @@ type ReviewAgentManager = Pick<
 >;
 
 /**
- * The review a job asked for: once the job's agent first finishes, Ganger starts the reviewer
- * agent (labelled `ganger-reviewer`) on the job's folder, and sends its findings back to the
- * job's agent once. Workers never start agents themselves.
+ * The review a job asked for: once the job's agent has finished and the project's checks pass,
+ * Ganger starts the reviewer agent (labelled `ganger-reviewer`) on the job's folder, and sends its
+ * findings back to the job's agent once. Workers never start agents themselves.
  */
 export class JobReviews {
   private readonly starting = new Set<string>();
@@ -58,16 +58,23 @@ export class JobReviews {
     private readonly logger: Logger,
   ) {}
 
+  /** A reviewer that finished hands its findings to the job it reviewed. */
   onTurnCompleted(agent: ManagedAgent): void {
-    if (agent.labels[ROLE_LABELS.reviewer]) {
-      void this.sendFindings(agent).catch((error) => {
-        this.logger.warn(
-          { err: error, agentId: agent.id },
-          "A review's findings did not reach the job",
-        );
-      });
-      return;
-    }
+    if (!agent.labels[ROLE_LABELS.reviewer]) return;
+    void this.sendFindings(agent).catch((error) => {
+      this.logger.warn(
+        { err: error, agentId: agent.id },
+        "A review's findings did not reach the job",
+      );
+    });
+  }
+
+  /**
+   * Called once a job's work is ready to look at: its agent finished and the checks passed, or the
+   * project has none. Reviewing earlier would judge work the checks are about to send back.
+   */
+  onReadyForReview(agent: ManagedAgent): void {
+    if (agent.labels[ROLE_LABELS.reviewer]) return;
     const reviewer = agent.labels[REVIEWED_BY_LABEL];
     if (!reviewer || agent.labels[REVIEW_AGENT_LABEL] || this.starting.has(agent.id)) return;
     this.starting.add(agent.id);

@@ -172,6 +172,12 @@ export class JobSupervisor {
       : null;
   }
 
+  /** The job's checks passed, or it has none: its reviewer, if it asked for one, may start. */
+  readyForReview(agentId: string): void {
+    const agent = this.agentManager.getAgent(agentId);
+    if (agent) this.reviews?.onReadyForReview(agent);
+  }
+
   start(): void {
     this.agentManager.setPermissionPolicy((agent, request) => {
       if (!isJob(agent)) return null;

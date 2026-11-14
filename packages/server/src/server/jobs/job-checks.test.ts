@@ -7,9 +7,11 @@ import {
   buildFixPrompt,
   CHECKS_FAILED_LABEL,
   CHECKS_LABEL,
+  CHECKS_RESULTS_LABEL,
   enabledChecks,
   JobChecks,
   MAX_FIX_ROUNDS,
+  readPassedCount,
   runCheckInShell,
   type CheckRunResult,
 } from "./job-checks.js";
@@ -55,12 +57,27 @@ describe("enabledChecks", () => {
 
 describe("JobChecks", () => {
   test("runs every enabled check and lets a passing job reach Review", async () => {
-    const { checks, labels, ran, prompts } = harness({});
+    const { checks, labels, ran, prompts } = harness({
+      "npm test": { exitCode: 0, output: " Tests  118 passed (118)" },
+    });
     expect(await checks.runAfterTurn({ id: "a1", cwd: "/p" })).toBe("passed");
     expect(ran).toEqual(["npm test", "npm run typecheck"]);
     expect(labels).toEqual([
-      { [CHECKS_LABEL]: "running", [CHECKS_FAILED_LABEL]: "" },
-      { [CHECKS_LABEL]: "passed" },
+      {
+        [CHECKS_LABEL]: "running",
+        [CHECKS_FAILED_LABEL]: "",
+        [CHECKS_RESULTS_LABEL]: JSON.stringify([
+          { name: "Tests", state: "running" },
+          { name: "Types", state: "running" },
+        ]),
+      },
+      {
+        [CHECKS_LABEL]: "passed",
+        [CHECKS_RESULTS_LABEL]: JSON.stringify([
+          { name: "Tests", state: "passed", passed: 118 },
+          { name: "Types", state: "passed" },
+        ]),
+      },
     ]);
     expect(prompts).toEqual([]);
   });
@@ -76,7 +93,30 @@ describe("JobChecks", () => {
     expect(prompts).toHaveLength(MAX_FIX_ROUNDS);
     expect(prompts[0]).toContain("login waits forever");
     expect(ran.every((command) => command === "npm test")).toBe(true);
-    expect(labels.at(-1)).toEqual({ [CHECKS_LABEL]: "failed", [CHECKS_FAILED_LABEL]: "Tests" });
+    expect(labels.at(-1)).toEqual({
+      [CHECKS_LABEL]: "failed",
+      [CHECKS_FAILED_LABEL]: "Tests",
+      [CHECKS_RESULTS_LABEL]: JSON.stringify([{ name: "Tests", state: "failed" }]),
+    });
+  });
+
+  test("says when the project has no checks, so the job can go on to its reviewer", async () => {
+    const checks = new JobChecks({
+      logger,
+      readChecks: async () => [{ name: "Build", command: "npm run build", enabled: false }],
+      runCommand: async () => ({ exitCode: 0, output: "" }),
+      setLabels: async () => undefined,
+      sendToAgent: async () => undefined,
+    });
+    expect(await checks.runAfterTurn({ id: "a1", cwd: "/p" })).toBe("none");
+  });
+});
+
+describe("readPassedCount", () => {
+  test("reads the last count a test runner printed", () => {
+    expect(readPassedCount(" Test Files  3 passed (3)\n      Tests  41 passed (41)")).toBe(41);
+    expect(readPassedCount("12 tests passed")).toBe(12);
+    expect(readPassedCount("All good")).toBeNull();
   });
 });
 
