@@ -70,6 +70,7 @@ import { useStopJobShortcut } from "@/board/job-shortcuts";
 import { useJobRoles } from "@/board/use-job-roles";
 import { useJobState } from "@/board/use-job-state";
 import { agentNameFor } from "@/connections/agent-name";
+import { readProjectCheckResults, type ReviewCheck } from "@/job-review/model";
 
 type JobTab = "chat" | "preview" | "changes" | "terminal" | "files";
 
@@ -326,6 +327,7 @@ function JobTools({
   previewUrl,
   changedFiles,
   checks,
+  projectChecks,
   reviewerLabel,
   showChecks,
 }: {
@@ -339,6 +341,7 @@ function JobTools({
   previewUrl: string | null;
   changedFiles: number;
   checks: JobChecks;
+  projectChecks: readonly ReviewCheck[] | null;
   reviewerLabel: string | null;
   showChecks: boolean;
 }) {
@@ -392,7 +395,9 @@ function JobTools({
           />
         ) : null}
       </View>
-      {showChecks ? <JobChecksBar checks={checks} reviewerLabel={reviewerLabel} /> : null}
+      {showChecks ? (
+        <JobChecksBar checks={checks} projectChecks={projectChecks} reviewerLabel={reviewerLabel} />
+      ) : null}
     </View>
   );
 }
@@ -602,6 +607,7 @@ function JobBody({
           previewUrl={previewUrl}
           changedFiles={changedFiles}
           checks={checks}
+          projectChecks={readProjectCheckResults(agent.labels)}
           reviewerLabel={providerLabel(agent.labels[PLAN_LABELS.reviewer])}
           showChecks={!isCompact}
         />

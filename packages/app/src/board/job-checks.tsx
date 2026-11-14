@@ -4,6 +4,7 @@ import { StyleSheet } from "react-native-unistyles";
 import { WorkingRing } from "@/board/board-card";
 import { JobIcon } from "@/board/job-icons";
 import type { CheckState, JobChecks } from "@/board/job-timeline";
+import type { ReviewCheck } from "@/job-review/model";
 
 function CheckMark({ state }: { state: CheckState }) {
   if (state === "running") return <WorkingRing />;
@@ -13,15 +14,43 @@ function CheckMark({ state }: { state: CheckState }) {
   return <View style={styles.notRun} />;
 }
 
-/** The footer under the job's tools: the latest tests, type check and lint, and who reviews. */
+/**
+ * The footer under the job's tools: the project's own checks from Project setup once Ganger has
+ * run them, otherwise the latest tests, type check and lint the agent ran, and who reviews.
+ */
 export function JobChecksBar({
   checks,
+  projectChecks,
   reviewerLabel,
 }: {
   checks: JobChecks;
+  projectChecks: readonly ReviewCheck[] | null;
   reviewerLabel: string | null;
 }) {
   const { t } = useTranslation();
+  if (projectChecks) {
+    return (
+      <View style={styles.bar} testID="job-checks">
+        <Text style={styles.title}>{t("job.checks.title")}</Text>
+        {projectChecks.map((check) => (
+          <View key={check.name} style={styles.check}>
+            <CheckMark state={check.state} />
+            <Text numberOfLines={1} style={styles.label}>
+              {check.passed !== null
+                ? t("review.job.checks.namedPassed", { name: check.name, count: check.passed })
+                : check.name}
+            </Text>
+          </View>
+        ))}
+        <View style={styles.spacer} />
+        {reviewerLabel ? (
+          <Text numberOfLines={1} style={styles.reviewer}>
+            {t("job.checks.reviewer", { agent: reviewerLabel })}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
   const testsLabel =
     checks.tests.state === "passed" && checks.tests.passed !== null
       ? t("job.checks.testsPassed", { count: checks.tests.passed })
