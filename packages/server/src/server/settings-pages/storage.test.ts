@@ -1,12 +1,15 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, rm, stat, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_CLEANUP_SETTINGS, type CleanupSettings } from "@ganger/protocol/settings-pages";
 import {
   homeRelative,
   listJobFolders,
   StorageService,
+  whyFolderIsKept,
   type StorageAgent,
   type StorageWorkspace,
 } from "./storage.js";
@@ -14,23 +17,41 @@ import {
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-11-14T12:00:00Z");
 const daysAgo = (days: number) => new Date(NOW - days * DAY).toISOString();
+const execFileAsync = promisify(execFile);
+const git = (cwd: string, ...args: string[]) =>
+  execFileAsync("git", ["-C", cwd, "-c", "user.name=T", "-c", "user.email=t@example.com", ...args]);
+const exists = (target: string) =>
+  stat(target).then(
+    () => true,
+    () => false,
+  );
 
 describe("storage", () => {
   let home: string;
   let root: string;
+  let repo: string;
 
   beforeEach(async () => {
     home = await mkdtemp(path.join(os.tmpdir(), "ganger-storage-"));
     root = path.join(home, "worktrees");
+    repo = path.join(home, "projects", "app");
+    await mkdir(repo, { recursive: true });
+    await mkdir(root, { recursive: true });
+    await writeFile(path.join(repo, "README.md"), "hello");
+    await git(repo, "init", "-q", "-b", "main");
+    await git(repo, "add", "-A");
+    await git(repo, "commit", "-q", "-m", "start");
   });
 
   afterEach(async () => {
     await rm(home, { recursive: true, force: true });
   });
 
+  /** A real job folder: a git worktree of the project, under the worktrees root. */
   async function jobFolder(project: string, name: string, bytes = 4096): Promise<string> {
     const folder = path.join(root, project, name);
-    await mkdir(folder, { recursive: true });
+    await mkdir(path.dirname(folder), { recursive: true });
+    await git(repo, "worktree", "add", "-q", "-b", `${project}-${name}`, folder);
     await writeFile(path.join(folder, "file"), Buffer.alloc(bytes));
     return folder;
   }
@@ -137,5 +158,75 @@ describe("storage", () => {
     });
     await storage.cleanUp();
     expect(removedFolders).toEqual(["older"]);
+  });
+
+  describe("never deletes what is not a Ganger job folder", () => {
+    const mergedLongAgo = (workspaceId: string, folder: string): StorageWorkspace => ({
+      workspaceId,
+      folder,
+      archivedAt: daysAgo(30),
+      merged: async () => true,
+    });
+
+    it("keeps a project folder a record wrongly calls a job folder", async () => {
+      const { storage, removedFolders } = service({
+        workspaces: [mergedLongAgo("project", repo)],
+      });
+      await storage.cleanUp();
+      expect(removedFolders).toEqual([]);
+      expect(await exists(path.join(repo, "README.md"))).toBe(true);
+      expect(await whyFolderIsKept(repo, root)).toMatch(/not inside Ganger's worktrees root/);
+    });
+
+    it("keeps a folder reached through a link that points out of the root", async () => {
+      const link = path.join(root, "abc", "escape");
+      await mkdir(path.dirname(link), { recursive: true });
+      await symlink(repo, link);
+      const { storage, removedFolders } = service({
+        workspaces: [mergedLongAgo("linked", link)],
+      });
+      await storage.cleanUp();
+      expect(removedFolders).toEqual([]);
+      expect(await exists(path.join(repo, "README.md"))).toBe(true);
+      expect(await whyFolderIsKept(link, root)).toMatch(/not inside Ganger's worktrees root/);
+    });
+
+    it("keeps a path with '..' in it, even when it would land inside the root", async () => {
+      const folder = await jobFolder("abc", "real");
+      const dotted = path.join(root, "abc", "..", "abc", "real");
+      const sneaky = `${root}/abc/../abc/real`;
+      expect(await whyFolderIsKept(sneaky, root)).toMatch(/not a plain absolute path/);
+      const { storage, removedFolders } = service({
+        workspaces: [mergedLongAgo("dotted", sneaky)],
+      });
+      await storage.cleanUp();
+      expect(removedFolders).toEqual([]);
+      expect(await exists(folder)).toBe(true);
+      expect(dotted).toBe(folder);
+    });
+
+    it("keeps a repository's main working tree, even inside the root", async () => {
+      const inside = path.join(root, "abc", "checkout");
+      await mkdir(inside, { recursive: true });
+      await writeFile(path.join(inside, "README.md"), "mine");
+      await git(inside, "init", "-q", "-b", "main");
+      await git(inside, "add", "-A");
+      await git(inside, "commit", "-q", "-m", "start");
+      const { storage, removedFolders } = service({
+        workspaces: [mergedLongAgo("main", inside)],
+      });
+      await storage.cleanUp();
+      expect(removedFolders).toEqual([]);
+      expect(await exists(path.join(inside, "README.md"))).toBe(true);
+      expect(await whyFolderIsKept(inside, root)).toMatch(/main working tree/);
+    });
+
+    it("keeps a folder inside the root that git does not list as a worktree", async () => {
+      const stray = path.join(root, "abc", "stray");
+      await mkdir(stray, { recursive: true });
+      await writeFile(path.join(stray, "notes.txt"), "keep me");
+      expect(await whyFolderIsKept(stray, root)).toMatch(/not a git worktree|does not list/);
+      expect(await whyFolderIsKept(path.join(await jobFolder("abc", "ok"), "."), root)).toBeNull();
+    });
   });
 });

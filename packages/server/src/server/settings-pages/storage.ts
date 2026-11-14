@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { lstat, readdir, stat } from "node:fs/promises";
+import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -88,6 +88,61 @@ async function walkBytes(dir: string): Promise<number> {
     }
   }
   return total;
+}
+
+/**
+ * Why a folder must not be deleted, or null when it may. A folder goes only when, with every link
+ * followed, it is strictly inside Ganger's worktrees root, it is the top of a git worktree its
+ * repository lists, and it is not that repository's main working tree. A wrong or stale record
+ * must never cost the user a project.
+ */
+export async function whyFolderIsKept(
+  folder: string,
+  worktreesRoot: string,
+): Promise<string | null> {
+  if (!path.isAbsolute(folder) || folder.split(/[\\/]/).includes("..")) {
+    return "the path is not a plain absolute path";
+  }
+  let real: string;
+  let realRoot: string;
+  try {
+    real = await realpath(folder);
+    realRoot = await realpath(worktreesRoot);
+  } catch {
+    return "the folder or the worktrees root does not resolve";
+  }
+  const relative = path.relative(realRoot, real);
+  if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) {
+    return "the folder is not inside Ganger's worktrees root";
+  }
+  let top: string;
+  let listing: string;
+  try {
+    top = (
+      await execFileAsync("git", ["-C", real, "rev-parse", "--show-toplevel"], { timeout: 30_000 })
+    ).stdout.trim();
+    listing = (
+      await execFileAsync("git", ["-C", real, "worktree", "list", "--porcelain"], {
+        timeout: 30_000,
+      })
+    ).stdout;
+  } catch {
+    return "the folder is not a git worktree";
+  }
+  if ((await realpath(top).catch(() => top)) !== real) {
+    return "the folder is inside a checkout, not the top of one";
+  }
+  const listed = await Promise.all(
+    listing
+      .split("\n")
+      .filter((line) => line.startsWith("worktree "))
+      .map((line) => realpath(line.slice("worktree ".length)).catch(() => line)),
+  );
+  const index = listed.indexOf(real);
+  if (index === -1) return "the repository does not list the folder as a worktree";
+  // git lists the main working tree first.
+  if (index === 0) return "the folder is the repository's main working tree";
+  return null;
 }
 
 /** The job folders under the worktrees root: one level per project, then one per job. */
@@ -257,6 +312,15 @@ export class StorageService {
   }
 
   private async removeFolder(workspace: StorageWorkspace): Promise<boolean> {
+    if (!workspace.folder) return false;
+    const kept = await whyFolderIsKept(workspace.folder, this.options.worktreesRoot);
+    if (kept) {
+      this.options.logger?.warn(
+        { workspaceId: workspace.workspaceId, folder: workspace.folder, reason: kept },
+        "Refused to delete a folder in clean-up",
+      );
+      return false;
+    }
     try {
       await this.options.removeFolder(workspace);
       return true;

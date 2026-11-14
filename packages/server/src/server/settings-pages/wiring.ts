@@ -72,7 +72,9 @@ export function createStorageService(input: {
         teardownCwds: [],
         gangerHome,
         worktreesBaseRoot: input.worktreesRoot,
-        registryProven: true,
+        // The registry record alone is not proof: clean-up has already checked the folder is a
+        // listed worktree inside the root, and git's own marker must agree as well.
+        registryProven: false,
       });
     },
     listAgents: async () =>
