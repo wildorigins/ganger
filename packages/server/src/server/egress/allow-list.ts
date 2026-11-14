@@ -27,20 +27,34 @@ export interface AllowListSettings {
   off?: readonly string[];
 }
 
-/** The hosts each agent needs to work at all: its API, sign-in and token refresh. */
-const PROVIDER_HOSTS: Record<string, { label: string; hosts: string[] }> = {
-  claude: {
-    label: "Claude Code",
-    hosts: ["api.anthropic.com", "console.anthropic.com", "claude.ai"],
-  },
-  codex: {
-    label: "Codex",
-    hosts: ["api.openai.com", "chatgpt.com", "auth.openai.com"],
-  },
-  copilot: {
-    label: "GitHub Copilot",
-    hosts: ["api.githubcopilot.com", "*.githubcopilot.com", "api.github.com"],
-  },
+/**
+ * The hosts each agent needs to work at all: its API, sign-in and token refresh, and the
+ * address Ganger asks for the agent's plan limits with the agent's own sign-in.
+ */
+const PROVIDER_HOSTS: Record<string, DefaultHost[]> = {
+  claude: [
+    { host: "api.anthropic.com", reason: "Claude Code, and its plan limits" },
+    { host: "console.anthropic.com", reason: "Claude Code" },
+    { host: "claude.ai", reason: "Claude Code" },
+    // Claude Code renews its sign-in here; without it the sign-in runs out after a few hours.
+    { host: "platform.claude.com", reason: "Claude Code sign-in" },
+  ],
+  codex: [
+    { host: "api.openai.com", reason: "Codex" },
+    { host: "chatgpt.com", reason: "Codex, and its plan limits" },
+    { host: "auth.openai.com", reason: "Codex sign-in" },
+  ],
+  copilot: [
+    { host: "api.githubcopilot.com", reason: "GitHub Copilot" },
+    { host: "*.githubcopilot.com", reason: "GitHub Copilot" },
+    { host: "api.github.com", reason: "GitHub Copilot, and its plan limits" },
+  ],
+  grok: [
+    { host: "x.ai", reason: "Grok" },
+    { host: "auth.x.ai", reason: "Grok sign-in" },
+    { host: "cli-chat-proxy.grok.com", reason: "Grok, and its plan limits" },
+  ],
+  opencode: [{ host: "opencode.ai", reason: "OpenCode, and its plan limits" }],
 };
 
 const ALWAYS: DefaultHost[] = [
@@ -92,11 +106,7 @@ export function defaultAllowedHosts(input: {
   connections: ReadonlyArray<{ label: string; baseUrl: string }>;
 }): DefaultHost[] {
   const hosts: DefaultHost[] = [];
-  for (const provider of input.providers) {
-    const known = PROVIDER_HOSTS[provider];
-    if (!known) continue;
-    for (const host of known.hosts) hosts.push({ host, reason: known.label });
-  }
+  for (const provider of input.providers) hosts.push(...(PROVIDER_HOSTS[provider] ?? []));
   for (const connection of input.connections) {
     try {
       const host = normalizeHostPattern(new URL(connection.baseUrl).hostname);

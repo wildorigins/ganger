@@ -66,7 +66,23 @@ describe("the allow list", () => {
     );
     expect(new Set(hosts).size).toBe(hosts.length);
     expect(defaults.find((entry) => entry.host === "api.anthropic.com")?.reason).toBe(
-      "Claude Code",
+      "Claude Code, and its plan limits",
+    );
+  });
+
+  test("Claude Code may renew its own sign-in", () => {
+    // Blocking this host let Claude Code's sign-in run out a few hours after each sign-in.
+    expect(defaults.find((entry) => entry.host === "platform.claude.com")?.reason).toBe(
+      "Claude Code sign-in",
+    );
+  });
+
+  test("Grok and OpenCode get the hosts their sign-in and plan limits use", () => {
+    const hosts = defaultAllowedHosts({ providers: ["grok", "opencode"], connections: [] }).map(
+      (entry) => entry.host,
+    );
+    expect(hosts).toEqual(
+      expect.arrayContaining(["x.ai", "auth.x.ai", "cli-chat-proxy.grok.com", "opencode.ai"]),
     );
   });
 
