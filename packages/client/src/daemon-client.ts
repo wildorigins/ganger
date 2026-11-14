@@ -136,6 +136,8 @@ import type {
   PullRequestReadiness,
   JobHistoryEntry,
   JobOutcomeFilter,
+  JobTemplate,
+  JobTemplateInput,
   DiagnosticsResponse,
   AgentRewindResponseMessage,
   ListTerminalsResponse,
@@ -6180,6 +6182,39 @@ export class DaemonClient {
     return payload.jobs;
   }
 
+  async listTemplates(): Promise<JobTemplate[]> {
+    this.requireFeature("jobTemplates", "Update the host to use templates.");
+    return this.sendTemplatesRequest({ type: "templates.list.request" });
+  }
+
+  /** Adds or changes a template; one with a schedule also gets an entry under Schedules. */
+  async saveTemplate(template: JobTemplateInput): Promise<JobTemplate[]> {
+    this.requireFeature("jobTemplates", "Update the host to use templates.");
+    return this.sendTemplatesRequest({ type: "templates.save.request", template });
+  }
+
+  async deleteTemplate(id: string): Promise<JobTemplate[]> {
+    this.requireFeature("jobTemplates", "Update the host to use templates.");
+    return this.sendTemplatesRequest({ type: "templates.delete.request", id });
+  }
+
+  private async sendTemplatesRequest(
+    message:
+      | { type: "templates.list.request" }
+      | { type: "templates.save.request"; template: JobTemplateInput }
+      | { type: "templates.delete.request"; id: string },
+  ): Promise<JobTemplate[]> {
+    const payload = await this.sendNamespacedCorrelatedSessionRequest<
+      "templates.list.response" | "templates.save.response" | "templates.delete.response",
+      { templates: JobTemplate[]; error: string | null }
+    >({
+      message,
+      selectPayload: (response) => ({ templates: response.templates, error: response.error }),
+    });
+    if (payload.error) throw new Error(payload.error);
+    return payload.templates;
+  }
+
   async listOpenAiCompatibleModels(input: {
     baseUrl: string;
     apiKey?: string;
@@ -7465,7 +7500,8 @@ export class DaemonClient {
       | "jobReview"
       | "jobs"
       | "settingsPages"
-      | "jobHistory",
+      | "jobHistory"
+      | "jobTemplates",
     message: string,
   ): void {
     // COMPAT(deviceAccess, apiKeyConnections, agentEgress, jobRoles, jobReview, jobs, settingsPages): added in v0.16.0, remove gate after 2027-11-14.

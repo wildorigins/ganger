@@ -1409,6 +1409,7 @@ export async function createGangerDaemon(
     gangerHome: config.gangerHome,
     logger: logger.child({ module: "jobs" }),
     agentManager,
+    schedules: scheduleService,
     getWorkspace: async (workspaceId) => {
       const workspace = await workspaceRegistry?.get(workspaceId);
       return workspace ? { kind: workspace.kind, baseBranch: workspace.baseBranch } : null;

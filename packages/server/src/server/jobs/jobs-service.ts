@@ -5,6 +5,7 @@ import { projectTimelineRows } from "../agent/timeline-projection.js";
 import { isJobAgent, readTimeline, settleOutcome } from "./job-history.js";
 import { isJobMerged, readJobChanges, type JobChangeSnapshot } from "./job-git.js";
 import { addFiles, capChat, JobRecordStore, type JobRecord } from "./job-records.js";
+import { TemplateStore, type TemplateSchedules } from "./template-store.js";
 
 export interface JobWorkspaceFacts {
   kind: "local_checkout" | "worktree" | "directory";
@@ -18,6 +19,7 @@ export interface JobsServiceDeps {
   getWorkspace: (workspaceId: string) => Promise<JobWorkspaceFacts | null>;
   /** The workspace an agent belonged to, also after it is archived and unloaded. */
   getAgentWorkspaceId: (agentId: string) => Promise<string | null>;
+  schedules: TemplateSchedules;
   readChanges?: typeof readJobChanges;
   isMerged?: typeof isJobMerged;
 }
@@ -33,10 +35,11 @@ type TurnEnd = Extract<
 
 /**
  * Keeps a record of every job for the Jobs page: its chat, the files it changed, its tokens and
- * how it ended.
+ * how it ended. It also owns templates.
  */
 export class JobsService {
   readonly records: JobRecordStore;
+  readonly templates: TemplateStore;
   private readonly deps: JobsServiceDeps;
   private readonly readChanges: typeof readJobChanges;
   private readonly isMerged: typeof isJobMerged;
@@ -46,6 +49,7 @@ export class JobsService {
   constructor(deps: JobsServiceDeps) {
     this.deps = deps;
     this.records = new JobRecordStore({ gangerHome: deps.gangerHome, logger: deps.logger });
+    this.templates = new TemplateStore({ gangerHome: deps.gangerHome, schedules: deps.schedules });
     this.readChanges = deps.readChanges ?? readJobChanges;
     this.isMerged = deps.isMerged ?? isJobMerged;
   }

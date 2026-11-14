@@ -61,6 +61,15 @@ describe("JobsService", () => {
       } as unknown as JobsServiceDeps["agentManager"],
       getWorkspace: async () => ({ kind: "worktree", baseBranch: "main" }),
       getAgentWorkspaceId: async () => archivedWorkspace,
+      schedules: {
+        create: async () => {
+          throw new Error("unused");
+        },
+        update: async () => {
+          throw new Error("unused");
+        },
+        delete: async () => undefined,
+      },
       readChanges: async () => ({
         added: 40,
         removed: 9,

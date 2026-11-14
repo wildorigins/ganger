@@ -6,6 +6,7 @@ import type {
 } from "../../messages.js";
 import { buildJobHistory } from "../../jobs/job-history.js";
 import type { JobsService } from "../../jobs/jobs-service.js";
+import { TemplateError } from "../../jobs/template-store.js";
 
 export interface JobsSessionHost {
   emit(msg: SessionOutboundMessage): void;
@@ -14,7 +15,18 @@ export interface JobsSessionHost {
   projectNameForWorkspace(workspaceId: string): Promise<string | null>;
 }
 
-/** The Jobs page's requests. */
+type TemplatesRequest = Extract<
+  SessionInboundMessage,
+  { type: "templates.list.request" | "templates.save.request" | "templates.delete.request" }
+>;
+
+const RESPONSE_TYPE = {
+  "templates.list.request": "templates.list.response",
+  "templates.save.request": "templates.save.response",
+  "templates.delete.request": "templates.delete.response",
+} as const;
+
+/** The Jobs and Templates pages' requests. */
 export class JobsSession {
   private readonly host: JobsSessionHost;
   private readonly jobs: JobsService;
@@ -58,6 +70,34 @@ export class JobsSession {
         payload: {
           requestId: request.requestId,
           jobs: [],
+          error: error instanceof Error ? error.message : String(error),
+        },
+      });
+    }
+  }
+
+  async handleTemplates(request: TemplatesRequest): Promise<void> {
+    const type = RESPONSE_TYPE[request.type];
+    try {
+      let templates;
+      if (request.type === "templates.save.request") {
+        templates = await this.jobs.templates.save(request.template);
+      } else if (request.type === "templates.delete.request") {
+        templates = await this.jobs.templates.delete(request.id);
+      } else {
+        templates = await this.jobs.templates.list();
+      }
+      this.host.emit({ type, payload: { requestId: request.requestId, templates, error: null } });
+    } catch (error) {
+      if (!(error instanceof TemplateError)) {
+        this.logger.error({ err: error, requestType: request.type }, "Template request failed");
+      }
+      const templates = await this.jobs.templates.list().catch(() => []);
+      this.host.emit({
+        type,
+        payload: {
+          requestId: request.requestId,
+          templates,
           error: error instanceof Error ? error.message : String(error),
         },
       });

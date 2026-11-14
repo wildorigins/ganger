@@ -3227,6 +3227,10 @@ export class Session {
         return this.daemonSession.handleRestoreJobCheckpointRequest(msg);
       case "jobs.list.request":
         return this.jobsSession?.handleJobsList(msg);
+      case "templates.list.request":
+      case "templates.save.request":
+      case "templates.delete.request":
+        return this.jobsSession?.handleTemplates(msg);
       case "providers.openai_compatible.list_models.request":
         return this.handleListOpenAiCompatibleModels(msg);
       case "providers.local.list_runtimes.request":
