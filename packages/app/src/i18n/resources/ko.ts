@@ -3746,8 +3746,8 @@ export const ko: TranslationResources = {
       addJob: "작업 추가",
       ownWorkspace: "작업마다 브랜치와 폴더를 따로 주어 에이전트끼리 작업을 건드리지 않게 하기",
       review: "검토로 넘어가기 전에 {{agent}}가 모든 작업을 검토하기",
-      ignoreSlots: "다른 작업을 기다리지 않는 작업은 3개 제한을 넘어도 바로 시작하기",
-      help: "선택한 에이전트가 프로젝트를 읽고 목표를 작업으로 나눕니다. 시작을 누르기 전에는 아무것도 시작하지 않습니다. 다른 작업을 기다리는 작업은 그 작업이 끝나면 한 번에 세 개씩 시작합니다.",
+      ignoreSlots: "다른 작업을 기다리지 않는 작업은 {{count}}개 제한을 넘어도 바로 시작하기",
+      help: "선택한 에이전트가 프로젝트를 읽고 목표를 작업으로 나눕니다. 시작을 누르기 전에는 아무것도 시작하지 않습니다. 다른 작업을 기다리는 작업은 그 작업이 끝나면 한 번에 {{count}}개씩 시작합니다.",
       howItWorks: "계획 방식",
       cancel: "취소",
       planAgain: "다시 계획하기",
@@ -3923,6 +3923,11 @@ export const ko: TranslationResources = {
       keepFailed: "이 시도를 유지할 수 없습니다",
       loading: "시도를 불러오는 중...",
       missing: "이 시도들은 없습니다. 하나가 유지되었거나 보관되었습니다.",
+    },
+    limits: {
+      pauseThenFallback: "새 작업은 {{percent}}에서 멈췄다가 예비 에이전트로 넘어갑니다.",
+      pauseThenWait: "새 작업은 {{percent}}에서 멈추고 플랜이 초기화될 때까지 기다립니다.",
+      neverPause: "새 작업은 플랜 한도 때문에 멈추지 않습니다.",
     },
   },
 };

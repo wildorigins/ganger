@@ -3776,8 +3776,9 @@ export const ptBR: TranslationResources = {
       ownWorkspace:
         "Dar a cada tarefa seu próprio branch e pasta, para que os agentes nunca mexam no trabalho um do outro",
       review: "Pedir ao {{agent}} que revise cada tarefa antes de chegar à Revisão",
-      ignoreSlots: "Iniciar já as tarefas que não esperam outras, mesmo acima do limite de 3",
-      help: "O agente escolhido lê o projeto e divide o objetivo em tarefas. Nada começa até você tocar em Iniciar. Tarefas que esperam outras começam quando essas terminam, três de cada vez.",
+      ignoreSlots:
+        "Iniciar já as tarefas que não esperam outras, mesmo acima do limite de {{count}}",
+      help: "O agente escolhido lê o projeto e divide o objetivo em tarefas. Nada começa até você tocar em Iniciar. Tarefas que esperam outras começam quando essas terminam, {{count}} de cada vez.",
       howItWorks: "Como o planejamento funciona",
       cancel: "Cancelar",
       planAgain: "Planejar de novo",
@@ -3954,6 +3955,11 @@ export const ptBR: TranslationResources = {
       keepFailed: "Não foi possível ficar com esta tentativa",
       loading: "Carregando as tentativas...",
       missing: "Estas tentativas não existem mais. Uma foi mantida ou arquivada.",
+    },
+    limits: {
+      pauseThenFallback: "Tarefas novas pausam em {{percent}} e depois vão para o agente reserva.",
+      pauseThenWait: "Tarefas novas pausam em {{percent}} e esperam o plano renovar.",
+      neverPause: "Tarefas novas nunca pausam por limites do plano.",
     },
   },
 };

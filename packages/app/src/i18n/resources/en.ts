@@ -3854,8 +3854,9 @@ export const en = {
       ownWorkspace:
         "Give each job its own branch and folder, so agents never touch each other's work",
       review: "Have {{agent}} review every job before it reaches Review",
-      ignoreSlots: "Start jobs that don't wait on others straight away, even past the 3-slot limit",
-      help: "The agent you pick reads the project and splits the goal into jobs. Nothing starts until you press Start. Jobs that wait on others start when those finish, three at a time.",
+      ignoreSlots:
+        "Start jobs that don't wait on others straight away, even past the {{count}}-slot limit",
+      help: "The agent you pick reads the project and splits the goal into jobs. Nothing starts until you press Start. Jobs that wait on others start when those finish, {{count}} at a time.",
       howItWorks: "How planning works",
       cancel: "Cancel",
       planAgain: "Plan again",
@@ -4032,6 +4033,11 @@ export const en = {
       keepFailed: "Unable to keep this attempt",
       loading: "Loading the attempts...",
       missing: "These attempts are gone. One of them was kept or archived.",
+    },
+    limits: {
+      pauseThenFallback: "New jobs pause at {{percent}}, then go to the fallback agent.",
+      pauseThenWait: "New jobs pause at {{percent}} and wait for the plan to reset.",
+      neverPause: "New jobs never pause for plan limits.",
     },
   },
 } as const;

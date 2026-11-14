@@ -21,6 +21,7 @@ import { ShellTextInput } from "@/shell/shell-text-input";
 import { describeAfter } from "@/board/board-model";
 import { usePlannedJobsStore, type WaitingJob } from "@/board/planned-jobs-store";
 import { useJobRoles } from "@/board/use-job-roles";
+import { useRunnerPolicy } from "@/board/start-job";
 import {
   newJobKey,
   removePlanJob,
@@ -269,6 +270,7 @@ function PlanOptions({
   ignoreSlots,
   setIgnoreSlots,
   showHelp,
+  slots,
 }: {
   ownWorkspace: boolean;
   setOwnWorkspace: (value: boolean) => void;
@@ -278,6 +280,7 @@ function PlanOptions({
   ignoreSlots: boolean;
   setIgnoreSlots: (value: boolean) => void;
   showHelp: boolean;
+  slots: number;
 }) {
   const { t } = useTranslation();
   return (
@@ -297,9 +300,11 @@ function PlanOptions({
       <Checkbox
         checked={ignoreSlots}
         onChange={setIgnoreSlots}
-        label={t("board.planner.ignoreSlots")}
+        label={t("board.planner.ignoreSlots", { count: slots })}
       />
-      {showHelp ? <Text style={styles.help}>{t("board.planner.help")}</Text> : null}
+      {showHelp ? (
+        <Text style={styles.help}>{t("board.planner.help", { count: slots })}</Text>
+      ) : null}
     </View>
   );
 }
@@ -440,6 +445,7 @@ export function PlannerSheet({
   const [ownWorkspace, setOwnWorkspace] = useState(true);
   const [review, setReview] = useState(true);
   const [ignoreSlots, setIgnoreSlots] = useState(false);
+  const slots = useRunnerPolicy(project?.serverId ?? null).maxRunning;
   const [showHelp, setShowHelp] = useState(false);
   const addJobs = usePlannedJobsStore((state) => state.addJobs);
 
@@ -595,6 +601,7 @@ export function PlannerSheet({
           ignoreSlots={ignoreSlots}
           setIgnoreSlots={setIgnoreSlots}
           showHelp={showHelp}
+          slots={slots}
         />
       </View>
     </AdaptiveModalSheet>

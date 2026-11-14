@@ -19,6 +19,8 @@ import {
 } from "@/shell/plan-limits-model";
 import { buildGangerSettingsRoute } from "@/shell/settings-sections";
 import { ToneIcon } from "@/shell/shell-icons";
+import { describePausePolicy } from "@/board/start-job";
+import { useSettingsPages } from "@/settings-pages/use-settings-pages";
 
 const POPOVER_WIDTH = 380;
 // Board 19.9: the popover hangs 8 px under the trigger, its right edge 14 px inside the trigger's.
@@ -139,6 +141,11 @@ function PlanLimitsBody({
     router.navigate(buildGangerSettingsRoute("permissions"));
   }, [onClose]);
 
+  const jobDefaults = useSettingsPages(serverId ?? "").settings?.jobDefaults ?? null;
+  const subtitle = jobDefaults
+    ? describePausePolicy(jobDefaults, t, (percent) => formatPct(percent, i18n.resolvedLanguage))
+    : t("shell.limits.subtitle");
+
   let empty: string | null = null;
   if (!serverId) empty = t("shell.limits.noHost");
   else if (!enabled) empty = t("shell.limits.off");
@@ -148,7 +155,7 @@ function PlanLimitsBody({
     <>
       <View style={styles.head}>
         <Text style={styles.headTitle}>{t("shell.header.planLimits")}</Text>
-        <Text style={styles.headSubtitle}>{t("shell.limits.subtitle")}</Text>
+        <Text style={styles.headSubtitle}>{subtitle}</Text>
       </View>
       <ScrollView style={styles.blocks}>
         {blocks.map((block) => (

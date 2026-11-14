@@ -3809,8 +3809,8 @@ export const fr: TranslationResources = {
         "Donner à chaque tâche sa propre branche et son propre dossier, pour que les agents ne touchent jamais au travail des autres",
       review: "Faire relire chaque tâche par {{agent}} avant qu'elle passe en À relire",
       ignoreSlots:
-        "Démarrer tout de suite les tâches qui n'attendent personne, même au-delà de la limite de 3",
-      help: "L'agent choisi lit le projet et découpe l'objectif en tâches. Rien ne démarre avant que vous appuyiez sur Démarrer. Les tâches qui en attendent d'autres démarrent quand celles-ci sont finies, trois à la fois.",
+        "Démarrer tout de suite les tâches qui n'attendent personne, même au-delà de la limite de {{count}}",
+      help: "L'agent choisi lit le projet et découpe l'objectif en tâches. Rien ne démarre avant que vous appuyiez sur Démarrer. Les tâches qui en attendent d'autres démarrent quand celles-ci sont finies, {{count}} à la fois.",
       howItWorks: "Comment fonctionne la planification",
       cancel: "Annuler",
       planAgain: "Replanifier",
@@ -3988,6 +3988,13 @@ export const fr: TranslationResources = {
       keepFailed: "Impossible de garder cet essai",
       loading: "Chargement des essais...",
       missing: "Ces essais n'existent plus. L'un d'eux a été gardé ou archivé.",
+    },
+    limits: {
+      pauseThenFallback:
+        "Les nouvelles tâches s'arrêtent à {{percent}}, puis passent à l'agent de secours.",
+      pauseThenWait:
+        "Les nouvelles tâches s'arrêtent à {{percent}} et attendent que le forfait se renouvelle.",
+      neverPause: "Les nouvelles tâches ne s'arrêtent jamais pour les limites de forfait.",
     },
   },
 };

@@ -3677,8 +3677,8 @@ export const zhCN: TranslationResources = {
       addJob: "添加任务",
       ownWorkspace: "给每个任务单独的分支和文件夹，代理之间不会互相改动",
       review: "让 {{agent}} 在任务进入待审阅前逐个审阅",
-      ignoreSlots: "不依赖其他任务的任务立即开始，即使超过 3 个的上限",
-      help: "你选择的代理会阅读项目，并把目标拆成任务。在你按下开始之前什么都不会运行。依赖其他任务的任务会在那些任务完成后开始，每次三个。",
+      ignoreSlots: "不依赖其他任务的任务立即开始，即使超过 {{count}} 个的上限",
+      help: "你选择的代理会阅读项目，并把目标拆成任务。在你按下开始之前什么都不会运行。依赖其他任务的任务会在那些任务完成后开始，每次 {{count}} 个。",
       howItWorks: "规划如何运作",
       cancel: "取消",
       planAgain: "重新规划",
@@ -3854,6 +3854,11 @@ export const zhCN: TranslationResources = {
       keepFailed: "无法保留此尝试",
       loading: "正在加载尝试...",
       missing: "这些尝试已不存在。其中一个已被保留或归档。",
+    },
+    limits: {
+      pauseThenFallback: "新任务在 {{percent}} 时暂停，然后交给备用代理。",
+      pauseThenWait: "新任务在 {{percent}} 时暂停，等待套餐重置。",
+      neverPause: "新任务不会因套餐限制而暂停。",
     },
   },
 };

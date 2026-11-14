@@ -3797,8 +3797,9 @@ export const es: TranslationResources = {
       ownWorkspace:
         "Da a cada trabajo su propia rama y carpeta, para que los agentes nunca toquen el trabajo de otro",
       review: "Que {{agent}} revise cada trabajo antes de llegar a Revisión",
-      ignoreSlots: "Empezar ya los trabajos que no esperan a otros, aunque se pase del límite de 3",
-      help: "El agente que elijas lee el proyecto y divide el objetivo en trabajos. Nada empieza hasta que pulses Empezar. Los trabajos que esperan a otros empiezan cuando esos terminan, de tres en tres.",
+      ignoreSlots:
+        "Empezar ya los trabajos que no esperan a otros, aunque se pase del límite de {{count}}",
+      help: "El agente que elijas lee el proyecto y divide el objetivo en trabajos. Nada empieza hasta que pulses Empezar. Los trabajos que esperan a otros empiezan cuando esos terminan, {{count}} a la vez.",
       howItWorks: "Cómo funciona la planificación",
       cancel: "Cancelar",
       planAgain: "Planificar de nuevo",
@@ -3975,6 +3976,13 @@ export const es: TranslationResources = {
       keepFailed: "No se pudo conservar este intento",
       loading: "Cargando los intentos...",
       missing: "Estos intentos ya no existen. Uno se conservó o se archivó.",
+    },
+    limits: {
+      pauseThenFallback:
+        "Los trabajos nuevos se detienen al {{percent}} y luego pasan al agente de reserva.",
+      pauseThenWait:
+        "Los trabajos nuevos se detienen al {{percent}} y esperan a que el plan se renueve.",
+      neverPause: "Los trabajos nuevos nunca se detienen por los límites del plan.",
     },
   },
 };
