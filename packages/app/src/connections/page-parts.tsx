@@ -504,41 +504,17 @@ function SelectItem<T extends string>({
   );
 }
 
-/** The two columns most Settings pages lay their cards in; one column on a phone. */
-export function PageColumns({
-  main,
-  side,
-  mainFlex = 1.35,
-  sideWidth,
-  gap = 18,
-}: {
-  main: ReactNode;
-  side: ReactNode;
-  mainFlex?: number;
-  sideWidth?: number;
-  gap?: number;
-}) {
+/** The columns most Settings pages lay their cards in, 18 px apart; one column on a phone. */
+export function PageColumns({ children }: { children: ReactNode }) {
   const isCompact = useIsCompactFormFactor();
-  const mainStyle = useMemo(() => ({ flex: mainFlex, minWidth: 0, gap }), [gap, mainFlex]);
-  const sideStyle = useMemo(
-    () => (sideWidth ? { width: sideWidth, gap } : { flex: 1, minWidth: 0, gap }),
-    [gap, sideWidth],
-  );
-  const rowStyle = useMemo(() => ({ gap }), [gap]);
-  if (isCompact) {
-    return (
-      <View style={[styles.columnsCompact, rowStyle]}>
-        {main}
-        {side}
-      </View>
-    );
-  }
-  return (
-    <View style={[styles.columns, rowStyle]}>
-      <View style={mainStyle}>{main}</View>
-      <View style={sideStyle}>{side}</View>
-    </View>
-  );
+  return <View style={isCompact ? styles.columnsCompact : styles.columns}>{children}</View>;
+}
+
+/** One column, sharing the row by its flex as the boards do. */
+export function PageColumn({ flex = 1, children }: { flex?: number; children: ReactNode }) {
+  const isCompact = useIsCompactFormFactor();
+  const style = useMemo(() => [styles.column, { flex }], [flex]);
+  return <View style={isCompact ? styles.columnCompact : style}>{children}</View>;
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -836,9 +812,18 @@ const styles = StyleSheet.create((theme) => ({
   columns: {
     flexDirection: "row",
     alignItems: "flex-start",
+    gap: 18,
   },
   columnsCompact: {
     flexDirection: "column",
+    gap: 18,
+  },
+  column: {
+    minWidth: 0,
+    gap: 18,
+  },
+  columnCompact: {
+    gap: 18,
   },
   dotSuccess: {
     width: 7,
