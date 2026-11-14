@@ -1,23 +1,23 @@
-import { router, usePathname } from "expo-router";
-import { Search, Settings } from "lucide-react-native";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, withUnistyles } from "react-native-unistyles";
+import { StyleSheet } from "react-native-unistyles";
 import { create } from "zustand";
 import { TitlebarDragRegion } from "@/components/desktop/titlebar-drag-region";
 import { resolveDesktopAppChromeLayout } from "@/components/desktop-sidebar-layout";
 import { GangerLogo } from "@/components/icons/ganger-logo";
-import { Button } from "@/components/ui/button";
+import { PressHighlight } from "@/components/ui/press-highlight";
 import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary";
-import { ShellTextInput } from "@/shell/shell-text-input";
+import { useKeyboardShortcutsStore } from "@/stores/keyboard-shortcuts-store";
+import { WEIGHT_MEDIUM } from "@/shell/frame-type";
+import { KeyHint } from "@/shell/key-hint";
+import { PlanLimitsTrigger } from "@/shell/plan-limits";
+import { ToneIcon } from "@/shell/shell-icons";
 import {
   WindowChromeRegion,
   WindowChromeSafeArea,
   type WindowChromeCorners,
 } from "@/utils/desktop-window";
-import { buildBoardRoute } from "@/utils/host-routes";
-import type { Theme } from "@/styles/theme";
 
 export const APP_TOP_BAR_HEIGHT = 56;
 
@@ -26,7 +26,7 @@ interface ShellSearchState {
   setQuery: (query: string) => void;
 }
 
-/** The title bar's search, which the board reads to narrow its jobs. */
+/** A search the board narrows its jobs by. */
 export const useShellSearchStore = create<ShellSearchState>((set) => ({
   query: "",
   setQuery: (query) => set({ query }),
@@ -47,24 +47,34 @@ export function resolveShellChromeLayout(
   return { sidebarCorners: "none", contentCorners: "none", sidebarToggleOwner: "none" };
 }
 
-const ThemedSearch = withUnistyles(Search);
-const secondaryIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundSecondary });
+/** The search box only looks like a field: pressing it opens the command palette. */
+function SearchBox() {
+  const { t } = useTranslation();
+  const setPaletteOpen = useKeyboardShortcutsStore((state) => state.setCommandCenterOpen);
+  const openPalette = useCallback(() => setPaletteOpen(true), [setPaletteOpen]);
+  const [hovered, setHovered] = useState(false);
+  const handleHoverIn = useCallback(() => setHovered(true), []);
+  const handleHoverOut = useCallback(() => setHovered(false), []);
+  return (
+    <PressHighlight
+      accessibilityRole="search"
+      accessibilityLabel={t("shell.header.search")}
+      onPress={openPalette}
+      onHoverIn={handleHoverIn}
+      onHoverOut={handleHoverOut}
+      style={[styles.search, hovered && styles.searchHovered]}
+      testID="app-top-bar-search"
+    >
+      <ToneIcon name="search" size={15} />
+      <Text numberOfLines={1} style={styles.searchPlaceholder}>
+        {t("shell.header.search")}
+      </Text>
+      <KeyHint label={t("shell.keys.ctrlK")} />
+    </PressHighlight>
+  );
+}
 
 function AppTopBar() {
-  const { t } = useTranslation();
-  const pathname = usePathname();
-  const setQuery = useShellSearchStore((state) => state.setQuery);
-
-  const handleChangeText = useCallback(
-    (text: string) => {
-      setQuery(text);
-      // The board is where search results live.
-      if (text && pathname !== "/board") router.navigate(buildBoardRoute());
-    },
-    [pathname, setQuery],
-  );
-  const openSettings = useCallback(() => router.navigate("/settings"), []);
-
   return (
     <WindowChromeRegion corners="both">
       <WindowChromeSafeArea
@@ -74,29 +84,12 @@ function AppTopBar() {
         testID="app-top-bar"
       >
         <TitlebarDragRegion />
-        <View style={styles.brand}>
-          <GangerLogo size={24} tile />
-          <Text style={styles.title}>Ganger</Text>
-        </View>
-        <View style={styles.search}>
-          <ThemedSearch size={15} strokeWidth={2} uniProps={secondaryIconMapping} />
-          <ShellTextInput
-            initialValue=""
-            onChangeText={handleChangeText}
-            placeholder={t("board.shell.searchPlaceholder")}
-            accessibilityLabel={t("board.shell.search")}
-            style={styles.searchInput}
-            testID="app-top-bar-search"
-          />
-        </View>
+        <GangerLogo size={24} tile />
+        <Text style={styles.title}>Ganger</Text>
+        <SearchBox />
         <View style={styles.spacer} />
-        <Button
-          variant="ghost"
-          size="sm"
-          leftIcon={Settings}
-          accessibilityLabel={t("board.shell.settings")}
-          onPress={openSettings}
-        />
+        <PlanLimitsTrigger />
+        <View style={styles.beforeWindowButtons} />
       </WindowChromeSafeArea>
     </WindowChromeRegion>
   );
@@ -117,43 +110,43 @@ const styles = StyleSheet.create((theme) => ({
     flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[3],
+    gap: 12,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
     backgroundColor: theme.colors.surface0,
   },
-  brand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[3],
-    width: 226,
-  },
   title: {
+    width: 190,
     fontSize: 15,
-    fontWeight: theme.fontWeight.medium,
+    fontWeight: WEIGHT_MEDIUM,
     color: theme.colors.foreground,
   },
   search: {
     width: 460,
     flexShrink: 1,
-    height: 34,
-    borderRadius: 9,
-    // The boards fill the search box with a faint tint of the text colour in both themes.
-    backgroundColor: theme.colors.interactionHighlight,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing[2],
-    paddingHorizontal: theme.spacing[3],
-  },
-  searchInput: {
-    flex: 1,
     minWidth: 0,
     height: 34,
+    borderRadius: 9,
+    backgroundColor: theme.colors.surfaceSidebarSelected,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingLeft: 12,
+    paddingRight: 8,
+  },
+  searchHovered: {
+    backgroundColor: theme.colors.surfaceSidebarHover,
+  },
+  searchPlaceholder: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 13,
-    color: theme.colors.foreground,
-    fontFamily: theme.fontFamily.ui,
+    color: theme.colors.foregroundMuted,
   },
   spacer: {
     flex: 1,
+  },
+  beforeWindowButtons: {
+    width: 6,
   },
 }));
