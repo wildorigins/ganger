@@ -256,7 +256,8 @@ export const ko: TranslationResources = {
       builtIn: "기본 제공",
       builtInHint: "다른 작업은 플래너만 시작할 수 있습니다.",
       ganger: "Ganger",
-      gangerHint: "다른 작업을 시작하고, 메시지를 보내고, 멈춥니다.",
+      gangerHint:
+        "다른 작업을 시작하고, 메시지를 보내고, 멈춥니다. 플래너는 이것으로 일을 나눠 줍니다.",
       yours: "내 서버",
       yoursHint: "서버마다 켜고, 어떤 역할이 볼지 고르세요.",
       none: "아직 서버가 없습니다. 에이전트에 필요한 도구를 위해 하나 추가하세요.",

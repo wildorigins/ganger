@@ -250,7 +250,7 @@ export const en = {
       builtIn: "Built in",
       builtInHint: "Only the planner can start other jobs.",
       ganger: "Ganger",
-      gangerHint: "Start, message and stop other jobs.",
+      gangerHint: "Start, message and stop other jobs. This is how the planner hands out work.",
       yours: "Yours",
       yoursHint: "Turn on per server, and choose which roles see it.",
       none: "No servers yet. Add one for the tools your agents need.",

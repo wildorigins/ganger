@@ -244,7 +244,7 @@ export const zhCN: TranslationResources = {
       builtIn: "内置",
       builtInHint: "只有规划者能启动其他任务。",
       ganger: "Ganger",
-      gangerHint: "启动、发消息给和停止其他任务。",
+      gangerHint: "启动、发消息给和停止其他任务。规划器就是这样分派工作的。",
       yours: "你的",
       yoursHint: "逐个开启服务器，并选择哪些角色可以看到它。",
       none: "还没有服务器。为代理需要的工具添加一个。",

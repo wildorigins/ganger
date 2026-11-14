@@ -256,7 +256,8 @@ export const ptBR: TranslationResources = {
       builtIn: "Integrado",
       builtInHint: "Só o planejador pode iniciar outras tarefas.",
       ganger: "Ganger",
-      gangerHint: "Iniciar, mandar mensagens e parar outros trabalhos.",
+      gangerHint:
+        "Iniciar, mandar mensagens e parar outros trabalhos. É assim que o planejador distribui o trabalho.",
       yours: "Seus",
       yoursHint: "Ative cada servidor e escolha quais funções o veem.",
       none: "Ainda não há servidores. Adicione um para as ferramentas de que seus agentes precisam.",

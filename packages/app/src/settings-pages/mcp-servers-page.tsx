@@ -67,7 +67,12 @@ export function McpServersPage({ serverId }: { serverId: string }) {
           roles={BUILT_IN_ROLES}
           testID="mcp-builtin-ganger"
         >
-          <Switch value disabled accessibilityLabel={t("settingsPages.mcp.ganger")} />
+          <Switch
+            value
+            disabled
+            accessibilityLabel={t("settingsPages.mcp.ganger")}
+            style={styles.alwaysOn}
+          />
         </ServerRowFrame>
       </View>
       <SectionHeading
@@ -267,6 +272,10 @@ function ServerRowFrame({
 const styles = StyleSheet.create((theme) => ({
   page: {
     gap: 14,
+  },
+  // Ganger's own server cannot be turned off, but it is on, so it is not greyed out.
+  alwaysOn: {
+    opacity: 1,
   },
   sectionHeading: {
     gap: 3,

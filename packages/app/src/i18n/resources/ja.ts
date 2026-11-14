@@ -260,7 +260,8 @@ export const ja: TranslationResources = {
       builtIn: "組み込み",
       builtInHint: "他のジョブを開始できるのはプランナーだけです。",
       ganger: "Ganger",
-      gangerHint: "ほかのジョブを開始、メッセージ、停止します。",
+      gangerHint:
+        "ほかのジョブを開始、メッセージ、停止します。プランナーはこれで作業を割り振ります。",
       yours: "自分で追加",
       yoursHint: "サーバーごとにオンにして、どの役割が使うか選びます。",
       none: "まだサーバーはありません。エージェントに必要なツールのために追加してください。",

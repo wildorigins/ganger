@@ -258,7 +258,8 @@ export const es: TranslationResources = {
       builtIn: "Incluido",
       builtInHint: "Solo el planificador puede iniciar otros trabajos.",
       ganger: "Ganger",
-      gangerHint: "Iniciar, escribir y detener otros trabajos.",
+      gangerHint:
+        "Iniciar, escribir y detener otros trabajos. Así reparte el trabajo el planificador.",
       yours: "Tuyos",
       yoursHint: "Actívalos uno a uno y elige qué roles los ven.",
       none: "Aún no hay servidores. Añade uno para las herramientas que necesitan tus agentes.",

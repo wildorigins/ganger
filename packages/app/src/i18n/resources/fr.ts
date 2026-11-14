@@ -259,7 +259,8 @@ export const fr: TranslationResources = {
       builtIn: "Intégré",
       builtInHint: "Seul le planificateur peut lancer d'autres tâches.",
       ganger: "Ganger",
-      gangerHint: "Lancer, écrire et arrêter d'autres tâches.",
+      gangerHint:
+        "Lancer, écrire et arrêter d'autres tâches. C'est ainsi que le planificateur répartit le travail.",
       yours: "Les vôtres",
       yoursHint: "Activez chaque serveur et choisissez quels rôles le voient.",
       none: "Aucun serveur pour l'instant. Ajoutez-en un pour les outils dont vos agents ont besoin.",
