@@ -19,8 +19,8 @@ export interface ControlSizingFacts {
 }
 
 /**
- * The one sizing gate: touch-sized in the compact layout or on any device with a touch screen,
- * pointer-sized otherwise. A touch screen keeps touch sizing when a mouse or keyboard is attached.
+ * The one sizing gate: touch-sized in the compact layout or on a device driven by touch,
+ * pointer-sized otherwise. A device with a mouse or touchpad is pointer-sized.
  */
 export function resolveControlSizing({
   compactLayout,

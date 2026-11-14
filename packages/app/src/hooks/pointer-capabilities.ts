@@ -79,10 +79,14 @@ export function hasFinePointer(): boolean {
   return source.getSnapshot().finePointer;
 }
 
-/** Touch sizing remains enabled on hybrid browsers that report touch points. */
+/**
+ * True when touch is how this device is driven. A laptop with a touchpad or mouse stays
+ * pointer-sized, even when the browser also reports touch points.
+ */
 export function hasTouchScreen(): boolean {
+  const { finePointer, touchScreen } = source.getSnapshot();
+  if (isWeb && finePointer) return false;
   return (
-    source.getSnapshot().touchScreen ||
-    (isWeb && typeof window !== "undefined" && window.navigator.maxTouchPoints > 0)
+    touchScreen || (isWeb && typeof window !== "undefined" && window.navigator.maxTouchPoints > 0)
   );
 }
