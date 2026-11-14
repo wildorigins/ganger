@@ -31,6 +31,7 @@ import {
   type PlanDraftJob,
 } from "@/board/planner";
 import type { Theme } from "@/styles/theme";
+import { agentName } from "@/connections/agent-name";
 
 interface PlannerProject {
   key: string;
@@ -80,7 +81,7 @@ function useProviderOptions(serverId: string | null): SelectFieldOption<string>[
         .map((entry) => ({
           id: entry.provider,
           value: entry.provider,
-          label: entry.label ?? entry.provider,
+          label: agentName(entry),
         })),
     [entries],
   );

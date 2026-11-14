@@ -24,6 +24,7 @@ import {
 import { JobIcon } from "@/board/job-icons";
 import { formatTokens, jobRunningMs, splitMinutes } from "@/board/job-usage";
 import { PillButton } from "@/board/pill-button";
+import { agentNameFor } from "@/connections/agent-name";
 
 const TIMELINE_TAIL = 200;
 
@@ -244,8 +245,7 @@ export function CompareScreen({ serverId, group }: { serverId: string; group: st
     },
     [attempts, client, serverId, t, toast],
   );
-  const labelFor = (provider: string) =>
-    entries?.find((entry) => entry.provider === provider)?.label ?? provider;
+  const labelFor = (provider: string) => agentNameFor(provider, entries);
 
   return (
     <View style={styles.screen} testID="compare-screen">

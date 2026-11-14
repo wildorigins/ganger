@@ -1,4 +1,5 @@
 import type { JobHistoryEntry, JobOutcome } from "@ganger/protocol/messages";
+import { agentName as sharedAgentName } from "@/connections/agent-name";
 
 /** Copy the screens translate: an i18n key and the values it takes. */
 export interface JobsText {
@@ -61,20 +62,9 @@ export function formatChanges(changes: JobHistoryEntry["changes"]): string | nul
   return `+${changes.added} −${changes.removed}`;
 }
 
-/**
- * Product names as Wild OS writes them. The provider list calls Claude Code "Claude", and a local
- * runtime the host has not described yet has only its id.
- */
-const AGENT_NAMES: Record<string, string> = {
-  claude: "Claude Code",
-  ollama: "Ollama",
-  lmstudio: "LM Studio",
-};
-
+/** Product names as Wild OS writes them, the same on every screen. */
 export function agentName(provider: string, providerLabel: string): string {
-  const known = AGENT_NAMES[provider];
-  if (known && (provider === "claude" || providerLabel === provider)) return known;
-  return providerLabel;
+  return sharedAgentName({ provider, label: providerLabel });
 }
 
 /** The agent column: its name, and the model for a model on this PC, without its size tag. */

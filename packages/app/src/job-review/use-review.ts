@@ -19,7 +19,6 @@ import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtim
 import { useSessionStore, type Agent, type WorkspaceDescriptor } from "@/stores/session-store";
 import { buildBoardRoute } from "@/utils/host-routes";
 import { openExternalUrl } from "@/utils/open-external-url";
-import { resolveProviderLabel } from "@/utils/provider-definitions";
 import {
   approveAndMergeJob,
   openJobPullRequest,
@@ -41,6 +40,7 @@ import {
   type ReviewRow,
 } from "./model";
 import type { CommentTarget } from "./review-diff";
+import { agentNameFor } from "@/connections/agent-name";
 
 export type DiffView = "changes" | "whole";
 export type ReviewBusy = "merge" | "pull-request" | "send-back" | null;
@@ -211,12 +211,12 @@ export function useReviewInsights(serverId: string, agentId: string, agent: Agen
     if (!reviewerAgent) return null;
     const running = reviewerAgent.status === "running" || reviewerAgent.status === "initializing";
     return {
-      label: resolveProviderLabel(reviewerAgent.provider, providerEntries),
+      label: agentNameFor(reviewerAgent.provider, providerEntries),
       verdict: running ? "" : firstSentence(latestAssistantText(reviewerTimeline) ?? ""),
       running,
     };
   }, [providerEntries, reviewerAgent, reviewerTimeline]);
-  const providerLabel = agent ? resolveProviderLabel(agent.provider, providerEntries) : "";
+  const providerLabel = agent ? agentNameFor(agent.provider, providerEntries) : "";
   return { summary, checks, reviewer, providerLabel };
 }
 

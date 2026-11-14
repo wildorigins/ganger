@@ -69,6 +69,7 @@ import { useBoardClock } from "@/board/use-board";
 import { useStopJobShortcut } from "@/board/job-shortcuts";
 import { useJobRoles } from "@/board/use-job-roles";
 import { useJobState } from "@/board/use-job-state";
+import { agentNameFor } from "@/connections/agent-name";
 
 type JobTab = "chat" | "preview" | "changes" | "terminal" | "files";
 
@@ -407,7 +408,7 @@ function useProviderLabel(serverId: string) {
   return useCallback(
     (provider: string | null | undefined) => {
       if (!provider) return null;
-      return entries?.find((entry) => entry.provider === provider)?.label ?? provider;
+      return agentNameFor(provider, entries);
     },
     [entries],
   );
