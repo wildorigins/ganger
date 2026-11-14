@@ -554,9 +554,7 @@ export const ja: TranslationResources = {
       onThisPc: "この PC",
       freeAndUnlimited: "無料・無制限。",
       noHost: "Ganger が動いている PC に接続していません。",
-      off: "使用量の確認がオフなので、Ganger は上限を表示できません。",
       none: "上限を報告しているサインイン中のエージェントはまだありません。",
-      turnOn: "オンにする",
       change: "上限を変更",
       close: "プランの上限を閉じる",
     },
@@ -2731,11 +2729,6 @@ export const ja: TranslationResources = {
     },
   },
   providerUsage: {
-    checkUsage: "使用状況を確認",
-    checkUsageHint: "すべてのデバイスで {{host}} に適用",
-    off: "{{host}} の使用状況確認はオフです。",
-    turnOn: "オンにする",
-
     options: "設定",
     refreshFailed: "使用状況を更新できません",
     noHosts: "接続中のホストがありません",

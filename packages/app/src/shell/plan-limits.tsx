@@ -9,7 +9,6 @@ import { formatPct } from "@/usage/format";
 import { useUsageDisplay } from "@/usage/display";
 import { useUsageHostId } from "@/usage/hosts";
 import { useUsageHostReports } from "@/usage/queries";
-import { useUsageSetting } from "@/usage/setting";
 import { WEIGHT_SEMIBOLD } from "@/shell/frame-type";
 import {
   buildPlanLimitBlocks,
@@ -33,18 +32,17 @@ interface Anchor {
 }
 
 function useHeaderUsage(serverId: string | null) {
-  const setting = useUsageSetting(serverId);
   const reports = useUsageHostReports({ serverId, shouldPoll: true });
   const { preferences } = useUsageDisplay(reports);
   const summary = useMemo(() => summarizeHeaderLimit(reports, preferences), [preferences, reports]);
-  return { setting, reports, summary };
+  return { reports, summary };
 }
 
 /** "62% of Claude limit" in the title bar; it opens Plan limits. */
 export function PlanLimitsTrigger() {
   const { t, i18n } = useTranslation();
   const serverId = useUsageHostId();
-  const { setting, reports, summary } = useHeaderUsage(serverId);
+  const { reports, summary } = useHeaderUsage(serverId);
   const triggerRef = useRef<View>(null);
   const { width: windowWidth } = useWindowDimensions();
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -96,13 +94,7 @@ export function PlanLimitsTrigger() {
             style={[styles.popover, { top: anchor.top, right: anchor.right }]}
             testID="plan-limits"
           >
-            <PlanLimitsBody
-              serverId={serverId}
-              enabled={setting.enabled}
-              onTurnOn={setting.turnOn}
-              reports={reports}
-              onClose={close}
-            />
+            <PlanLimitsBody serverId={serverId} reports={reports} onClose={close} />
           </View>
         </Modal>
       ) : null}
@@ -112,14 +104,10 @@ export function PlanLimitsTrigger() {
 
 function PlanLimitsBody({
   serverId,
-  enabled,
-  onTurnOn,
   reports,
   onClose,
 }: {
   serverId: string | null;
-  enabled: boolean;
-  onTurnOn: () => void;
   reports: ReturnType<typeof useHeaderUsage>["reports"];
   onClose: () => void;
 }) {
@@ -148,7 +136,6 @@ function PlanLimitsBody({
 
   let empty: string | null = null;
   if (!serverId) empty = t("shell.limits.noHost");
-  else if (!enabled) empty = t("shell.limits.off");
   else if (blocks.length === 0) empty = t("shell.limits.none");
 
   return (
@@ -168,9 +155,6 @@ function PlanLimitsBody({
         ) : null}
       </ScrollView>
       <View style={styles.foot}>
-        {serverId && !enabled ? (
-          <FootButton label={t("shell.limits.turnOn")} onPress={onTurnOn} />
-        ) : null}
         <FootButton label={t("shell.limits.change")} onPress={changeLimits} />
       </View>
     </>

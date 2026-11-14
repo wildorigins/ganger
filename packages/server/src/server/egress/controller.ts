@@ -60,6 +60,8 @@ export interface AgentNetworkControllerOptions {
   /** Providers the user has set up, such as `claude` and `codex`. */
   listProviders: () => Promise<string[]>;
   listConnections: () => AgentConnectionAddress[];
+  /** Plan limit addresses for tools Ganger does not run itself, while they are signed in. */
+  listUsageHosts?: () => Array<{ host: string; reason: string }>;
   agentTitle?: (agentId: string) => string | null;
   logger?: LoggerLike;
   detect?: () => Promise<SandboxStatus>;
@@ -243,7 +245,11 @@ export class AgentNetworkController {
 
   private async defaults() {
     const providers = await this.options.listProviders().catch(() => []);
-    return defaultAllowedHosts({ providers, connections: this.options.listConnections() });
+    return defaultAllowedHosts({
+      providers,
+      connections: this.options.listConnections(),
+      usage: this.options.listUsageHosts?.() ?? [],
+    });
   }
 
   private async refresh(): Promise<void> {

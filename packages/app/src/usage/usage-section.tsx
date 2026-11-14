@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { Alert } from "@/components/ui/alert";
@@ -7,8 +7,6 @@ import { Button } from "@/components/ui/button";
 import { settingsStyles } from "@/styles/settings";
 import { SettingsSection } from "@/components/settings/headings/settings-section";
 import type { UsageDisplay } from "./display";
-import { useUsageSetting } from "./setting";
-import { useUsageInSidebar } from "./in-sidebar";
 import { UsageControls } from "./controls";
 import { UsageList } from "./list";
 import type { UsageView } from "./types";
@@ -29,8 +27,8 @@ export function UsageSection({
   testID?: string;
 }) {
   const trailing = useMemo(
-    () => <UsageControls serverId={serverId} view={view} onRefresh={onRefresh} />,
-    [onRefresh, view, serverId],
+    () => <UsageControls view={view} onRefresh={onRefresh} />,
+    [onRefresh, view],
   );
 
   return (
@@ -53,24 +51,6 @@ export function UsageBody({
   onRefresh: () => void;
 }) {
   const { t } = useTranslation();
-  const setting = useUsageSetting(serverId);
-  const { setInSidebar } = useUsageInSidebar();
-  const { turnOn } = setting;
-  // Turning usage on here also pins its summary, so the sidebar's Usage entry shows the figure.
-  const turnOnWithSummary = useCallback(() => {
-    turnOn();
-    setInSidebar(true);
-  }, [setInSidebar, turnOn]);
-  if (view.kind === "off")
-    return (
-      <View>
-        <UsageMessage text={view.message} />
-        {setting.error ? <Alert variant="error" description={setting.error.message} /> : null}
-        <Button onPress={turnOnWithSummary} testID="usage-turn-on">
-          {t("providerUsage.turnOn")}
-        </Button>
-      </View>
-    );
   if (view.kind === "unavailable") {
     return <UsageMessage text={view.message} />;
   }

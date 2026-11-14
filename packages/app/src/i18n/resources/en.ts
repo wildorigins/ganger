@@ -542,9 +542,7 @@ export const en = {
       onThisPc: "On this PC",
       freeAndUnlimited: "Free and unlimited.",
       noHost: "No PC running Ganger is connected.",
-      off: "Usage checks are off, so Ganger cannot show your limits.",
       none: "No signed-in agent reports its limits yet.",
-      turnOn: "Turn on",
       change: "Change limits",
       close: "Close plan limits",
     },
@@ -2726,11 +2724,6 @@ export const en = {
     },
   },
   providerUsage: {
-    checkUsage: "Check usage",
-    checkUsageHint: "Applies to {{host}} on every device",
-    off: "Usage is off on {{host}}.",
-    turnOn: "Turn on",
-
     options: "Settings",
     refreshFailed: "Unable to refresh usage",
     noHosts: "No connected hosts",

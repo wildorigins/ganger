@@ -1984,7 +1984,6 @@ export class VoiceAssistantWebSocketServer {
         hostMultiplexing: true,
         // Clients on the encrypted channel treat this as proof the session was not downgraded.
         relayProtectedSecurity: true,
-        usageSetting: true,
         usageSources: true,
         ownedSubscriptions: true,
         providerOptionControls: true,

@@ -24,7 +24,7 @@ ganger usage                          # Show account quotas and balances
 
 ## 账号用量 {#account-usage}
 
-显示主机用量来源中的账号配额和余额。用量来源默认关闭，因为它们会联系你的 Provider 账号；用 `ganger daemon config set daemon.usage.enabled true` 打开它们。
+显示主机用量来源中的账号配额和余额。用量来源只为主机上已安装的 Agent 运行，使用该 Agent 自己的登录；在网络列表中关闭其地址后就不再运行。
 
 ```bash
 ganger usage
@@ -401,9 +401,9 @@ GANGER_LISTEN=127.0.0.1:6799 ganger daemon run --home ~/ganger-test
 | `--home`                                 | 该本地主目录，覆盖两个环境变量选择器 |
 | `--host`                                 | 该端点，覆盖两个环境变量选择器       |
 | 同时提供两个参数，或重复且相互冲突的参数 | `TARGET_AMBIGUOUS`                   |
-| 只有 `GANGER_HOME` 或只有 `GANGER_HOST`    | 对应的目标                           |
+| 只有 `GANGER_HOME` 或只有 `GANGER_HOST`  | 对应的目标                           |
 | 两个环境变量选择器都存在，且没有参数     | `TARGET_AMBIGUOUS`                   |
-| 都没有                                   | 默认的本地主目录 `~/.ganger`          |
+| 都没有                                   | 默认的本地主目录 `~/.ganger`         |
 
 仅限本地的 `start`、`daemon run`、`config`、`onboard` 和 `set-password` 会拒绝显式的 `--host`，并忽略 `GANGER_HOST`。端点操作保留 TCP、Unix 套接字、Windows 管道、SSH 和配对信息等传输方式。在宿主机上控制容器的 CLI 需要 `--host` 或 `GANGER_HOST`。
 

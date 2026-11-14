@@ -550,9 +550,7 @@ export const ru: TranslationResources = {
       onThisPc: "На этом ПК",
       freeAndUnlimited: "Бесплатно и без лимитов.",
       noHost: "Нет подключённого ПК с Ganger.",
-      off: "Проверка расхода выключена, поэтому Ganger не может показать лимиты.",
       none: "Ни один агент пока не сообщает свои лимиты.",
-      turnOn: "Включить",
       change: "Изменить лимиты",
       close: "Закрыть лимиты тарифа",
     },
@@ -2736,11 +2734,6 @@ export const ru: TranslationResources = {
     },
   },
   providerUsage: {
-    checkUsage: "Проверять использование",
-    checkUsageHint: "Применяется к {{host}} на всех устройствах",
-    off: "Проверка использования отключена на {{host}}.",
-    turnOn: "Включить",
-
     options: "Настройки",
     refreshFailed: "Не удалось обновить использование",
     noHosts: "Нет подключённых хостов",

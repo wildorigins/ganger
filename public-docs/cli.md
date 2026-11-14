@@ -26,7 +26,7 @@ ganger usage                          # Show account quotas and balances
 
 ## Account usage
 
-Show account quotas and balances from the host's usage sources. Usage sources are off by default because they contact your providers' accounts; turn them on with `ganger daemon config set daemon.usage.enabled true`.
+Show account quotas and balances from the host's usage sources. A source runs only for agents installed on the host, with the agent's own sign-in, and not once its address is turned off on the network list.
 
 ```bash
 ganger usage
@@ -420,9 +420,9 @@ Every daemon-connected CLI command accepts global `--home` or `--host`, before o
 | `--home`                                   | That local home, overriding both environment selectors |
 | `--host`                                   | That endpoint, overriding both environment selectors   |
 | Both flags, or conflicting duplicate flags | `TARGET_AMBIGUOUS`                                     |
-| Only `GANGER_HOME` or only `GANGER_HOST`     | The corresponding target                               |
+| Only `GANGER_HOME` or only `GANGER_HOST`   | The corresponding target                               |
 | Both environment selectors, without a flag | `TARGET_AMBIGUOUS`                                     |
-| Neither                                    | Default local home, `~/.ganger`                         |
+| Neither                                    | Default local home, `~/.ganger`                        |
 
 Local-only `start`, `daemon run`, `config`, `onboard`, and `set-password` reject explicit `--host` and ignore `GANGER_HOST`. Endpoint operations retain TCP, Unix socket, Windows pipe, SSH, and pairing-offer transports. A host-side CLI controlling a container needs `--host` or `GANGER_HOST`.
 

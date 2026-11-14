@@ -535,9 +535,7 @@ export const zhCN: TranslationResources = {
       onThisPc: "在这台电脑上",
       freeAndUnlimited: "免费且不限量。",
       noHost: "没有连接运行 Ganger 的电脑。",
-      off: "用量检查已关闭，因此 Ganger 无法显示你的限额。",
       none: "还没有已登录的智能体报告限额。",
-      turnOn: "开启",
       change: "更改限额",
       close: "关闭套餐限额",
     },
@@ -2665,11 +2663,6 @@ export const zhCN: TranslationResources = {
     },
   },
   providerUsage: {
-    checkUsage: "检查用量",
-    checkUsageHint: "在所有设备上应用于 {{host}}",
-    off: "{{host}} 的用量检查已关闭。",
-    turnOn: "开启",
-
     options: "设置",
     refreshFailed: "无法刷新用量",
     noHosts: "没有已连接的主机",

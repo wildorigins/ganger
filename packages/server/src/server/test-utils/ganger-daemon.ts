@@ -47,7 +47,6 @@ interface TestGangerDaemonOptions {
   resumeOnStartup?: boolean;
   resumePrompt?: string;
   pluginsEnabled?: GangerDaemonConfig["pluginsEnabled"];
-  usageEnabled?: boolean;
   builtinPlugins?: BuiltinPluginLoader;
   plugins?: GangerDaemonConfig["plugins"];
 }
@@ -172,7 +171,8 @@ async function prepareTestDaemonConfig(
   options: TestGangerDaemonOptions,
 ): Promise<PreparedTestDaemonConfig> {
   const createdDirs: string[] = [];
-  const gangerHomeRoot = options.gangerHomeRoot ?? (await createTempDir("ganger-home-", createdDirs));
+  const gangerHomeRoot =
+    options.gangerHomeRoot ?? (await createTempDir("ganger-home-", createdDirs));
   const gangerHome = path.join(gangerHomeRoot, ".ganger");
   await mkdir(gangerHome, { recursive: true });
   const staticDir = options.staticDir ?? (await createTempDir("ganger-static-", createdDirs));
@@ -216,7 +216,6 @@ async function prepareTestDaemonConfig(
     resumeOnStartup: options.resumeOnStartup,
     resumePrompt: options.resumePrompt,
     pluginsEnabled: options.pluginsEnabled,
-    usageEnabled: options.usageEnabled,
     plugins: options.plugins,
   };
   return { config, gangerHomeRoot, gangerHome, staticDir, createdDirs };

@@ -549,9 +549,7 @@ export const ko: TranslationResources = {
       onThisPc: "이 PC",
       freeAndUnlimited: "무료, 무제한.",
       noHost: "Ganger를 실행 중인 PC가 연결되어 있지 않습니다.",
-      off: "사용량 확인이 꺼져 있어 Ganger가 한도를 보여 줄 수 없습니다.",
       none: "한도를 보고하는 로그인된 에이전트가 아직 없습니다.",
-      turnOn: "켜기",
       change: "한도 변경",
       close: "요금제 한도 닫기",
     },
@@ -2712,11 +2710,6 @@ export const ko: TranslationResources = {
     },
   },
   providerUsage: {
-    checkUsage: "사용량 확인",
-    checkUsageHint: "모든 기기에서 {{host}}에 적용",
-    off: "{{host}}의 사용량 확인이 꺼져 있습니다.",
-    turnOn: "켜기",
-
     options: "설정",
     refreshFailed: "사용량을 새로 고칠 수 없습니다",
     noHosts: "연결된 호스트가 없습니다",

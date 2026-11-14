@@ -1097,7 +1097,6 @@ export class Session {
       logger: this.sessionLogger,
     });
     this.usageSession = new UsageSession({
-      isEnabled: () => daemonConfigStore.get().usage?.enabled === true,
       emit: (msg) => this.emit(msg),
       runtime: pluginRuntime,
       logger: this.sessionLogger,

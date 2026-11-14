@@ -9,7 +9,7 @@ import {
   toWireDaemonConfig,
 } from "./daemon-config-store.js";
 import { loadConfig } from "./config.js";
-import { loadPersistedConfig } from "./persisted-config.js";
+import { loadPersistedConfig, removeRetiredSettings } from "./persisted-config.js";
 import { readSpeechSettings } from "./speech/speech-settings.js";
 import type { PersistedConfig } from "./persisted-config.js";
 import type { MutableDaemonConfig } from "@ganger/protocol/messages";
@@ -18,17 +18,12 @@ import {
   resolveNotificationSettings,
 } from "@ganger/protocol/notification-settings";
 
-function usageEnabled(persisted: PersistedConfig): boolean {
-  return persisted.daemon?.usage?.enabled === true;
-}
-
 function reloadableConfig(persisted: PersistedConfig): MutableDaemonConfig {
   const daemon = persisted.daemon ?? {};
   const git = daemon.git ?? {};
   const agents = persisted.agents ?? {};
   return {
     mcp: { enabled: true, injectIntoAgents: false },
-    usage: { enabled: usageEnabled(persisted) },
     browserTools: { enabled: daemon.browserTools?.enabled ?? false },
     providers: (agents.providers ?? {}) as MutableDaemonConfig["providers"],
     metadataGeneration: { providers: agents.metadataGeneration?.providers ?? [] },
@@ -1816,45 +1811,37 @@ describe("DaemonConfigStore speech settings", () => {
   });
 });
 
-test("usage is off until the user turns it on", () => {
-  const gangerHome = mkdtempSync(path.join(tmpdir(), "usage-default-"));
+test("an older config.json with the plan limits switch still loads, and loses the switch", async () => {
+  const gangerHome = mkdtempSync(path.join(tmpdir(), "usage-retired-"));
   try {
-    expect(loadConfig(gangerHome, { env: {} }).usageEnabled).toBe(false);
-    writeFileSync(path.join(gangerHome, "config.json"), JSON.stringify({ daemon: {} }));
-    expect(loadConfig(gangerHome, { env: {} }).usageEnabled).toBe(false);
+    const configPath = path.join(gangerHome, "config.json");
     writeFileSync(
-      path.join(gangerHome, "config.json"),
-      JSON.stringify({ daemon: { usage: { enabled: true } } }),
+      configPath,
+      JSON.stringify({
+        version: 1,
+        daemon: { listen: "127.0.0.1:6767", usage: { enabled: true } },
+      }),
     );
-    expect(loadConfig(gangerHome, { env: {} }).usageEnabled).toBe(true);
+    const loaded = loadPersistedConfig(gangerHome);
+    expect(loaded.daemon?.listen).toBe("127.0.0.1:6767");
+    expect(loaded.daemon).not.toHaveProperty("usage");
+
+    expect(await removeRetiredSettings(gangerHome)).toBe(true);
+    const saved = JSON.parse(readFileSync(configPath, "utf8"));
+    expect(saved.daemon).toEqual({ listen: "127.0.0.1:6767" });
+    expect(await removeRetiredSettings(gangerHome)).toBe(false);
   } finally {
     rmSync(gangerHome, { recursive: true, force: true });
   }
 });
 
-test("usage policy persists across restart and live reload", async () => {
-  const gangerHome = mkdtempSync(path.join(tmpdir(), "usage-policy-"));
+test("the plan limits switch is gone from the live settings", async () => {
+  const gangerHome = mkdtempSync(path.join(tmpdir(), "usage-patch-"));
   try {
-    const initial = reloadableConfig({});
-    const store = new DaemonConfigStore(gangerHome, initial, undefined, {
-      reloadSource: {
-        resolve: (persisted) => ({
-          mutable: reloadableConfig(persisted),
-          overrideControlledPaths: [],
-        }),
-      },
-    });
-    await store.patch({ usage: { enabled: false } });
-    expect(loadConfig(gangerHome, { env: {} }).usageEnabled).toBe(false);
-    const persisted = loadPersistedConfig(gangerHome);
-    const restarted = new DaemonConfigStore(gangerHome, reloadableConfig(persisted));
-    expect(restarted.get().usage).toEqual({ enabled: false });
-    writeFileSync(
-      path.join(gangerHome, "config.json"),
-      JSON.stringify({ daemon: { usage: { enabled: true } } }),
-    );
-    await store.reload();
-    expect(store.get().usage).toEqual({ enabled: true });
+    const store = new DaemonConfigStore(gangerHome, reloadableConfig({}));
+    await store.patch({ usage: { enabled: false } } as never);
+    expect(store.get()).not.toHaveProperty("usage");
+    expect(loadPersistedConfig(gangerHome).daemon ?? {}).not.toHaveProperty("usage");
   } finally {
     rmSync(gangerHome, { recursive: true, force: true });
   }

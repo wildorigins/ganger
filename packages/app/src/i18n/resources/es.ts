@@ -554,9 +554,7 @@ export const es: TranslationResources = {
       onThisPc: "En este PC",
       freeAndUnlimited: "Gratis y sin límites.",
       noHost: "No hay ningún PC con Ganger conectado.",
-      off: "La comprobación de uso está desactivada, así que Ganger no puede mostrar tus límites.",
       none: "Ningún agente con sesión iniciada informa todavía de sus límites.",
-      turnOn: "Activar",
       change: "Cambiar límites",
       close: "Cerrar límites del plan",
     },
@@ -2754,11 +2752,6 @@ export const es: TranslationResources = {
     },
   },
   providerUsage: {
-    checkUsage: "Consultar uso",
-    checkUsageHint: "Se aplica a {{host}} en todos los dispositivos",
-    off: "El uso está desactivado en {{host}}.",
-    turnOn: "Activar",
-
     options: "Configuración",
     refreshFailed: "No se pudo actualizar el uso",
     noHosts: "No hay hosts conectados",

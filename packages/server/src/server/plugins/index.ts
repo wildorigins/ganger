@@ -34,6 +34,7 @@ import {
   type ListUsageReportsOptions,
   UsageSourceRegistry,
 } from "./usage-sources/index.js";
+import { USAGE_SOURCE_NEEDS, isUsageSourceActive, type UsageGate } from "./usage-sources/needs.js";
 import type { PluginUsageSourceMetadata } from "./plugin-process-protocol.js";
 
 const BUILTIN_PROVIDER_ID_SET: ReadonlySet<string> = new Set(BUILTIN_PROVIDER_IDS);
@@ -70,6 +71,8 @@ interface PluginRuntimePort {
 
 interface PluginServiceDependencies {
   usageAgents?: AgentUsageLookup;
+  /** Which usage sources may run; without it every source may. */
+  usageGate?: UsageGate;
   settingsDirectory?: string;
   runtime?: PluginRuntimePort;
   managedSources?: ManagedPluginSources;
@@ -114,11 +117,16 @@ export class PluginService {
     private readonly dependencies: PluginServiceDependencies = {},
   ) {
     this.logger = logger.child({ module: "plugin-service" });
+    const gate = dependencies.usageGate;
     this.usageSources = new UsageSourceRegistry(
       Date.now,
       300_000,
       this.logger,
       dependencies.usageAgents,
+      undefined,
+      gate
+        ? (sourceId) => isUsageSourceActive(sourceId, gate, () => this.installedProviders(gate))
+        : undefined,
     );
     this.runtime =
       dependencies.runtime ??
@@ -204,20 +212,39 @@ export class PluginService {
     return [...this.providers.values()].sort((left, right) => left.id.localeCompare(right.id));
   }
 
-  // Usage sources call vendor APIs with the user's stored logins, so nothing reaches them
-  // until the user turns usage on, whichever caller asks.
-  private usageEnabled(): boolean {
-    return this.configStore.get().usage?.enabled === true;
+  private installed: { at: number; providers: Promise<readonly string[]> } | null = null;
+
+  // Each refresh asks every source whether it may run, so the answer is kept for a minute
+  // rather than looking for every agent's command again each time.
+  private installedProviders(gate: UsageGate): Promise<readonly string[]> {
+    const now = Date.now();
+    if (!this.installed || now - this.installed.at >= 60_000) {
+      const providers = gate.installedProviders().catch(() => [] as string[]);
+      this.installed = { at: now, providers };
+    }
+    return this.installed.providers;
   }
 
   async listUsageReports(options?: ListUsageReportsOptions) {
-    if (!this.usageEnabled()) return [];
     return this.usageSources.listReports(options);
   }
 
   async listLegacyUsage() {
-    if (!this.usageEnabled()) return { fetchedAt: new Date().toISOString(), providers: [] };
     return this.usageSources.listLegacyUsage();
+  }
+
+  /**
+   * Addresses of usage sources for tools Ganger does not run itself, while their sign-in is on
+   * this PC, so the network list shows them. The agents' own sources use addresses their agent
+   * has on the list already.
+   */
+  usageHosts(): Array<{ host: string; reason: string }> {
+    return this.usageSources.sourcesWithLogins().flatMap((sourceId) => {
+      const needs = USAGE_SOURCE_NEEDS[sourceId];
+      if (!needs || needs.providers.length > 0) return [];
+      const label = this.usageSources.sourceLabel(sourceId) ?? sourceId;
+      return needs.hosts.map((host) => ({ host, reason: `${label} plan limits` }));
+    });
   }
 
   subscribeProviderRegistrations(listener: () => void): () => void {

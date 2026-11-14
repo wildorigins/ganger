@@ -52,7 +52,7 @@ import {
 } from "./settings-pages/mcp-servers.js";
 import { createStorageService } from "./settings-pages/wiring.js";
 import { jobDefaultsFromSettings } from "@ganger/protocol/settings-pages";
-import { migrateConfigSecrets } from "./persisted-config.js";
+import { migrateConfigSecrets, removeRetiredSettings } from "./persisted-config.js";
 import { setTerminalNetworkHome } from "../terminal/terminal-network.js";
 import type { DaemonRuntimeConfig } from "./session/daemon/daemon-session.js";
 
@@ -68,6 +68,7 @@ async function startAgentNetwork(input: {
   listener: DaemonListener;
   daemonPort: number | null;
   logger: Logger;
+  listUsageHosts: () => Array<{ host: string; reason: string }>;
 }): Promise<AgentNetworkController | null> {
   const { daemonConfigStore, agentManager, settingsPages } = input;
   const controller = new AgentNetworkController({
@@ -82,6 +83,7 @@ async function startAgentNetwork(input: {
       ...apiKeyConnections(daemonConfigStore.get().providers ?? {}),
       ...onlineMcpServerAddresses(settingsPages.get().mcpServers),
     ],
+    listUsageHosts: input.listUsageHosts,
     agentTitle: (agentId) => agentManager.getAgent(agentId)?.config.title ?? null,
     logger: input.logger.child({ module: "agent-network" }),
   });
@@ -412,7 +414,6 @@ export interface GangerDaemonConfig {
   trustedProxies?: true | string[];
   mcpEnabled?: boolean;
   mcpInjectIntoAgents?: boolean;
-  usageEnabled?: boolean;
   browserToolsEnabled?: boolean;
   git?: {
     maxProcessesPerSecond: number;
@@ -560,7 +561,6 @@ function createInitialMutableDaemonConfig(config: ResolvedDaemonSettings): Mutab
     ...(config.providerCatalogRefreshTimeoutMs !== undefined
       ? { catalogRefreshTimeoutMs: config.providerCatalogRefreshTimeoutMs }
       : {}),
-    usage: { enabled: config.usageEnabled === true },
     browserTools: { enabled: config.browserToolsEnabled ?? false },
     providers,
     metadataGeneration: {
@@ -644,6 +644,14 @@ export async function createGangerDaemon(
       hasAgent: (id) => agentManager.getAgent(id) !== null,
       usageSession: (id) => agentManager.usageSession(id),
     },
+    usageGate: {
+      installedProviders: async () =>
+        (await agentManager.listProviderAvailability())
+          .filter((entry) => entry.available)
+          .map((entry) => entry.provider),
+      isTurnedOff: (host) =>
+        (daemonConfigStore.persistedDaemonSettings().network?.off ?? []).includes(host),
+    },
     managedSources: new ManagedPluginSources(config.gangerHome, {
       registries: config.pluginRegistries,
       defaultUrl: config.pluginRegistryUrl,
@@ -680,6 +688,9 @@ export async function createGangerDaemon(
   setTerminalNetworkHome(config.gangerHome);
   await migrateConfigSecrets(config.gangerHome, logger).catch((error: unknown) =>
     logger.warn({ err: error }, "Could not move API keys to the keyring"),
+  );
+  await removeRetiredSettings(config.gangerHome, logger).catch((error: unknown) =>
+    logger.warn({ err: error }, "Could not remove retired settings from config.json"),
   );
 
   const listenTarget = parseListenString(config.listen);
@@ -1755,6 +1766,7 @@ export async function createGangerDaemon(
               listener: daemonListener,
               daemonPort: boundListenTarget.type === "tcp" ? boundListenTarget.port : null,
               logger,
+              listUsageHosts: () => pluginRuntime.usageHosts(),
             });
             if (agentNetwork) daemonRuntimeConfig.agentNetwork = agentNetwork;
             // A server turned on or off changes the network list now, not at the next refresh.

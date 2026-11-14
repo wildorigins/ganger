@@ -65,7 +65,24 @@ export class UsageSourceRegistry {
     private readonly logger: Pick<Logger, "warn"> = { warn: console.warn },
     private readonly agents: AgentUsageLookup = { hasAgent: () => false, usageSession: () => null },
     private readonly deadlineMs = 20_000,
+    // Which sources may run now; see needs.ts.
+    private readonly isActive: (sourceId: string) => Promise<boolean> = async () => true,
   ) {}
+
+  sourceLabel(id: string): string | undefined {
+    return this.sources.get(id)?.label;
+  }
+
+  /** Sources that found a login on this PC the last time they looked. */
+  sourcesWithLogins(): string[] {
+    return [...new Set([...this.known.values()].map((report) => report.source.id))];
+  }
+
+  private async activeSources(): Promise<Set<string>> {
+    const ids = [...this.sources.keys()];
+    const active = await Promise.all(ids.map((id) => this.isActive(id).catch(() => false)));
+    return new Set(ids.filter((_id, index) => active[index]));
+  }
 
   register(source: UsageSource): void {
     if (this.sources.has(source.id)) throw new Error(`Duplicate usage source: ${source.id}`);
@@ -91,22 +108,23 @@ export class UsageSourceRegistry {
     if (options.agentId !== undefined && options.reportIds !== undefined)
       throw new Error("agentId and reportIds cannot be combined");
     this.pruneAgents();
+    const active = await this.activeSources();
     let ids: string[];
     let reports = this.known;
     if (options.agentId !== undefined) {
-      ids = await this.discoverAgent(options.agentId);
+      ids = await this.discoverAgent(options.agentId, active);
       reports = this.byAgent.get(options.agentId)?.reports ?? new Map();
     } else if (options.reportIds !== undefined) {
       ids = options.reportIds;
     } else {
-      this.defaults = await this.discover({ kind: "global" }, this.defaults);
+      this.defaults = await this.discover({ kind: "global" }, active, this.defaults);
       this.mergeKnown();
       ids = [...this.known.keys()];
     }
     return Promise.all(
       [...new Set(ids)].flatMap((id) => {
         const known = reports.get(id);
-        if (!known) return [];
+        if (!known || !active.has(known.source.id)) return [];
         return [
           this.fetchId(id, known, options.forceRefresh).then((entry) => {
             options.onReport?.(entry);
@@ -124,7 +142,7 @@ export class UsageSourceRegistry {
     this.mergeKnown();
   }
 
-  private async discoverAgent(agentId: string): Promise<string[]> {
+  private async discoverAgent(agentId: string, active: ReadonlySet<string>): Promise<string[]> {
     if (!this.agents.hasAgent(agentId)) throw new Error(`Unknown agent: ${agentId}`);
     const session = this.agents.usageSession(agentId);
     if (!session) {
@@ -138,12 +156,10 @@ export class UsageSourceRegistry {
       previous.provider === session.provider &&
       previous.model === session.model;
     if (sameScope) return [...previous.reports.keys()];
-    const reports = await this.discover({
-      kind: "session",
-      provider: session.provider,
-      model: session.model,
-      env: session.env,
-    });
+    const reports = await this.discover(
+      { kind: "session", provider: session.provider, model: session.model, env: session.env },
+      active,
+    );
     // A query that finishes after a resume must not publish the previous launch's mapping.
     if (this.agents.usageSession(agentId)?.sessionKey !== session.sessionKey) return [];
     this.byAgent.set(agentId, {
@@ -193,42 +209,45 @@ export class UsageSourceRegistry {
 
   private async discover(
     scope: UsageScope,
+    active: ReadonlySet<string>,
     previous: ReadonlyMap<string, KnownReport> = new Map(),
   ): Promise<Map<string, KnownReport>> {
     const discovered = await Promise.all(
-      [...this.sources.values()].map(async (source) => {
-        const reports = new Map<string, KnownReport>();
-        try {
-          const accounts = z
-            .array(
-              z.object({
-                key: z.string().regex(/^[A-Za-z0-9._-]{1,128}$/),
-                label: z.string().optional(),
-                harness: z.string().min(1).optional(),
-                input: z.json(),
-              }),
-            )
-            .parse(await source.discover(scope));
-          for (const account of accounts) {
-            const id = `${source.id}:${account.key}`;
-            const known = reports.get(id);
-            // COMPAT(usageLoginHarness): added in v0.11.0, remove after 2027-04-05 once plugin floor >= v0.11.0.
-            const login = { input: account.input, harness: account.harness ?? source.label };
-            if (known) {
-              if (!known.logins.some((existing) => loginKey(existing) === loginKey(login)))
-                known.logins.push(login);
-            } else reports.set(id, { source, logins: [login], label: account.label });
+      [...this.sources.values()]
+        .filter((source) => active.has(source.id))
+        .map(async (source) => {
+          const reports = new Map<string, KnownReport>();
+          try {
+            const accounts = z
+              .array(
+                z.object({
+                  key: z.string().regex(/^[A-Za-z0-9._-]{1,128}$/),
+                  label: z.string().optional(),
+                  harness: z.string().min(1).optional(),
+                  input: z.json(),
+                }),
+              )
+              .parse(await source.discover(scope));
+            for (const account of accounts) {
+              const id = `${source.id}:${account.key}`;
+              const known = reports.get(id);
+              // COMPAT(usageLoginHarness): added in v0.11.0, remove after 2027-04-05 once plugin floor >= v0.11.0.
+              const login = { input: account.input, harness: account.harness ?? source.label };
+              if (known) {
+                if (!known.logins.some((existing) => loginKey(existing) === loginKey(login)))
+                  known.logins.push(login);
+              } else reports.set(id, { source, logins: [login], label: account.label });
+            }
+          } catch (error) {
+            this.logger.warn({ sourceId: source.id, err: error }, "Usage source discovery failed");
+            // A failed store read does not confirm removal. Session discovery has no previous
+            // mapping because a resumed agent may use a different launch environment.
+            for (const [id, report] of previous) {
+              if (report.source === source) reports.set(id, report);
+            }
           }
-        } catch (error) {
-          this.logger.warn({ sourceId: source.id, err: error }, "Usage source discovery failed");
-          // A failed store read does not confirm removal. Session discovery has no previous
-          // mapping because a resumed agent may use a different launch environment.
-          for (const [id, report] of previous) {
-            if (report.source === source) reports.set(id, report);
-          }
-        }
-        return reports;
-      }),
+          return reports;
+        }),
     );
     const merged = new Map<string, KnownReport>();
     for (const reports of discovered) {

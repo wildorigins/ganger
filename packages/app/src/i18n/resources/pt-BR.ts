@@ -552,9 +552,7 @@ export const ptBR: TranslationResources = {
       onThisPc: "Neste PC",
       freeAndUnlimited: "Grátis e ilimitado.",
       noHost: "Nenhum PC com o Ganger está conectado.",
-      off: "A verificação de uso está desligada, então o Ganger não pode mostrar seus limites.",
       none: "Nenhum agente conectado informa seus limites ainda.",
-      turnOn: "Ligar",
       change: "Alterar limites",
       close: "Fechar limites do plano",
     },
@@ -2737,11 +2735,6 @@ export const ptBR: TranslationResources = {
     },
   },
   providerUsage: {
-    checkUsage: "Consultar uso",
-    checkUsageHint: "Aplica-se a {{host}} em todos os dispositivos",
-    off: "O uso está desativado em {{host}}.",
-    turnOn: "Ativar",
-
     options: "Configurações",
     refreshFailed: "Não foi possível atualizar o uso",
     noHosts: "Nenhum host conectado",

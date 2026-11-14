@@ -308,7 +308,6 @@ export const PersistedConfigSchema = z
           })
           .passthrough()
           .optional(),
-        usage: z.object({ enabled: z.boolean().optional() }).optional(),
         browserTools: z
           .object({
             enabled: z.boolean().optional(),
@@ -436,6 +435,44 @@ function isConfigRecord(value: unknown): value is Record<string, unknown> {
 
 function configRecord(value: unknown): Record<string, unknown> | undefined {
   return isConfigRecord(value) ? value : undefined;
+}
+
+/**
+ * Settings Ganger no longer has. They are dropped as config.json loads, so a file written
+ * by an older Ganger still loads, and removeRetiredSettings takes them out of the file.
+ * daemon.usage was the switch for plan limits, which are now always on.
+ */
+const RETIRED_DAEMON_SETTINGS = ["usage"] as const;
+
+function hasRetiredSettings(parsed: unknown): boolean {
+  const daemon = isConfigRecord(parsed) ? configRecord(parsed.daemon) : undefined;
+  return RETIRED_DAEMON_SETTINGS.some((key) => daemon !== undefined && key in daemon);
+}
+
+function dropRetiredSettings(parsed: unknown): unknown {
+  if (!hasRetiredSettings(parsed) || !isConfigRecord(parsed)) return parsed;
+  const root = structuredClone(parsed);
+  const daemon = configRecord(root.daemon);
+  for (const key of RETIRED_DAEMON_SETTINGS) delete daemon?.[key];
+  return root;
+}
+
+/** Takes settings Ganger no longer has out of config.json. Runs when the daemon starts. */
+export async function removeRetiredSettings(
+  gangerHome: string,
+  logger?: LoggerLike,
+): Promise<boolean> {
+  const configPath = getConfigPath(gangerHome);
+  let raw: string;
+  try {
+    raw = await readFile(configPath, "utf-8");
+  } catch {
+    return false;
+  }
+  if (!hasRetiredSettings(parseConfigText(raw))) return false;
+  await savePersistedConfigAsync(gangerHome, parseConfigFile(configPath, raw), logger);
+  getLogger(logger)?.info("Removed settings Ganger no longer uses from config.json");
+  return true;
 }
 
 // COMPAT(speechProviderConfig): added in v0.12.0, remove after 2027-04-26.
@@ -615,7 +652,9 @@ function parseConfigFile(configPath: string, raw: string, logger?: LoggerLike): 
     });
   }
 
-  const result = PersistedConfigSchema.safeParse(normalizeSpeechProviderConfig(parsed, logger));
+  const result = PersistedConfigSchema.safeParse(
+    dropRetiredSettings(normalizeSpeechProviderConfig(parsed, logger)),
+  );
   if (!result.success) {
     const issues = result.error.issues
       .map((i) => `  - ${i.path.join(".")}: ${i.message}`)

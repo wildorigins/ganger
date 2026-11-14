@@ -555,9 +555,7 @@ export const fr: TranslationResources = {
       onThisPc: "Sur ce PC",
       freeAndUnlimited: "Gratuit et illimité.",
       noHost: "Aucun PC exécutant Ganger n'est connecté.",
-      off: "Le suivi de l'utilisation est désactivé, Ganger ne peut donc pas afficher vos limites.",
       none: "Aucun agent connecté ne signale encore ses limites.",
-      turnOn: "Activer",
       change: "Modifier les limites",
       close: "Fermer les limites du forfait",
     },
@@ -2756,11 +2754,6 @@ export const fr: TranslationResources = {
     },
   },
   providerUsage: {
-    checkUsage: "Vérifier l’utilisation",
-    checkUsageHint: "S’applique à {{host}} sur tous les appareils",
-    off: "L’utilisation est désactivée sur {{host}}.",
-    turnOn: "Activer",
-
     options: "Paramètres",
     refreshFailed: "Impossible d’actualiser l’utilisation",
     noHosts: "Aucun hôte connecté",

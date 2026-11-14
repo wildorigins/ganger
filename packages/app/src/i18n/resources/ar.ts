@@ -543,9 +543,7 @@ export const ar: TranslationResources = {
       onThisPc: "على هذا الحاسوب",
       freeAndUnlimited: "مجاني وبلا حدود.",
       noHost: "لا يوجد حاسوب متصل يشغّل Ganger.",
-      off: "فحص الاستخدام متوقف، لذا لا يستطيع Ganger عرض حدودك.",
       none: "لا يوجد وكيل مسجّل الدخول يبلّغ عن حدوده بعد.",
-      turnOn: "تشغيل",
       change: "تغيير الحدود",
       close: "إغلاق حدود الخطة",
     },
@@ -2696,11 +2694,6 @@ export const ar: TranslationResources = {
     },
   },
   providerUsage: {
-    checkUsage: "التحقق من الاستخدام",
-    checkUsageHint: "ينطبق على {{host}} على جميع الأجهزة",
-    off: "التحقق من الاستخدام متوقف على {{host}}.",
-    turnOn: "تشغيل",
-
     options: "الإعدادات",
     refreshFailed: "تعذّر تحديث الاستخدام",
     noHosts: "لا توجد مضيفات متصلة",

@@ -104,9 +104,11 @@ export function hostMatches(pattern: string, host: string): boolean {
 export function defaultAllowedHosts(input: {
   providers: readonly string[];
   connections: ReadonlyArray<{ label: string; baseUrl: string }>;
+  usage?: readonly DefaultHost[];
 }): DefaultHost[] {
   const hosts: DefaultHost[] = [];
   for (const provider of input.providers) hosts.push(...(PROVIDER_HOSTS[provider] ?? []));
+  hosts.push(...(input.usage ?? []));
   for (const connection of input.connections) {
     try {
       const host = normalizeHostPattern(new URL(connection.baseUrl).hostname);
