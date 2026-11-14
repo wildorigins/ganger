@@ -1,3 +1,4 @@
+import os from "node:os";
 import path from "node:path";
 
 import { setAgentLaunchWrapper } from "../../utils/spawn.js";
@@ -18,7 +19,10 @@ import {
   buildAgentLaunch,
   detectSandbox,
   writeAgentNetworkRuntime,
+  buildMcpServerLaunch,
+  planSandboxFilesystem,
   writeSandboxEntry,
+  writeSandboxLauncher,
   writeSshHelper,
   type AgentNetworkRuntime,
   type SandboxStatus,
@@ -121,6 +125,12 @@ export class AgentNetworkController {
       bwrapPath: this.status.enforced ? this.status.bwrapPath : null,
       nodePath: process.execPath,
       entryPath: sandboxed ? await writeSandboxEntry(runtimeDir) : "",
+      ...(sandboxed
+        ? {
+            launcherPath: await writeSandboxLauncher(runtimeDir),
+            filesystem: await this.planFilesystem(),
+          }
+        : {}),
       sshHelperPath: process.platform === "win32" ? "" : await writeSshHelper(runtimeDir),
       proxyPort: this.proxy.port,
       proxySocket: this.proxy.socketPath,
@@ -196,6 +206,21 @@ export class AgentNetworkController {
     return this.getState();
   }
 
+  /**
+   * How an MCP server on this PC starts for an agent: in a sandbox of its own when this system
+   * has one, where only the job folder is writable.
+   */
+  mcpServerLaunch(server: { command: string; args: string[] }): {
+    command: string;
+    args: string[];
+  } {
+    return this.runtime ? buildMcpServerLaunch(this.runtime, server) : server;
+  }
+
+  private planFilesystem() {
+    return planSandboxFilesystem({ home: os.homedir(), gangerHome: this.options.gangerHome });
+  }
+
   /** Reads the list again now, after something it depends on changed. */
   async reload(): Promise<void> {
     await this.refresh();
@@ -217,6 +242,8 @@ export class AgentNetworkController {
 
   private async refresh(): Promise<void> {
     this.entries = resolveAllowList(await this.defaults(), this.options.readSettings());
+    // A folder made since the last look (an agent installed, say) gets its rule now.
+    if (this.runtime?.filesystem) this.runtime.filesystem = await this.planFilesystem();
     const runtime = this.currentRuntime();
     if (runtime)
       await writeAgentNetworkRuntime(this.options.gangerHome, runtime).catch(() => undefined);

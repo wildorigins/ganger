@@ -1043,7 +1043,9 @@ export async function createGangerDaemon(
     resolveGangerToolPolicy: (provider) =>
       resolveGangerToolPolicy(provider, daemonConfigStore.get().providers),
     userMcpServers: ({ labels }) =>
-      mcpServersForRole(settingsPages.get().mcpServers, agentRole(labels)),
+      mcpServersForRole(settingsPages.get().mcpServers, agentRole(labels), (server) =>
+        agentNetwork ? agentNetwork.mcpServerLaunch(server) : server,
+      ),
     logger,
   });
   const jobSupervisor = new JobSupervisor({

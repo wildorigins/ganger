@@ -827,6 +827,7 @@ export async function createTerminal(
     command: spawnCommand,
     args: spawnArgs,
     env: terminalEnv,
+    cwd,
   });
   const ptyProcess = pty.spawn(launch.command, launch.args, {
     name: "xterm-256color",

@@ -21,16 +21,21 @@ export function agentRole(labels: Record<string, string> | undefined): McpServer
 export function mcpServersForRole(
   servers: readonly UserMcpServer[],
   role: McpServerRole,
+  /** Puts a server on this PC in its own sandbox, when this system has one. */
+  sandbox: (server: { command: string; args: string[] }) => { command: string; args: string[] } = (
+    server,
+  ) => server,
 ): Record<string, McpServerConfig> {
   const result: Record<string, McpServerConfig> = {};
   for (const server of servers) {
     if (!server.enabled || !server.roles.includes(role)) continue;
     const transport = server.transport;
     if (transport.type === "stdio") {
+      const launch = sandbox({ command: transport.command, args: transport.args });
       result[server.name] = {
         type: "stdio",
-        command: transport.command,
-        ...(transport.args.length > 0 ? { args: transport.args } : {}),
+        command: launch.command,
+        ...(launch.args.length > 0 ? { args: launch.args } : {}),
         ...(Object.keys(transport.env).length > 0 ? { env: transport.env } : {}),
       };
     } else {

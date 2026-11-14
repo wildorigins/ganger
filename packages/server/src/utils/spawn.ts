@@ -19,6 +19,8 @@ export type AgentLaunchWrapper = (launch: {
   command: string;
   args: string[];
   env: NodeJS.ProcessEnv;
+  /** Where the agent starts; its checkout is the folder it may write. */
+  cwd?: string;
 }) => { command: string; args: string[]; env: NodeJS.ProcessEnv };
 
 let agentLaunchWrapper: AgentLaunchWrapper | null = null;
@@ -60,7 +62,12 @@ export function spawnProcess(
         );
   const launch =
     agentNetwork && agentLaunchWrapper
-      ? agentLaunchWrapper({ command, args, env: childEnv })
+      ? agentLaunchWrapper({
+          command,
+          args,
+          env: childEnv,
+          cwd: typeof spawnOptions.cwd === "string" ? spawnOptions.cwd : undefined,
+        })
       : { command, args, env: childEnv };
 
   return spawnCli(launch.command, launch.args, {

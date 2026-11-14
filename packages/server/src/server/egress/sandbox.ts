@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { findExecutableWithoutProbing } from "../../executable-resolution/executable-resolution.js";
@@ -22,12 +22,158 @@ export interface AgentNetworkRuntime {
   daemonSocket: string | null;
   /** Ports on this PC agents may use, such as a local model server, reached through the proxy. */
   localPorts: number[];
+  /** What agents may write, see and not see; absent in a file written before the rules existed. */
+  filesystem?: SandboxFilesystem | null;
+  /** The script that finds a job folder's git checkout and starts Bubblewrap with it writable. */
+  launcherPath?: string;
 }
 
 export interface Launch {
   command: string;
   args: string[];
   env: Record<string, string | undefined>;
+  /** Where the process starts; its git checkout is the one folder it may write. */
+  cwd?: string;
+}
+
+/**
+ * The filesystem as a sandboxed agent sees it. Everything is read-only except its job folder
+ * (the checkout it starts in, with the repository's git data), `/tmp` and `writable`. `hidden`
+ * paths show as empty, and `readOnly` puts a few paths inside them back, read-only.
+ */
+export interface SandboxFilesystem {
+  writable: string[];
+  hidden: Array<{ path: string; directory: boolean }>;
+  readOnly: string[];
+  /** For MCP servers on this PC: package caches they may fill, kept in a throwaway layer. */
+  scratch: string[];
+}
+
+/** What agent programs keep in the home folder, plus package manager caches. */
+const AGENT_WRITABLE_IN_HOME = [
+  ".claude",
+  ".claude.json",
+  ".codex",
+  ".gemini",
+  ".grok",
+  ".copilot",
+  ".config/github-copilot",
+  ".config/opencode",
+  ".local/share/opencode",
+  ".local/state/opencode",
+  ".pi",
+  ".omp",
+  ".cache",
+  ".npm",
+  ".yarn",
+  ".bun",
+  ".deno",
+  ".pnpm-store",
+  ".local/share/pnpm",
+  ".cargo/registry",
+  ".cargo/git",
+  "go/pkg",
+  ".m2",
+  ".gradle",
+  ".nuget",
+];
+
+/** Keys, keyrings, browser profiles and cloud credentials: agents never see them. */
+const HIDDEN_IN_HOME = [
+  ".ssh",
+  ".gnupg",
+  ".local/share/keyrings",
+  ".password-store",
+  ".pki",
+  ".git-credentials",
+  ".netrc",
+  ".aws",
+  ".azure",
+  ".config/gcloud",
+  ".kube",
+  ".docker",
+  ".mozilla",
+  ".config/google-chrome",
+  ".config/chromium",
+  ".config/BraveSoftware",
+  ".config/microsoft-edge",
+  ".config/vivaldi",
+  ".config/opera",
+  ".var/app/org.mozilla.firefox",
+  ".var/app/com.google.Chrome",
+  ".var/app/com.brave.Browser",
+  ".var/app/org.chromium.Chromium",
+  ".var/app/com.microsoft.Edge",
+];
+
+/** What git over SSH reads: which hosts are known and how to reach them, never the keys. */
+const READ_ONLY_IN_HOME = [".ssh/known_hosts", ".ssh/config"];
+
+/** Inside Ganger's own folder, which is hidden: the sockets and helpers agents run with. */
+const READ_ONLY_IN_GANGER_HOME = ["runtime", "local-credential", "cli-client-id", "server-id"];
+const WRITABLE_IN_GANGER_HOME = ["opencode-home"];
+
+const MCP_SCRATCH_IN_HOME = [".npm", ".cache", ".bun", ".local/share/pnpm"];
+
+type PathKind = "directory" | "file" | null;
+
+async function pathKind(target: string): Promise<PathKind> {
+  try {
+    const info = await lstat(target);
+    if (info.isDirectory()) return "directory";
+    return info.isFile() ? "file" : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The filesystem rules for this user. Only paths that exist are listed: Bubblewrap cannot make
+ * a mount point inside a read-only folder.
+ */
+export async function planSandboxFilesystem(input: {
+  home: string;
+  gangerHome: string;
+  kindOf?: (target: string) => Promise<PathKind>;
+}): Promise<SandboxFilesystem> {
+  const kindOf = input.kindOf ?? pathKind;
+  const inHome = (relative: string) => path.join(input.home, relative);
+  const inGanger = (relative: string) => path.join(input.gangerHome, relative);
+  const existing = async (paths: string[]) => {
+    const kinds = await Promise.all(paths.map(kindOf));
+    return paths.flatMap((target, index) => {
+      const kind = kinds[index];
+      return kind ? [{ path: target, directory: kind === "directory" }] : [];
+    });
+  };
+  const hidden = await existing([...HIDDEN_IN_HOME.map(inHome), input.gangerHome]);
+  const readOnly = await existing([
+    ...READ_ONLY_IN_HOME.map(inHome),
+    ...READ_ONLY_IN_GANGER_HOME.map(inGanger),
+  ]);
+  const writable = await existing([
+    ...AGENT_WRITABLE_IN_HOME.map(inHome),
+    ...WRITABLE_IN_GANGER_HOME.map(inGanger),
+  ]);
+  const scratch = await existing(MCP_SCRATCH_IN_HOME.map(inHome));
+  return {
+    hidden,
+    readOnly: readOnly.map((entry) => entry.path),
+    writable: writable.map((entry) => entry.path),
+    scratch: scratch.filter((entry) => entry.directory).map((entry) => entry.path),
+  };
+}
+
+/** Bubblewrap arguments for the filesystem, before the job folder is added. */
+export function filesystemArgs(filesystem: SandboxFilesystem): string[] {
+  const args = [...SANDBOX_FILESYSTEM_BASE, "--bind", "/tmp", "/tmp"];
+  for (const entry of filesystem.hidden) {
+    if (entry.directory) args.push("--tmpfs", entry.path);
+    else args.push("--ro-bind", "/dev/null", entry.path);
+  }
+  for (const target of filesystem.readOnly) args.push("--ro-bind", target, target);
+  for (const target of filesystem.writable) args.push("--bind", target, target);
+  return args;
 }
 
 const PROXY_VARIABLES = ["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"];
@@ -37,16 +183,23 @@ const NO_PROXY = "localhost,127.0.0.1,::1";
  * Only the network is the sandbox's own. Processes stay in the user's process
  * view, so dev servers started elsewhere can be seen and stopped from inside.
  */
-export const SANDBOX_BWRAP_ARGS = [
-  "--die-with-parent",
-  "--unshare-net",
-  "--bind",
+export const SANDBOX_BWRAP_ARGS = ["--die-with-parent", "--unshare-net"];
+
+/** The whole filesystem read-only, with devices and the process view as they are. */
+export const SANDBOX_FILESYSTEM_BASE = [
+  "--ro-bind",
   "/",
   "/",
   "--dev-bind",
   "/dev",
   "/dev",
+  "--bind",
+  "/proc",
+  "/proc",
 ];
+
+/** A runtime file from before the filesystem rules: the filesystem stays the user's own. */
+const SHARED_FILESYSTEM = ["--bind", "/", "/", "--dev-bind", "/dev", "/dev"];
 
 /**
  * Whether agents can be shut off from the network here. Needs Linux, bubblewrap
@@ -63,7 +216,8 @@ export async function detectSandbox(
   if (platform !== "linux") {
     return {
       enforced: false,
-      reason: "Blocking needs Linux. Here agents are only asked to use Ganger's list.",
+      reason:
+        "Blocking needs Linux. Here agents are only asked to use Ganger's list and stay in the job folder.",
     };
   }
   const bwrapPath = await (
@@ -72,14 +226,15 @@ export async function detectSandbox(
   if (!bwrapPath) {
     return {
       enforced: false,
-      reason: "Bubblewrap (bwrap) is not installed, so agents are only asked to use Ganger's list.",
+      reason:
+        "Bubblewrap (bwrap) is not installed, so agents are only asked to use Ganger's list and stay in the job folder.",
     };
   }
   const failure = await (options.tryRun ?? tryBwrap)(bwrapPath);
   if (failure) {
     return {
       enforced: false,
-      reason: `This system does not let Bubblewrap make a sandbox (${failure}), so agents are only asked to use Ganger's list.`,
+      reason: `This system does not let Bubblewrap make a sandbox (${failure}), so agents are only asked to use Ganger's list and stay in the job folder.`,
     };
   }
   return { enforced: true, bwrapPath };
@@ -89,7 +244,7 @@ function tryBwrap(bwrapPath: string): Promise<string | null> {
   return new Promise((resolve) => {
     execFile(
       bwrapPath,
-      [...SANDBOX_BWRAP_ARGS, "--", "/bin/sh", "-c", "exit 0"],
+      [...SANDBOX_BWRAP_ARGS, ...SANDBOX_FILESYSTEM_BASE, "--", "/bin/sh", "-c", "exit 0"],
       { timeout: 10_000 },
       (error, _stdout, stderr) => {
         if (!error) resolve(null);
@@ -145,22 +300,68 @@ export function buildAgentLaunch(
   // The shell starts the forwarder, waits until it listens, then becomes the
   // agent: the agent is Bubblewrap's own child, so it dies with the sandbox.
   const script = `${electronNode()}"$0" "$1" "$$" "$2" || exit 125; shift 2; exec "$@"`;
+  const inside = [
+    "--",
+    "/bin/sh",
+    "-c",
+    script,
+    runtime.nodePath,
+    runtime.entryPath,
+    JSON.stringify(spec),
+    launch.command,
+    ...launch.args,
+  ];
+  if (!runtime.filesystem || !runtime.launcherPath) {
+    return {
+      command: runtime.bwrapPath,
+      args: [...SANDBOX_BWRAP_ARGS, ...SHARED_FILESYSTEM, ...inside],
+      env,
+    };
+  }
+  // The launcher finds the job folder's checkout and git data, adds them writable, then runs
+  // Bubblewrap; the agent's own process tree never sees the rest of the disk as writable.
+  const folder = launch.env.GANGER_AGENT_CWD || launch.cwd || "";
   return {
-    command: runtime.bwrapPath,
+    command: "/bin/sh",
     args: [
+      runtime.launcherPath,
+      runtime.bwrapPath,
+      folder,
       ...SANDBOX_BWRAP_ARGS,
-      "--",
-      "/bin/sh",
-      "-c",
-      script,
-      runtime.nodePath,
-      runtime.entryPath,
-      JSON.stringify(spec),
-      launch.command,
-      ...launch.args,
+      ...filesystemArgs(runtime.filesystem),
+      ...inside,
     ],
     env,
   };
+}
+
+function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", `'"'"'`)}'`;
+}
+
+/**
+ * How an MCP server on this PC starts inside an agent's sandbox: in a sandbox of its own where
+ * only the folder it starts in (the job's) is writable. `/tmp` and package caches are private and
+ * thrown away when it stops. The network stays the agent's, already limited to the list.
+ */
+export function buildMcpServerLaunch(
+  runtime: Pick<AgentNetworkRuntime, "bwrapPath" | "filesystem">,
+  server: { command: string; args: string[] },
+): { command: string; args: string[] } {
+  if (!runtime.bwrapPath || !runtime.filesystem) return server;
+  const fixed = [
+    ...SANDBOX_FILESYSTEM_BASE,
+    "--tmpfs",
+    "/tmp",
+    ...runtime.filesystem.scratch.flatMap((target) => ["--tmpfs", target]),
+  ];
+  // The folder is where the agent starts the server, so the shell reads it then.
+  const command = [server.command, ...server.args].map(shellQuote).join(" ");
+  const script = [
+    'case "$PWD" in /|"$HOME") set -- ;; *) set -- --bind "$PWD" "$PWD" ;; esac',
+    `exec ${shellQuote(runtime.bwrapPath)} --die-with-parent ${fixed.map(shellQuote).join(" ")} "$@" -- ${command}`,
+  ].join("\n");
+  return { command: "/bin/sh", args: ["-c", script] };
 }
 
 function electronNode(): string {
@@ -312,6 +513,51 @@ export async function writeSandboxEntry(runtimeDir: string): Promise<string> {
   const entryPath = path.join(runtimeDir, "sandbox-entry.mjs");
   await writeFile(entryPath, SANDBOX_ENTRY_SOURCE, { mode: 0o644 });
   return entryPath;
+}
+
+/**
+ * Runs outside the sandbox, as the user: finds the git checkout the job folder belongs to and the
+ * repository's git data, which a commit writes to, then starts Bubblewrap with both writable. The
+ * repository's hooks and config stay read-only: they run outside any sandbox when you use git.
+ * Arguments: bwrap path, job folder (may be empty), then Bubblewrap's arguments.
+ */
+export const SANDBOX_LAUNCHER_SOURCE = `bwrap=$1
+folder=$2
+shift 2
+top=
+common=
+if [ -n "$folder" ] && [ -d "$folder" ]; then
+  top=$(git -C "$folder" rev-parse --show-toplevel 2>/dev/null) || top=
+  [ -n "$top" ] || top=$folder
+  common=$(git -C "$folder" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || common=
+fi
+count=$#
+index=0
+placed=0
+while [ "$index" -lt "$count" ]; do
+  arg=$1
+  shift
+  index=$((index + 1))
+  if [ "$placed" = 0 ] && [ "$arg" = "--" ]; then
+    placed=1
+    if [ -n "$top" ]; then set -- "$@" --bind "$top" "$top"; fi
+    if [ -n "$common" ]; then
+      set -- "$@" --bind "$common" "$common"
+      for locked in "$common/hooks" "$common/config"; do
+        if [ -e "$locked" ]; then set -- "$@" --ro-bind "$locked" "$locked"; fi
+      done
+    fi
+  fi
+  set -- "$@" "$arg"
+done
+exec "$bwrap" "$@"
+`;
+
+export async function writeSandboxLauncher(runtimeDir: string): Promise<string> {
+  await mkdir(runtimeDir, { recursive: true });
+  const launcherPath = path.join(runtimeDir, "sandbox-launch.sh");
+  await writeFile(launcherPath, SANDBOX_LAUNCHER_SOURCE, { mode: 0o644 });
+  return launcherPath;
 }
 
 export async function writeSshHelper(runtimeDir: string): Promise<string> {

@@ -16,11 +16,17 @@ export async function wrapTerminalLaunch(launch: {
   /** A Windows command line arrives as one string; it is left as it is. */
   args: string[] | string;
   env: Record<string, string>;
+  /** The terminal's folder: in the sandbox, the one folder it may write. */
+  cwd?: string;
 }): Promise<{ command: string; args: string[] | string; env: Record<string, string> }> {
   if (!gangerHome || typeof launch.args === "string") return launch;
   const runtime = await readAgentNetworkRuntime(gangerHome);
   if (!runtime) return launch;
-  const wrapped = buildAgentLaunch(runtime, { ...launch, args: launch.args }, "terminal");
+  const wrapped = buildAgentLaunch(
+    runtime,
+    { command: launch.command, args: launch.args, env: launch.env, cwd: launch.cwd },
+    "terminal",
+  );
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(wrapped.env)) {
     if (value !== undefined) env[key] = value;
