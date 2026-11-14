@@ -3737,7 +3737,6 @@ export const en = {
       context: "Context {{percent}}% used",
       send: "Send",
       attach: "Attach a file",
-      dictate: "Dictate",
       sendFailed: "Unable to send the message",
       readOne: "Read 1 file",
       readMany: "Read {{count}} files",

@@ -3650,7 +3650,6 @@ export const ja: TranslationResources = {
       context: "コンテキスト使用率 {{percent}}%",
       send: "送信",
       attach: "ファイルを添付",
-      dictate: "音声入力",
       sendFailed: "メッセージを送信できません",
       readOne: "1 個のファイルを読み込み",
       readMany: "{{count}} 個のファイルを読み込み",

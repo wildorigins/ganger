@@ -3665,7 +3665,6 @@ export const ru: TranslationResources = {
       context: "Контекст использован на {{percent}}%",
       send: "Отправить",
       attach: "Прикрепить файл",
-      dictate: "Диктовать",
       sendFailed: "Не удалось отправить сообщение",
       readOne: "Прочитан 1 файл",
       readMany: "Прочитано файлов: {{count}}",

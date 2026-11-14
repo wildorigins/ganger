@@ -3629,7 +3629,6 @@ export const ko: TranslationResources = {
       context: "컨텍스트 {{percent}}% 사용",
       send: "보내기",
       attach: "파일 첨부",
-      dictate: "받아쓰기",
       sendFailed: "메시지를 보낼 수 없습니다",
       readOne: "파일 1개를 읽음",
       readMany: "파일 {{count}}개를 읽음",

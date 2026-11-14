@@ -3657,7 +3657,6 @@ export const ptBR: TranslationResources = {
       context: "{{percent}}% do contexto usado",
       send: "Enviar",
       attach: "Anexar um arquivo",
-      dictate: "Ditar",
       sendFailed: "Não foi possível enviar a mensagem",
       readOne: "Leu 1 arquivo",
       readMany: "Leu {{count}} arquivos",

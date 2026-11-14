@@ -3563,7 +3563,6 @@ export const zhCN: TranslationResources = {
       context: "上下文已用 {{percent}}%",
       send: "发送",
       attach: "附加文件",
-      dictate: "听写",
       sendFailed: "无法发送消息",
       readOne: "读取了 1 个文件",
       readMany: "读取了 {{count}} 个文件",

@@ -3691,7 +3691,6 @@ export const fr: TranslationResources = {
       context: "Contexte utilisé à {{percent}} %",
       send: "Envoyer",
       attach: "Joindre un fichier",
-      dictate: "Dicter",
       sendFailed: "Impossible d'envoyer le message",
       readOne: "1 fichier lu",
       readMany: "{{count}} fichiers lus",

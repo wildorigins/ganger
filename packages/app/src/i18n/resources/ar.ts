@@ -3639,7 +3639,6 @@ export const ar: TranslationResources = {
       context: "استُخدم {{percent}}% من السياق",
       send: "إرسال",
       attach: "إرفاق ملف",
-      dictate: "إملاء",
       sendFailed: "تعذر إرسال الرسالة",
       readOne: "قرأ ملفًا واحدًا",
       readMany: "قرأ {{count}} ملفات",
