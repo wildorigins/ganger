@@ -35,6 +35,203 @@
           },
           "additionalProperties": false
         },
+        "jobDefaults": {
+          "description": "What a new job's agent may do (permissions: edit, run, install, commit, push, each allowed, ask or never) and its limits (maxRunningAgents, pausePlanAtPercent, stopAfterMinutes, stopAfterTokens, fallbackProvider).",
+          "type": "object",
+          "properties": {
+            "permissions": {
+              "type": "object",
+              "properties": {
+                "edit": {
+                  "type": "string",
+                  "enum": ["allowed", "ask", "never"]
+                },
+                "run": {
+                  "type": "string",
+                  "enum": ["allowed", "ask", "never"]
+                },
+                "install": {
+                  "type": "string",
+                  "enum": ["allowed", "ask", "never"]
+                },
+                "commit": {
+                  "type": "string",
+                  "enum": ["allowed", "ask", "never"]
+                },
+                "push": {
+                  "type": "string",
+                  "enum": ["allowed", "ask", "never"]
+                }
+              }
+            },
+            "maxRunningAgents": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "pausePlanAtPercent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "stopAfterMinutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "stopAfterTokens": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "fallbackProvider": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "mcpServers": {
+          "description": "MCP servers added in Ganger, and which job roles get each one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+              },
+              "description": {
+                "default": "",
+                "type": "string",
+                "maxLength": 200
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["planner", "worker", "reviewer"]
+                }
+              },
+              "transport": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "stdio"
+                      },
+                      "command": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "args": {
+                        "default": [],
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "env": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": ["type", "command"]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": ["http", "sse"]
+                      },
+                      "url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "headers": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": ["type", "url"]
+                  }
+                ]
+              }
+            },
+            "required": ["name", "enabled", "roles", "transport"]
+          }
+        },
+        "cleanup": {
+          "description": "How long job folders and chats are kept, and the space Ganger aims to use.",
+          "type": "object",
+          "properties": {
+            "mergedJobFolderDays": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "discardedJobDays": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chatHistoryDays": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "limitBytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        },
         "jobRoles": {
           "description": "The default provider and model for planning, working on and reviewing jobs.",
           "type": "object",

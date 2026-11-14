@@ -195,6 +195,11 @@ export class AgentNetworkController {
     return this.getState();
   }
 
+  /** Reads the list again now, after something it depends on changed. */
+  async reload(): Promise<void> {
+    await this.refresh();
+  }
+
   async stop(): Promise<void> {
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     setAgentLaunchWrapper(null);

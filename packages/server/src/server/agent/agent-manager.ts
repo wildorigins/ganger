@@ -23,7 +23,7 @@ import {
   PARENT_AGENT_ID_LABEL,
 } from "@ganger/protocol/agent-labels";
 import type { Logger } from "pino";
-import type { ToolPolicy } from "@ganger/protocol/agent-types";
+import type { McpServerConfig, ToolPolicy } from "@ganger/protocol/agent-types";
 import type { ProviderGangerToolsPolicy } from "@ganger/protocol/provider-config";
 import { z } from "zod";
 import type { TerminalManager } from "../../terminal/terminal-manager.js";
@@ -114,6 +114,8 @@ import { AgentBackgroundWorkStore, type AgentBackgroundWorkItem } from "./backgr
 import { withTimeout } from "../../utils/promise-timeout.js";
 import { buildSessionConfig, extractAttention } from "../persistence-hooks.js";
 
+/** The owner named for MCP servers the user added under Settings, MCP servers. */
+const USER_MCP_OWNER = "Ganger settings";
 const RELOAD_SESSION_CLOSE_TIMEOUT_MS = 3_000;
 const INTERRUPT_SESSION_TIMEOUT_MS = 2_000;
 const IMPORTABLE_SESSION_LIST_TIMEOUT_MS = 90_000;
@@ -390,6 +392,8 @@ export interface AgentManagerOptions {
   gangerToolsEnabled?: boolean;
   gangerToolCatalogFactory?: GangerToolCatalogFactory;
   resolveGangerToolPolicy?: (provider: AgentProvider) => ProviderGangerToolsPolicy | undefined;
+  /** MCP servers the user added in Ganger for an agent with these labels. */
+  userMcpServers?: (input: { labels: Record<string, string> }) => Record<string, McpServerConfig>;
   appendSystemPrompt?: string;
   agentStreamCoalesceWindowMs?: number;
   rescueTimeouts?: AgentManagerRescueTimeouts;
@@ -878,6 +882,7 @@ export class AgentManager {
   private readonly resolveGangerToolPolicy: (
     provider: AgentProvider,
   ) => ProviderGangerToolsPolicy | undefined;
+  private readonly userMcpServers: AgentManagerOptions["userMcpServers"];
   private appendSystemPrompt: string;
   private permissionPolicy: PermissionPolicy | null = null;
   private createConfigPolicy: CreateConfigPolicy | null = null;
@@ -902,6 +907,7 @@ export class AgentManager {
     this.mcpAuthToken = options?.mcpAuthToken ?? null;
     this.configureGangerTools(options);
     this.resolveGangerToolPolicy = options.resolveGangerToolPolicy ?? (() => undefined);
+    this.userMcpServers = options.userMcpServers;
     this.appendSystemPrompt = options.appendSystemPrompt ?? "";
     this.logger = options.logger.child({ module: "agent", component: "agent-manager" });
     this.rescueTimeouts = {
@@ -6169,8 +6175,7 @@ export class AgentManager {
     }
     const context: AgentLaunchContext = {
       agentId,
-      mcpServers,
-      mcpServerOwners,
+      ...this.withUserMcpServers(client, opening, { mcpServers, mcpServerOwners }),
       env: {
         ...env,
         ...agentIdentityEnv({ agentId, cwd, opening }),
@@ -6199,6 +6204,31 @@ export class AgentManager {
     return context;
   }
 
+  /** Adds the MCP servers the user gave this agent's role under Settings. */
+  private withUserMcpServers(
+    client: AgentClient,
+    opening:
+      | { purpose?: PluginSessionOpenRequest["purpose"]; labels?: Record<string, string> }
+      | undefined,
+    current: Pick<AgentLaunchContext, "mcpServers" | "mcpServerOwners">,
+  ): Pick<AgentLaunchContext, "mcpServers" | "mcpServerOwners"> {
+    const interactive = (opening?.purpose ?? "interactive") === "interactive";
+    if (!interactive || !client.capabilities.supportsMcpServers || !this.userMcpServers) {
+      return current;
+    }
+    const userServers = this.userMcpServers({ labels: opening?.labels ?? {} });
+    const names = Object.keys(userServers);
+    if (names.length === 0) return current;
+    // A plugin's server of the same name wins: the plugin was installed for it on purpose.
+    return {
+      mcpServers: { ...userServers, ...current.mcpServers },
+      mcpServerOwners: {
+        ...Object.fromEntries(names.map((name) => [name, USER_MCP_OWNER])),
+        ...current.mcpServerOwners,
+      },
+    };
+  }
+
   private resolveProviderLaunchConfig(
     launchConfig: AgentSessionConfig,
     launchContext: AgentLaunchContext,
@@ -6206,8 +6236,18 @@ export class AgentManager {
     const savedServerNames = new Set(
       Object.keys(stripInternalGangerMcpServer(launchConfig).mcpServers ?? {}),
     );
-    for (const name of Object.keys(launchContext.mcpServers ?? {})) {
+    let contextServers = launchContext.mcpServers ?? {};
+    for (const name of Object.keys(contextServers)) {
       const owner = launchContext.mcpServerOwners?.[name];
+      // The agent's own saved server of the same name stays; the settings copy steps aside.
+      if (
+        owner === USER_MCP_OWNER &&
+        (name === GANGER_MCP_SERVER_NAME || savedServerNames.has(name))
+      ) {
+        const { [name]: _dropped, ...rest } = contextServers;
+        contextServers = rest;
+        continue;
+      }
       if (name === GANGER_MCP_SERVER_NAME || savedServerNames.has(name)) {
         const existingOwner = savedServerNames.has(name)
           ? "agent saved configuration"
@@ -6216,10 +6256,10 @@ export class AgentManager {
       }
     }
     const merged =
-      Object.keys(launchContext.mcpServers ?? {}).length > 0
+      Object.keys(contextServers).length > 0
         ? {
             ...launchConfig,
-            mcpServers: { ...launchConfig.mcpServers, ...launchContext.mcpServers },
+            mcpServers: { ...launchConfig.mcpServers, ...contextServers },
           }
         : launchConfig;
     return launchContext.gangerTools ? stripInternalGangerMcpServer(merged) : merged;

@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -181,4 +182,99 @@ async function anyExecutableOnPath(executables: string[]): Promise<boolean> {
     if (await findExecutableWithoutProbing(name, { cwd: os.homedir() })) return true;
   }
   return false;
+}
+
+/**
+ * How each model server is started without its window: Ollama's own server, LM Studio's `lms`
+ * command (on PATH, or where LM Studio puts it in the home folder).
+ */
+const START_COMMANDS: Record<string, Array<{ command: string; args: string[] }>> = {
+  ollama: [{ command: "ollama", args: ["serve"] }],
+  lmstudio: [
+    { command: "lms", args: ["server", "start"] },
+    { command: path.join(os.homedir(), ".lmstudio", "bin", "lms"), args: ["server", "start"] },
+    {
+      command: path.join(
+        os.homedir(),
+        ".var",
+        "app",
+        "ai.lmstudio.lm-studio",
+        ".lmstudio",
+        "bin",
+        "lms",
+      ),
+      args: ["server", "start"],
+    },
+  ],
+};
+
+const START_WAIT_MS = 10_000;
+
+async function resolveStartCommand(
+  runtimeId: string,
+): Promise<{ command: string; args: string[] } | null> {
+  for (const candidate of START_COMMANDS[runtimeId] ?? []) {
+    if (path.isAbsolute(candidate.command)) {
+      if (
+        await access(candidate.command).then(
+          () => true,
+          () => false,
+        )
+      )
+        return candidate;
+      continue;
+    }
+    const found = await findExecutableWithoutProbing(candidate.command, { cwd: os.homedir() });
+    if (found) return { command: found, args: candidate.args };
+  }
+  return null;
+}
+
+/**
+ * Starts a model server on this PC and waits for it to answer. The server keeps running on its
+ * own; Ganger does not stop it when it closes.
+ */
+export async function startLocalModelRuntime(
+  runtimeId: string,
+  options: {
+    spawnImpl?: typeof spawn;
+    fetchImpl?: FetchLike;
+    waitMs?: number;
+  } = {},
+): Promise<{ running: boolean; error: string | null }> {
+  const runtime = LOCAL_MODEL_RUNTIMES.find((candidate) => candidate.id === runtimeId);
+  if (!runtime) return { running: false, error: "Ganger does not know that model server." };
+  const start = await resolveStartCommand(runtimeId);
+  if (!start) {
+    return {
+      running: false,
+      error: `Ganger could not find a way to start ${runtime.label}. Start it from its own window.`,
+    };
+  }
+  const spawnProcess = options.spawnImpl ?? spawn;
+  try {
+    const child = spawnProcess(start.command, start.args, {
+      cwd: os.homedir(),
+      detached: true,
+      stdio: "ignore",
+    });
+    child.on("error", () => undefined);
+    child.unref();
+  } catch (error) {
+    return { running: false, error: error instanceof Error ? error.message : String(error) };
+  }
+  const deadline = Date.now() + (options.waitMs ?? START_WAIT_MS);
+  while (Date.now() < deadline) {
+    const models = await listOpenAiCompatibleModels({
+      baseUrl: runtime.baseUrl,
+      fetchImpl: options.fetchImpl,
+      timeoutMs: LOCAL_PROBE_TIMEOUT_MS,
+    }).catch(() => null);
+    if (models !== null) return { running: true, error: null };
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  return {
+    running: false,
+    error: `${runtime.label} did not start. Try starting it from its window.`,
+  };
 }

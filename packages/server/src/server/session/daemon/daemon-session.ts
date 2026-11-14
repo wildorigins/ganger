@@ -8,6 +8,9 @@ import type { DeviceAccessController, DeviceAccessState } from "../../device-acc
 import type { AgentNetworkController } from "../../egress/controller.js";
 import type { JobRoles } from "@ganger/protocol/messages";
 import type { JobState } from "@ganger/protocol/jobs";
+import { startLocalModelRuntime } from "../../api-connections.js";
+import type { SettingsPagesStore } from "../../settings-pages/settings-store.js";
+import type { StorageService } from "../../settings-pages/storage.js";
 import {
   collectDaemonDiagnostics,
   type DaemonWebSocketRuntimeDiagnosticSnapshot,
@@ -31,6 +34,8 @@ export interface DaemonRuntimeConfig {
   agentNetwork?: AgentNetworkController;
   jobRoles?: JobRolesStore;
   jobs?: JobsService;
+  settingsPages?: SettingsPagesStore;
+  storage?: StorageService;
 }
 
 /** What the job view reads and changes about one job. */
@@ -391,6 +396,86 @@ export class DaemonSession {
     this.host.emit({
       type: "job.restore_checkpoint.response",
       payload: { requestId: msg.requestId, agentId: msg.agentId, state, error },
+    });
+  }
+
+  async handleGetSettingsPagesRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.settings_pages.get.request" }>,
+  ): Promise<void> {
+    const store = this.daemonRuntimeConfig?.settingsPages;
+    if (!store) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    this.host.emit({
+      type: "daemon.settings_pages.get.response",
+      payload: { requestId: msg.requestId, settings: store.get() },
+    });
+  }
+
+  async handleSetSettingsPagesRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.settings_pages.set.request" }>,
+  ): Promise<void> {
+    const store = this.daemonRuntimeConfig?.settingsPages;
+    if (!store) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    let error: string | null = null;
+    let settings = store.get();
+    try {
+      settings = await store.set(msg.patch);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    }
+    this.host.emit({
+      type: "daemon.settings_pages.set.response",
+      payload: { requestId: msg.requestId, settings, error },
+    });
+  }
+
+  async handleGetStorageUsageRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.storage.get_usage.request" }>,
+  ): Promise<void> {
+    const storage = this.daemonRuntimeConfig?.storage;
+    if (!storage) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    this.host.emit({
+      type: "daemon.storage.get_usage.response",
+      payload: { requestId: msg.requestId, usage: await storage.usage() },
+    });
+  }
+
+  async handleStorageCleanUpRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.storage.clean_up.request" }>,
+  ): Promise<void> {
+    const storage = this.daemonRuntimeConfig?.storage;
+    if (!storage) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    let error: string | null = null;
+    let result = { freedBytes: 0, removed: 0 };
+    try {
+      result = await storage.cleanUp();
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    }
+    this.host.emit({
+      type: "daemon.storage.clean_up.response",
+      payload: { requestId: msg.requestId, usage: await storage.usage(), ...result, error },
+    });
+  }
+
+  async handleStartLocalRuntimeRequest(
+    msg: Extract<SessionInboundMessage, { type: "providers.local.start_runtime.request" }>,
+  ): Promise<void> {
+    const result = await startLocalModelRuntime(msg.runtimeId);
+    this.host.emit({
+      type: "providers.local.start_runtime.response",
+      payload: { requestId: msg.requestId, ...result },
     });
   }
 

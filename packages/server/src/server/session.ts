@@ -3211,6 +3211,16 @@ export class Session {
         return this.handleListOpenAiCompatibleModels(msg);
       case "providers.local.list_runtimes.request":
         return this.handleListLocalModelRuntimes(msg);
+      case "providers.local.start_runtime.request":
+        return this.daemonSession.handleStartLocalRuntimeRequest(msg);
+      case "daemon.settings_pages.get.request":
+        return this.daemonSession.handleGetSettingsPagesRequest(msg);
+      case "daemon.settings_pages.set.request":
+        return this.daemonSession.handleSetSettingsPagesRequest(msg);
+      case "daemon.storage.get_usage.request":
+        return this.daemonSession.handleGetStorageUsageRequest(msg);
+      case "daemon.storage.clean_up.request":
+        return this.daemonSession.handleStorageCleanUpRequest(msg);
       default:
         return undefined;
     }

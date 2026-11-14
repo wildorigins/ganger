@@ -2047,6 +2047,8 @@ export class VoiceAssistantWebSocketServer {
         jobReview: true,
         // COMPAT(jobs): added in v0.16.0, remove gate after 2027-11-14.
         jobs: this.daemonRuntimeConfig?.jobs !== undefined,
+        // COMPAT(settingsPages): added in v0.16.0, remove gate after 2027-11-14.
+        settingsPages: this.daemonRuntimeConfig?.settingsPages !== undefined,
         // COMPAT(speechSettings): added in v0.12.0, remove gate after 2027-04-18.
         speechSettings: true,
         // COMPAT(plugins): added in v0.3.0, remove gate after 2027-08-07.

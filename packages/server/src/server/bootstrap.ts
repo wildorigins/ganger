@@ -34,6 +34,16 @@ import { DeviceAccessController } from "./device-access-controller.js";
 import { AgentNetworkController, apiKeyConnections } from "./egress/controller.js";
 import { createJobRolesStore } from "./job-roles.js";
 import { JobSupervisor } from "./jobs/job-supervisor.js";
+import {
+  createSettingsPagesStore,
+  type SettingsPagesStore,
+} from "./settings-pages/settings-store.js";
+import {
+  agentRole,
+  mcpServersForRole,
+  onlineMcpServerAddresses,
+} from "./settings-pages/mcp-servers.js";
+import { createStorageService } from "./settings-pages/wiring.js";
 import { migrateConfigSecrets } from "./persisted-config.js";
 import { setTerminalNetworkHome } from "../terminal/terminal-network.js";
 import type { DaemonRuntimeConfig } from "./session/daemon/daemon-session.js";
@@ -45,12 +55,13 @@ import type { DaemonRuntimeConfig } from "./session/daemon/daemon-session.js";
 async function startAgentNetwork(input: {
   gangerHome: string;
   daemonConfigStore: DaemonConfigStore;
+  settingsPages: SettingsPagesStore;
   agentManager: AgentManager;
   listener: DaemonListener;
   daemonPort: number | null;
   logger: Logger;
 }): Promise<AgentNetworkController | null> {
-  const { daemonConfigStore, agentManager } = input;
+  const { daemonConfigStore, agentManager, settingsPages } = input;
   const controller = new AgentNetworkController({
     gangerHome: input.gangerHome,
     readSettings: () => daemonConfigStore.persistedDaemonSettings().network ?? {},
@@ -59,7 +70,10 @@ async function startAgentNetwork(input: {
       (await agentManager.listProviderAvailability())
         .filter((entry) => entry.available)
         .map((entry) => entry.provider),
-    listConnections: () => apiKeyConnections(daemonConfigStore.get().providers ?? {}),
+    listConnections: () => [
+      ...apiKeyConnections(daemonConfigStore.get().providers ?? {}),
+      ...onlineMcpServerAddresses(settingsPages.get().mcpServers),
+    ],
     agentTitle: (agentId) => agentManager.getAgent(agentId)?.config.title ?? null,
     logger: input.logger.child({ module: "agent-network" }),
   });
@@ -893,12 +907,14 @@ export async function createGangerDaemon(
     },
     logger,
   });
+  const settingsPages = createSettingsPagesStore(daemonConfigStore);
   const daemonRuntimeConfig: DaemonRuntimeConfig = {
     listen: formatListenTarget(listenTarget),
     worktreesRoot: config.worktreesRoot,
     desktopManaged: config.desktopManaged === true,
     deviceAccess,
     jobRoles: createJobRolesStore(daemonConfigStore),
+    settingsPages,
   };
   let agentNetwork: AgentNetworkController | null = null;
 
@@ -927,6 +943,15 @@ export async function createGangerDaemon(
     path.join(config.gangerHome, "projects", "workspaces.json"),
     logger,
   );
+  const storageService = createStorageService({
+    gangerHome: config.gangerHome,
+    worktreesRoot: config.worktreesRoot,
+    settingsPages,
+    workspaceRegistry,
+    agentStorage,
+    logger,
+  });
+  daemonRuntimeConfig.storage = storageService;
   const workspaceLabelService = createWorkspaceLabelService({
     gangerHome: config.gangerHome,
     workspaceRegistry,
@@ -1016,6 +1041,8 @@ export async function createGangerDaemon(
     mcpAuthToken: agentMcpAuthToken,
     resolveGangerToolPolicy: (provider) =>
       resolveGangerToolPolicy(provider, daemonConfigStore.get().providers),
+    userMcpServers: ({ labels }) =>
+      mcpServersForRole(settingsPages.get().mcpServers, agentRole(labels)),
     logger,
   });
   const jobSupervisor = new JobSupervisor({
@@ -1679,12 +1706,16 @@ export async function createGangerDaemon(
             agentNetwork = await startAgentNetwork({
               gangerHome: config.gangerHome,
               daemonConfigStore,
+              settingsPages,
               agentManager,
               listener: daemonListener,
               daemonPort: boundListenTarget.type === "tcp" ? boundListenTarget.port : null,
               logger,
             });
             if (agentNetwork) daemonRuntimeConfig.agentNetwork = agentNetwork;
+            // A server turned on or off changes the network list now, not at the next refresh.
+            settingsPages.onChange(() => void agentNetwork?.reload());
+            storageService.start();
             const mcpBaseUrl = createAgentMcpBaseUrl(boundListenTarget);
             agentMcpBaseUrl =
               !mcpEnabled || config.mcpInjectIntoAgents === false ? null : mcpBaseUrl;
@@ -1895,6 +1926,7 @@ export async function createGangerDaemon(
     // upgraded WS sockets in the closing handshake, or HTTP keep-alive
     // sockets in CLOSE_WAIT). closeIdleConnections() does not catch
     // upgraded sockets, so we use closeAllConnections() here.
+    storageService.stop();
     await agentNetwork?.stop();
     await daemonListener.close();
     httpServer.closeAllConnections();

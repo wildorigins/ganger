@@ -3572,6 +3572,60 @@ test("createAgent persists workspaceId on the stored record and emits it in the 
   }
 });
 
+test("createAgent gives an agent the MCP servers added for its role, without saving them", async () => {
+  const workdir = mkdtempSync(join(tmpdir(), "agent-manager-test-"));
+  const storage = new AgentStorage(join(workdir, "agents"), logger);
+
+  class CaptureClient extends TestAgentClient {
+    override readonly capabilities = { ...TEST_CAPABILITIES, supportsMcpServers: true };
+    lastConfig: AgentSessionConfig | null = null;
+
+    override async createSession(config: AgentSessionConfig): Promise<AgentSession> {
+      this.lastConfig = config;
+      return new McpCapableTestAgentSession(config);
+    }
+  }
+
+  const client = new CaptureClient();
+  const seenLabels: Array<Record<string, string>> = [];
+  const manager = new AgentManager({
+    clients: { codex: client },
+    registry: storage,
+    logger,
+    idFactory: () => "00000000-0000-4000-8000-000000000150",
+    userMcpServers: ({ labels }) => {
+      seenLabels.push(labels);
+      return labels["ganger-planner"]
+        ? { github: { type: "stdio", command: "github-mcp" } }
+        : { playwright: { type: "stdio", command: "playwright-mcp" } };
+    },
+  });
+
+  try {
+    const snapshot = await manager.createAgent(
+      {
+        provider: "codex",
+        cwd: workdir,
+        mcpServers: { playwright: { type: "stdio", command: "own-playwright" } },
+      },
+      undefined,
+      { workspaceId: undefined, labels: { "ganger-planner": "1" } },
+    );
+
+    expect(seenLabels).toEqual([{ "ganger-planner": "1" }]);
+    expect(client.lastConfig?.mcpServers).toEqual({
+      playwright: { type: "stdio", command: "own-playwright" },
+      github: { type: "stdio", command: "github-mcp" },
+    });
+    const stored = await storage.get(snapshot.id);
+    expect(stored?.config?.mcpServers).toEqual({
+      playwright: { type: "stdio", command: "own-playwright" },
+    });
+  } finally {
+    rmSync(workdir, { recursive: true, force: true });
+  }
+});
+
 test("createAgent injects ganger MCP server only into provider launch config", async () => {
   const workdir = mkdtempSync(join(tmpdir(), "agent-manager-test-"));
   const storagePath = join(workdir, "agents");

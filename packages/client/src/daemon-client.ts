@@ -28,6 +28,11 @@ import {
 } from "./connection/index.js";
 import { CreationClient } from "./creation/index.js";
 import type { CreationSnapshot } from "@ganger/protocol/messages";
+import type {
+  SettingsPagesPatch,
+  SettingsPagesState,
+  StorageUsage,
+} from "@ganger/protocol/settings-pages";
 import type { JsonValue } from "@ganger/protocol/agent-types";
 import type { z } from "zod";
 import type { SessionEventSubscription } from "@ganger/protocol/messages";
@@ -6183,6 +6188,81 @@ export class DaemonClient {
     });
   }
 
+  /** Starts a model server found on this PC, such as Ollama or LM Studio. */
+  async startLocalModelRuntime(
+    runtimeId: string,
+  ): Promise<{ running: boolean; error: string | null }> {
+    this.requireFeature("settingsPages", "Update the host to start model servers from Ganger.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "providers.local.start_runtime.response",
+      { running: boolean; error: string | null }
+    >({
+      message: { type: "providers.local.start_runtime.request", runtimeId },
+      timeout: 30_000,
+      selectPayload: (payload) => ({ running: payload.running, error: payload.error }),
+    });
+  }
+
+  /** Job defaults, MCP servers and clean-up rules from the Settings pages. */
+  async getSettingsPages(): Promise<SettingsPagesState> {
+    this.requireFeature("settingsPages", "Update the host to change these settings.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.settings_pages.get.response",
+      SettingsPagesState
+    >({
+      message: { type: "daemon.settings_pages.get.request" },
+      selectPayload: (payload) => payload.settings,
+    });
+  }
+
+  async setSettingsPages(
+    patch: SettingsPagesPatch,
+  ): Promise<{ settings: SettingsPagesState; error: string | null }> {
+    this.requireFeature("settingsPages", "Update the host to change these settings.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.settings_pages.set.response",
+      { settings: SettingsPagesState; error: string | null }
+    >({
+      message: { type: "daemon.settings_pages.set.request", patch },
+      selectPayload: (payload) => ({ settings: payload.settings, error: payload.error }),
+    });
+  }
+
+  /** What Ganger stores on the host and how much space it takes. */
+  async getStorageUsage(): Promise<StorageUsage> {
+    this.requireFeature("settingsPages", "Update the host to see what Ganger stores.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.storage.get_usage.response",
+      StorageUsage
+    >({
+      message: { type: "daemon.storage.get_usage.request" },
+      timeout: 120_000,
+      selectPayload: (payload) => payload.usage,
+    });
+  }
+
+  async cleanUpStorage(): Promise<{
+    usage: StorageUsage;
+    freedBytes: number;
+    removed: number;
+    error: string | null;
+  }> {
+    this.requireFeature("settingsPages", "Update the host to clean up from Ganger.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.storage.clean_up.response",
+      { usage: StorageUsage; freedBytes: number; removed: number; error: string | null }
+    >({
+      message: { type: "daemon.storage.clean_up.request" },
+      timeout: 600_000,
+      selectPayload: (payload) => ({
+        usage: payload.usage,
+        freedBytes: payload.freedBytes,
+        removed: payload.removed,
+        error: payload.error,
+      }),
+    });
+  }
+
   async getDaemonPairingOffer(
     options?: DaemonPairingOfferOptions,
   ): Promise<DaemonPairingOfferPayload> {
@@ -7363,10 +7443,11 @@ export class DaemonClient {
       | "agentEgress"
       | "jobRoles"
       | "jobReview"
-      | "jobs",
+      | "jobs"
+      | "settingsPages",
     message: string,
   ): void {
-    // COMPAT(deviceAccess, apiKeyConnections, agentEgress, jobRoles, jobReview, jobs): added in v0.16.0, remove gate after 2027-11-14.
+    // COMPAT(deviceAccess, apiKeyConnections, agentEgress, jobRoles, jobReview, jobs, settingsPages): added in v0.16.0, remove gate after 2027-11-14.
     if (this.lastServerInfoMessage?.features?.[feature] !== true) throw new Error(message);
   }
 

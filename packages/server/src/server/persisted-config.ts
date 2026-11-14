@@ -23,6 +23,11 @@ import { PluginIdSchema, PluginSourceSchema } from "@ganger/protocol/plugin-conf
 import { TerminalProfileSchema } from "@ganger/protocol/terminal-profile";
 import { NotificationSettingsWireSchema } from "@ganger/protocol/notification-settings";
 import { GangerServicePortAllocationSchema } from "@ganger/protocol/ganger-config-schema";
+import {
+  CleanupSettingsSchema,
+  JobDefaultsPatchSchema,
+  UserMcpServerSchema,
+} from "@ganger/protocol/settings-pages";
 
 export const LogLevelSchema = z.enum(["trace", "debug", "info", "warn", "error", "fatal"]);
 export const LogFormatSchema = z.enum(["pretty", "json"]);
@@ -269,6 +274,16 @@ export const PersistedConfigSchema = z
           })
           .strict()
           .optional(),
+        jobDefaults: JobDefaultsPatchSchema.optional().describe(
+          "What a new job's agent may do (permissions: edit, run, install, commit, push, each allowed, ask or never) and its limits (maxRunningAgents, pausePlanAtPercent, stopAfterMinutes, stopAfterTokens, fallbackProvider).",
+        ),
+        mcpServers: z
+          .array(UserMcpServerSchema)
+          .optional()
+          .describe("MCP servers added in Ganger, and which job roles get each one."),
+        cleanup: CleanupSettingsSchema.partial()
+          .optional()
+          .describe("How long job folders and chats are kept, and the space Ganger aims to use."),
         jobRoles: z
           .object({
             planner: JobRoleSchema.optional(),

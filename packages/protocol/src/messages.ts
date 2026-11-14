@@ -38,6 +38,18 @@ export {
   type PluginSource,
 } from "./plugin-config.js";
 import { TerminalProfileSchema } from "./terminal-profile.js";
+import {
+  DaemonSettingsPagesGetRequestSchema,
+  DaemonSettingsPagesGetResponseSchema,
+  DaemonSettingsPagesSetRequestSchema,
+  DaemonSettingsPagesSetResponseSchema,
+  DaemonStorageCleanUpRequestSchema,
+  DaemonStorageCleanUpResponseSchema,
+  DaemonStorageGetUsageRequestSchema,
+  DaemonStorageGetUsageResponseSchema,
+  ProvidersLocalStartRuntimeRequestSchema,
+  ProvidersLocalStartRuntimeResponseSchema,
+} from "./settings-pages.js";
 export { TerminalProfileSchema, type TerminalProfile } from "./terminal-profile.js";
 import { NotificationSettingsWireSchema } from "./notification-settings.js";
 import { z } from "zod";
@@ -3518,6 +3530,11 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   ReviewPullRequestReadinessRequestSchema,
   JobGetStateRequestSchema,
   JobRestoreCheckpointRequestSchema,
+  DaemonSettingsPagesGetRequestSchema,
+  DaemonSettingsPagesSetRequestSchema,
+  DaemonStorageGetUsageRequestSchema,
+  DaemonStorageCleanUpRequestSchema,
+  ProvidersLocalStartRuntimeRequestSchema,
   DiagnosticsRequestSchema,
   PluginCatalogGetRequestSchema,
   PluginListRequestSchema,
@@ -3929,6 +3946,8 @@ export const ServerInfoStatusPayloadSchema = z
         jobReview: z.boolean().optional(),
         // COMPAT(jobs): added in v0.16.0, remove gate after 2027-11-14.
         jobs: z.boolean().optional(),
+        // COMPAT(settingsPages): added in v0.16.0, remove gate after 2027-11-14.
+        settingsPages: z.boolean().optional(),
         // COMPAT(speechSettings): added in v0.12.0, remove gate after 2027-04-18.
         speechSettings: z.boolean().optional(),
         // COMPAT(plugins): added in v0.3.0, remove gate after 2027-08-07.
@@ -7479,6 +7498,11 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   ReviewPullRequestReadinessResponseSchema,
   JobGetStateResponseSchema,
   JobRestoreCheckpointResponseSchema,
+  DaemonSettingsPagesGetResponseSchema,
+  DaemonSettingsPagesSetResponseSchema,
+  DaemonStorageGetUsageResponseSchema,
+  DaemonStorageCleanUpResponseSchema,
+  ProvidersLocalStartRuntimeResponseSchema,
   DiagnosticsResponseSchema,
   GetDaemonConfigResponseMessageSchema,
   SetDaemonConfigResponseMessageSchema,
