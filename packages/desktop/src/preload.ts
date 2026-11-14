@@ -88,7 +88,7 @@ contextBridge.exposeInMainWorld("gangerDesktop", {
   },
   notification: {
     isSupported: () => ipcRenderer.invoke("ganger:notification:isSupported"),
-    sendNotification: (payload: { title: string; body?: string; data?: Record<string, unknown> }) =>
+    sendNotification: (payload: { title: string; body?: string; [key: string]: unknown }) =>
       ipcRenderer.invoke("ganger:notification:send", payload),
   },
   opener: {
