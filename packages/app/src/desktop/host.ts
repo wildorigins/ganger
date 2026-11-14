@@ -136,6 +136,19 @@ export interface DesktopEventsBridge {
   on?: (event: string, handler: (payload: unknown) => void) => Promise<() => void> | (() => void);
 }
 
+export interface DesktopStartupReport {
+  checkingAgents?: boolean;
+  runningJobs?: number;
+  failure?: "service" | null;
+  language?: string;
+}
+
+/** Feeds the main process's loading splash and tells it when the window may show. */
+export interface DesktopStartupBridge {
+  report?: (state: DesktopStartupReport) => void;
+  ready?: () => void;
+}
+
 export interface DesktopAgentNavigationBridge {
   ready?: () => Promise<{ serverId: string; agentId: string } | null>;
 }
@@ -188,6 +201,7 @@ export interface DesktopHostBridge {
   windowChromeMode?: string;
   invoke?: DesktopInvokeBridge["invoke"];
   getPendingOpenProject?: () => Promise<string | null>;
+  startup?: DesktopStartupBridge;
   agentNavigation?: DesktopAgentNavigationBridge;
   events?: DesktopEventsBridge;
   window?: DesktopWindowModuleBridge;

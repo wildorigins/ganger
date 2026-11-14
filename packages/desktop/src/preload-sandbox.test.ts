@@ -87,6 +87,14 @@ describe("preload sandbox safety", () => {
     expect(disallowed).toEqual([]);
   });
 
+  it("keeps the splash preload to Electron's sandbox allowlist too", () => {
+    const splashPreloadPath = join(dirname(preloadPath), "splash", "splash-preload.ts");
+    const disallowed = runtimeModuleSpecifiers(readFileSync(splashPreloadPath, "utf8")).filter(
+      (specifier) => !SANDBOX_ALLOWLIST.has(specifier),
+    );
+    expect(disallowed).toEqual([]);
+  });
+
   it("inlines the browser profile partition instead of importing it", () => {
     const source = readFileSync(preloadPath, "utf8");
     const match = source.match(/const\s+GANGER_BROWSER_PROFILE_PARTITION\s*=\s*"([^"]+)"/);

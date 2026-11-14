@@ -21,6 +21,8 @@ import { ProjectSetupButton } from "@/project-setup/project-setup-button";
 import { IssuesButton } from "@/issues/issues-button";
 import { IssuesDialogHost } from "@/issues/start-from-issues-dialog";
 import { useBoard, useBoardClock } from "@/board/use-board";
+import { useStartupHold } from "@/desktop/startup/startup-gate";
+import { useFirstJobListPending } from "@/desktop/startup/use-first-job-list-pending";
 import { useShellSearchStore } from "@/shell/app-top-bar";
 import { ShellTextInput } from "@/shell/shell-text-input";
 import type { EditingTextInputHandle } from "@/components/ui/text-input";
@@ -95,6 +97,8 @@ export function BoardScreen() {
   const query = useShellSearchStore((state) => state.query);
   const board = useBoard({ projectName, query });
   const now = useBoardClock();
+  // At start-up the window opens on a board with its jobs, not on empty columns.
+  useStartupHold(useFirstJobListPending());
 
   const goalInput = useRef<EditingTextInputHandle>(null);
   const [goal, setGoal] = useState("");

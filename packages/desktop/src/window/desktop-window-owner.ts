@@ -15,6 +15,8 @@ interface DesktopWindowOwnerPort<TAgentTarget> {
   create(input: {
     initialRoute: string | null;
     restoreWindowState: boolean;
+    /** The project folder this window was opened for, if any. */
+    pendingProjectPath: string | null;
     onCreated(webContentsId: number): void;
     onClosed(webContentsId: number): void;
   }): Promise<OwnedDesktopWindow<TAgentTarget>>;
@@ -49,6 +51,7 @@ export function createDesktopWindowOwner<TAgentTarget>(
     await port.create({
       initialRoute: input.initialRoute,
       restoreWindowState: input.restoreWindowState,
+      pendingProjectPath: input.pendingProjectPath,
       onCreated: (webContentsId) => pendingProjects.set(webContentsId, input.pendingProjectPath),
       onClosed: (webContentsId) => pendingProjects.delete(webContentsId),
     });

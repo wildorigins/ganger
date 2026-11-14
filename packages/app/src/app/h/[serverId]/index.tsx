@@ -5,6 +5,7 @@ import {
   resolveWorkspaceSelectionStatus,
 } from "@/navigation/host-runtime-bootstrap";
 import { StartupSplashScreen } from "@/screens/startup-splash-screen";
+import { StartupHold } from "@/desktop/startup/startup-gate";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useHasHydratedWorkspaces, useWorkspaceExists } from "@/stores/session-store-hooks";
 import {
@@ -27,16 +28,20 @@ export default function HostIndexRoute() {
   }
 
   return (
-    <Redirect
-      href={resolveHostIndexRoute({
-        serverId,
-        opensOnBoard: !isCompact,
-        workspaceSelection,
-        workspaceSelectionStatus: resolveWorkspaceSelectionStatus({
-          hasHydratedWorkspaces,
-          workspaceExists: workspaceSelectionExists,
-        }),
-      })}
-    />
+    <>
+      {/* Hold the desktop window hidden across the redirect to the screen it lands on. */}
+      <StartupHold />
+      <Redirect
+        href={resolveHostIndexRoute({
+          serverId,
+          opensOnBoard: !isCompact,
+          workspaceSelection,
+          workspaceSelectionStatus: resolveWorkspaceSelectionStatus({
+            hasHydratedWorkspaces,
+            workspaceExists: workspaceSelectionExists,
+          }),
+        })}
+      />
+    </>
   );
 }

@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
-import { showWindowWhenReady } from "./show-when-ready.js";
+import { showWindowWhenReady, showWindowWhenRendererReady } from "./show-when-ready.js";
 
 class Window extends EventEmitter {
   webContents = new EventEmitter();
@@ -53,5 +53,46 @@ describe("showWindowWhenReady", () => {
     win.webContents.emit("did-finish-load");
     win.emit("ready-to-show");
     expect(win.shows).toBe(0);
+  });
+});
+
+describe("showWindowWhenRendererReady", () => {
+  function setup() {
+    const win = new Window();
+    let onReady = () => {};
+    const timers: Array<() => void> = [];
+    showWindowWhenRendererReady(win, {
+      whenRendererReady: (callback) => {
+        onReady = callback;
+      },
+      fallbackAfterLoadMs: 10_000,
+      setTimer: (callback) => timers.push(callback),
+      clearTimer: () => {},
+    });
+    return { win, ready: () => onReady(), timers };
+  }
+
+  it("keeps the window hidden after load until the app reports its first screen", () => {
+    const { win, ready } = setup();
+    win.webContents.emit("did-finish-load");
+    expect(win.shows).toBe(0);
+    ready();
+    expect(win.shows).toBe(1);
+  });
+
+  it("shows a page that never reports, a while after it loads", () => {
+    const { win, timers } = setup();
+    win.webContents.emit("did-finish-load");
+    timers[0]();
+    expect(win.shows).toBe(1);
+  });
+
+  it("shows once", () => {
+    const { win, ready, timers } = setup();
+    ready();
+    win.webContents.emit("did-finish-load");
+    expect(timers).toHaveLength(0);
+    ready();
+    expect(win.shows).toBe(1);
   });
 });

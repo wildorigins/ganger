@@ -11,6 +11,8 @@ import { getDesktopDaemonLogs, type DesktopDaemonLogs } from "@/desktop/daemon/d
 import { TitlebarDragRegion } from "@/components/desktop/titlebar-drag-region";
 import { isWeb } from "@/constants/platform";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
+import { isElectronRuntime } from "@/desktop/host";
+import { useStartupHold } from "@/desktop/startup/startup-gate";
 
 interface StartupSplashScreenProps {
   bootstrapState?: {
@@ -125,6 +127,9 @@ export function StartupSplashScreen({ bootstrapState }: StartupSplashScreenProps
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
 
   const isError = bootstrapState !== undefined && bootstrapState.splashError !== null;
+  // The desktop window stays hidden behind the main process's splash while this is up, the
+  // error view included: the splash says what went wrong and Show details reveals it.
+  useStartupHold(true);
 
   useEffect(() => {
     if (!isError) {
@@ -198,7 +203,7 @@ export function StartupSplashScreen({ bootstrapState }: StartupSplashScreenProps
     return (
       <View testID="startup-splash" style={styles.container}>
         <TitlebarDragRegion />
-        <WildOsMarkLoading size={MARK_SIZE} />
+        {isElectronRuntime() ? null : <WildOsMarkLoading size={MARK_SIZE} />}
       </View>
     );
   }

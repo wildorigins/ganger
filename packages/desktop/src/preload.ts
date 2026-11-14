@@ -36,6 +36,10 @@ contextBridge.exposeInMainWorld("gangerDesktop", {
     ipcRenderer.invoke("ganger:invoke", command, args),
   getPendingOpenProject: () =>
     ipcRenderer.invoke("ganger:get-pending-open-project") as Promise<string | null>,
+  startup: {
+    report: (state: Record<string, unknown>) => ipcRenderer.send("ganger:startup:report", state),
+    ready: () => ipcRenderer.send("ganger:startup:ready"),
+  },
   agentNavigation: {
     ready: () =>
       ipcRenderer.invoke("ganger:agent-navigation:ready") as Promise<{

@@ -45,7 +45,12 @@ import {
   buildStandardContextMenuItems,
 } from "./window/window-manager.js";
 import { setupDarwinCompositorWatchdog } from "./window/compositor-watchdog/index.js";
-import { showWindowWhenReady } from "./window/show-when-ready.js";
+import { showWindowWhenRendererReady } from "./window/show-when-ready.js";
+import { startDesktopStartupSplash } from "./splash/desktop-startup-splash.js";
+import { createSplashLanguageStore } from "./splash/splash-language-store.js";
+import { createStartupMarks } from "./splash/startup-marks.js";
+import { readStartupReport } from "./splash/startup-report.js";
+import type { StartupSplashController } from "./splash/startup-splash-controller.js";
 import { resolveDesktopWindowChromeMode, windowChromeModeArgument } from "./window/chrome.js";
 import { registerAgentSetupHandlers } from "./features/agent-setup.js";
 import { registerDialogHandlers } from "./features/dialogs.js";
@@ -135,6 +140,9 @@ const bootstrapComplete = new Promise<void>((resolve) => {
   resolveBootstrapComplete = resolve;
 });
 let bootstrapIsComplete = false;
+
+const startupMarks = createStartupMarks({ info: (message, details) => log.info(message, details) });
+startupMarks.markProcessStart();
 
 app.setName(APP_NAME);
 log.info("[desktop] app startup", {
@@ -396,6 +404,38 @@ ipcMain.handle("ganger:get-pending-open-project", (event) => {
   return result;
 });
 
+// Only the first window of the process opens behind the loading splash. Later windows
+// (Ctrl N, second-instance launches) stay hidden until their app reports its first screen.
+const ADDITIONAL_WINDOW_READY_FALLBACK_MS = 10_000;
+let startupSplashClaimed = false;
+let startupSplash: { webContentsId: number; controller: StartupSplashController } | null = null;
+const rendererReadyWaiters = new Map<number, () => void>();
+let splashLanguageStore: ReturnType<typeof createSplashLanguageStore> | null = null;
+
+function getSplashLanguageStore(): ReturnType<typeof createSplashLanguageStore> {
+  splashLanguageStore ??= createSplashLanguageStore({ userDataPath: app.getPath("userData") });
+  return splashLanguageStore;
+}
+
+ipcMain.on("ganger:startup:ready", (event) => {
+  const webContentsId = event.sender.id;
+  if (startupSplash?.webContentsId === webContentsId) startupSplash.controller.ready();
+  const onReady = rendererReadyWaiters.get(webContentsId);
+  rendererReadyWaiters.delete(webContentsId);
+  onReady?.();
+});
+
+ipcMain.on("ganger:startup:report", (event, rawReport: unknown) => {
+  const report = readStartupReport(rawReport);
+  if (report.language) {
+    void getSplashLanguageStore()
+      .save(report.language)
+      .catch((error) => log.warn("[startup] failed to remember the app language", error));
+    startupSplash?.controller.refresh();
+  }
+  if (startupSplash?.webContentsId === event.sender.id) startupSplash.controller.report(report);
+});
+
 ipcMain.handle("ganger:agent-navigation:ready", (event) => {
   return agentNavigationInbox.windowReady(event.sender.id);
 });
@@ -594,6 +634,16 @@ function getAppDistDir(): string {
   return path.resolve(__dirname, "../../app/dist");
 }
 
+// The app's own copy of Albert Sans: the exported app in a packaged build, the source
+// folder in development. The splash never fetches fonts.
+function getSplashFontPaths(): string[] {
+  const fontFile = path.join("fonts", "AlbertSans-Variable.ttf");
+  return [
+    path.join(getAppDistDir(), fontFile),
+    path.resolve(__dirname, "../../app/public", fontFile),
+  ];
+}
+
 function getWindowIconCandidates(): string[] {
   if (app.isPackaged) {
     if (process.platform === "win32") {
@@ -681,6 +731,7 @@ async function createWindow(
   options: {
     initialRoute?: string | null;
     restoreWindowState?: boolean;
+    pendingProjectPath?: string | null;
     onCreated?: (webContentsId: number) => void;
     onClosed?: (webContentsId: number) => void;
   } = {},
@@ -730,6 +781,8 @@ async function createWindow(
     }
   });
   mainWindow.on("closed", () => {
+    rendererReadyWaiters.delete(webContentsId);
+    if (startupSplash?.webContentsId === webContentsId) startupSplash = null;
     options.onClosed?.(webContentsId);
     agentNavigationInbox.removeWindow(webContentsId);
     unregisterGangerBrowserHost(webContentsId);
@@ -740,9 +793,18 @@ async function createWindow(
     app.dock?.setBadge(devWorktreeName);
   }
 
-  if (restoredWindowState?.isMaximized) {
-    mainWindow.maximize();
-  }
+  // maximize() also shows a hidden window, so a window that was maximised last time is
+  // maximised when it is revealed rather than straight away.
+  const revealMainWindow = ({ inactive }: { inactive: boolean }) => {
+    if (mainWindow.isDestroyed()) return;
+    if (restoredWindowState?.isMaximized && !mainWindow.isVisible()) {
+      mainWindow.maximize();
+      if (!inactive) mainWindow.focus();
+      return;
+    }
+    if (inactive) mainWindow.showInactive();
+    else mainWindow.show();
+  };
 
   setupDarwinCompositorWatchdog(mainWindow);
   setupWindowResizeEvents(mainWindow);
@@ -789,9 +851,35 @@ async function createWindow(
     registerBrowserWebviewNavigationGuards(contents);
   });
 
-  showWindowWhenReady(mainWindow, {
-    showOnLoad: process.platform === "linux",
-  });
+  if (!startupSplashClaimed) {
+    startupSplashClaimed = true;
+    startupSplash = {
+      webContentsId,
+      controller: startDesktopStartupSplash({
+        mainWindow,
+        revealMainWindow,
+        title,
+        iconPath,
+        fontPaths: getSplashFontPaths(),
+        projectPath: options.pendingProjectPath ?? null,
+        loadLanguage: () => getSplashLanguageStore().load(),
+        mark: startupMarks.mark,
+        showOnLoad: process.platform === "linux",
+      }),
+    };
+  } else {
+    showWindowWhenRendererReady(
+      {
+        webContents: mainWindow.webContents,
+        isDestroyed: () => mainWindow.isDestroyed(),
+        show: () => revealMainWindow({ inactive: false }),
+      },
+      {
+        whenRendererReady: (onReady) => rendererReadyWaiters.set(webContentsId, onReady),
+        fallbackAfterLoadMs: ADDITIONAL_WINDOW_READY_FALLBACK_MS,
+      },
+    );
+  }
 
   if (!app.isPackaged) {
     const { loadReactDevTools } = await import("./features/react-devtools.js");
@@ -825,6 +913,7 @@ desktopWindowOwner = createDesktopWindowOwner<AgentDeepLinkTarget>({
     const win = await createWindow({
       initialRoute: input.initialRoute,
       restoreWindowState: input.restoreWindowState,
+      pendingProjectPath: input.pendingProjectPath,
       onCreated: input.onCreated,
       onClosed: input.onClosed,
     });

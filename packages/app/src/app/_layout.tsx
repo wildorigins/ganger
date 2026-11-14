@@ -95,6 +95,8 @@ import { useSettingsRouteEntry } from "@/navigation/settings-presentation";
 import { ThemedStack } from "@/navigation/themed-stack";
 import { shouldUseDesktopDaemon } from "@/desktop/daemon/desktop-daemon";
 import { AgentNavigationListener } from "@/desktop/agent-navigation";
+import { DesktopStartupReporter } from "@/desktop/startup/desktop-startup-reporter";
+import { useStartupHold } from "@/desktop/startup/startup-gate";
 import { LegacyAgentSkillsMigration } from "@/agent-skills/legacy-migration";
 import { legacyFavoriteProfileMigration } from "@/agent-profiles/migration";
 import { listenToDesktopEvent } from "@/desktop/electron/events";
@@ -750,7 +752,12 @@ function OpenProjectListener() {
   const hostRegistryLoaded = useHostRegistryLoaded();
   const [request, setRequest] = useState<PendingOpenProjectRequest | null>(null);
   const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const [isAskingForPendingPath, setIsAskingForPendingPath] = useState(
+    () => getDesktopHost()?.getPendingOpenProject !== undefined,
+  );
   const openProject = useOpenProject(request?.serverId ?? null);
+  // A start from a project folder opens on that project, not on the board first.
+  useStartupHold(isAskingForPendingPath || pendingPath !== null || request !== null);
 
   const openPathOnChosenHost = useCallback(
     (path: string) => {
@@ -821,7 +828,10 @@ function OpenProjectListener() {
         }
         return;
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (!disposed) setIsAskingForPendingPath(false);
+      });
 
     // Listen for hot-start paths relayed via the second-instance event.
     void listenToDesktopEvent<OpenProjectEventPayload>("open-project", (payload) => {
@@ -953,6 +963,17 @@ function AppShell() {
   );
 }
 
+function DesktopStartupBridge() {
+  const { startupBlocker } = useHostRuntimeBootstrapState();
+  const anyOnlineHostServerId = useEarliestOnlineHostServerId();
+  return (
+    <DesktopStartupReporter
+      startupBlocker={startupBlocker}
+      anyOnlineHostServerId={anyOnlineHostServerId}
+    />
+  );
+}
+
 function NotificationOpenBridge() {
   const { startupBlocker } = useHostRuntimeBootstrapState();
   return <NotificationOpenRouter startupBlocked={startupBlocker.kind !== "none"} />;
@@ -961,6 +982,7 @@ function NotificationOpenBridge() {
 function RuntimeProviders({ children }: { children: ReactNode }) {
   return (
     <HostRuntimeBootstrapProvider>
+      <DesktopStartupBridge />
       <NotificationOpenBridge />
       <NotificationActionsBridge />
       <SidebarCalloutProvider>
