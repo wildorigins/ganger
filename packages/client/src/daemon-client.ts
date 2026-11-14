@@ -127,6 +127,7 @@ import type {
   LocalModelRuntimePayload,
   EgressStatePayload,
   JobRoles,
+  PullRequestReadiness,
   DiagnosticsResponse,
   AgentRewindResponseMessage,
   ListTerminalsResponse,
@@ -6110,6 +6111,20 @@ export class DaemonClient {
     });
   }
 
+  /** Whether the user's own forge CLI can open a pull request from this checkout. */
+  async getPullRequestReadiness(cwd: string): Promise<PullRequestReadiness> {
+    this.requireFeature("jobReview", "Update the host to open pull requests from a review.");
+    const result = await this.sendNamespacedCorrelatedSessionRequest<
+      "review.pull_request_readiness.response",
+      { readiness: PullRequestReadiness | null; error: string | null }
+    >({
+      message: { type: "review.pull_request_readiness.request", cwd },
+      selectPayload: (payload) => ({ readiness: payload.readiness, error: payload.error }),
+    });
+    if (!result.readiness) throw new Error(result.error ?? "The host did not answer.");
+    return result.readiness;
+  }
+
   async listOpenAiCompatibleModels(input: {
     baseUrl: string;
     apiKey?: string;
@@ -7312,10 +7327,10 @@ export class DaemonClient {
   }
 
   private requireFeature(
-    feature: "deviceAccess" | "apiKeyConnections" | "agentEgress" | "jobRoles",
+    feature: "deviceAccess" | "apiKeyConnections" | "agentEgress" | "jobRoles" | "jobReview",
     message: string,
   ): void {
-    // COMPAT(deviceAccess, apiKeyConnections, agentEgress, jobRoles): added in v0.16.0, remove gate after 2027-11-13.
+    // COMPAT(deviceAccess, apiKeyConnections, agentEgress, jobRoles, jobReview): added in v0.16.0, remove gate after 2027-11-13.
     if (this.lastServerInfoMessage?.features?.[feature] !== true) throw new Error(message);
   }
 

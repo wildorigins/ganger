@@ -1581,6 +1581,13 @@ export const DaemonRolesSetJobRolesRequestSchema = z.object({
   roles: JobRolesSchema,
 });
 
+/** Asks whether the user's own forge CLI can open a pull request for a job's checkout. */
+export const ReviewPullRequestReadinessRequestSchema = z.object({
+  type: z.literal("review.pull_request_readiness.request"),
+  requestId: z.string(),
+  cwd: z.string(),
+});
+
 export const ProvidersOpenAiCompatibleListModelsRequestSchema = z.object({
   type: z.literal("providers.openai_compatible.list_models.request"),
   requestId: z.string(),
@@ -3493,6 +3500,7 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   DaemonNetworkSetEgressHostRequestSchema,
   DaemonRolesGetJobRolesRequestSchema,
   DaemonRolesSetJobRolesRequestSchema,
+  ReviewPullRequestReadinessRequestSchema,
   DiagnosticsRequestSchema,
   PluginCatalogGetRequestSchema,
   PluginListRequestSchema,
@@ -3900,6 +3908,8 @@ export const ServerInfoStatusPayloadSchema = z
         agentEgress: z.boolean().optional(),
         // COMPAT(jobRoles): added in v0.16.0, remove gate after 2027-11-13.
         jobRoles: z.boolean().optional(),
+        // COMPAT(jobReview): added in v0.16.0, remove gate after 2027-11-14.
+        jobReview: z.boolean().optional(),
         // COMPAT(speechSettings): added in v0.12.0, remove gate after 2027-04-18.
         speechSettings: z.boolean().optional(),
         // COMPAT(plugins): added in v0.3.0, remove gate after 2027-08-07.
@@ -5533,6 +5543,25 @@ export const DaemonRolesSetJobRolesResponseSchema = z.object({
   type: z.literal("daemon.roles.set_job_roles.response"),
   payload: z
     .object({ requestId: z.string(), roles: JobRolesSchema, error: z.string().nullable() })
+    .passthrough(),
+});
+
+const PullRequestReadinessSchema = z.object({
+  status: z.enum(["ready", "no_remote", "host_blocked", "cli_missing", "signed_out"]),
+  /** The forge host the checkout pushes to, null without a remote. */
+  host: z.string().nullable(),
+});
+
+export type PullRequestReadiness = z.infer<typeof PullRequestReadinessSchema>;
+
+export const ReviewPullRequestReadinessResponseSchema = z.object({
+  type: z.literal("review.pull_request_readiness.response"),
+  payload: z
+    .object({
+      requestId: z.string(),
+      readiness: PullRequestReadinessSchema.nullable(),
+      error: z.string().nullable(),
+    })
     .passthrough(),
 });
 
@@ -7404,6 +7433,7 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   DaemonNetworkSetEgressHostResponseSchema,
   DaemonRolesGetJobRolesResponseSchema,
   DaemonRolesSetJobRolesResponseSchema,
+  ReviewPullRequestReadinessResponseSchema,
   DiagnosticsResponseSchema,
   GetDaemonConfigResponseMessageSchema,
   SetDaemonConfigResponseMessageSchema,

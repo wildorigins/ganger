@@ -3201,6 +3201,8 @@ export class Session {
         return this.daemonSession.handleGetJobRolesRequest(msg);
       case "daemon.roles.set_job_roles.request":
         return this.daemonSession.handleSetJobRolesRequest(msg);
+      case "review.pull_request_readiness.request":
+        return this.daemonSession.handlePullRequestReadinessRequest(msg);
       case "providers.openai_compatible.list_models.request":
         return this.handleListOpenAiCompatibleModels(msg);
       case "providers.local.list_runtimes.request":

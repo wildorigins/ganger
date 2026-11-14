@@ -15,6 +15,11 @@ import { DaemonSelfUpdateSessionController } from "./daemon-self-update-session-
 import type { ManagedAgent } from "../../agent/agent-manager.js";
 import type { PersistedProjectRecord, PersistedWorkspaceRecord } from "../../workspace-registry.js";
 import type { DaemonConfigReloadResult } from "../../daemon-config-store.js";
+import { isHostAllowed } from "../../egress/allow-list.js";
+import { checkPullRequestReadiness, readOriginUrl } from "../../review/pull-request-readiness.js";
+import { findExecutable } from "../../../executable-resolution/executable-resolution.js";
+import { probeHostViaCliAuthStatus } from "../../../services/forge-cli-command.js";
+import { expandTilde } from "../../../utils/path.js";
 
 export interface DaemonRuntimeConfig {
   /** Changes when the user moves the daemon to another address while it runs. */
@@ -305,6 +310,38 @@ export class DaemonSession {
       type: "daemon.roles.set_job_roles.response",
       payload: { requestId: msg.requestId, roles, error },
     });
+  }
+
+  async handlePullRequestReadinessRequest(
+    msg: Extract<SessionInboundMessage, { type: "review.pull_request_readiness.request" }>,
+  ): Promise<void> {
+    const agentNetwork = this.daemonRuntimeConfig?.agentNetwork;
+    try {
+      const readiness = await checkPullRequestReadiness(expandTilde(msg.cwd), {
+        remoteUrl: readOriginUrl,
+        isHostAllowed: async (host) => {
+          if (!agentNetwork) return null;
+          const state = await agentNetwork.getState();
+          return isHostAllowed(state.allowed, host);
+        },
+        findExecutable,
+        isSignedIn: (cli, host) =>
+          probeHostViaCliAuthStatus({ cli, host, envOverlay: { GH_PROMPT_DISABLED: "1" } }),
+      });
+      this.host.emit({
+        type: "review.pull_request_readiness.response",
+        payload: { requestId: msg.requestId, readiness, error: null },
+      });
+    } catch (cause) {
+      this.host.emit({
+        type: "review.pull_request_readiness.response",
+        payload: {
+          requestId: msg.requestId,
+          readiness: null,
+          error: cause instanceof Error ? cause.message : String(cause),
+        },
+      });
+    }
   }
 
   private emitUnsupported(requestId: string, requestType: SessionInboundMessage["type"]): void {
