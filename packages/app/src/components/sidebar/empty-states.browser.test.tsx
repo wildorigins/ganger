@@ -15,6 +15,7 @@ interface Mounted {
 }
 
 const mounted: Mounted[] = [];
+const WIDE_SIDEBAR_WIDTH = 320;
 
 afterEach(async () => {
   for (const entry of mounted.splice(0)) {
@@ -77,8 +78,10 @@ describe("SidebarProjectEmptyState", () => {
     },
   );
 
+  // The Wild OS rail is too narrow for both buttons side by side, so they wrap there; a sidebar
+  // dragged wider keeps them on one row.
   it("keeps English actions on one row when they fit", async () => {
-    const card = await mountEmptyState("en", DEFAULT_SIDEBAR_WIDTH);
+    const card = await mountEmptyState("en", WIDE_SIDEBAR_WIDTH);
     const [addProject, importSession] = getAllByRole(card, "button");
     expect(addProject.getBoundingClientRect().top).toBe(importSession.getBoundingClientRect().top);
   });

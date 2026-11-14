@@ -121,7 +121,8 @@ describe("DOM source through the shared resolver", () => {
     input.focus();
     const pipeline = createKeyboardPipeline({
       getContext: () => ({ isMac: true, usesDesktopBindings: false, commandCenterOpen: false }),
-      getBindings: () => buildEffectiveBindings({ "command-center-toggle-cmd-k-mac": "Cmd+J" }),
+      // Cmd+J answers the next question in Ganger, so the rebind uses a key nothing else has.
+      getBindings: () => buildEffectiveBindings({ "command-center-toggle-cmd-k-mac": "Cmd+Y" }),
       isCapturing: () => false,
       overlays: createOverlayRegistry(),
       dispatch: (match) => {
@@ -136,8 +137,8 @@ describe("DOM source through the shared resolver", () => {
       commandCenterOpen: () => false,
     });
     const event = new KeyboardEvent("keydown", {
-      key: "j",
-      code: "KeyJ",
+      key: "y",
+      code: "KeyY",
       metaKey: true,
       bubbles: true,
       cancelable: true,
