@@ -32,30 +32,37 @@ const TIMING = { duration: 180, easing: Easing.inOut(Easing.ease) };
 interface SwitchTrackProps {
   value: boolean;
   geometry: SwitchGeometry;
-  trackOffColor: string;
   trackOnColor: string;
+  borderOffColor: string;
   thumbOffColor: string;
   thumbOnColor: string;
 }
 
+// Wild OS switches: an outline with a small thumb when off, filled with the accent when on.
+const TRACK_BORDER = 1.5;
+const TRACK_OFF = "rgba(0,0,0,0)";
+
 function SwitchTrack({
   value,
   geometry,
-  trackOffColor,
   trackOnColor,
+  borderOffColor,
   thumbOffColor,
   thumbOnColor,
 }: SwitchTrackProps) {
   const progress = useDerivedValue(() => withTiming(value ? 1 : 0, TIMING));
 
   const trackAnimatedStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.value, [0, 1], [trackOffColor, trackOnColor]),
+    backgroundColor: interpolateColor(progress.value, [0, 1], [TRACK_OFF, trackOnColor]),
+    borderColor: interpolateColor(progress.value, [0, 1], [borderOffColor, trackOnColor]),
   }));
 
   const { thumbTravel } = geometry;
+  const slotAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: progress.value * thumbTravel }],
+  }));
   const thumbAnimatedStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progress.value, [0, 1], [thumbOffColor, thumbOnColor]),
-    transform: [{ translateX: progress.value * thumbTravel }],
   }));
 
   const trackSize = useMemo(
@@ -63,38 +70,37 @@ function SwitchTrack({
       width: geometry.trackWidth,
       height: geometry.trackHeight,
       borderRadius: geometry.trackHeight / 2,
-      padding: (geometry.trackHeight - geometry.thumbSize) / 2,
+      borderWidth: TRACK_BORDER,
     }),
     [geometry],
   );
-  const thumbSize = useMemo(
-    () => ({
-      width: geometry.thumbSize,
-      height: geometry.thumbSize,
-      borderRadius: geometry.thumbSize / 2,
-    }),
-    [geometry],
-  );
-  const trackStyle = useMemo(
-    () => [styles.switchTrack, trackSize, trackAnimatedStyle],
-    [trackSize, trackAnimatedStyle],
-  );
-  const thumbStyle = useMemo(
-    () => [thumbSize, styles.thumb, thumbAnimatedStyle],
-    [thumbSize, thumbAnimatedStyle],
-  );
+  // The slot is the on thumb's size and slides; the thumb inside it is smaller while off.
+  const slotStyle = useMemo(() => {
+    const inset = (geometry.trackHeight - geometry.thumbSize) / 2 - TRACK_BORDER;
+    return [
+      styles.thumbSlot,
+      { left: inset, top: inset, width: geometry.thumbSize, height: geometry.thumbSize },
+      slotAnimatedStyle,
+    ];
+  }, [geometry, slotAnimatedStyle]);
+  const thumbStyle = useMemo(() => {
+    const size = value ? geometry.thumbSize : geometry.thumbSize - 2;
+    return [{ width: size, height: size, borderRadius: size / 2 }, thumbAnimatedStyle];
+  }, [geometry.thumbSize, thumbAnimatedStyle, value]);
 
   return (
-    <Animated.View style={trackStyle}>
-      <Animated.View style={thumbStyle} />
+    <Animated.View style={[trackSize, trackAnimatedStyle]}>
+      <Animated.View style={slotStyle}>
+        <Animated.View style={thumbStyle} />
+      </Animated.View>
     </Animated.View>
   );
 }
 
 const ThemedSwitchTrack = withUnistyles(SwitchTrack, (theme: Theme) => ({
-  trackOffColor: theme.colors.surface3,
   trackOnColor: theme.colors.accent,
-  thumbOffColor: theme.colors.palette.white,
+  borderOffColor: theme.colors.foregroundMuted,
+  thumbOffColor: theme.colors.foregroundSecondary,
   thumbOnColor: theme.colors.accentForeground,
 }));
 
@@ -152,15 +158,10 @@ const styles = StyleSheet.create((theme) => {
     switchControl: {
       justifyContent: "center",
     },
-    switchTrack: {
+    thumbSlot: {
+      position: "absolute",
+      alignItems: "center",
       justifyContent: "center",
-    },
-    thumb: {
-      shadowColor: "rgba(0, 0, 0, 0.25)",
-      shadowOffset: { width: 0, height: 1 },
-      shadowRadius: 2,
-      shadowOpacity: 1,
-      elevation: 2,
     },
     disabled: {
       opacity: theme.opacity[50],

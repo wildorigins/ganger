@@ -231,8 +231,9 @@ function switchSize(trackWidth: number, trackHeight: number, thumbSize: number) 
   return { trackWidth, trackHeight, thumbSize, thumbTravel: trackWidth - thumbSize - inset * 2 };
 }
 
-const SWITCH_POINTER = switchSize(34, 20, 16);
-const SWITCH_TOUCH = switchSize(44, 26, 22);
+// The Wild OS 40 by 20 switch with a 12 px thumb, and its touch-sized twin.
+const SWITCH_POINTER = switchSize(40, 20, 12);
+const SWITCH_TOUCH = switchSize(48, 26, 18);
 
 /**
  * A switch follows the same two sizes as every other control. Its thumb travel feeds an

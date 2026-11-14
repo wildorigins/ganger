@@ -11,7 +11,6 @@ import {
   type QuietHoursWeekends,
 } from "@ganger/protocol/notification-settings";
 import { PageHeading } from "@/connections/page-parts";
-import { PressHighlight } from "@/components/ui/press-highlight";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +22,7 @@ import { useToast } from "@/contexts/toast-api-context";
 import { useDaemonConfig } from "@/hooks/use-daemon-config";
 import { forgetNotificationSettings } from "@/notify/center";
 import type { Theme } from "@/styles/theme";
+import { Switch } from "@/components/ui/switch";
 
 type BooleanSetting = "jobNeedsMe" | "jobReadyToReview" | "jobFailed" | "jobMerged" | "playSound";
 
@@ -80,21 +80,14 @@ function BoardToggle({
   disabled?: boolean;
   testID?: string;
 }) {
-  const toggle = useCallback(() => onChange(!value), [onChange, value]);
-  const state = useMemo(() => ({ checked: value, disabled: disabled === true }), [disabled, value]);
   return (
-    <PressHighlight
-      accessibilityRole="switch"
+    <Switch
+      value={value}
+      onValueChange={onChange}
       accessibilityLabel={label}
-      accessibilityState={state}
       disabled={disabled}
-      onPress={toggle}
-      hitSlop={8}
-      style={[styles.toggle, value ? styles.toggleOn : styles.toggleOff]}
       testID={testID}
-    >
-      <View style={value ? styles.thumbOn : styles.thumbOff} />
-    </PressHighlight>
+    />
   );
 }
 
@@ -453,36 +446,6 @@ const styles = StyleSheet.create((theme) => ({
   rowHint: {
     fontSize: theme.fontSize.sm,
     color: theme.colors.foregroundSecondary,
-  },
-  toggle: {
-    width: 40,
-    height: 20,
-    flexShrink: 0,
-    borderRadius: 10,
-    justifyContent: "center",
-  },
-  toggleOn: {
-    alignItems: "flex-end",
-    paddingRight: 4,
-    backgroundColor: theme.colors.accent,
-  },
-  toggleOff: {
-    alignItems: "flex-start",
-    paddingLeft: 2,
-    borderWidth: 1.5,
-    borderColor: theme.colors.foregroundMuted,
-  },
-  thumbOn: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: theme.colors.accentForeground,
-  },
-  thumbOff: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: theme.colors.foregroundSecondary,
   },
   timeRange: {
     flexDirection: "row",

@@ -7,6 +7,7 @@ import { PressHighlight } from "@/components/ui/press-highlight";
 import { ShellTextInput } from "@/shell/shell-text-input";
 import { WEIGHT_MEDIUM, WEIGHT_REGULAR, WEIGHT_SEMIBOLD } from "@/shell/frame-type";
 import type { Theme } from "@/styles/theme";
+import { Switch } from "@/components/ui/switch";
 
 const ThemedCheck = withUnistyles(Check);
 const ThemedSearch = withUnistyles(Search);
@@ -210,7 +211,7 @@ export function CheckRow({
   );
 }
 
-/** The boards' 40 by 20 switch: filled with the accent when on, an outline when off. */
+/** The boards' 40 by 20 switch, the same one every Wild OS screen uses. */
 export function ToggleSwitch({
   value,
   onChange,
@@ -222,18 +223,13 @@ export function ToggleSwitch({
   accessibilityLabel: string;
   testID?: string;
 }) {
-  const toggle = useCallback(() => onChange(!value), [onChange, value]);
   return (
-    <PressHighlight
-      accessibilityRole="switch"
-      accessibilityState={value ? CHECKED : UNCHECKED}
+    <Switch
+      value={value}
+      onValueChange={onChange}
       accessibilityLabel={accessibilityLabel}
-      onPress={toggle}
-      style={[styles.switch, value ? styles.switchOn : styles.switchOff]}
       testID={testID}
-    >
-      <View style={value ? styles.knobOn : styles.knobOff} />
-    </PressHighlight>
+    />
   );
 }
 
@@ -383,37 +379,6 @@ const styles = StyleSheet.create((theme) => ({
   checkboxChecked: {
     backgroundColor: theme.colors.accent,
     borderColor: theme.colors.accent,
-  },
-  switch: {
-    width: 40,
-    height: 20,
-    borderRadius: 10,
-    flexShrink: 0,
-  },
-  switchOn: {
-    backgroundColor: theme.colors.accent,
-  },
-  switchOff: {
-    borderWidth: 1.5,
-    borderColor: theme.colors.foregroundMuted,
-  },
-  knobOn: {
-    position: "absolute",
-    right: 4,
-    top: 4,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: theme.colors.accentForeground,
-  },
-  knobOff: {
-    position: "absolute",
-    left: 3.5,
-    top: 3.5,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: theme.colors.foregroundSecondary,
   },
   checkText: {
     flexShrink: 1,

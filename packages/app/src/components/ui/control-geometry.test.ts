@@ -286,26 +286,26 @@ describe("control geometry", () => {
 
   it("sizes switches with the same two control sizes", () => {
     expect(switchGeometryForLayout("md", false)).toEqual({
-      trackWidth: 34,
+      trackWidth: 40,
       trackHeight: 20,
-      thumbSize: 16,
-      thumbTravel: 14,
+      thumbSize: 12,
+      thumbTravel: 20,
       reservedHeight: 32,
     });
     expect(switchGeometryForLayout("md", true)).toEqual({
-      trackWidth: 44,
+      trackWidth: 48,
       trackHeight: 26,
-      thumbSize: 22,
-      thumbTravel: 18,
+      thumbSize: 18,
+      thumbTravel: 22,
       reservedHeight: 44,
     });
     // Tight chrome keeps the pointer-sized track on every layout and reserves its row's height.
     expect(switchGeometryForLayout("sm", true)).toMatchObject({
-      trackWidth: 34,
+      trackWidth: 40,
       reservedHeight: 32,
     });
     expect(switchGeometryForLayout("sm", false)).toMatchObject({
-      trackWidth: 34,
+      trackWidth: 40,
       reservedHeight: 28,
     });
   });
