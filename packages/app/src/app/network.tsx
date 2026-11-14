@@ -1,13 +1,11 @@
-import { useTranslation } from "react-i18next";
-import { HostRouteBootstrapBoundary } from "@/components/host-route-bootstrap-boundary";
-import { ShellPage } from "@/connections/shell-page";
-import { NetworkScreen } from "@/network/network-screen";
+import { Redirect, useLocalSearchParams, type Href } from "expo-router";
 
-export default function NetworkRoute() {
-  const { t } = useTranslation();
-  return (
-    <HostRouteBootstrapBoundary>
-      <ShellPage title={t("network.title")} screen={NetworkScreen} testID="network-page" />
-    </HostRouteBootstrapBoundary>
-  );
+// Connections and Network moved into Settings; old links still land on them.
+export default function MovedNetworkRoute() {
+  const params = useLocalSearchParams<{ host?: string }>();
+  const host = typeof params.host === "string" ? params.host : null;
+  const href = (
+    host ? `/settings/network?host=${encodeURIComponent(host)}` : "/settings/network"
+  ) as Href;
+  return <Redirect href={href} />;
 }

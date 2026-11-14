@@ -1,61 +1,40 @@
 import { router, useGlobalSearchParams, usePathname, type Href } from "expo-router";
-import {
-  Bot,
-  Clock,
-  Folder,
-  Gauge,
-  Kanban,
-  Plus,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  type LucideIcon,
-} from "lucide-react-native";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, withUnistyles } from "react-native-unistyles";
+import { StyleSheet } from "react-native-unistyles";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { useBoard } from "@/board/use-board";
 import { useWaitingJobRunner } from "@/board/start-job";
 import { useOpenAddProject } from "@/hooks/use-open-add-project";
 import { useProjects } from "@/hooks/use-projects";
 import { useSchedules } from "@/hooks/use-schedules";
-import { UsageSidebarRoot, useOpenSidebarUsage, useUsageSummary } from "@/usage";
-import { summarizePinnedUsage } from "@/usage/pinned";
-import {
-  buildBoardRoute,
-  buildConnectionsRoute,
-  buildNetworkRoute,
-  buildSchedulesRoute,
-} from "@/utils/host-routes";
-import type { Theme } from "@/styles/theme";
+import { summarizeEgress } from "@/network/egress-view";
+import { useEgress } from "@/network/use-egress";
+import { useTemplateCount } from "@/screens/templates-screen";
+import { buildBoardRoute, buildSchedulesRoute } from "@/utils/host-routes";
 import { useShellHostId } from "@/connections/shell-page";
-import { useNetworkSummaryText } from "@/network/egress-panels";
+import { WEIGHT_MEDIUM, WEIGHT_REGULAR, WEIGHT_SEMIBOLD } from "@/shell/frame-type";
+import {
+  buildGangerSettingsRoute,
+  GANGER_SETTINGS_ICONS,
+  GANGER_SETTINGS_LABEL_KEYS,
+  GANGER_SETTINGS_SECTIONS,
+  gangerSettingsSectionFromPath,
+} from "@/shell/settings-sections";
+import {
+  isSettingsPath,
+  useSettingsReturnStore,
+  useTrackSettingsReturn,
+} from "@/shell/settings-return";
+import { ToneIcon, type ShellIconName } from "@/shell/shell-icons";
 
 const NAV_ICON_SIZE = 17;
 
-const secondaryIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundSecondary });
-const successIconMapping = (theme: Theme) => ({ color: theme.colors.statusDotSuccess });
-const warningIconMapping = (theme: Theme) => ({ color: theme.colors.statusDotWarning });
-
-function themed(icon: LucideIcon) {
-  return withUnistyles(icon);
-}
-type ThemedIcon = ReturnType<typeof themed>;
-const NavIcons = {
-  board: themed(Kanban),
-  connections: themed(Bot),
-  schedules: themed(Clock),
-  usage: themed(Gauge),
-  network: themed(Shield),
-  project: themed(Folder),
-  add: themed(Plus),
-};
-const ThemedShieldCheck = themed(ShieldCheck);
-const ThemedShieldAlert = themed(ShieldAlert);
-
 const SELECTED = { selected: true } as const;
+
+export const JOBS_ROUTE = "/jobs" as Href;
+export const TEMPLATES_ROUTE = "/templates" as Href;
 
 /** Runs before the sidebar navigates, so an overlay sidebar can close first. */
 const BeforeNavigateContext = createContext<(() => void) | undefined>(undefined);
@@ -72,7 +51,7 @@ function parseJobRoute(pathname: string): { serverId: string; agentId: string } 
 }
 
 interface ShellNavRowProps {
-  icon: ThemedIcon;
+  icon: ShellIconName;
   label: string;
   href?: Href;
   onPress?: () => void;
@@ -83,7 +62,7 @@ interface ShellNavRowProps {
 }
 
 function ShellNavRow({
-  icon: Icon,
+  icon,
   label,
   href,
   onPress,
@@ -108,9 +87,9 @@ function ShellNavRow({
       onHoverIn={handleHoverIn}
       onHoverOut={handleHoverOut}
       testID={testID}
-      style={[styles.row, (active || hovered) && styles.rowHighlighted]}
+      style={[styles.row, hovered && styles.rowHovered, active && styles.rowSelected]}
     >
-      <Icon size={NAV_ICON_SIZE} strokeWidth={2} uniProps={secondaryIconMapping} />
+      <ToneIcon name={icon} size={NAV_ICON_SIZE} />
       <Text
         numberOfLines={1}
         style={[styles.rowLabel, active && styles.rowLabelActive, quiet && styles.rowLabelQuiet]}
@@ -122,29 +101,43 @@ function ShellNavRow({
   );
 }
 
-function NetworkCard() {
-  const summary = useNetworkSummaryText(useShellHostId());
+/** "Network locked, 3 blocked": one line that opens Settings > Network. */
+function NetworkStatusLine() {
+  const { t } = useTranslation();
+  const { egress } = useEgress(useShellHostId() ?? "");
   const beforeNavigate = useContext(BeforeNavigateContext);
+  const [hovered, setHovered] = useState(false);
+  const handleHoverIn = useCallback(() => setHovered(true), []);
+  const handleHoverOut = useCallback(() => setHovered(false), []);
   const handlePress = useCallback(
-    () => navigateFromSidebar(buildNetworkRoute(), beforeNavigate),
+    () => navigateFromSidebar(buildGangerSettingsRoute("network"), beforeNavigate),
     [beforeNavigate],
   );
+  const summary = egress ? summarizeEgress(egress) : null;
+  const locked = summary?.kind === "locked";
+  let label = t("shell.rail.network");
+  if (summary) {
+    label = t(locked ? "shell.rail.networkLocked" : "shell.rail.networkOpen", {
+      blocked: summary.blockedToday,
+    });
+  }
   return (
     <PressHighlight
       accessibilityRole="link"
       onPress={handlePress}
-      style={styles.networkCard}
-      testID="shell-network-card"
+      onHoverIn={handleHoverIn}
+      onHoverOut={handleHoverOut}
+      style={[styles.networkLine, hovered && styles.rowHovered]}
+      testID="shell-network-status"
     >
-      {summary.locked ? (
-        <ThemedShieldCheck size={18} strokeWidth={2} uniProps={successIconMapping} />
-      ) : (
-        <ThemedShieldAlert size={18} strokeWidth={2} uniProps={warningIconMapping} />
-      )}
-      <View style={styles.networkCardText}>
-        <Text style={styles.networkCardTitle}>{summary.title}</Text>
-        {summary.body ? <Text style={styles.networkCardBody}>{summary.body}</Text> : null}
-      </View>
+      <ToneIcon
+        name={locked ? "shieldCheck" : "shieldAlert"}
+        size={16}
+        tone={locked ? "success" : "warning"}
+      />
+      <Text numberOfLines={1} style={styles.networkLabel}>
+        {label}
+      </Text>
     </PressHighlight>
   );
 }
@@ -163,66 +156,56 @@ function useSelectedProjectName(agents: ReturnType<typeof useBoard>["agents"]): 
   }, [agents, params.project, pathname]);
 }
 
-function SidebarNav() {
+function MainNav() {
   const { t } = useTranslation();
   const pathname = usePathname();
   const board = useBoard();
-  // The sidebar stays mounted on every desktop screen, so planned jobs keep starting from here.
-  useWaitingJobRunner(board.agents);
   const { projects } = useProjects();
   const { loadState } = useSchedules();
+  const templateCount = useTemplateCount();
   const openAddProjectFlow = useOpenAddProject();
   const openAddProject = useCallback(() => openAddProjectFlow(), [openAddProjectFlow]);
-  const openUsage = useOpenSidebarUsage();
-  // Usage meters stay off until the user turns them on; with none on there is no figure to show.
-  const usage = summarizePinnedUsage(useUsageSummary());
   const selectedProject = useSelectedProjectName(board.agents);
   const scheduleCount = loadState.status === "loaded" ? loadState.data.length : null;
 
   return (
     <>
       <ShellNavRow
-        icon={NavIcons.board}
-        label={t("board.title")}
+        icon="board"
+        label={t("shell.rail.board")}
         href={buildBoardRoute()}
         count={board.jobCount}
         active={pathname === "/board" && !selectedProject}
         testID="shell-nav-board"
       />
       <ShellNavRow
-        icon={NavIcons.connections}
-        label={t("board.shell.connections")}
-        href={buildConnectionsRoute()}
-        active={pathname.startsWith("/connections")}
-        testID="shell-nav-connections"
+        icon="jobs"
+        label={t("shell.rail.jobs")}
+        href={JOBS_ROUTE}
+        active={pathname.startsWith("/jobs")}
+        testID="shell-nav-jobs"
       />
       <ShellNavRow
-        icon={NavIcons.schedules}
-        label={t("board.shell.schedules")}
+        icon="templates"
+        label={t("shell.rail.templates")}
+        href={TEMPLATES_ROUTE}
+        count={templateCount}
+        active={pathname.startsWith("/templates")}
+        testID="shell-nav-templates"
+      />
+      <ShellNavRow
+        icon="schedules"
+        label={t("shell.rail.schedules")}
         href={buildSchedulesRoute()}
         count={scheduleCount}
         active={pathname.startsWith("/schedules")}
         testID="shell-nav-schedules"
       />
-      <ShellNavRow
-        icon={NavIcons.usage}
-        label={t("board.shell.usage")}
-        count={usage}
-        onPress={openUsage}
-        testID="shell-nav-usage"
-      />
-      <ShellNavRow
-        icon={NavIcons.network}
-        label={t("board.shell.network")}
-        href={buildNetworkRoute()}
-        active={pathname.startsWith("/network")}
-        testID="shell-nav-network"
-      />
-      <Text style={styles.sectionLabel}>{t("board.shell.projects")}</Text>
+      <Text style={styles.sectionLabel}>{t("shell.rail.projects")}</Text>
       {projects.map((project) => (
         <ShellNavRow
           key={project.viewKey}
-          icon={NavIcons.project}
+          icon="folder"
           label={project.projectCustomName || project.projectName}
           href={buildBoardRoute(project.projectName)}
           count={board.jobCountByProject.get(project.projectName) ?? null}
@@ -230,8 +213,8 @@ function SidebarNav() {
         />
       ))}
       <ShellNavRow
-        icon={NavIcons.add}
-        label={t("board.shell.addProject")}
+        icon="plus"
+        label={t("shell.rail.addProject")}
         quiet
         onPress={openAddProject}
         testID="shell-add-project"
@@ -240,18 +223,96 @@ function SidebarNav() {
   );
 }
 
-/** The Wild OS sidebar: navigation, projects, and what Ganger lets out. */
+function SettingsBackRow() {
+  const { t } = useTranslation();
+  const returnHref = useSettingsReturnStore((state) => state.href);
+  const beforeNavigate = useContext(BeforeNavigateContext);
+  const [hovered, setHovered] = useState(false);
+  const handleHoverIn = useCallback(() => setHovered(true), []);
+  const handleHoverOut = useCallback(() => setHovered(false), []);
+  const handlePress = useCallback(
+    () => navigateFromSidebar(returnHref, beforeNavigate),
+    [beforeNavigate, returnHref],
+  );
+  return (
+    <PressHighlight
+      accessibilityRole="link"
+      accessibilityLabel={t("shell.settingsNav.back")}
+      onPress={handlePress}
+      onHoverIn={handleHoverIn}
+      onHoverOut={handleHoverOut}
+      style={[styles.backRow, hovered && styles.rowHovered]}
+      testID="shell-settings-back"
+    >
+      <ToneIcon name="back" size={NAV_ICON_SIZE} tone="foreground" />
+      <Text numberOfLines={1} style={styles.backLabel}>
+        {t("shell.settingsNav.title")}
+      </Text>
+    </PressHighlight>
+  );
+}
+
+function SettingsNav() {
+  const { t } = useTranslation();
+  const current = gangerSettingsSectionFromPath(usePathname());
+  return (
+    <>
+      <SettingsBackRow />
+      {GANGER_SETTINGS_SECTIONS.map((section) => (
+        <ShellNavRow
+          key={section}
+          icon={GANGER_SETTINGS_ICONS[section]}
+          label={t(GANGER_SETTINGS_LABEL_KEYS[section])}
+          href={buildGangerSettingsRoute(section)}
+          active={current === section}
+          testID={`shell-settings-${section}`}
+        />
+      ))}
+    </>
+  );
+}
+
+function RailFooter() {
+  const { t } = useTranslation();
+  const pathname = usePathname();
+  return (
+    <View style={styles.footer}>
+      <NetworkStatusLine />
+      <View style={styles.divider} />
+      <ShellNavRow
+        icon="settings"
+        label={t("shell.rail.settings")}
+        href={buildGangerSettingsRoute("connections")}
+        active={isSettingsPath(pathname)}
+        testID="shell-nav-settings"
+      />
+      <View style={styles.footerEnd} />
+    </View>
+  );
+}
+
+function RailContent() {
+  const pathname = usePathname();
+  const board = useBoard();
+  // The rail stays mounted on every desktop screen, so planned jobs keep starting from here.
+  useWaitingJobRunner(board.agents);
+  useTrackSettingsReturn();
+  const inSettings = isSettingsPath(pathname);
+  return (
+    <View style={styles.container}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+        {inSettings ? <SettingsNav /> : <MainNav />}
+      </ScrollView>
+      {inSettings ? null : <RailFooter />}
+    </View>
+  );
+}
+
+/** The Wild OS rail: navigation and projects, or the Settings sections while in Settings. */
 export function ShellSidebar({ onBeforeNavigate }: { onBeforeNavigate?: () => void }) {
   return (
     <BeforeNavigateContext.Provider value={onBeforeNavigate}>
-      <UsageSidebarRoot>
-        <View style={styles.container}>
-          <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-            <SidebarNav />
-          </ScrollView>
-          <NetworkCard />
-        </View>
-      </UsageSidebarRoot>
+      <RailContent />
     </BeforeNavigateContext.Provider>
   );
 }
@@ -265,7 +326,7 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
   },
   scrollContent: {
-    paddingTop: theme.spacing[1.5],
+    paddingTop: 6,
     gap: 2,
   },
   row: {
@@ -277,21 +338,25 @@ const styles = StyleSheet.create((theme) => ({
     gap: 11,
     borderRadius: theme.borderRadius.lg,
   },
-  rowHighlighted: {
-    backgroundColor: theme.colors.interactionHighlight,
+  rowHovered: {
+    backgroundColor: theme.colors.surfaceSidebarHover,
+  },
+  rowSelected: {
+    backgroundColor: theme.colors.surfaceSidebarSelected,
   },
   rowLabel: {
     flex: 1,
     minWidth: 0,
-    fontSize: theme.fontSize.base,
-    fontWeight: theme.fontWeight.normal,
+    fontSize: 14,
+    fontWeight: WEIGHT_REGULAR,
     color: theme.colors.foreground,
   },
   rowLabelActive: {
-    fontWeight: theme.fontWeight.medium,
+    fontWeight: WEIGHT_MEDIUM,
   },
   rowLabelQuiet: {
     fontSize: 13.5,
+    fontWeight: theme.fontWeight.normal,
     color: theme.colors.foregroundSecondary,
   },
   rowCount: {
@@ -300,37 +365,52 @@ const styles = StyleSheet.create((theme) => ({
     fontVariant: ["tabular-nums"],
   },
   sectionLabel: {
-    paddingTop: theme.spacing[4],
+    paddingTop: 16,
     paddingHorizontal: 20,
-    paddingBottom: theme.spacing[1.5],
+    paddingBottom: 6,
     fontSize: 11.5,
-    fontWeight: theme.fontWeight.medium,
+    fontWeight: WEIGHT_MEDIUM,
     color: theme.colors.foregroundMuted,
   },
-  networkCard: {
-    margin: theme.spacing[3.5],
-    paddingVertical: 13,
-    paddingHorizontal: theme.spacing[3.5],
-    borderRadius: theme.borderRadius.xl,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface2,
+  footer: {
+    gap: 2,
+  },
+  networkLine: {
+    marginHorizontal: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
     flexDirection: "row",
+    alignItems: "center",
     gap: 10,
+    borderRadius: theme.borderRadius.lg,
   },
-  networkCardText: {
-    flex: 1,
+  networkLabel: {
+    flexShrink: 1,
     minWidth: 0,
-    gap: 3,
-  },
-  networkCardTitle: {
-    fontSize: 13,
-    fontWeight: theme.fontWeight.medium,
-    color: theme.colors.foreground,
-  },
-  networkCardBody: {
-    fontSize: theme.fontSize.sm,
-    lineHeight: 17,
+    fontSize: 12.5,
     color: theme.colors.foregroundSecondary,
+  },
+  divider: {
+    height: 1,
+    marginVertical: 6,
+    backgroundColor: theme.colors.border,
+  },
+  footerEnd: {
+    height: 10,
+  },
+  backRow: {
+    height: 40,
+    marginHorizontal: 10,
+    marginBottom: 6,
+    paddingHorizontal: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderRadius: theme.borderRadius.lg,
+  },
+  backLabel: {
+    fontSize: 15,
+    fontWeight: WEIGHT_SEMIBOLD,
+    color: theme.colors.foreground,
   },
 }));

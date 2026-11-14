@@ -51,6 +51,7 @@ import { AppDiagnosticHost } from "@/components/app-diagnostic-host";
 import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary";
 import { LeftSidebar } from "@/components/left-sidebar";
 import { resolveShellChromeLayout, ShellTopBar } from "@/shell/app-top-bar";
+import { gangerSettingsSectionFromPath } from "@/shell/settings-sections";
 import { WindowSidebarMenuToggle } from "@/components/headers/sidebar-menu-toggle";
 import { DesktopWindowControls } from "@/components/desktop/window-controls";
 import { SidebarModelProvider } from "@/components/sidebar/sidebar-model";
@@ -847,8 +848,9 @@ function AppWithSidebar({ children }: { children: ReactNode }) {
     storeReady &&
     (pathname === "/open-project" ||
       pathname === "/board" ||
-      pathname === "/connections" ||
-      pathname === "/network" ||
+      pathname === "/jobs" ||
+      pathname === "/templates" ||
+      gangerSettingsSectionFromPath(pathname) !== null ||
       pathname === "/new" ||
       pathname === "/sessions" ||
       pathname === "/schedules" ||
@@ -887,6 +889,15 @@ function RootStack() {
         <Stack.Screen name="board" />
         <Stack.Screen name="connections" />
         <Stack.Screen name="network" />
+        <Stack.Screen name="jobs" />
+        <Stack.Screen name="templates" />
+        <Stack.Screen name="settings/connections" />
+        <Stack.Screen name="settings/network" />
+        <Stack.Screen name="settings/mcp-servers" />
+        <Stack.Screen name="settings/permissions" />
+        <Stack.Screen name="settings/notifications" />
+        <Stack.Screen name="settings/appearance" />
+        <Stack.Screen name="settings/storage" />
       </Stack.Protected>
       <Stack.Screen name="h/[serverId]" />
       <Stack.Screen name="settings/hosts/[serverId]/index" />

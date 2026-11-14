@@ -61,9 +61,10 @@ const styles = StyleSheet.create((theme) => ({
   scroll: {
     flex: 1,
   },
+  // The Settings boards inset their pages 36 px from the rail.
   content: {
     paddingTop: theme.spacing[6],
-    paddingHorizontal: theme.spacing[7],
+    paddingHorizontal: 36,
     paddingBottom: theme.spacing[8],
   },
   contentCompact: {

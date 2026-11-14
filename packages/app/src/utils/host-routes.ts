@@ -436,11 +436,11 @@ export function buildBoardRoute(projectName?: string | null) {
 }
 
 export function buildConnectionsRoute() {
-  return "/connections" as const;
+  return "/settings/connections" as const;
 }
 
 export function buildNetworkRoute() {
-  return "/network" as const;
+  return "/settings/network" as const;
 }
 
 export function buildHostJobRoute(serverId: string, agentId: string) {
