@@ -253,7 +253,7 @@ export const ko: TranslationResources = {
     mcp: {
       add: "서버 추가",
       builtIn: "기본 제공",
-      builtInHint: "플래너가 일을 나눠 주는 방법입니다.",
+      builtInHint: "다른 작업은 플래너만 시작할 수 있습니다.",
       ganger: "Ganger",
       gangerHint: "다른 작업을 시작하고, 메시지를 보내고, 멈춥니다.",
       yours: "내 서버",

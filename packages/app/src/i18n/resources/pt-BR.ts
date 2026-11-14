@@ -253,7 +253,7 @@ export const ptBR: TranslationResources = {
     mcp: {
       add: "Adicionar um servidor",
       builtIn: "Integrado",
-      builtInHint: "É assim que o planejador distribui o trabalho.",
+      builtInHint: "Só o planejador pode iniciar outras tarefas.",
       ganger: "Ganger",
       gangerHint: "Iniciar, mandar mensagens e parar outros trabalhos.",
       yours: "Seus",

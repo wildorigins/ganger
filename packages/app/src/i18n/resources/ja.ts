@@ -257,7 +257,7 @@ export const ja: TranslationResources = {
     mcp: {
       add: "サーバーを追加",
       builtIn: "組み込み",
-      builtInHint: "プランナーはこれで仕事を割り振ります。",
+      builtInHint: "他のジョブを開始できるのはプランナーだけです。",
       ganger: "Ganger",
       gangerHint: "ほかのジョブを開始、メッセージ、停止します。",
       yours: "自分で追加",

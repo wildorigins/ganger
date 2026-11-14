@@ -283,6 +283,8 @@ beforeAll(async () => {
     relationship: { kind: "detached" },
     workspace: { kind: "create", source: { kind: "directory", path: parentAgentCwd } },
     title: "MCP parity parent",
+    // Only a planner may start other agents; the parent stands in for one.
+    labels: { "ganger-planner": "1" },
     provider: "claude/claude-test-model",
     initialPrompt: "say done and stop",
     settings: { modeId: "bypassPermissions" },
@@ -355,6 +357,7 @@ describe("Suite A: Core Fixes", () => {
           cwd: daemon.gangerHome,
           title: "Notification caller",
           modeId: "bypassPermissions",
+          labels: { "ganger-planner": "1" },
         });
         mcp = await createMcpClient(
           buildExpectedAgentMcpUrl({
@@ -478,6 +481,7 @@ describe("Suite A: Core Fixes", () => {
           cwd: daemon.gangerHome,
           title: "Watching parent",
           modeId: "bypassPermissions",
+          labels: { "ganger-planner": "1" },
         });
         mcp = await createMcpClient(
           buildExpectedAgentMcpUrl({ host: "127.0.0.1", port: daemon.port, agentId: parent.id }),
@@ -1133,6 +1137,7 @@ describe("Suite E: Workspace Tools", () => {
       const child = await callToolStructured(topLevelClient, "create_agent", {
         workspaceId,
         title: "Background worker",
+        labels: { "ganger-planner": "1" },
         provider: "claude/claude-test-model",
         initialPrompt: "Say done.",
       });
@@ -1186,6 +1191,7 @@ describe("Suite E: Workspace Tools", () => {
       const parent = await callToolStructured(topLevelClient, "create_agent", {
         workspaceId: parentWorkspaceId,
         title: "Background parent",
+        labels: { "ganger-planner": "1" },
         provider: "claude/claude-test-model",
         initialPrompt: "Say done.",
       });
@@ -1249,6 +1255,7 @@ describe("Suite E: Workspace Tools", () => {
     const caller = await callToolStructured(topLevelClient, "create_agent", {
       workspaceId,
       title: "Background caller",
+      labels: { "ganger-planner": "1" },
       provider: "claude/claude-test-model",
       initialPrompt: "Say done.",
       background: true,
@@ -1316,6 +1323,7 @@ describe("Suite E: Workspace Tools", () => {
         cwd: daemon.gangerHome,
         title: "Background parent",
         modeId: "bypassPermissions",
+        labels: { "ganger-planner": "1" },
       });
       mcp = await createMcpClient(
         buildExpectedAgentMcpUrl({ host: "127.0.0.1", port: daemon.port, agentId: caller.id }),

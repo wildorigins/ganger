@@ -247,7 +247,7 @@ export const en = {
     mcp: {
       add: "Add a server",
       builtIn: "Built in",
-      builtInHint: "How the planner hands out work.",
+      builtInHint: "Only the planner can start other jobs.",
       ganger: "Ganger",
       gangerHint: "Start, message and stop other jobs.",
       yours: "Yours",

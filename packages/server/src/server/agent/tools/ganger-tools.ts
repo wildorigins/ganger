@@ -1,3 +1,4 @@
+import { ROLE_LABELS } from "../../settings-pages/mcp-servers.js";
 import { registerPluginTools } from "./plugin-tools.js";
 import type { FinishSubscriptions, FinishRegistration } from "../finish-subscriptions/index.js";
 import type { AgentMessageDelivery } from "../agent-messages/index.js";
@@ -117,6 +118,11 @@ import {
 } from "./types.js";
 import type { ProviderGangerToolsPolicy } from "@ganger/protocol/provider-config";
 import { isGangerToolEnabled } from "../ganger-tool-policy.js";
+
+/** Tools that start agents. Only the planner may use them; see onlyForPlanners. */
+const JOB_STARTING_TOOLS = new Set(["create_agent", "create_workspace"]);
+const ONLY_PLANNER_MESSAGE =
+  "Only the planner can start other jobs. Do this work yourself, or tell the user it needs a separate job so they can plan it.";
 
 export interface GangerToolHostDependencies {
   agentMessages?: () => AgentMessageDelivery;
@@ -739,6 +745,27 @@ function createToolCatalog(
       listAgents: (args, context) => localHostOperations.get("list_agents")!(args, context),
     },
   });
+  /**
+   * Starting jobs belongs to the planner: an agent at work on a job, or reviewing one, cannot
+   * start other agents or workspaces. The user's own tools (no calling agent) can.
+   */
+  const onlyForPlanners =
+    (
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Wraps a schema-validated handler.
+      handler: (input: any, context: GangerToolExecutionContext) => Promise<GangerToolResult>,
+    ) =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Same input as the handler it wraps.
+    async (input: any, context: GangerToolExecutionContext): Promise<GangerToolResult> => {
+      const caller = callerAgentId ? agentManager.getAgent(callerAgentId) : null;
+      if (callerAgentId && !caller?.labels[ROLE_LABELS.planner]) {
+        return {
+          isError: true,
+          content: [{ type: "text", text: ONLY_PLANNER_MESSAGE }],
+          structuredContent: { error: ONLY_PLANNER_MESSAGE },
+        };
+      }
+      return handler(input, context);
+    };
   const registerTool = (
     name: string,
     config: GangerToolConfig,
@@ -805,6 +832,7 @@ function createToolCatalog(
         }
       };
     }
+    if (JOB_STARTING_TOOLS.has(name)) handler = onlyForPlanners(handler);
     tools.set(name, {
       name,
       title: config.title,

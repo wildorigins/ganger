@@ -241,7 +241,7 @@ export const zhCN: TranslationResources = {
     mcp: {
       add: "添加服务器",
       builtIn: "内置",
-      builtInHint: "规划者通过它分派工作。",
+      builtInHint: "只有规划者能启动其他任务。",
       ganger: "Ganger",
       gangerHint: "启动、发消息给和停止其他任务。",
       yours: "你的",

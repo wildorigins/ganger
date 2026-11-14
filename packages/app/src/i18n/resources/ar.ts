@@ -246,7 +246,7 @@ export const ar: TranslationResources = {
     mcp: {
       add: "إضافة خادم",
       builtIn: "مدمج",
-      builtInHint: "هكذا يوزّع المخطِّط العمل.",
+      builtInHint: "لا يبدأ مهامَّ أخرى إلا المخطِّط.",
       ganger: "Ganger",
       gangerHint: "بدء المهام الأخرى ومراسلتها وإيقافها.",
       yours: "خوادمك",

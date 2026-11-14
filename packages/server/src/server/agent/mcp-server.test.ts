@@ -564,7 +564,8 @@ function createManagedAgent(overrides: Partial<ManagedAgent> = {}): ManagedAgent
     features: [],
     pendingPermissions: new Map(),
     persistence: null,
-    labels: {},
+    // Callers in these tests start agents, which only a planner may do.
+    labels: { "ganger-planner": "1" },
     metadata: {},
     attention: { requiresAttention: false },
     ...overrides,
@@ -629,6 +630,7 @@ class BoundaryAgentManagerFake {
 
   private readonly agent = createManagedAgent({
     id: "agent-1",
+    labels: { "ganger-planner": "1" },
     cwd: REPO_CWD,
     workspaceId: BROWSER_WORKSPACE_ID,
   });
@@ -1146,6 +1148,7 @@ describe("browser MCP tools", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     spies.agentManager.getAgent.mockReturnValue({
       id: "agent-1",
+      labels: { "ganger-planner": "1" },
       cwd: REPO_CWD,
       workspaceId: BROWSER_WORKSPACE_ID,
     });
@@ -1243,6 +1246,7 @@ describe("browser MCP tools", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     spies.agentManager.getAgent.mockReturnValue({
       id: "agent-1",
+      labels: { "ganger-planner": "1" },
       cwd: REPO_CWD,
       workspaceId: BROWSER_WORKSPACE_ID,
     });
@@ -1285,7 +1289,11 @@ describe("browser MCP tools", () => {
 
   it("tells browser callers without a workspace how to proceed before broker execution", async () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
-    spies.agentManager.getAgent.mockReturnValue({ id: "agent-1", cwd: REPO_CWD });
+    spies.agentManager.getAgent.mockReturnValue({
+      id: "agent-1",
+      cwd: REPO_CWD,
+      labels: { "ganger-planner": "1" },
+    });
     const execute = vi.fn().mockResolvedValue({
       requestId: "req-browser-tabs",
       ok: true,
@@ -1750,6 +1758,7 @@ describe("create_agent MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     spies.agentManager.getAgent.mockReturnValue({
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       config: {},
       cwd: existingCwd,
       provider: "codex",
@@ -2802,6 +2811,7 @@ describe("create_agent MCP tool", () => {
     await mkdir(subdir, { recursive: true });
     spies.agentManager.getAgent.mockReturnValue({
       id: "voice-agent",
+      labels: { "ganger-planner": "1" },
       config: { title: "Voice" },
       cwd: baseDir,
       workspaceId: "wks_voice",
@@ -2858,6 +2868,7 @@ describe("create_agent MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     spies.agentManager.getAgent.mockReturnValue({
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       config: {},
       cwd: existingCwd,
       workspaceId: "wks_parent",
@@ -2895,6 +2906,7 @@ describe("create_agent MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     const parentAgent = {
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       config: {},
       cwd: existingCwd,
       workspaceId: "wks_parent",
@@ -2952,7 +2964,7 @@ describe("create_agent MCP tool", () => {
       const parent = await agentManager.createAgent(
         { provider: "claude", cwd: existingCwd },
         undefined,
-        { workspaceId: "wks_parent" },
+        { workspaceId: "wks_parent", labels: { "ganger-planner": "1" } },
       );
       const server = await createAgentMcpServer({
         agentManager,
@@ -2985,6 +2997,7 @@ describe("create_agent MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     spies.agentManager.getAgent.mockReturnValue({
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       config: {},
       cwd: existingCwd,
       workspaceId: "wks_parent",
@@ -3039,6 +3052,7 @@ describe("create_agent MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     spies.agentManager.getAgent.mockReturnValue({
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       config: {},
       cwd: existingCwd,
       workspaceId: "wks_parent",
@@ -3101,6 +3115,7 @@ describe("create_agent MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     const parentAgent = {
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       cwd: existingCwd,
       workspaceId: "wks_parent",
       provider: "codex",
@@ -3168,7 +3183,7 @@ describe("create_agent MCP tool", () => {
       const parent = await agentManager.createAgent(
         { provider: "codex", cwd: existingCwd },
         undefined,
-        { workspaceId: "wks_parent" },
+        { workspaceId: "wks_parent", labels: { "ganger-planner": "1" } },
       );
 
       const server = await createAgentMcpServer({
@@ -3356,6 +3371,7 @@ describe("create_agent MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     const parentAgent = {
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       config: {},
       cwd: existingCwd,
       workspaceId: "wks_parent",
@@ -3409,6 +3425,7 @@ describe("create_agent MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     spies.agentManager.getAgent.mockReturnValue({
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       config: {},
       cwd: existingCwd,
       workspaceId: "wks_parent",
@@ -3968,6 +3985,7 @@ describe("send_agent_prompt MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     const parentAgent = {
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       config: {},
       cwd: existingCwd,
       workspaceId: "wks_parent",
@@ -4061,6 +4079,7 @@ describe("send_agent_prompt MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     const parentAgent = {
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       config: {},
       cwd: existingCwd,
       workspaceId: "wks_parent",
@@ -4120,7 +4139,7 @@ describe("send_agent_prompt MCP tool", () => {
         const parent = await agentManager.createAgent(
           { provider: "claude", cwd: existingCwd },
           undefined,
-          { workspaceId: "wks_parent" },
+          { workspaceId: "wks_parent", labels: { "ganger-planner": "1" } },
         );
         const child = await agentManager.createAgent(
           { provider: "codex", cwd: existingCwd, title: "Retry child" },
@@ -4199,7 +4218,7 @@ describe("send_agent_prompt MCP tool", () => {
         const parent = await agentManager.createAgent(
           { provider: "claude", cwd: existingCwd },
           undefined,
-          { workspaceId: "wks_parent" },
+          { workspaceId: "wks_parent", labels: { "ganger-planner": "1" } },
         );
         const child = await agentManager.createAgent(
           { provider: "codex", cwd: existingCwd },
@@ -4276,7 +4295,7 @@ describe("send_agent_prompt MCP tool", () => {
       const parent = await agentManager.createAgent(
         { provider: "claude", cwd: existingCwd },
         undefined,
-        { workspaceId: "wks_parent" },
+        { workspaceId: "wks_parent", labels: { "ganger-planner": "1" } },
       );
       const child = await agentManager.createAgent(
         { provider: "codex", cwd: existingCwd },
@@ -4331,7 +4350,7 @@ describe("send_agent_prompt MCP tool", () => {
       const parent = await agentManager.createAgent(
         { provider: "claude", cwd: existingCwd },
         undefined,
-        { workspaceId: "wks_parent" },
+        { workspaceId: "wks_parent", labels: { "ganger-planner": "1" } },
       );
       const server = await createAgentMcpServer({
         agentManager,
@@ -4397,7 +4416,7 @@ describe("send_agent_prompt MCP tool", () => {
       const parent = await agentManager.createAgent(
         { provider: "claude", cwd: existingCwd },
         undefined,
-        { workspaceId: "wks_parent" },
+        { workspaceId: "wks_parent", labels: { "ganger-planner": "1" } },
       );
       const child = await agentManager.createAgent(
         { provider: "codex", cwd: existingCwd },
@@ -4458,7 +4477,7 @@ describe("send_agent_prompt MCP tool", () => {
       const parent = await agentManager.createAgent(
         { provider: "claude", cwd: existingCwd },
         undefined,
-        { workspaceId: "wks_parent" },
+        { workspaceId: "wks_parent", labels: { "ganger-planner": "1" } },
       );
       const child = await agentManager.createAgent(
         { provider: "codex", cwd: existingCwd },
@@ -4538,7 +4557,7 @@ describe("send_agent_prompt MCP tool to an OMP child", () => {
     const parent = await agentManager.createAgent(
       { provider: "claude", cwd: existingCwd },
       undefined,
-      { workspaceId: "wks_parent" },
+      { workspaceId: "wks_parent", labels: { "ganger-planner": "1" } },
     );
     const child = await agentManager.createAgent(
       { provider: "omp", cwd: existingCwd, title: "OMP child" },
@@ -4804,6 +4823,7 @@ describe("rename_workspace MCP tool", () => {
     spies.agentManager.getAgent.mockReturnValue(
       createManagedAgent({
         id: "parent-agent",
+        labels: { "ganger-planner": "1" },
         cwd: REPO_CWD,
         workspaceId: workspace.workspaceId,
       }),
@@ -4875,6 +4895,7 @@ describe("rename_workspace MCP tool", () => {
     spies.agentManager.getAgent.mockReturnValue(
       createManagedAgent({
         id: "parent-agent",
+        labels: { "ganger-planner": "1" },
         cwd: REPO_CWD,
         workspaceId: parentWorkspace.workspaceId,
       }),
@@ -4936,6 +4957,7 @@ describe("rename_workspace MCP tool", () => {
     spies.agentManager.getAgent.mockReturnValue(
       createManagedAgent({
         id: "parent-agent",
+        labels: { "ganger-planner": "1" },
         cwd: REPO_CWD,
         workspaceId: workspace.workspaceId,
       }),
@@ -5071,6 +5093,7 @@ describe("create_schedule MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     spies.agentManager.getAgent.mockReturnValue({
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       provider: "opencode",
       cwd: REPO_CWD,
       lifecycle: "idle",
@@ -5220,6 +5243,7 @@ describe("create_heartbeat MCP tool", () => {
     const { agentManager, agentStorage, spies } = createTestDeps();
     spies.agentManager.getAgent.mockReturnValue({
       id: "parent-agent",
+      labels: { "ganger-planner": "1" },
       provider: "codex",
       cwd: REPO_CWD,
       lifecycle: "idle",
@@ -6949,5 +6973,47 @@ describe("local durable finish subscription MCP wiring", () => {
       await mcp?.close();
       await removeAgentStateDir(manager, storage, workdir);
     }
+  });
+});
+
+describe("only the planner starts jobs", () => {
+  it("refuses create_agent and create_workspace to an agent that is not the planner", async () => {
+    const { agentManager, agentStorage, spies } = createTestDeps();
+    spies.agentManager.getAgent.mockReturnValue({
+      id: "worker-agent",
+      labels: {},
+      config: {},
+      cwd: process.cwd(),
+      workspaceId: "wks_worker",
+      provider: "claude",
+      currentModeId: "default",
+    } as unknown as ManagedAgent);
+    const server = await createAgentMcpServer({
+      agentManager,
+      agentStorage,
+      providerSnapshotManager: createOpenCodeManager().manager,
+      callerAgentId: "worker-agent",
+      logger: createTestLogger(),
+    });
+
+    const inputs: Record<string, Record<string, unknown>> = {
+      create_agent: {
+        relationship: { kind: "subagent" },
+        workspace: { kind: "current" },
+        title: "Helper",
+        provider: "claude/claude-test-model",
+        initialPrompt: "Do part of my job",
+      },
+      create_workspace: { isolation: "local", path: process.cwd() },
+    };
+    for (const [name, input] of Object.entries(inputs)) {
+      const result = (await registeredTool(server, name).handler(input)) as {
+        isError?: boolean;
+        content: { text: string }[];
+      };
+      expect(result.isError).toBe(true);
+      expect(result.content[0]?.text).toContain("Only the planner can start other jobs");
+    }
+    expect(spies.agentManager.createAgent).not.toHaveBeenCalled();
   });
 });

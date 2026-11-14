@@ -252,7 +252,7 @@ export const ru: TranslationResources = {
     mcp: {
       add: "Добавить сервер",
       builtIn: "Встроенный",
-      builtInHint: "Так планировщик раздаёт работу.",
+      builtInHint: "Запускать другие задачи может только планировщик.",
       ganger: "Ganger",
       gangerHint: "Запускать другие задачи, писать им и останавливать их.",
       yours: "Ваши",

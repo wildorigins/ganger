@@ -255,7 +255,7 @@ export const es: TranslationResources = {
     mcp: {
       add: "Añadir un servidor",
       builtIn: "Incluido",
-      builtInHint: "Así reparte el trabajo el planificador.",
+      builtInHint: "Solo el planificador puede iniciar otros trabajos.",
       ganger: "Ganger",
       gangerHint: "Iniciar, escribir y detener otros trabajos.",
       yours: "Tuyos",
