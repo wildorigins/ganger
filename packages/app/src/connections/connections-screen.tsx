@@ -185,7 +185,7 @@ function agentSetupStep(
   if (entry.status === "unavailable") {
     return agentInstall.canInstall(entry.provider) ? "install" : null;
   }
-  if (agentInstall.isSignedIn(entry.provider) === false) return "sign-in";
+  if (entry.signInRequired || agentInstall.isSignedIn(entry.provider) === false) return "sign-in";
   // The vendor no longer accepts the agent's sign-in and it could not be renewed.
   return signInProblem(report) === entry.provider ? "sign-in" : null;
 }

@@ -1019,13 +1019,18 @@ export class ProviderSnapshotManager {
         fetchedAt: new Date().toISOString(),
       });
     } catch (error) {
+      const signInRequired = isSignInRequired(error);
       const emitted = setEntry({
         ...base,
         status: "error",
         enabled: true,
         error: toErrorMessage(error),
+        ...(signInRequired ? { signInRequired } : {}),
       });
-      if (emitted) {
+      if (emitted && signInRequired) {
+        // Not a fault: Connections offers Sign in for it.
+        this.logger.info({ provider }, "Provider is installed but not signed in");
+      } else if (emitted) {
         this.logger.warn(
           { err: error, provider, target: catalogOptions },
           "Failed to refresh provider snapshot",
@@ -1156,6 +1161,15 @@ function identifyEntry(entry: ProviderSnapshotEntry): ProviderSnapshotRecord {
     .update(JSON.stringify(["ganger.provider-result/1", content]))
     .digest("base64url");
   return { entry, contentHash };
+}
+
+// ACP's auth_required error, which an agent such as Grok answers with before it is signed in.
+const ACP_AUTH_REQUIRED = -32000;
+
+function isSignInRequired(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const code = (error as Error & { code?: unknown }).code;
+  return code === ACP_AUTH_REQUIRED && /auth/i.test(error.message);
 }
 
 function toErrorMessage(error: unknown): string {

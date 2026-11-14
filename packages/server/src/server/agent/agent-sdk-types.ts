@@ -131,6 +131,8 @@ export interface ProviderSnapshotEntry {
   enabled: boolean;
   source?: "builtin" | "custom";
   error?: string;
+  /** Installed, but the agent asks to be signed in before it lists its models. */
+  signInRequired?: boolean;
   models?: AgentModelDefinition[];
   modes?: AgentMode[];
   fetchedAt?: string;

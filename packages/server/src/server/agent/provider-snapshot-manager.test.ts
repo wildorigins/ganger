@@ -500,6 +500,47 @@ describe("ProviderSnapshotManager public surface", () => {
     }
   });
 
+  test("an agent that asks to be signed in shows as not signed in, without a warning", async () => {
+    const logger = createTestLogger();
+    const warn = vi.spyOn(logger, "warn");
+    const authRequired = Object.assign(
+      new Error("Authentication required: Authentication required"),
+      {
+        name: "ACPRequestError",
+        code: -32000,
+      },
+    );
+    const manager = new ProviderSnapshotManager({
+      logger,
+      providerOverrides: {
+        claude: { enabled: false },
+        copilot: { enabled: false },
+        opencode: { enabled: false },
+        pi: { enabled: false },
+        codex: { enabled: false },
+      },
+      extraClients: {
+        grok: createExtraClient("grok", {
+          isAvailable: async () => true,
+          fetchCatalog: async () => {
+            throw authRequired;
+          },
+        }),
+      },
+    });
+    try {
+      await expect(
+        manager.getProvider({ cwd: "/tmp/project", provider: "grok", wait: true }),
+      ).resolves.toMatchObject({ status: "error", signInRequired: true });
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.anything(),
+        "Failed to refresh provider snapshot",
+      );
+    } finally {
+      manager.destroy();
+    }
+  });
+
   test("setRefreshTimeoutMs changes the deadline for future refreshes", async () => {
     const manager = new ProviderSnapshotManager({
       logger: createTestLogger(),
