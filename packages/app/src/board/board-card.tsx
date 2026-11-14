@@ -19,7 +19,11 @@ import { useSessionStore } from "@/stores/session-store";
 import { useWorkspace } from "@/stores/session-store-hooks";
 import { useToast } from "@/contexts/toast-api-context";
 import { confirmDialog } from "@/utils/confirm-dialog";
-import { buildHostJobRoute, buildHostReviewRoute } from "@/utils/host-routes";
+import {
+  buildHostCompareRoute,
+  buildHostJobRoute,
+  buildHostReviewRoute,
+} from "@/utils/host-routes";
 import { openJobDetails } from "@/board/job-header";
 
 export function ToneDot({ tone }: { tone: BoardTone }) {
@@ -98,7 +102,7 @@ const ACTIVITY_TAIL = 12;
 function useJobActivity(job: BoardJob): JobActivity | null {
   const [activity, setActivity] = useState<JobActivity | null>(null);
   const running = job.column === "working";
-  const wanted = job.kind === "agent" && (running || job.column === "review");
+  const wanted = job.kind === "agent" && !job.attemptGroup && (running || job.column === "review");
   useEffect(() => {
     if (!wanted || !job.agentId) {
       setActivity(null);
@@ -134,6 +138,7 @@ function useJobActivity(job: BoardJob): JobActivity | null {
       if (timer) clearInterval(timer);
     };
   }, [job.activityAt, job.agentId, job.serverId, running, wanted]);
+
   return activity;
 }
 
@@ -149,10 +154,12 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
   // A job waiting on the user opens on the panel where its request is answered.
   const open = useCallback(() => {
     if (!job.agentId) return;
-    if (job.column === "needs-you") openJobDetails(job.serverId, job.agentId);
-    else if (job.column === "review") router.navigate(buildHostReviewRoute(job.serverId, job.agentId));
+    if (job.attemptGroup) router.navigate(buildHostCompareRoute(job.serverId, job.attemptGroup));
+    else if (job.column === "needs-you") openJobDetails(job.serverId, job.agentId);
+    else if (job.column === "review")
+      router.navigate(buildHostReviewRoute(job.serverId, job.agentId));
     else router.navigate(buildHostJobRoute(job.serverId, job.agentId));
-  }, [job.agentId, job.column, job.serverId]);
+  }, [job.agentId, job.attemptGroup, job.column, job.serverId]);
   const handleHoverIn = useCallback(() => setHovered(true), []);
   const handleHoverOut = useCallback(() => setHovered(false), []);
   return (
@@ -190,7 +197,7 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
           {t("board.answer")}
         </Button>
       ) : null}
-      {job.column === "review" ? <MergeButton job={job} /> : null}
+      {job.column === "review" && !job.attemptGroup ? <MergeButton job={job} /> : null}
     </PressHighlight>
   );
 });

@@ -55,7 +55,7 @@ import { PLAN_LABELS } from "@/board/board-model";
 import { JobChat, useJobStreamItems } from "@/board/job-chat";
 import { JobChecksBar } from "@/board/job-checks";
 import { JobDetailsPanel } from "@/board/job-details";
-import { JobHeader, useRequestedJobView, type JobView } from "@/board/job-header";
+import { JobHeader, useAttemptGroup, useRequestedJobView, type JobView } from "@/board/job-header";
 import { JobPreview } from "@/board/job-preview";
 import {
   countEditedFiles,
@@ -503,7 +503,7 @@ function useJobActions(agent: Agent | null, workspace: WorkspaceDescriptor | nul
       )
       .finally(() => setAttemptBusy(false));
   }, [agent, client, entries, secondProvider, t, toast, workspace]);
-  const hasAttempt = Boolean(agent?.labels[JOB_LABELS.attemptGroup]);
+  const hasAttempt = useAttemptGroup(agent) !== null;
   return {
     jobState,
     changeLevel,

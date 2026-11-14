@@ -74,6 +74,25 @@ describe("describeQuestion", () => {
   });
 });
 
+describe("two attempts", () => {
+  it("show as one card that opens their comparison", () => {
+    const labels = (letter: string) => ({ "ganger-attempt-group": "g1", "ganger-attempt": letter });
+    const model = buildBoardModel({
+      agents: [
+        agent({ id: "a", labels: labels("A") }),
+        agent({ id: "b", labels: labels("B"), status: "running" }),
+        agent({ id: "c", labels: labels("kept") }),
+      ],
+      plannedJobs: [],
+      now,
+    });
+    expect(model.columns.working.map((job) => [job.agentId, job.attemptGroup])).toEqual([
+      ["a", "g1"],
+    ]);
+    expect(model.columns.review.map((job) => job.agentId)).toEqual(["c"]);
+  });
+});
+
 describe("board order", () => {
   it("keeps the parts of a plan together, ahead of jobs outside any plan", () => {
     const model = buildBoardModel({

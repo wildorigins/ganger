@@ -7,9 +7,15 @@ import { StyleSheet } from "react-native-unistyles";
 import { CompactHeader } from "@/components/headers/compact-header";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { useHostRuntimeClient } from "@/runtime/host-runtime";
-import type { Agent } from "@/stores/session-store";
+import { useSessionStore, type Agent } from "@/stores/session-store";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
-import { buildBoardRoute, buildHostJobRoute, buildHostReviewRoute } from "@/utils/host-routes";
+import {
+  buildBoardRoute,
+  buildHostCompareRoute,
+  buildHostJobRoute,
+  buildHostReviewRoute,
+} from "@/utils/host-routes";
+import { readAttempt } from "@/board/compare-model";
 import { ToneDot, WorkingRing } from "@/board/board-card";
 import { boardColumnForAgent, formatElapsed, PLAN_LABELS, readPart } from "@/board/board-model";
 import { JobIcon } from "@/board/job-icons";
@@ -86,6 +92,24 @@ function useJobPlace(agent: Agent, projectName: string | null) {
   };
 }
 
+/** The attempt group a job shares with another agent, once both attempts exist. */
+export function useAttemptGroup(agent: Agent | null): string | null {
+  return useSessionStore((state) => {
+    const group = agent ? readAttempt(agent.labels)?.group : undefined;
+    if (!group || !agent) return null;
+    for (const other of state.sessions[agent.serverId]?.agents.values() ?? []) {
+      if (
+        other.id !== agent.id &&
+        !other.archivedAt &&
+        readAttempt(other.labels)?.group === group
+      ) {
+        return group;
+      }
+    }
+    return null;
+  });
+}
+
 function useStopJob(agent: Agent) {
   const client = useHostRuntimeClient(agent.serverId);
   return useCallback(() => void client?.cancelAgent(agent.id), [agent.id, client]);
@@ -141,6 +165,10 @@ function JobHeaderActions({
     () => router.navigate(buildHostReviewRoute(agent.serverId, agent.id)),
     [agent.id, agent.serverId],
   );
+  const attemptGroup = useAttemptGroup(agent);
+  const compare = useCallback(() => {
+    if (attemptGroup) router.navigate(buildHostCompareRoute(agent.serverId, attemptGroup));
+  }, [agent.serverId, attemptGroup]);
   return (
     <View style={styles.actions}>
       {!details && onOpenFolder ? (
@@ -149,6 +177,9 @@ function JobHeaderActions({
       {details ? null : (
         <PillButton label={t("board.job.openTerminal")} icon="terminal" onPress={onOpenTerminal} />
       )}
+      {attemptGroup ? (
+        <PillButton label={t("job.compare.open")} icon="columns" onPress={compare} />
+      ) : null}
       {details && onSecondAttempt ? (
         <PillButton
           label={t("job.header.secondAttempt")}

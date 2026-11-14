@@ -1,5 +1,6 @@
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import { PLANNER_LABEL } from "@/board/planner";
+import { readAttempt } from "@/board/compare-model";
 
 export type BoardColumnId = "up-next" | "working" | "needs-you" | "review";
 
@@ -56,6 +57,8 @@ export interface BoardJob {
   question: string | null;
   /** Changes whenever the agent does something, so the card knows to look again. */
   activityAt: number;
+  /** Set on the card that stands for two attempts at one job; it opens their comparison. */
+  attemptGroup: string | null;
 }
 
 /** A planned job that waits for earlier parts before its agent starts. */
@@ -193,7 +196,43 @@ function jobFromAgent(agent: AggregatedAgent): BoardJob {
     since: state.since,
     question: null,
     activityAt: agent.lastActivityAt.getTime(),
+    attemptGroup: null,
   };
+}
+
+/**
+ * Two attempts at one job show as one card, the first attempt's, until one of them is kept.
+ */
+function foldAttempts(agents: readonly AggregatedAgent[]): BoardJob[] {
+  const letters = new Map<string, Set<string>>();
+  for (const agent of agents) {
+    const attempt = readAttempt(agent.labels);
+    if (!attempt) continue;
+    const seen = letters.get(attempt.group) ?? new Set<string>();
+    seen.add(attempt.letter);
+    letters.set(attempt.group, seen);
+  }
+  const jobs: BoardJob[] = [];
+  for (const agent of agents) {
+    const attempt = readAttempt(agent.labels);
+    const paired = attempt ? letters.get(attempt.group)?.size === 2 : false;
+    if (attempt && paired && attempt.letter === "B") continue;
+    const job = jobFromAgent(agent);
+    if (attempt && paired) {
+      const both = agents.filter((other) => readAttempt(other.labels)?.group === attempt.group);
+      const working = both.some((other) => boardColumnForAgent(other).column === "working");
+      jobs.push({
+        ...job,
+        attemptGroup: attempt.group,
+        column: working ? "working" : "review",
+        status: { key: "job.compare.cardStatus" },
+        tone: working ? "running" : "warning",
+      });
+    } else {
+      jobs.push(job);
+    }
+  }
+  return jobs;
 }
 
 function waitingStatus(after: readonly number[]): BoardText {
@@ -220,6 +259,7 @@ function jobFromPlanned(planned: PlannedJob): BoardJob {
     since: null,
     question: null,
     activityAt: 0,
+    attemptGroup: null,
   };
 }
 
@@ -276,12 +316,10 @@ export function buildBoardModel(input: {
   let jobCount = 0;
   const query = input.query?.trim().toLowerCase() ?? "";
 
-  const jobs = [
-    ...input.agents
-      .filter((agent) => !agent.archivedAt && !agent.labels?.[PLANNER_LABEL])
-      .map(jobFromAgent),
-    ...input.plannedJobs.map(jobFromPlanned),
-  ];
+  const liveAgents = input.agents.filter(
+    (agent) => !agent.archivedAt && !agent.labels?.[PLANNER_LABEL],
+  );
+  const jobs = [...foldAttempts(liveAgents), ...input.plannedJobs.map(jobFromPlanned)];
   for (const job of jobs) {
     if (job.projectName) {
       jobCountByProject.set(job.projectName, (jobCountByProject.get(job.projectName) ?? 0) + 1);

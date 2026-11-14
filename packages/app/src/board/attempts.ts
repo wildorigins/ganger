@@ -1,8 +1,7 @@
 import type { DaemonClient } from "@ganger/client/internal/daemon-client";
 import { JOB_LABELS } from "@ganger/protocol/jobs";
 import type { AgentTimelineItem } from "@ganger/protocol/agent-types";
-
-export type AttemptLetter = "A" | "B";
+import type { AttemptLetter } from "@/board/compare-model";
 
 /** The agent that makes the second attempt: a different one from the first, when there is one. */
 export function pickSecondAttemptProvider(
@@ -68,9 +67,6 @@ export async function startSecondAttempt(
   const prompt = firstPrompt(page.entries.map((entry) => entry.item));
   if (!prompt) throw new Error("This job has no request to repeat.");
   const title = input.agent.title?.trim() || "Second attempt";
-  await client.updateAgent(input.agent.id, {
-    labels: attemptLabels({ first: input.agent, letter: "A" }),
-  });
   const result = await client.createWorkspace({
     idempotencyKey: `attempt-${input.agent.id}`,
     title,
@@ -82,11 +78,16 @@ export async function startSecondAttempt(
     },
     agent: {
       provider: input.provider,
+      cwd: input.repoRoot,
       title,
       initialPrompt: prompt,
       labels: attemptLabels({ first: input.agent, letter: "B" }),
     },
   });
   if (result.error) throw new Error(result.error);
+  // The first job becomes attempt A only once B exists, so a failed start leaves it as it was.
+  await client.updateAgent(input.agent.id, {
+    labels: attemptLabels({ first: input.agent, letter: "A" }),
+  });
   return input.agent.labels[JOB_LABELS.attemptGroup] ?? input.agent.id;
 }
