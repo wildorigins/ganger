@@ -269,7 +269,7 @@ const formInputStyles = StyleSheet.create((theme) => {
 
   return {
     chrome: {
-      backgroundColor: theme.colors.surface2,
+      backgroundColor: theme.colors.surfaceField,
     },
     chromeSm: {
       ...geometry.fieldControlSm,

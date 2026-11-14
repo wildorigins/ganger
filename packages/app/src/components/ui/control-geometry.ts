@@ -380,7 +380,7 @@ export function createControlGeometry(theme: Theme) {
     paddingVertical: mapLayout(CONTROL_HEIGHTS.md, (height) =>
       fieldVerticalPadding(height, fieldTextMdLineHeight, controlBorderWidth),
     ),
-    borderRadius: theme.borderRadius.lg,
+    borderRadius: theme.borderRadius.md,
   };
   const fieldTextSm = {
     fontSize: theme.fontSize.sm,
@@ -427,7 +427,7 @@ export function createControlGeometry(theme: Theme) {
     fieldTextMd,
     controlRest: {
       borderWidth: controlBorderWidth,
-      borderColor: "transparent",
+      borderColor: theme.colors.borderField,
       outlineWidth: 0,
       outlineColor: "transparent",
     },

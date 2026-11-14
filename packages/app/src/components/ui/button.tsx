@@ -1,5 +1,6 @@
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useContainedControlSize } from "@/components/ui/control-size";
+import { useButtonShape } from "@/components/ui/button-shape";
 import {
   default as React,
   useCallback,
@@ -122,6 +123,14 @@ const styles = StyleSheet.create((theme) => {
       backgroundColor: "transparent",
       borderColor: "transparent",
     },
+    dialog: {
+      borderRadius: 6,
+      paddingHorizontal: 16,
+    },
+    dialogOutline: {
+      backgroundColor: "transparent",
+      borderColor: theme.colors.border,
+    },
     destructive: {
       backgroundColor: theme.colors.destructive,
       borderColor: theme.colors.destructive,
@@ -139,6 +148,13 @@ const styles = StyleSheet.create((theme) => {
     },
     textSm: {
       ...geometry.buttonTextSm,
+    },
+    textDialog: {
+      fontSize: 13,
+      fontWeight: theme.fontWeight.medium,
+    },
+    textDialogDefault: {
+      fontWeight: theme.fontWeight.semibold,
     },
     textDefault: {
       color: theme.colors.accentForeground,
@@ -186,10 +202,14 @@ export function Button({
   const containedSize = useContainedControlSize();
   const size = sizeProp ?? containedSize ?? "md";
   const isDisabled = disabled || loading;
+  const inDialog = useButtonShape() === "dialog";
 
   let variantStyle: ViewStyle;
   if (variant === "default") {
     variantStyle = styles.default;
+  } else if (inDialog && (variant === "secondary" || variant === "outline")) {
+    // A dialog has no grey filled buttons: everything but the main action is outlined.
+    variantStyle = styles.dialogOutline;
   } else if (variant === "secondary") {
     variantStyle = styles.secondary;
   } else if (variant === "outline") {
@@ -214,24 +234,27 @@ export function Button({
       sizeStyle,
       isIconOnly ? iconOnlyStyle : null,
       variantStyle,
+      inDialog && !isIconOnly ? styles.dialog : null,
       pressed ? styles.pressed : null,
       isDisabled ? styles.disabled : null,
       style,
     ],
-    [sizeStyle, isIconOnly, iconOnlyStyle, variantStyle, isDisabled, style],
+    [sizeStyle, isIconOnly, iconOnlyStyle, variantStyle, inDialog, isDisabled, style],
   );
 
   const resolvedTextStyle = useMemo(
     () => [
       styles.text,
       size === "sm" ? styles.textSm : null,
+      inDialog ? styles.textDialog : null,
       variant === "default" ? styles.textDefault : null,
+      inDialog && variant === "default" ? styles.textDialogDefault : null,
       variant === "destructive" ? styles.textDestructive : null,
       variant === "ghost" ? styles.textGhost : null,
       textStyle,
       isGhostHovered ? styles.textGhostHovered : null,
     ],
-    [size, variant, textStyle, isGhostHovered],
+    [size, inDialog, variant, textStyle, isGhostHovered],
   );
 
   const accessibilityState = useMemo(

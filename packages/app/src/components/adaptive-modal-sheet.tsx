@@ -1,3 +1,4 @@
+import { ButtonShapeProvider } from "@/components/ui/button-shape";
 import { useOverlayRegistration, type KeyboardInputEvent } from "@/keyboard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
@@ -83,7 +84,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   desktopOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: "rgba(12,14,18,0.55)",
     justifyContent: "center",
     alignItems: "center",
     padding: theme.spacing[6],
@@ -96,18 +97,17 @@ const styles = StyleSheet.create((theme) => ({
     maxHeight: "85%",
     flexShrink: 1,
     minHeight: 0,
-    backgroundColor: theme.colors.surface0,
-    borderRadius: theme.borderRadius.xl,
+    backgroundColor: theme.colors.surfaceDialog,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: theme.colors.surface2,
+    borderColor: theme.colors.borderDialog,
+    boxShadow: "0 30px 80px rgba(10,12,16,0.5)",
   },
-  headerContainer: {
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.surface2,
-  },
+  headerContainer: {},
   headerRow: {
-    paddingHorizontal: theme.spacing[SHEET_HORIZONTAL_PADDING_SCALE],
-    paddingVertical: theme.spacing[4],
+    minHeight: 52,
+    paddingLeft: theme.spacing[SHEET_HORIZONTAL_PADDING_SCALE],
+    paddingRight: theme.spacing[3],
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
@@ -125,7 +125,7 @@ const styles = StyleSheet.create((theme) => ({
     minWidth: 0,
   },
   title: {
-    fontSize: theme.fontSize.base,
+    fontSize: 15,
     fontWeight: theme.fontWeight.medium,
   },
   headerActions: {
@@ -221,10 +221,12 @@ const styles = StyleSheet.create((theme) => ({
     minHeight: 0,
   },
   footer: {
+    minHeight: 64,
     paddingHorizontal: theme.spacing[SHEET_HORIZONTAL_PADDING_SCALE],
     paddingVertical: theme.spacing[3],
+    backgroundColor: theme.colors.surfaceDialogFooter,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.surface2,
+    borderTopColor: theme.colors.border,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -529,7 +531,11 @@ export function SheetFooter({
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
-  return <View style={[styles.footer, style]}>{children}</View>;
+  return (
+    <View style={[styles.footer, style]}>
+      <ButtonShapeProvider shape="dialog">{children}</ButtonShapeProvider>
+    </View>
+  );
 }
 
 export interface AdaptiveModalSheetProps {

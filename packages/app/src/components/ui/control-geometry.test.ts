@@ -170,12 +170,12 @@ describe("toolbar glyphs and spacing", () => {
 });
 
 describe("control geometry", () => {
-  it("keeps resting control borders transparent while preserving border geometry", () => {
+  it("gives resting controls the field border from the theme", () => {
     const geometry = createControlGeometry(theme);
 
     expect(geometry.controlRest).toMatchObject({
       borderWidth: 1,
-      borderColor: "transparent",
+      borderColor: theme.colors.borderField,
       outlineColor: "transparent",
       outlineWidth: 0,
     });
