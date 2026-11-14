@@ -205,6 +205,12 @@ const styles = StyleSheet.create((theme) => ({
     padding: theme.spacing[SHEET_HORIZONTAL_PADDING_SCALE],
     gap: theme.spacing[4],
   },
+  // A Wild OS dialog's 52 px header already leaves room above its first field, so the body
+  // starts just under it and keeps a slightly shorter inset above the footer.
+  desktopContentUnderHeader: {
+    paddingTop: theme.spacing[1],
+    paddingBottom: 22,
+  },
   contentGrow: {
     flexGrow: 1,
   },
@@ -796,10 +802,18 @@ export function AdaptiveModalSheet({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator
           >
-            <SheetContent style={[styles.contentGrow, contentStyle]}>{children}</SheetContent>
+            <SheetContent
+              style={[styles.contentGrow, header && styles.desktopContentUnderHeader, contentStyle]}
+            >
+              {children}
+            </SheetContent>
           </ScrollView>
         ) : (
-          <SheetContent style={[desktopStaticStyle, contentStyle]}>{children}</SheetContent>
+          <SheetContent
+            style={[desktopStaticStyle, header && styles.desktopContentUnderHeader, contentStyle]}
+          >
+            {children}
+          </SheetContent>
         )}
       </View>
       {footerView}
