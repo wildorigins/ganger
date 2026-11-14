@@ -2,6 +2,8 @@ import { isGitHubHost, parseGitRemoteLocation } from "@ganger/protocol/git-remot
 import type { PullRequestReadiness } from "@ganger/protocol/messages";
 import { runGitCommand } from "../../utils/run-git-command.js";
 
+const GITHUB_API_HOST = "api.github.com";
+
 /** Where `origin` pushes, which is where a pull request's branch goes. */
 export async function readOriginUrl(cwd: string): Promise<string | null> {
   try {
@@ -37,6 +39,10 @@ export async function checkPullRequestReadiness(
   const host = location.host;
   if ((await deps.isHostAllowed(host)) === false) return { status: "host_blocked", host };
   if (!isGitHubHost(host)) return { status: "ready", host };
+  // gh opens the pull request through GitHub's API host, not the one git pushes to.
+  if (host === "github.com" && (await deps.isHostAllowed(GITHUB_API_HOST)) === false) {
+    return { status: "host_blocked", host: GITHUB_API_HOST };
+  }
   if (!(await deps.findExecutable("gh"))) return { status: "cli_missing", host };
   if (!(await deps.isSignedIn("gh", host))) return { status: "signed_out", host };
   return { status: "ready", host };

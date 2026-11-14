@@ -51,6 +51,15 @@ describe("checkPullRequestReadiness", () => {
     expect(asked).toEqual(["github.com"]);
   });
 
+  it("needs GitHub's API host too, which gh talks to", async () => {
+    expect(
+      await checkPullRequestReadiness(
+        "/repo",
+        deps({ isHostAllowed: async (host) => host !== "api.github.com" }),
+      ),
+    ).toEqual({ status: "host_blocked", host: "api.github.com" });
+  });
+
   it("carries on when there is no network list to check", async () => {
     expect(
       (await checkPullRequestReadiness("/repo", deps({ isHostAllowed: async () => null }))).status,
