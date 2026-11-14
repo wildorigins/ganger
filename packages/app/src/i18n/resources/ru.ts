@@ -4013,6 +4013,7 @@ export const ru: TranslationResources = {
       date: "{{date}}",
     },
     untitled: "Новая задача",
+    attemptTitle: "{{title}}, попытка {{letter}}",
     empty: "Задач пока нет. Начните первую на доске.",
     noMatches: "Подходящих задач нет.",
     loadFailed: "Не удалось загрузить задачи: {{error}}",

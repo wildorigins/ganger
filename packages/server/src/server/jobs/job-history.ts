@@ -3,6 +3,7 @@ import type { AgentTimelineItem } from "../agent/agent-sdk-types.js";
 import { agentRole } from "../settings-pages/mcp-servers.js";
 import type { JobHistoryEntry, JobOutcome, JobOutcomeFilter } from "@ganger/protocol/jobs-messages";
 import type { JobChatEntry, JobRecord, SettledJobOutcome } from "./job-records.js";
+import { JOB_LABELS } from "@ganger/protocol/jobs";
 
 const SNIPPET_RADIUS = 60;
 const SYSTEM_NOTE_PREFIX = "<ganger-system>";
@@ -188,6 +189,11 @@ function jobOutcome(agent: AgentSnapshotPayload, record: JobRecord | null): JobO
   return record?.outcome ?? settleOutcome({ record: record ?? NO_RECORD, merged: null });
 }
 
+function readAttemptLetter(labels: Record<string, string> | undefined): "A" | "B" | null {
+  const letter = labels?.[JOB_LABELS.attempt];
+  return labels?.[JOB_LABELS.attemptGroup] && (letter === "A" || letter === "B") ? letter : null;
+}
+
 function toEntry(input: {
   agent: AgentSnapshotPayload;
   record: JobRecord | null;
@@ -211,6 +217,7 @@ function toEntry(input: {
     tokens: record && record.tokens > 0 ? record.tokens : null,
     matchedIn: match?.matchedIn ?? [],
     snippet: match?.snippet ?? null,
+    attempt: readAttemptLetter(agent.labels),
   };
 }
 

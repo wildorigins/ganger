@@ -3974,6 +3974,7 @@ export const ko: TranslationResources = {
       date: "{{date}}",
     },
     untitled: "새 작업",
+    attemptTitle: "{{title}}, 시도 {{letter}}",
     empty: "아직 작업이 없습니다. 보드에서 하나를 시작하세요.",
     noMatches: "일치하는 작업이 없습니다.",
     loadFailed: "작업을 불러올 수 없습니다: {{error}}",

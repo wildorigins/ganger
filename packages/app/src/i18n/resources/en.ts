@@ -4083,6 +4083,7 @@ export const en = {
       date: "{{date}}",
     },
     untitled: "New job",
+    attemptTitle: "{{title}}, attempt {{letter}}",
     empty: "No jobs yet. Start one from the Board.",
     noMatches: "No jobs match.",
     loadFailed: "Jobs could not be loaded: {{error}}",

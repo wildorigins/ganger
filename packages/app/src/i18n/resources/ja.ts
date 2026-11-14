@@ -3998,6 +3998,7 @@ export const ja: TranslationResources = {
       date: "{{date}}",
     },
     untitled: "新しいジョブ",
+    attemptTitle: "{{title}}（試行 {{letter}}）",
     empty: "まだジョブはありません。ボードから始めましょう。",
     noMatches: "一致するジョブはありません。",
     loadFailed: "ジョブを読み込めませんでした: {{error}}",

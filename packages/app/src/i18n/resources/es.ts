@@ -4030,6 +4030,7 @@ export const es: TranslationResources = {
       date: "{{date}}",
     },
     untitled: "Trabajo nuevo",
+    attemptTitle: "{{title}}, intento {{letter}}",
     empty: "Aún no hay trabajos. Empieza uno desde el tablero.",
     noMatches: "Ningún trabajo coincide.",
     loadFailed: "No se pudieron cargar los trabajos: {{error}}",

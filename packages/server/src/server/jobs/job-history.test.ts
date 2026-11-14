@@ -216,4 +216,25 @@ describe("buildJobHistory", () => {
     expect(searched.map((job) => job.agentId)).toEqual(["open"]);
     expect(searched[0]?.matchedIn).toEqual(["title"]);
   });
+
+  test("says which attempt a job is while it is one of two", () => {
+    const attempt = (letter: string) => ({
+      "ganger-attempt-group": "flaky-login",
+      "ganger-attempt": letter,
+    });
+    const jobs = buildJobHistory({
+      agents: [
+        agent({ id: "a", labels: attempt("A") }),
+        agent({ id: "b", labels: attempt("B") }),
+        agent({ id: "plain" }),
+      ],
+      records: new Map(),
+      projectNameFor: () => null,
+    });
+    expect(Object.fromEntries(jobs.map((job) => [job.agentId, job.attempt]))).toEqual({
+      a: "A",
+      b: "B",
+      plain: null,
+    });
+  });
 });

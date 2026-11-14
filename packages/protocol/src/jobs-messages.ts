@@ -37,6 +37,8 @@ export const JobHistoryEntrySchema = z.object({
   matchedIn: z.array(z.enum(["title", "chat", "changes"])),
   /** A short piece of the chat or a changed file around the match. */
   snippet: z.string().nullable(),
+  /** Which of two attempts at one job this is, while it is still one of a pair. */
+  attempt: z.enum(["A", "B"]).nullable().optional(),
 });
 
 export const JobsListRequestSchema = z.object({

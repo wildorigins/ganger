@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { memo, useCallback, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
 import type { JobOutcomeFilter } from "@ganger/protocol/messages";
@@ -45,6 +46,12 @@ function OutcomeDot({ tone }: { tone: OutcomeTone }) {
   return <View style={[styles.dot, styles.dotTone(tone)]} />;
 }
 
+/** Two attempts at one job share its title, so each says which attempt it is. */
+function jobTitle(job: HostJob, t: TFunction): string {
+  const title = job.title?.trim() || t("jobs.untitled");
+  return job.attempt ? t("jobs.attemptTitle", { title, letter: job.attempt }) : title;
+}
+
 function useProviderLabel(serverId: string, provider: string): string {
   const { entries } = useProvidersSnapshot(serverId);
   return resolveProviderLabel(provider, entries);
@@ -68,7 +75,7 @@ const JobRow = memo(function JobRow({
   );
   const hoverIn = useCallback(() => setHovered(true), []);
   const hoverOut = useCallback(() => setHovered(false), []);
-  const title = job.title?.trim() || t("jobs.untitled");
+  const title = jobTitle(job, t);
   const tokens = formatTokens(job);
   const finished = formatFinished(job.finishedAt, now, i18n.language);
   return (
@@ -133,7 +140,7 @@ const CompactJobRow = memo(function CompactJobRow({ job, now }: { job: HostJob; 
       testID="jobs-row"
     >
       <Text numberOfLines={1} style={styles.jobTitle}>
-        {job.title?.trim() || t("jobs.untitled")}
+        {jobTitle(job, t)}
       </Text>
       <Text numberOfLines={1} style={styles.finished}>
         {meta}

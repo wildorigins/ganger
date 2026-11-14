@@ -4041,6 +4041,7 @@ export const fr: TranslationResources = {
       date: "{{date}}",
     },
     untitled: "Nouvelle tâche",
+    attemptTitle: "{{title}}, essai {{letter}}",
     empty: "Aucune tâche pour l'instant. Lancez-en une depuis le tableau.",
     noMatches: "Aucune tâche ne correspond.",
     loadFailed: "Impossible de charger les tâches : {{error}}",

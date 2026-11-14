@@ -3903,6 +3903,7 @@ export const zhCN: TranslationResources = {
       date: "{{date}}",
     },
     untitled: "新任务",
+    attemptTitle: "{{title}}，尝试 {{letter}}",
     empty: "还没有任务。从看板开始一个吧。",
     noMatches: "没有匹配的任务。",
     loadFailed: "无法加载任务：{{error}}",

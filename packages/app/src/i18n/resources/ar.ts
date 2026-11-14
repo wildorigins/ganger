@@ -3984,6 +3984,7 @@ export const ar: TranslationResources = {
       date: "{{date}}",
     },
     untitled: "مهمة جديدة",
+    attemptTitle: "{{title}}، المحاولة {{letter}}",
     empty: "لا توجد مهام بعد. ابدأ واحدة من اللوحة.",
     noMatches: "لا توجد مهام مطابقة.",
     loadFailed: "تعذّر تحميل المهام: {{error}}",

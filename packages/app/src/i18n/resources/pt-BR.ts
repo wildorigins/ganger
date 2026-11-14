@@ -4006,6 +4006,7 @@ export const ptBR: TranslationResources = {
       date: "{{date}}",
     },
     untitled: "Novo trabalho",
+    attemptTitle: "{{title}}, tentativa {{letter}}",
     empty: "Ainda não há trabalhos. Comece um pelo quadro.",
     noMatches: "Nenhum trabalho corresponde.",
     loadFailed: "Não foi possível carregar os trabalhos: {{error}}",
