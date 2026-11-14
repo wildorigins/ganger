@@ -32,6 +32,7 @@ import {
 } from "@/board/planner";
 import type { Theme } from "@/styles/theme";
 import { agentName } from "@/connections/agent-name";
+import { isWeb } from "@/constants/platform";
 
 interface PlannerProject {
   key: string;
@@ -700,6 +701,9 @@ const styles = StyleSheet.create((theme) => ({
   jobTitle: {
     flexShrink: 1,
     minWidth: 120,
+    // A text field is a fixed 20 characters wide on the web, which cut titles short; this sizes
+    // it to its title so the After chip follows the words, as on the board.
+    ...(isWeb ? ({ fieldSizing: "content", maxWidth: "100%" } as object) : null),
     fontSize: 13.5,
     fontWeight: theme.fontWeight.medium,
     color: theme.colors.foreground,
