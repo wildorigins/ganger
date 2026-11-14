@@ -12,7 +12,7 @@ describe("DOM source adapter", () => {
     input.focus();
     const pipeline = createKeyboardPipeline({
       getContext: () => ({ isMac: true, usesDesktopBindings: false, commandCenterOpen: false }),
-      getBindings: () => buildEffectiveBindings({ "command-center-toggle-cmd-k-mac": "Cmd+J" }),
+      getBindings: () => buildEffectiveBindings({ "command-center-toggle-cmd-k-mac": "Cmd+Y" }),
       isCapturing: () => false,
       dispatch: (match) => {
         actions.push(match.action);
@@ -27,8 +27,8 @@ describe("DOM source adapter", () => {
       commandCenterOpen: () => false,
     });
     const event = new KeyboardEvent("keydown", {
-      key: "j",
-      code: "KeyJ",
+      key: "y",
+      code: "KeyY",
       metaKey: true,
       bubbles: true,
       cancelable: true,
@@ -38,7 +38,7 @@ describe("DOM source adapter", () => {
     expect(event.defaultPrevented).toBe(true);
     detach();
     input.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "j", code: "KeyJ", metaKey: true, bubbles: true }),
+      new KeyboardEvent("keydown", { key: "y", code: "KeyY", metaKey: true, bubbles: true }),
     );
     expect(actions).toHaveLength(1);
     input.remove();

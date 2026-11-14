@@ -728,9 +728,10 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceField,
     flexShrink: 0,
   },
+  // As in CSS flex: a choice longer than its share keeps its words, the others share the rest.
   choice: {
     flex: 1,
-    minWidth: 0,
+    minWidth: "auto",
     height: 28,
     paddingHorizontal: 12,
     borderRadius: 6,
@@ -739,7 +740,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   choiceMd: {
     flex: 1,
-    minWidth: 0,
+    minWidth: "auto",
     height: 30,
     paddingHorizontal: 12,
     borderRadius: 6,

@@ -6,6 +6,7 @@ import type { TFunction } from "i18next";
 import { StyleSheet } from "react-native-unistyles";
 import { Button } from "@/components/ui/button";
 import { PressHighlight } from "@/components/ui/press-highlight";
+import { useAppSettings } from "@/hooks/use-settings";
 import {
   describeQuestion,
   formatElapsed,
@@ -144,7 +145,10 @@ function useJobActivity(job: BoardJob): JobActivity | null {
 
 export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; now: Date }) {
   const [hovered, setHovered] = useState(false);
-  const question = useJobQuestion(job.serverId, job.agentId);
+  const { settings } = useAppSettings();
+  const asked = useJobQuestion(job.serverId, job.agentId);
+  // Compact cards leave the question to the job view (Settings, Appearance and keys).
+  const question = settings.boardDensity === "compact" ? null : asked;
   const elapsed = job.kind === "agent" ? formatElapsed(job.since, now) : null;
   const { t } = useTranslation();
   const activity = useJobActivity(job);

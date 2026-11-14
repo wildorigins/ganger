@@ -21,7 +21,7 @@ function keyboardEvent(key: string, code: string, isMac = true) {
 describe("shared keyboard source pipeline", () => {
   it.each([true, false])("resolves hardware input and user rebinds with mac=%s", (isMac) => {
     const actions: string[] = [];
-    const bindings = buildEffectiveBindings({ "command-center-toggle-cmd-k-mac": "Cmd+J" });
+    const bindings = buildEffectiveBindings({ "command-center-toggle-cmd-k-mac": "Cmd+Y" });
     const pipeline = createKeyboardPipeline({
       getContext: () => ({ isMac, usesDesktopBindings: true, commandCenterOpen: false }),
       getBindings: () => bindings,
@@ -34,7 +34,7 @@ describe("shared keyboard source pipeline", () => {
     });
     pipeline.keyDown(nativeKeyboardInput(keyboardEvent("k", "KeyK", isMac), "message-input"));
     expect(actions).toEqual(isMac ? [] : ["command-center.toggle"]);
-    pipeline.keyDown(nativeKeyboardInput(keyboardEvent("j", "KeyJ", isMac), "message-input"));
+    pipeline.keyDown(nativeKeyboardInput(keyboardEvent("y", "KeyY", isMac), "message-input"));
     expect(actions).toEqual(["command-center.toggle"]);
     pipeline.dispose();
   });
@@ -109,9 +109,14 @@ describe("overlay and focus precedence in the source pipeline", () => {
     "uses hardware conventions for workspace index jumps with mac=%s",
     (isMac) => {
       const payloads: unknown[] = [];
+      // Desktop ships the index jump unassigned, so bind it the way a user would.
+      const bindings = buildEffectiveBindings({
+        "workspace-navigate-index-cmd-digit-mac": "Cmd+Digit",
+        "workspace-navigate-index-ctrl-digit-non-mac": "Ctrl+Digit",
+      });
       const pipeline = createKeyboardPipeline({
         getContext: () => ({ isMac, usesDesktopBindings: true, commandCenterOpen: false }),
-        getBindings: () => buildEffectiveBindings({}),
+        getBindings: () => bindings,
         isCapturing: () => false,
         dispatch: (match) => {
           payloads.push([match.action, match.payload]);

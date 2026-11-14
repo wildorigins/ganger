@@ -56,7 +56,15 @@ export type KeyboardActionId =
   | "workspace.pin"
   | "view.toggle.focus"
   | "theme.cycle"
-  | "message-input.action";
+  | "message-input.action"
+  | "ganger.plan"
+  | "ganger.template.new"
+  | "ganger.question.next"
+  | "ganger.review.approve"
+  | "ganger.review.send-back"
+  | "ganger.go.board"
+  | "ganger.go.jobs"
+  | "ganger.job.stop";
 
 export type KeyboardShortcutPayload =
   | { index: number }

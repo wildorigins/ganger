@@ -66,6 +66,18 @@ const PASSTHROUGH_DISPATCH: Record<string, KeyboardActionDefinition> = {
   "workspace.pane.move-tab.down": { id: "workspace.pane.move-tab.down", scope: "workspace" },
   "workspace.pane.close": { id: "workspace.pane.close", scope: "workspace" },
   "view.toggle.focus": { id: "workspace.focus.toggle", scope: "workspace" },
+  "ganger.plan": { id: "ganger.plan", scope: "global" },
+  "ganger.question.next": { id: "ganger.question.next", scope: "global" },
+  "ganger.review.approve": { id: "ganger.review.approve", scope: "global" },
+  "ganger.review.send-back": { id: "ganger.review.send-back", scope: "global" },
+  "ganger.job.stop": { id: "ganger.job.stop", scope: "global" },
+};
+
+// Ganger shortcuts that only move to a page.
+const GANGER_PAGES: Record<string, string> = {
+  "ganger.go.board": "/board",
+  "ganger.go.jobs": "/jobs",
+  "ganger.template.new": "/templates",
 };
 
 const SIMPLE_CALLBACKS: Record<string, ShortcutCallbackName> = {
@@ -186,6 +198,11 @@ export function routeKeyboardShortcut(
       return { kind: "navigate-last-workspace" };
     }
     return dispatch(passthrough);
+  }
+
+  const page = GANGER_PAGES[input.action];
+  if (page) {
+    return ctx.pathname === page ? NONE : { kind: "router-push", route: page };
   }
 
   const callback = SIMPLE_CALLBACKS[input.action];

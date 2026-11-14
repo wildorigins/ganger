@@ -142,28 +142,46 @@ describe("keyboard-shortcuts", () => {
       action: "agent.new",
     },
     {
-      name: "matches Cmd+N to create new workspace on mac",
+      name: "matches Cmd+N to start a job from a template on mac",
       event: { key: "n", code: "KeyN", metaKey: true },
       context: { isMac: true, commandCenterOpen: false },
-      action: "workspace.new",
+      action: "ganger.template.new",
     },
     {
-      name: "matches Ctrl+N to create new workspace on non-mac",
+      name: "matches Ctrl+N to start a job from a template on non-mac",
       event: { key: "n", code: "KeyN", ctrlKey: true },
       context: { isMac: false, commandCenterOpen: false, focusScope: "other" },
-      action: "workspace.new",
+      action: "ganger.template.new",
     },
     {
-      name: "matches Cmd+P to search workspace files on mac",
+      name: "matches Cmd+P to plan a goal on mac",
       event: { key: "p", code: "KeyP", metaKey: true },
       context: { isMac: true, commandCenterOpen: false },
-      action: "command-center.files",
+      action: "ganger.plan",
     },
     {
-      name: "matches Ctrl+P to search workspace files on non-mac",
+      name: "matches Ctrl+P to plan a goal on non-mac",
       event: { key: "p", code: "KeyP", ctrlKey: true },
       context: { isMac: false, commandCenterOpen: false, focusScope: "other" },
-      action: "command-center.files",
+      action: "ganger.plan",
+    },
+    {
+      name: "matches Ctrl+J to answer the next question on non-mac",
+      event: { key: "j", code: "KeyJ", ctrlKey: true },
+      context: { isMac: false, focusScope: "other" },
+      action: "ganger.question.next",
+    },
+    {
+      name: "matches Cmd+Enter to approve and merge outside editable fields on mac",
+      event: { key: "Enter", code: "Enter", metaKey: true },
+      context: { isMac: true, focusScope: "other" },
+      action: "ganger.review.approve",
+    },
+    {
+      name: "matches Mod+1 to go to the Board on desktop",
+      event: { key: "1", code: "Digit1", metaKey: true },
+      context: { isMac: true, usesDesktopBindings: true },
+      action: "ganger.go.board",
     },
     {
       name: "matches question-mark shortcut to toggle the shortcuts dialog",
@@ -179,11 +197,10 @@ describe("keyboard-shortcuts", () => {
       payload: { index: 2 },
     },
     {
-      name: "matches workspace index jump on desktop via Mod+digit",
+      name: "matches Mod+2 to go to Jobs on desktop, now that the workspace index jump ships unassigned",
       event: { key: "2", code: "Digit2", metaKey: true },
       context: { isMac: true, usesDesktopBindings: true },
-      action: "workspace.navigate.index",
-      payload: { index: 2 },
+      action: "ganger.go.jobs",
     },
     {
       name: "matches tab index jump on mac desktop via Cmd+Alt+digit",
@@ -305,16 +322,16 @@ describe("keyboard-shortcuts", () => {
       action: "sidebar.toggle.left",
     },
     {
-      name: "routes Mod+. to toggle both sidebars on non-mac",
+      name: "routes Mod+. to stop the open job on non-mac",
       event: { key: ".", code: "Period", ctrlKey: true },
       context: { isMac: false },
-      action: "sidebar.toggle.both",
+      action: "ganger.job.stop",
     },
     {
-      name: "matches Dvorak logical Cmd+. to toggle both sidebars on macOS",
+      name: "matches Dvorak logical Cmd+. to stop the open job on macOS",
       event: { key: ".", code: "KeyE", metaKey: true },
       context: { isMac: true },
-      action: "sidebar.toggle.both",
+      action: "ganger.job.stop",
     },
     {
       name: "routes Mod+D to message-input action outside terminal",
@@ -460,12 +477,17 @@ describe("keyboard-shortcuts", () => {
       context: { focusScope: "message-input" },
     },
     {
-      name: "does not switch project with Ctrl+P on non-mac while terminal is focused",
+      name: "does not plan a goal with Ctrl+P on non-mac while terminal is focused",
       event: { key: "p", code: "KeyP", ctrlKey: true },
       context: { isMac: false, focusScope: "terminal" },
     },
     {
-      name: "does not switch project with Cmd+P while the command center is open",
+      name: "does not approve with Cmd+Enter while typing in the message input",
+      event: { key: "Enter", code: "Enter", metaKey: true },
+      context: { isMac: true, focusScope: "message-input" },
+    },
+    {
+      name: "does not plan a goal with Cmd+P while the command center is open",
       event: { key: "p", code: "KeyP", metaKey: true },
       context: { isMac: true, commandCenterOpen: true },
     },
@@ -560,7 +582,7 @@ describe("keyboard-shortcuts", () => {
       context: { isMac: true, usesDesktopBindings: true, focusScope: "message-input" },
     },
     // Sanity: the macOS Option-substitution fallback must still respect
-    // modifier checks — pressing Option+T alone (no Cmd) must not trigger
+    // modifier checks: pressing Option+T alone (no Cmd) must not trigger
     // the Cmd+Alt+T theme-cycle binding.
     {
       name: "does not cycle theme on macOS when Cmd is missing (Alt+T alone)",
@@ -739,13 +761,14 @@ describe("keyboard-shortcut help sections", () => {
       context: { isMac: true, usesDesktopBindings: true },
       expectedKeys: {
         "new-agent": ["mod", "O"],
-        "new-workspace": ["mod", "N"],
+        "ganger-plan": ["mod", "P"],
+        "ganger-template-new": ["mod", "N"],
+        "ganger-go-board": ["mod", "1"],
         "workspace-tab-new": ["mod", "T"],
-        "workspace-jump-index": ["mod", "1-9"],
         "workspace-tab-jump-index": ["mod", "alt", "1-9"],
         // Derived from `combo: "Cmd+W"`, so the token is `mod` where the row
         // used to be hand-authored as `meta`. This binding is mac-only and
-        // `formatShortcut` renders both as ⌘, so the badge is unchanged — see
+        // `formatShortcut` renders both as ⌘, so the badge is unchanged. See
         // the render assertion below.
         "workspace-tab-close-current": ["mod", "W"],
         "workspace-pane-split-right": ["mod", "\\"],
@@ -761,15 +784,14 @@ describe("keyboard-shortcut help sections", () => {
       },
     },
     {
-      name: "uses ctrl+b for the left sidebar and ctrl+period for both sidebars on non-mac",
+      name: "uses ctrl+b for the left sidebar and ctrl+period to stop the open job on non-mac",
       context: { isMac: false, usesDesktopBindings: false },
-      // Derived from `combo: "Ctrl+B"` / `"Ctrl+."`, so the token is `ctrl` where
-      // these rows used to be hand-authored as `mod`. Both bindings are non-mac
-      // only and `formatShortcut` labels either token "Ctrl" there, so the badge
-      // is unchanged — see the render assertion below.
+      // Derived from `combo: "Ctrl+B"` / `"Ctrl+."`, so the token is `ctrl`, not
+      // `mod`. Both bindings are non-mac only and `formatShortcut` labels either
+      // token "Ctrl" there, so the badge reads the same. See the render assertion below.
       expectedKeys: {
         "toggle-left-sidebar": ["ctrl", "B"],
-        "toggle-both-sidebars": ["ctrl", "."],
+        "ganger-job-stop": ["ctrl", "."],
       },
     },
   ];
@@ -782,9 +804,28 @@ describe("keyboard-shortcut help sections", () => {
     }
   });
 
+  // These rows gave their keys to the Ganger jobs section, so they stay listed
+  // for rebinding but advertise no keys until the user picks some.
+  it.each([
+    { isMac: true, usesDesktopBindings: true },
+    { isMac: false, usesDesktopBindings: true },
+  ])("ships the displaced workspace rows unassigned (mac=$isMac)", (context) => {
+    const sections = buildKeyboardShortcutHelpSections(context);
+
+    for (const id of [
+      "new-workspace",
+      "search-files",
+      "workspace-jump-index",
+      "toggle-both-sidebars",
+    ]) {
+      expect(findRow(sections, id)).not.toBeNull();
+      expect(findRow(sections, id)?.chord).toBeNull();
+    }
+  });
+
   describe("rows derive their keys from the binding that fires", () => {
     const macDesktop = { isMac: true, usesDesktopBindings: true };
-    const NEW_WORKSPACE_BINDING = "workspace-new-cmd-n-mac";
+    const TEMPLATE_NEW_BINDING = "ganger-template-new-cmd";
     const MAC_INDEX_BINDING = "workspace-navigate-index-cmd-digit-mac";
     const PANE_FOCUS_LEFT_BINDING = "workspace-pane-focus-left-cmd-shift-left";
     const SHOW_SHORTCUTS_BINDING = "shortcuts-dialog-toggle-question-mark";
@@ -800,28 +841,37 @@ describe("keyboard-shortcut help sections", () => {
     // The reported bug: the cheat sheet advertised the shipped default no matter
     // what the user had rebound the shortcut to.
     it("shows the override, not the shipped default", () => {
-      expect(rowChord({}, "new-workspace")).toEqual([["mod", "N"]]);
-      expect(rowChord({ [NEW_WORKSPACE_BINDING]: "Cmd+Shift+K" }, "new-workspace")).toEqual([
+      expect(rowChord({}, "ganger-template-new")).toEqual([["mod", "N"]]);
+      expect(rowChord({ [TEMPLATE_NEW_BINDING]: "Cmd+Shift+K" }, "ganger-template-new")).toEqual([
         ["mod", "shift", "K"],
       ]);
     });
 
     it("shows every step of a multi-step chord override", () => {
-      expect(rowChord({ [NEW_WORKSPACE_BINDING]: "Cmd+K Cmd+N" }, "new-workspace")).toEqual([
+      expect(rowChord({ [TEMPLATE_NEW_BINDING]: "Cmd+K Cmd+N" }, "ganger-template-new")).toEqual([
         ["mod", "K"],
         ["mod", "N"],
       ]);
     });
 
     it("reports an unassigned row as having no keys at all", () => {
-      expect(rowChord({ [NEW_WORKSPACE_BINDING]: UNASSIGNED_COMBO }, "new-workspace")).toBeNull();
+      expect(
+        rowChord({ [TEMPLATE_NEW_BINDING]: UNASSIGNED_COMBO }, "ganger-template-new"),
+      ).toBeNull();
     });
 
     it("returns to the shipped default once the override is cleared", () => {
-      expect(rowChord({ [NEW_WORKSPACE_BINDING]: "Cmd+Shift+K" }, "new-workspace")).toEqual([
+      expect(rowChord({ [TEMPLATE_NEW_BINDING]: "Cmd+Shift+K" }, "ganger-template-new")).toEqual([
         ["mod", "shift", "K"],
       ]);
-      expect(rowChord({}, "new-workspace")).toEqual([["mod", "N"]]);
+      expect(rowChord({}, "ganger-template-new")).toEqual([["mod", "N"]]);
+    });
+
+    it("lets an unassigned-by-default row pick up keys from an override", () => {
+      expect(rowChord({}, "new-workspace")).toBeNull();
+      expect(rowChord({ "workspace-new-cmd-n-mac": "Cmd+Shift+K" }, "new-workspace")).toEqual([
+        ["mod", "shift", "K"],
+      ]);
     });
 
     // An arrow override used to render as the raw `ARROWLEFT` code, because the
@@ -837,8 +887,14 @@ describe("keyboard-shortcut help sections", () => {
 
     // `1-9` and `?` are display-only tokens no combo string can spell, so these
     // two rows opt out of default derivation via `help.defaultDisplayKeys`.
+    // Desktop ships the index jump unassigned, so the web row is the one whose
+    // shipped default still shows the wildcard.
     it("keeps the wildcard token on the index-jump row", () => {
-      expect(rowChord({}, "workspace-jump-index")).toEqual([["mod", "1-9"]]);
+      const sections = buildKeyboardShortcutHelpSections({
+        isMac: true,
+        usesDesktopBindings: false,
+      });
+      expect(findRow(sections, "workspace-jump-index")?.chord).toEqual([["alt", "1-9"]]);
     });
 
     it("keeps the bare ? on the show-shortcuts row rather than deriving Shift+?", () => {
@@ -867,15 +923,15 @@ describe("keyboard-shortcut help sections", () => {
 
     // Same story on the other side: these rows said `mod`, the non-mac combos
     // say `Ctrl`, and non-mac labels both as "Ctrl".
-    it("still renders the sidebar toggles as Ctrl+B and Ctrl+. on non-mac", () => {
+    it("still renders the left sidebar as Ctrl+B and stop job as Ctrl+. on non-mac", () => {
       const sections = buildKeyboardShortcutHelpSections({
         isMac: false,
         usesDesktopBindings: false,
       });
       const left = findRow(sections, "toggle-left-sidebar")?.chord;
-      const both = findRow(sections, "toggle-both-sidebars")?.chord;
+      const stop = findRow(sections, "ganger-job-stop")?.chord;
       expect(formatShortcut(left?.[0] ?? [], "non-mac")).toBe("Ctrl+B");
-      expect(formatShortcut(both?.[0] ?? [], "non-mac")).toBe("Ctrl+.");
+      expect(formatShortcut(stop?.[0] ?? [], "non-mac")).toBe("Ctrl+.");
     });
   });
 
@@ -915,29 +971,27 @@ describe("keyboard-shortcut help sections", () => {
     expect(unplaced).toEqual([]);
   });
 
-  it("leads the general section with the command center and file search", () => {
+  it("leads with the jobs section, then general with the command center and file search", () => {
     const sections = buildKeyboardShortcutHelpSections({ isMac: true, usesDesktopBindings: true });
 
-    expect(sections[0]?.id).toBe("general");
-    expect(sections[0]?.rows.slice(0, 2).map((row) => row.id)).toEqual([
+    expect(sections.map((section) => section.id).slice(0, 2)).toEqual(["jobs", "general"]);
+    expect(sections[0]?.rows[0]?.id).toBe("ganger-plan");
+    expect(sections[1]?.rows.slice(0, 2).map((row) => row.id)).toEqual([
       "toggle-command-center",
       "search-files",
     ]);
   });
 
-  it("reuses the project-picker binding ids for rebindable file search", () => {
+  it("keeps the project-picker binding ids for rebindable file search, shipped unassigned", () => {
     expect(getBindingIdForAction("search-files", { isMac: true, usesDesktopBindings: true })).toBe(
       "workspace-project-pick-cmd-p-mac",
     );
     expect(getBindingIdForAction("search-files", { isMac: false, usesDesktopBindings: true })).toBe(
       "workspace-project-pick-ctrl-p-non-mac",
     );
-    expect(
-      findRow(
-        buildKeyboardShortcutHelpSections({ isMac: true, usesDesktopBindings: true }),
-        "search-files",
-      )?.chord,
-    ).not.toBeNull();
+    const sections = buildKeyboardShortcutHelpSections({ isMac: true, usesDesktopBindings: true });
+    expect(findRow(sections, "search-files")?.chord).toBeNull();
+    expect(findRow(sections, "ganger-plan")?.chord).toEqual([["mod", "P"]]);
   });
 
   it("does not expose Enter send behavior as rebindable shortcut rows", () => {
@@ -966,16 +1020,29 @@ describe("getWorkspaceIndexJumpModifierKey", () => {
     );
   });
 
-  it("uses Cmd (Meta) on desktop Mac, not Control or Alt", () => {
-    expect(getWorkspaceIndexJumpModifierKey({ isMac: true, usesDesktopBindings: true })).toBe(
-      "Meta",
-    );
+  // Mod+digit belongs to Board and Jobs on desktop, so the index jump ships
+  // without keys and no badges should promise it.
+  it("shows no badges on desktop by default", () => {
+    expect(getWorkspaceIndexJumpModifierKey({ isMac: true, usesDesktopBindings: true })).toBeNull();
+    expect(
+      getWorkspaceIndexJumpModifierKey({ isMac: false, usesDesktopBindings: true }),
+    ).toBeNull();
   });
 
-  it("uses Ctrl on desktop non-Mac, not Meta or Alt", () => {
-    expect(getWorkspaceIndexJumpModifierKey({ isMac: false, usesDesktopBindings: true })).toBe(
-      "Control",
-    );
+  it("uses Cmd (Meta) on desktop Mac once the jump is bound to Cmd+Digit", () => {
+    const bindings = buildEffectiveBindings({ [MAC_INDEX_BINDING]: "Cmd+Digit" });
+    expect(
+      getWorkspaceIndexJumpModifierKey({ isMac: true, usesDesktopBindings: true }, bindings),
+    ).toBe("Meta");
+  });
+
+  it("uses Ctrl on desktop non-Mac once the jump is bound to Ctrl+Digit", () => {
+    const bindings = buildEffectiveBindings({
+      "workspace-navigate-index-ctrl-digit-non-mac": "Ctrl+Digit",
+    });
+    expect(
+      getWorkspaceIndexJumpModifierKey({ isMac: false, usesDesktopBindings: true }, bindings),
+    ).toBe("Control");
   });
 
   it("derives the modifier from the effective binding, not the platform", () => {
@@ -1435,7 +1502,7 @@ describe("number-group shortcut capture", () => {
 
 describe("shortcut capture completion", () => {
   const indexBindings = DEFAULT_BINDINGS.filter((binding) => binding.payload?.type === "index");
-  it.each(indexBindings)("requires a final 1–9 number for $id", ({ id }) => {
+  it.each(indexBindings)("requires a final 1 to 9 number for $id", ({ id }) => {
     for (const combos of [[], ["Ctrl+K"], ["Ctrl+0"], ["Ctrl+Digit", "Ctrl+K"]]) {
       expect(isShortcutCaptureComplete(id, combos)).toBe(false);
     }

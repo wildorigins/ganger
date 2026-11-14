@@ -55,7 +55,13 @@ export type KeyboardActionId =
   | "workspace.pin"
   // Command-center only: no keybind, so these are absent from route-shortcut.ts.
   | "workspace.rename"
-  | "workspace.setup.show";
+  | "workspace.setup.show"
+  // Ganger's job shortcuts: the board, job and review screens register handlers for them.
+  | "ganger.plan"
+  | "ganger.question.next"
+  | "ganger.review.approve"
+  | "ganger.review.send-back"
+  | "ganger.job.stop";
 
 export type KeyboardActionDefinition =
   | { id: "agent.interrupt"; scope: KeyboardActionScope }
@@ -113,7 +119,12 @@ export type KeyboardActionDefinition =
   | { id: "workspace.archive.undo"; scope: KeyboardActionScope }
   | { id: "workspace.pin"; scope: KeyboardActionScope }
   | { id: "workspace.rename"; scope: KeyboardActionScope }
-  | { id: "workspace.setup.show"; scope: KeyboardActionScope };
+  | { id: "workspace.setup.show"; scope: KeyboardActionScope }
+  | { id: "ganger.plan"; scope: KeyboardActionScope }
+  | { id: "ganger.question.next"; scope: KeyboardActionScope }
+  | { id: "ganger.review.approve"; scope: KeyboardActionScope }
+  | { id: "ganger.review.send-back"; scope: KeyboardActionScope }
+  | { id: "ganger.job.stop"; scope: KeyboardActionScope };
 
 export interface KeyboardActionHandler {
   handlerId: string;

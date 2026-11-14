@@ -50,7 +50,13 @@ export interface KeyboardShortcutHelpRow {
   noteKey?: string;
 }
 
-export type ShortcutSectionId = "general" | "workspaces" | "tabs-panes" | "layout" | "agent-input";
+export type ShortcutSectionId =
+  | "jobs"
+  | "general"
+  | "workspaces"
+  | "tabs-panes"
+  | "layout"
+  | "agent-input";
 
 export interface KeyboardShortcutHelpSection {
   id: ShortcutSectionId;
@@ -127,6 +133,7 @@ export interface ChordState {
 
 // Sections are listed in this order, most-reached-for first.
 const SHORTCUT_HELP_SECTION_ORDER: readonly ShortcutSectionId[] = [
+  "jobs",
   "general",
   "workspaces",
   "tabs-panes",
@@ -135,6 +142,7 @@ const SHORTCUT_HELP_SECTION_ORDER: readonly ShortcutSectionId[] = [
 ];
 
 const SHORTCUT_HELP_SECTION_TITLES: Record<ShortcutSectionId, string> = {
+  jobs: "Jobs",
   general: "General",
   workspaces: "Projects & Workspaces",
   "tabs-panes": "Tabs & Panes",
@@ -143,6 +151,7 @@ const SHORTCUT_HELP_SECTION_TITLES: Record<ShortcutSectionId, string> = {
 };
 
 const SHORTCUT_HELP_SECTION_LABEL_KEYS: Record<ShortcutSectionId, string> = {
+  jobs: "settingsPages.keys.section",
   general: "settings.shortcuts.sections.general",
   workspaces: "settings.shortcuts.sections.workspaces",
   "tabs-panes": "settings.shortcuts.sections.tabsPanes",
@@ -154,6 +163,16 @@ const SHORTCUT_HELP_SECTION_LABEL_KEYS: Record<ShortcutSectionId, string> = {
 // this sheet to find sits at the top of its section. Every help id must appear here; the unit test
 // fails when a new shortcut is added without a place, instead of silently sinking to the bottom.
 export const SHORTCUT_HELP_ROW_ORDER: Record<ShortcutSectionId, readonly string[]> = {
+  jobs: [
+    "ganger-plan",
+    "ganger-template-new",
+    "ganger-question-next",
+    "ganger-review-approve",
+    "ganger-review-send-back",
+    "ganger-go-board",
+    "ganger-go-jobs",
+    "ganger-job-stop",
+  ],
   general: [
     "toggle-command-center",
     "search-files",
@@ -206,6 +225,14 @@ export const SHORTCUT_HELP_ROW_ORDER: Record<ShortcutSectionId, readonly string[
 };
 
 const SHORTCUT_HELP_LABEL_KEYS: Record<string, string> = {
+  "ganger-plan": "settingsPages.keys.plan",
+  "ganger-template-new": "settingsPages.keys.template",
+  "ganger-question-next": "settingsPages.keys.question",
+  "ganger-review-approve": "settingsPages.keys.approve",
+  "ganger-review-send-back": "settingsPages.keys.sendBack",
+  "ganger-go-board": "settingsPages.keys.board",
+  "ganger-go-jobs": "settingsPages.keys.jobs",
+  "ganger-job-stop": "settingsPages.keys.stop",
   "new-agent": "settings.shortcuts.help.openProject",
   "new-workspace": "settings.shortcuts.help.newWorkspace",
   "switch-project": "settings.shortcuts.help.switchProject",
@@ -258,6 +285,185 @@ const SHORTCUT_HELP_NOTE_KEYS: Record<string, string> = {
 // --- Binding definitions ---
 
 const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
+  // --- Ganger: jobs, review and moving around ---
+  // Listed first so they win over the workspace bindings that shared their keys.
+  {
+    id: "ganger-plan-cmd",
+    action: "ganger.plan",
+    combo: "Cmd+P",
+    when: { mac: true, commandCenter: false },
+    help: {
+      id: "ganger-plan",
+      section: "jobs",
+      label: "Plan a goal",
+    },
+  },
+  {
+    id: "ganger-plan-ctrl",
+    action: "ganger.plan",
+    combo: "Ctrl+P",
+    when: { mac: false, commandCenter: false, terminal: false },
+    help: {
+      id: "ganger-plan",
+      section: "jobs",
+      label: "Plan a goal",
+    },
+  },
+  {
+    id: "ganger-template-new-cmd",
+    action: "ganger.template.new",
+    combo: "Cmd+N",
+    when: { mac: true, commandCenter: false },
+    help: {
+      id: "ganger-template-new",
+      section: "jobs",
+      label: "New job from a template",
+    },
+  },
+  {
+    id: "ganger-template-new-ctrl",
+    action: "ganger.template.new",
+    combo: "Ctrl+N",
+    when: { mac: false, commandCenter: false, terminal: false },
+    help: {
+      id: "ganger-template-new",
+      section: "jobs",
+      label: "New job from a template",
+    },
+  },
+  {
+    id: "ganger-question-next-cmd",
+    action: "ganger.question.next",
+    combo: "Cmd+J",
+    when: { mac: true, commandCenter: false },
+    help: {
+      id: "ganger-question-next",
+      section: "jobs",
+      label: "Answer the next question",
+    },
+  },
+  {
+    id: "ganger-question-next-ctrl",
+    action: "ganger.question.next",
+    combo: "Ctrl+J",
+    when: { mac: false, commandCenter: false, terminal: false },
+    help: {
+      id: "ganger-question-next",
+      section: "jobs",
+      label: "Answer the next question",
+    },
+  },
+  {
+    id: "ganger-review-approve-cmd",
+    action: "ganger.review.approve",
+    combo: "Cmd+Enter",
+    when: { mac: true, commandCenter: false, editable: false },
+    help: {
+      id: "ganger-review-approve",
+      section: "jobs",
+      label: "Approve and merge",
+    },
+  },
+  {
+    id: "ganger-review-approve-ctrl",
+    action: "ganger.review.approve",
+    combo: "Ctrl+Enter",
+    when: { mac: false, commandCenter: false, terminal: false, editable: false },
+    help: {
+      id: "ganger-review-approve",
+      section: "jobs",
+      label: "Approve and merge",
+    },
+  },
+  {
+    id: "ganger-review-send-back-cmd",
+    action: "ganger.review.send-back",
+    combo: "Cmd+Shift+Enter",
+    when: { mac: true, commandCenter: false, editable: false },
+    help: {
+      id: "ganger-review-send-back",
+      section: "jobs",
+      label: "Send back with comments",
+    },
+  },
+  {
+    id: "ganger-review-send-back-ctrl",
+    action: "ganger.review.send-back",
+    combo: "Ctrl+Shift+Enter",
+    when: { mac: false, commandCenter: false, terminal: false, editable: false },
+    help: {
+      id: "ganger-review-send-back",
+      section: "jobs",
+      label: "Send back with comments",
+    },
+  },
+  {
+    id: "ganger-go-board-cmd",
+    action: "ganger.go.board",
+    combo: "Cmd+1",
+    when: { mac: true, commandCenter: false },
+    help: {
+      id: "ganger-go-board",
+      section: "jobs",
+      label: "Go to Board",
+    },
+  },
+  {
+    id: "ganger-go-board-ctrl",
+    action: "ganger.go.board",
+    combo: "Ctrl+1",
+    when: { mac: false, commandCenter: false, terminal: false },
+    help: {
+      id: "ganger-go-board",
+      section: "jobs",
+      label: "Go to Board",
+    },
+  },
+  {
+    id: "ganger-go-jobs-cmd",
+    action: "ganger.go.jobs",
+    combo: "Cmd+2",
+    when: { mac: true, commandCenter: false },
+    help: {
+      id: "ganger-go-jobs",
+      section: "jobs",
+      label: "Go to Jobs",
+    },
+  },
+  {
+    id: "ganger-go-jobs-ctrl",
+    action: "ganger.go.jobs",
+    combo: "Ctrl+2",
+    when: { mac: false, commandCenter: false, terminal: false },
+    help: {
+      id: "ganger-go-jobs",
+      section: "jobs",
+      label: "Go to Jobs",
+    },
+  },
+  {
+    id: "ganger-job-stop-cmd",
+    action: "ganger.job.stop",
+    combo: "Cmd+.",
+    when: { mac: true, commandCenter: false },
+    help: {
+      id: "ganger-job-stop",
+      section: "jobs",
+      label: "Stop the open job",
+    },
+  },
+  {
+    id: "ganger-job-stop-ctrl",
+    action: "ganger.job.stop",
+    combo: "Ctrl+.",
+    when: { mac: false, commandCenter: false, terminal: false },
+    help: {
+      id: "ganger-job-stop",
+      section: "jobs",
+      label: "Stop the open job",
+    },
+  },
+
   // --- Open project ---
   // Open project moved from Cmd+Shift+O to Cmd+O. The binding ids intentionally
   // keep their original "cmd-shift-o" / "ctrl-shift-o" names: user shortcut
@@ -290,7 +496,7 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
   {
     id: "workspace-new-cmd-n-mac",
     action: "workspace.new",
-    combo: "Cmd+N",
+    combo: "",
     when: { mac: true, commandCenter: false },
     help: {
       id: "new-workspace",
@@ -301,7 +507,7 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
   {
     id: "workspace-new-ctrl-n-non-mac",
     action: "workspace.new",
-    combo: "Ctrl+N",
+    combo: "",
     when: { mac: false, commandCenter: false, terminal: false },
     help: {
       id: "new-workspace",
@@ -314,7 +520,7 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
   {
     id: "workspace-project-pick-cmd-p-mac",
     action: "command-center.files",
-    combo: "Cmd+P",
+    combo: "",
     when: { mac: true, commandCenter: false },
     help: {
       id: "search-files",
@@ -325,7 +531,7 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
   {
     id: "workspace-project-pick-ctrl-p-non-mac",
     action: "command-center.files",
-    combo: "Ctrl+P",
+    combo: "",
     when: { mac: false, commandCenter: false, terminal: false },
     help: {
       id: "search-files",
@@ -562,7 +768,7 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
   {
     id: "workspace-navigate-index-cmd-digit-mac",
     action: "workspace.navigate.index",
-    combo: "Cmd+Digit",
+    combo: "",
     when: { mac: true, desktopBindings: true, commandCenter: false },
     payload: { type: "index" },
     help: {
@@ -575,7 +781,7 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
   {
     id: "workspace-navigate-index-ctrl-digit-non-mac",
     action: "workspace.navigate.index",
-    combo: "Ctrl+Digit",
+    combo: "",
     when: { mac: false, desktopBindings: true, commandCenter: false, terminal: false },
     payload: { type: "index" },
     help: {
@@ -982,7 +1188,7 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
   {
     id: "sidebar-toggle-both-cmd-period-mac",
     action: "sidebar.toggle.both",
-    combo: "Cmd+.",
+    combo: "",
     when: { mac: true, commandCenter: false },
     help: {
       id: "toggle-both-sidebars",
@@ -993,7 +1199,7 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
   {
     id: "sidebar-toggle-both-ctrl-period-non-mac",
     action: "sidebar.toggle.both",
-    combo: "Ctrl+.",
+    combo: "",
     when: { mac: false, commandCenter: false, terminal: false },
     help: {
       id: "toggle-both-sidebars",

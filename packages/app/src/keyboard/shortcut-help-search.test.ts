@@ -9,6 +9,7 @@ import { filterShortcutHelpSections, shortcutSearchText } from "./shortcut-help-
 
 const MAC_DESKTOP = { isMac: true, usesDesktopBindings: true };
 const NEW_WORKSPACE_BINDING = "workspace-new-cmd-n-mac";
+const TEMPLATE_NEW_BINDING = "ganger-template-new-cmd";
 
 /**
  * The i18n port, filled with the real English strings the rows use. Translation
@@ -19,6 +20,7 @@ const EN: Record<string, string> = {
   "settings.shortcuts.sections.projects": "Projects",
   "settings.shortcuts.help.newWorkspace": "New workspace",
   "settings.shortcuts.help.openProject": "Open project",
+  "settingsPages.keys.template": "New job from a template",
 };
 
 function translate(key: string): string {
@@ -75,20 +77,25 @@ describe("filterShortcutHelpSections", () => {
   });
 
   it("matches a row by the rendered badge", () => {
-    expect(matchedRowIds("⌘n")).toContain("new-workspace");
+    expect(matchedRowIds("⌘n")).toContain("ganger-template-new");
   });
 
   it("matches a row by a spelled-out modifier", () => {
-    expect(matchedRowIds("command+n")).toContain("new-workspace");
+    expect(matchedRowIds("command+n")).toContain("ganger-template-new");
+  });
+
+  // New workspace gave Cmd+N to Ganger, so its row must not answer to it.
+  it("does not find a row by keys it no longer ships with", () => {
+    expect(matchedRowIds("cmd+n")).not.toContain("new-workspace");
   });
 
   // The reported bug, from the search side: the cheat sheet has to stop finding
   // a row by keys the user has rebound away from.
   it("finds a rebound row by its new keys and not by the superseded default", () => {
-    const overrides = { [NEW_WORKSPACE_BINDING]: "Cmd+Shift+K" };
+    const overrides = { [TEMPLATE_NEW_BINDING]: "Cmd+Shift+K" };
 
-    expect(matchedRowIds("cmd+shift+k", overrides)).toContain("new-workspace");
-    expect(matchedRowIds("cmd+n", overrides)).not.toContain("new-workspace");
+    expect(matchedRowIds("cmd+shift+k", overrides)).toContain("ganger-template-new");
+    expect(matchedRowIds("cmd+n", overrides)).not.toContain("ganger-template-new");
   });
 
   it("still finds an unassigned row by its label", () => {
