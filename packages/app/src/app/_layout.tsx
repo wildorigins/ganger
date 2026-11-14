@@ -52,6 +52,8 @@ import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary"
 import { LeftSidebar } from "@/components/left-sidebar";
 import { resolveShellChromeLayout, ShellTopBar } from "@/shell/app-top-bar";
 import { gangerSettingsSectionFromPath } from "@/shell/settings-sections";
+import { ShellCommandPalette } from "@/shell/command-palette";
+import { useKeyboardShortcutsStore } from "@/stores/keyboard-shortcuts-store";
 import { WindowSidebarMenuToggle } from "@/components/headers/sidebar-menu-toggle";
 import { DesktopWindowControls } from "@/components/desktop/window-controls";
 import { SidebarModelProvider } from "@/components/sidebar/sidebar-model";
@@ -560,7 +562,7 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
         <WorkspacePinShortcutHandler />
         <WorkspaceRenameHost />
         <WorkspaceArchiveUndoShortcutHost />
-        <CommandCenter />
+        {showTopBar ? <ShellPaletteHost /> : <CommandCenter />}
         <AddProjectFlowHost />
         <HostChooserModal />
         <HostConfirmationSheet />
@@ -601,6 +603,15 @@ function AppContainerLifetime({
       </CommandCenterProvider>
     </ComposerEditingSessionsProvider>
   );
+}
+
+/**
+ * With the Wild OS title bar, Ctrl K opens the Ganger command palette. Paseo's command centre
+ * stays for the file search it alone offers.
+ */
+function ShellPaletteHost() {
+  const scope = useKeyboardShortcutsStore((state) => state.commandCenterScope);
+  return scope === "files" ? <CommandCenter /> : <ShellCommandPalette />;
 }
 
 function SidebarChrome({
