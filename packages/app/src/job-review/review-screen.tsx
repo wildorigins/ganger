@@ -9,6 +9,8 @@ import {
   X,
 } from "lucide-react-native";
 import { memo, useCallback, useMemo, useState } from "react";
+import { useKeyboardActionHandler } from "@/hooks/use-keyboard-action-handler";
+import type { KeyboardActionId } from "@/keyboard/keyboard-action-dispatcher";
 import { ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -400,6 +402,41 @@ function ReviewFooter({
   );
 }
 
+const APPROVE_ACTIONS: readonly KeyboardActionId[] = ["ganger.review.approve"];
+const SEND_BACK_ACTIONS: readonly KeyboardActionId[] = ["ganger.review.send-back"];
+
+/** Approve and merge, and Send back, from the keyboard while this review is open. */
+function useReviewShortcuts(input: {
+  approve: () => void;
+  sendBack: () => void;
+  canApprove: boolean;
+  canSendBack: boolean;
+}) {
+  const { approve, sendBack } = input;
+  const handleApprove = useCallback(() => {
+    approve();
+    return true;
+  }, [approve]);
+  const handleSendBack = useCallback(() => {
+    sendBack();
+    return true;
+  }, [sendBack]);
+  useKeyboardActionHandler({
+    handlerId: "ganger-review-approve",
+    actions: APPROVE_ACTIONS,
+    enabled: input.canApprove,
+    priority: 100,
+    handle: handleApprove,
+  });
+  useKeyboardActionHandler({
+    handlerId: "ganger-review-send-back",
+    actions: SEND_BACK_ACTIONS,
+    enabled: input.canSendBack,
+    priority: 100,
+    handle: handleSendBack,
+  });
+}
+
 function ReviewBody({
   serverId,
   agentId,
@@ -435,6 +472,12 @@ function ReviewBody({
     summary: insights.summary,
   });
   const { file } = diff;
+  useReviewShortcuts({
+    approve: actions.approve,
+    sendBack: actions.sendBack,
+    canApprove: actions.canMerge && actions.busy === null,
+    canSendBack: actions.busy === null,
+  });
   return (
     <View style={styles.screen} testID="review-screen">
       <ReviewHeader

@@ -16,6 +16,7 @@ import {
   type BoardTone,
 } from "@/board/board-model";
 import { PlannerSheet } from "@/board/planner-sheet";
+import { usePlannerShortcut } from "@/board/job-shortcuts";
 import { useBoard, useBoardClock } from "@/board/use-board";
 import { useShellSearchStore } from "@/shell/app-top-bar";
 import { ShellTextInput } from "@/shell/shell-text-input";
@@ -96,6 +97,7 @@ export function BoardScreen() {
   const [goal, setGoal] = useState("");
   const [plannerGoal, setPlannerGoal] = useState<string | null>(null);
   const openPlanner = useCallback(() => setPlannerGoal(goal.trim()), [goal]);
+  usePlannerShortcut(openPlanner);
   const closePlanner = useCallback((started: boolean) => {
     setPlannerGoal(null);
     if (started) {

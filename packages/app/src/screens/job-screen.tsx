@@ -65,6 +65,7 @@ import {
 } from "@/board/job-timeline";
 import { formatClock } from "@/board/job-usage";
 import { useBoardClock } from "@/board/use-board";
+import { useStopJobShortcut } from "@/board/job-shortcuts";
 import { useJobRoles } from "@/board/use-job-roles";
 import { useJobState } from "@/board/use-job-state";
 
@@ -615,6 +616,9 @@ export function JobScreen({ serverId, agentId }: { serverId: string; agentId: st
   }, [setView]);
   const openFolder = useOpenFolder(workspace?.workspaceDirectory ?? null);
   const actions = useJobActions(agent, workspace);
+  const stopClient = useHostRuntimeClient(serverId);
+  const stop = useCallback(() => void stopClient?.cancelAgent(agentId), [agentId, stopClient]);
+  useStopJobShortcut(agentId, agent?.status === "running", stop);
   const openChatTab = useCallback(
     (target: WorkspaceTabTarget) => {
       if (agent?.workspaceId)
