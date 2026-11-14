@@ -202,6 +202,9 @@ describe("summary text", () => {
     expect(plainSummary("## Done\n\nPrices are **kept** in `pence`.\n\n- Added 3 tests")).toBe(
       "Done\nPrices are kept in pence.\nAdded 3 tests",
     );
+    expect(plainSummary("_(all done)_ and round_to_pence stays")).toBe(
+      "(all done) and round_to_pence stays",
+    );
   });
 
   it("joins the last run of assistant chunks", () => {

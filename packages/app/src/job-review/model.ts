@@ -238,20 +238,24 @@ export function buildReviewChecks(items: readonly AgentTimelineItem[]): ReviewCh
 /** An assistant message as plain prose: no markdown markers, one line per paragraph. */
 export function plainSummary(markdown: string | null | undefined): string {
   if (!markdown) return "";
-  return markdown
-    .replace(/\r\n/g, "\n")
-    .replace(/^\s*(```|~~~)[^\n]*$/gm, "")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
-    .replace(/^\s{0,3}>+\s?/gm, "")
-    .replace(/^\s{0,3}(?:[*+-]|\d+\.)\s+/gm, "")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/__([^_]+)__/g, "$1")
-    .replace(/\*([^*\n]+)\*/g, "$1")
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n{2,}/g, "\n")
-    .trim();
+  return (
+    markdown
+      .replace(/\r\n/g, "\n")
+      .replace(/^\s*(```|~~~)[^\n]*$/gm, "")
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+      .replace(/^\s{0,3}>+\s?/gm, "")
+      .replace(/^\s{0,3}(?:[*+-]|\d+\.)\s+/gm, "")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/__([^_]+)__/g, "$1")
+      .replace(/\*([^*\n]+)\*/g, "$1")
+      // Underscores only mark emphasis at word edges; snake_case names keep theirs.
+      .replace(/(^|[\s(])_([^_\n]+)_(?=$|[\s).,;:!?])/gm, "$1$2")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{2,}/g, "\n")
+      .trim()
+  );
 }
 
 /** The first sentence of a reviewer's verdict, for the one line the checks box gives it. */

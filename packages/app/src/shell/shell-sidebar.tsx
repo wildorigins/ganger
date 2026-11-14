@@ -29,6 +29,7 @@ import {
   useTrackSettingsReturn,
 } from "@/shell/settings-return";
 import { ToneIcon, type ShellIconName } from "@/shell/shell-icons";
+import { JOB_LABELS } from "@ganger/protocol/jobs";
 
 const NAV_ICON_SIZE = 17;
 
@@ -45,10 +46,20 @@ function navigateFromSidebar(href: Href, beforeNavigate: (() => void) | undefine
   router.navigate(href);
 }
 
-function parseJobRoute(pathname: string): { serverId: string; agentId: string } | null {
-  const match = /^\/h\/([^/]+)\/job\/([^/]+)/.exec(pathname);
-  if (!match) return null;
-  return { serverId: decodeURIComponent(match[1]), agentId: decodeURIComponent(match[2]) };
+/** The job a screen shows: the job itself, its Review, or the comparison of its two attempts. */
+function parseJobRoute(
+  pathname: string,
+): { serverId: string; agentId: string } | { serverId: string; attemptGroup: string } | null {
+  const job = /^\/h\/([^/]+)\/(?:job|review)\/([^/]+)/.exec(pathname);
+  if (job) return { serverId: decodeURIComponent(job[1]), agentId: decodeURIComponent(job[2]) };
+  const compare = /^\/h\/([^/]+)\/compare\/([^/]+)/.exec(pathname);
+  if (compare) {
+    return {
+      serverId: decodeURIComponent(compare[1]),
+      attemptGroup: decodeURIComponent(compare[2]),
+    };
+  }
+  return null;
 }
 
 interface ShellNavRowProps {
@@ -153,7 +164,11 @@ function useSelectedProjectName(agents: ReturnType<typeof useBoard>["agents"]): 
     const job = parseJobRoute(pathname);
     if (!job) return null;
     const agent = agents.find(
-      (entry) => entry.serverId === job.serverId && entry.id === job.agentId,
+      (entry) =>
+        entry.serverId === job.serverId &&
+        ("agentId" in job
+          ? entry.id === job.agentId
+          : entry.labels?.[JOB_LABELS.attemptGroup] === job.attemptGroup),
     );
     return agent?.projectPlacement?.projectName ?? null;
   }, [agents, params.project, pathname]);
