@@ -11,6 +11,7 @@ import type { JobState } from "@ganger/protocol/jobs";
 import { startLocalModelRuntime } from "../../api-connections.js";
 import type { SettingsPagesStore } from "../../settings-pages/settings-store.js";
 import type { StorageService } from "../../settings-pages/storage.js";
+import type { JobsService as JobHistoryService } from "../../jobs/jobs-service.js";
 import {
   collectDaemonDiagnostics,
   type DaemonWebSocketRuntimeDiagnosticSnapshot,
@@ -36,6 +37,8 @@ export interface DaemonRuntimeConfig {
   jobs?: JobsService;
   settingsPages?: SettingsPagesStore;
   storage?: StorageService;
+  /** Job history, templates and the checks that run before Review. */
+  jobHistory?: JobHistoryService;
 }
 
 /** What the job view reads and changes about one job. */

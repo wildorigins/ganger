@@ -4040,6 +4040,56 @@ export const en = {
       neverPause: "New jobs never pause for plan limits.",
     },
   },
+  jobs: {
+    subtitle:
+      "Every job, finished or not. Open one to read its chat, see its changes or start it again.",
+    searchPlaceholder: "Search titles, chats and changes",
+    searchLabel: "Search jobs",
+    filter: {
+      all: "All",
+      merged: "Merged",
+      notKept: "Not kept",
+      stopped: "Stopped",
+    },
+    columns: {
+      job: "Job",
+      project: "Project",
+      agent: "Agent",
+      outcome: "Outcome",
+      changes: "Changes",
+      tokens: "Tokens",
+      finished: "Finished",
+    },
+    outcome: {
+      merged: "Merged",
+      mergedAfterChanges: "Merged after changes",
+      notKept: "Not kept",
+      thrownAway: "Thrown away",
+      stopped: "Stopped",
+      stoppedAtLimit: "Stopped at the limit",
+      finished: "Finished",
+      working: "Working",
+      needsYou: "Needs you",
+      review: "In review",
+    },
+    tokens: {
+      free: "free",
+      thousands: "{{count}}k",
+      millions: "{{count}}M",
+      exact: "{{count}}",
+    },
+    finished: {
+      now: "Just now",
+      minutes: "{{count}} min ago",
+      hours: "{{count}} h ago",
+      yesterday: "Yesterday",
+      date: "{{date}}",
+    },
+    untitled: "New job",
+    empty: "No jobs yet. Start one from the Board.",
+    noMatches: "No jobs match.",
+    loadFailed: "Jobs could not be loaded: {{error}}",
+  },
 } as const;
 
 type WidenStringLeaves<T> = {

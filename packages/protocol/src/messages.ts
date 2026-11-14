@@ -21,6 +21,16 @@ import {
 } from "./hosts.js";
 import { PluginRegistryIdentitySchema } from "./plugin-registry.js";
 import { JobStateSchema } from "./jobs.js";
+import {
+  JobsListRequestSchema,
+  JobsListResponseSchema,
+  TemplatesDeleteRequestSchema,
+  TemplatesDeleteResponseSchema,
+  TemplatesListRequestSchema,
+  TemplatesListResponseSchema,
+  TemplatesSaveRequestSchema,
+  TemplatesSaveResponseSchema,
+} from "./jobs-messages.js";
 import { AgentProfileSchema, AgentSkillSelectionSchema } from "./agent-profile.js";
 export {
   AgentProfileSchema,
@@ -3535,6 +3545,10 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   DaemonStorageGetUsageRequestSchema,
   DaemonStorageCleanUpRequestSchema,
   ProvidersLocalStartRuntimeRequestSchema,
+  JobsListRequestSchema,
+  TemplatesListRequestSchema,
+  TemplatesSaveRequestSchema,
+  TemplatesDeleteRequestSchema,
   DiagnosticsRequestSchema,
   PluginCatalogGetRequestSchema,
   PluginListRequestSchema,
@@ -3948,6 +3962,10 @@ export const ServerInfoStatusPayloadSchema = z
         jobs: z.boolean().optional(),
         // COMPAT(settingsPages): added in v0.16.0, remove gate after 2027-11-14.
         settingsPages: z.boolean().optional(),
+        // COMPAT(jobHistory): added in v0.16.0, remove gate after 2027-11-14.
+        jobHistory: z.boolean().optional(),
+        // COMPAT(jobTemplates): added in v0.16.0, remove gate after 2027-11-14.
+        jobTemplates: z.boolean().optional(),
         // COMPAT(speechSettings): added in v0.12.0, remove gate after 2027-04-18.
         speechSettings: z.boolean().optional(),
         // COMPAT(plugins): added in v0.3.0, remove gate after 2027-08-07.
@@ -7503,6 +7521,10 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   DaemonStorageGetUsageResponseSchema,
   DaemonStorageCleanUpResponseSchema,
   ProvidersLocalStartRuntimeResponseSchema,
+  JobsListResponseSchema,
+  TemplatesListResponseSchema,
+  TemplatesSaveResponseSchema,
+  TemplatesDeleteResponseSchema,
   DiagnosticsResponseSchema,
   GetDaemonConfigResponseMessageSchema,
   SetDaemonConfigResponseMessageSchema,
@@ -7772,6 +7794,14 @@ export type LocalModelRuntimePayload = z.infer<typeof LocalModelRuntimeSchema>;
 export type EgressStatePayload = z.infer<typeof EgressStateSchema>;
 export type JobRole = z.infer<typeof JobRoleSchema>;
 export type JobRoles = z.infer<typeof JobRolesSchema>;
+export type {
+  JobHistoryEntry,
+  JobOutcome,
+  JobOutcomeFilter,
+  JobTemplate,
+  JobTemplateInput,
+  TemplateSchedule,
+} from "./jobs-messages.js";
 export type DaemonConfigReloadResponse = z.infer<typeof DaemonConfigReloadResponseSchema>;
 export type DiagnosticsResponse = z.infer<typeof DiagnosticsResponseSchema>;
 export type GetProvidersSnapshotResponseMessage = z.infer<

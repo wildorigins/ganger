@@ -200,6 +200,7 @@ import {
   createGitMetadataGenerator,
 } from "./session/checkout/git-metadata-generator.js";
 import { ScheduleSession } from "./session/schedule/schedule-session.js";
+import { JobsSession } from "./session/jobs/jobs-session.js";
 import { ProviderCatalogSession } from "./session/provider/provider-catalog-session.js";
 import { UsageSession } from "./session/usage/usage-session.js";
 import {
@@ -852,6 +853,7 @@ export class Session {
   private readonly checkoutSession: CheckoutSession;
   private readonly diffSession: DiffSession;
   private readonly scheduleSession: ScheduleSession;
+  private readonly jobsSession: JobsSession | null;
   private readonly providerCatalogSession: ProviderCatalogSession;
   private readonly usageSession: UsageSession;
   private readonly speechModelsSession: SpeechModelsSession;
@@ -1059,6 +1061,7 @@ export class Session {
       scheduleService,
       logger: this.sessionLogger,
     });
+    this.jobsSession = this.createJobsSession(daemonRuntimeConfig);
     this.providerCatalogSession = new ProviderCatalogSession({
       host: {
         emit: (msg) => this.emit(msg),
@@ -3185,6 +3188,21 @@ export class Session {
     }
   }
 
+  private createJobsSession(config: DaemonRuntimeConfig | undefined): JobsSession | null {
+    if (!config?.jobHistory) return null;
+    return new JobsSession({
+      host: {
+        emit: (msg) => this.emit(msg),
+        listAgents: () =>
+          this.listAgentPayloads({ includeArchived: true, includeUnavailablePersisted: true }),
+        projectNameForWorkspace: async (workspaceId) =>
+          (await this.buildProjectPlacementForWorkspaceId(workspaceId))?.projectName ?? null,
+      },
+      jobs: config.jobHistory,
+      logger: this.sessionLogger,
+    });
+  }
+
   private dispatchNetworkAndConnectionMessage(
     msg: SessionInboundMessage,
   ): Promise<void> | undefined {
@@ -3207,6 +3225,8 @@ export class Session {
         return this.daemonSession.handleGetJobStateRequest(msg);
       case "job.restore_checkpoint.request":
         return this.daemonSession.handleRestoreJobCheckpointRequest(msg);
+      case "jobs.list.request":
+        return this.jobsSession?.handleJobsList(msg);
       case "providers.openai_compatible.list_models.request":
         return this.handleListOpenAiCompatibleModels(msg);
       case "providers.local.list_runtimes.request":

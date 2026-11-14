@@ -134,6 +134,8 @@ import type {
   EgressStatePayload,
   JobRoles,
   PullRequestReadiness,
+  JobHistoryEntry,
+  JobOutcomeFilter,
   DiagnosticsResponse,
   AgentRewindResponseMessage,
   ListTerminalsResponse,
@@ -6160,6 +6162,24 @@ export class DaemonClient {
     return result.state;
   }
 
+  /** Every job, open or archived, newest first, optionally searched and filtered by outcome. */
+  async listJobs(input: {
+    query?: string;
+    outcome?: JobOutcomeFilter;
+    limit?: number;
+  }): Promise<JobHistoryEntry[]> {
+    this.requireFeature("jobHistory", "Update the host to see past jobs.");
+    const payload = await this.sendNamespacedCorrelatedSessionRequest<
+      "jobs.list.response",
+      { jobs: JobHistoryEntry[]; error: string | null }
+    >({
+      message: { type: "jobs.list.request", ...input },
+      selectPayload: (response) => ({ jobs: response.jobs, error: response.error }),
+    });
+    if (payload.error) throw new Error(payload.error);
+    return payload.jobs;
+  }
+
   async listOpenAiCompatibleModels(input: {
     baseUrl: string;
     apiKey?: string;
@@ -7444,7 +7464,8 @@ export class DaemonClient {
       | "jobRoles"
       | "jobReview"
       | "jobs"
-      | "settingsPages",
+      | "settingsPages"
+      | "jobHistory",
     message: string,
   ): void {
     // COMPAT(deviceAccess, apiKeyConnections, agentEgress, jobRoles, jobReview, jobs, settingsPages): added in v0.16.0, remove gate after 2027-11-14.

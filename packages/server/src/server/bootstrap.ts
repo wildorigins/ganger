@@ -4,6 +4,7 @@ export { parseListenString, type ListenTarget } from "./listen-target.js";
 import { unarchiveWorkspaceAgents } from "./workspace-archive-service.js";
 import { createRestartRecovery } from "./agent/restart-recovery/index.js";
 import { sendPromptToAgent, unarchiveAgentState } from "./agent/agent-prompt.js";
+import { JobsService } from "./jobs/jobs-service.js";
 import { createIdleRuntimeCleanup } from "./agent/idle-runtime-cleanup/index.js";
 import {
   createFinishSubscriptions,
@@ -1404,12 +1405,31 @@ export async function createGangerDaemon(
   });
   await scheduleService.start();
 
+  const jobs = new JobsService({
+    gangerHome: config.gangerHome,
+    logger: logger.child({ module: "jobs" }),
+    agentManager,
+    getWorkspace: async (workspaceId) => {
+      const workspace = await workspaceRegistry?.get(workspaceId);
+      return workspace ? { kind: workspace.kind, baseBranch: workspace.baseBranch } : null;
+    },
+    getAgentWorkspaceId: async (agentId) =>
+      agentManager.getAgent(agentId)?.workspaceId ??
+      (await agentStorage.get(agentId))?.workspaceId ??
+      null,
+  });
+  await jobs.start();
+  daemonRuntimeConfig.jobHistory = jobs;
+
   agentManager.setAgentArchivedCallback(async (agentId) => {
     try {
       await scheduleService.completeForAgent(agentId);
     } catch (error) {
       logger.warn({ err: error, agentId }, "Failed to complete schedules for archived agent");
     }
+    await jobs.onAgentArchived(agentId).catch((error: unknown) => {
+      logger.warn({ err: error, agentId }, "Failed to settle how an archived job ended");
+    });
   });
   logger.info({ elapsed: elapsed() }, "Schedule service initialized");
   logger.info({ elapsed: elapsed() }, "Loading persisted agent registry");
@@ -1923,6 +1943,7 @@ export async function createGangerDaemon(
     }
     await speechService.stop();
     await scheduleService.stop().catch(() => undefined);
+    await jobs.stop().catch(() => undefined);
     if (wsServer) {
       await wsServer.close();
     }

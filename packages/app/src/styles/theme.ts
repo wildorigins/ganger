@@ -207,6 +207,7 @@ const lightStatusDotColors = {
   statusDotDanger: "#f12e2f",
   statusDotWarning: "#b37824",
   statusDotRunning: "#268ae0",
+  statusDotMerged: "#8a4fd0",
 };
 
 const darkStatusDotColors = {
@@ -215,6 +216,7 @@ const darkStatusDotColors = {
   statusDotDanger: "#f7796d",
   statusDotWarning: "#db932e",
   statusDotRunning: "#5caaf6",
+  statusDotMerged: "#b48ef0",
 };
 
 export interface LightThemeConfig {
@@ -376,6 +378,7 @@ const lightSemanticColors = buildLightSemanticColors({
     statusDotDanger: "#b8402c",
     statusDotWarning: "#9a5b00",
     statusDotRunning: "#3563d8",
+    statusDotMerged: "#8a46d0",
   },
 });
 
@@ -549,6 +552,7 @@ const gangerDarkColors = buildDarkSemanticColors({
     statusDotDanger: "#ff8a7a",
     statusDotWarning: "#ffc46a",
     statusDotRunning: "#8fb4ff",
+    statusDotMerged: "#c78bff",
   },
 });
 

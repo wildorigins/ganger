@@ -1,0 +1,142 @@
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import pino from "pino";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import type { AgentManagerEvent, AgentSubscriber } from "../agent/agent-manager.js";
+import type { AgentTimelineRow } from "../agent/agent-timeline-store-types.js";
+import { JobRecordStore } from "./job-records.js";
+import { JobsService, type JobsServiceDeps } from "./jobs-service.js";
+
+const logger = pino({ level: "silent" });
+
+function rows(): AgentTimelineRow[] {
+  const at = "2026-11-10T10:00:00.000Z";
+  return [
+    { seq: 1, timestamp: at, item: { type: "user_message", text: "Lazy-load the product images" } },
+    { seq: 2, timestamp: at, item: { type: "assistant_message", text: "Done in " } },
+    { seq: 3, timestamp: at, item: { type: "assistant_message", text: "ProductCard." } },
+    {
+      seq: 4,
+      timestamp: at,
+      item: {
+        type: "tool_call",
+        callId: "c1",
+        name: "Edit",
+        status: "completed",
+        error: null,
+        detail: { type: "edit", filePath: "src/ProductCard.tsx" },
+      },
+    },
+  ];
+}
+
+describe("JobsService", () => {
+  let home: string;
+  let subscriber: AgentSubscriber | null;
+  let archivedWorkspace: string | null;
+
+  function makeService(overrides: Partial<JobsServiceDeps> = {}) {
+    const agent = {
+      id: "a1",
+      cwd: home,
+      workspaceId: "w1",
+      labels: {},
+      internal: false,
+      pendingPermissions: new Map(),
+      lastError: undefined,
+    };
+    return new JobsService({
+      gangerHome: home,
+      logger,
+      agentManager: {
+        subscribe: (callback: AgentSubscriber) => {
+          subscriber = callback;
+          return () => {
+            subscriber = null;
+          };
+        },
+        getAgent: (id: string) => (id === "a1" ? agent : null),
+        getTimelineRows: async () => rows(),
+      } as unknown as JobsServiceDeps["agentManager"],
+      getWorkspace: async () => ({ kind: "worktree", baseBranch: "main" }),
+      getAgentWorkspaceId: async () => archivedWorkspace,
+      readChanges: async () => ({
+        added: 40,
+        removed: 9,
+        files: ["src/ProductCard.tsx", "src/images.ts"],
+        headSha: "head",
+        baseRef: "base",
+        repoRoot: home,
+      }),
+      isMerged: async () => true,
+      ...overrides,
+    });
+  }
+
+  function emit(event: AgentManagerEvent) {
+    subscriber?.(event);
+  }
+
+  beforeEach(() => {
+    home = mkdtempSync(path.join(tmpdir(), "jobs-service-"));
+    subscriber = null;
+    archivedWorkspace = "w1";
+  });
+  afterEach(() => rmSync(home, { recursive: true, force: true }));
+
+  test("records the chat, files, tokens and changes when a turn ends", async () => {
+    const service = makeService();
+    await service.start();
+    emit({
+      type: "agent_stream",
+      agentId: "a1",
+      event: {
+        type: "turn_completed",
+        provider: "claude",
+        usage: { inputTokens: 60_000, outputTokens: 11_000 },
+      },
+    });
+    await service.settled();
+    const record = service.records.get("a1");
+    expect(record?.chat).toEqual([
+      { role: "user", text: "Lazy-load the product images" },
+      { role: "assistant", text: "Done in ProductCard." },
+    ]);
+    expect(record?.files).toEqual(["src/ProductCard.tsx", "src/images.ts"]);
+    expect(record?.tokens).toBe(71_000);
+    expect(record?.changes).toEqual({ added: 40, removed: 9 });
+    expect(record?.lastTurn).toBe("completed");
+    await service.stop();
+    expect(readdirSync(path.join(home, "jobs"))).toEqual(["a1.json"]);
+    const reloaded = new JobRecordStore({ gangerHome: home, logger });
+    await reloaded.load();
+    expect(reloaded.get("a1")?.tokens).toBe(71_000);
+  });
+
+  test("settles the outcome from git when the job is archived", async () => {
+    const service = makeService();
+    await service.start();
+    emit({
+      type: "agent_stream",
+      agentId: "a1",
+      event: { type: "turn_completed", provider: "claude" },
+    });
+    await service.onAgentArchived("a1");
+    expect(service.records.get("a1")?.outcome).toBe("merged");
+    await service.stop();
+  });
+
+  test("a job whose work was not merged is not kept", async () => {
+    const service = makeService({ isMerged: async () => false });
+    await service.start();
+    emit({
+      type: "agent_stream",
+      agentId: "a1",
+      event: { type: "turn_completed", provider: "claude" },
+    });
+    await service.onAgentArchived("a1");
+    expect(service.records.get("a1")?.outcome).toBe("not_kept");
+    await service.stop();
+  });
+});
