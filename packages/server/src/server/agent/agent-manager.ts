@@ -284,6 +284,11 @@ export type AgentManagerEvent =
 
 export type AgentSubscriber = (event: AgentManagerEvent) => void;
 
+export type PermissionPolicy = (
+  agent: ManagedAgent,
+  request: AgentPermissionRequest,
+) => AgentPermissionResponse | null;
+
 export interface SubscribeOptions {
   agentId?: string;
   replayState?: boolean;
@@ -869,6 +874,7 @@ export class AgentManager {
     provider: AgentProvider,
   ) => ProviderGangerToolsPolicy | undefined;
   private appendSystemPrompt: string;
+  private permissionPolicy: PermissionPolicy | null = null;
   private onAgentAttention?: AgentAttentionCallback;
   private onAgentArchived?: AgentArchivedCallback;
   private onWorkspaceStateMayHaveChanged?: (params: { cwd: string }) => void;
@@ -958,6 +964,14 @@ export class AgentManager {
 
   getRegisteredProviderIds(): AgentProvider[] {
     return Array.from(this.clients.keys());
+  }
+
+  /**
+   * Answers permission requests the user has already decided, such as a job's Allowed and Never
+   * levels. Returning null leaves the request for the user.
+   */
+  setPermissionPolicy(policy: PermissionPolicy | null): void {
+    this.permissionPolicy = policy;
   }
 
   setAgentAttentionCallback(callback: AgentAttentionCallback): void {
@@ -5215,7 +5229,7 @@ export class AgentManager {
         this.onStreamTurnStarted({ agent, eventTurnId, isForegroundEvent, flags });
         return undefined;
       case "permission_requested":
-        this.onStreamPermissionRequested(agent, event);
+        this.onStreamPermissionRequested(agent, event, options);
         return undefined;
       case "permission_resolved":
         this.onStreamPermissionResolved({ agent, event, options, flags });
@@ -5434,10 +5448,23 @@ export class AgentManager {
   private onStreamPermissionRequested(
     agent: ActiveManagedAgent,
     event: Extract<AgentStreamEvent, { type: "permission_requested" }>,
+    options: { fromHistory?: boolean } | undefined,
   ): void {
     const hadPendingPermissions = agent.pendingPermissions.size > 0;
     agent.pendingPermissions.set(event.request.id, event.request);
     this.refreshSessionPersistence(agent);
+    const answer = options?.fromHistory ? null : this.permissionPolicy?.(agent, event.request);
+    if (answer) {
+      // Answered without the user, so nobody is told the agent is waiting.
+      this.emitState(agent);
+      void this.respondToPermission(agent.id, event.request.id, answer).catch((error) => {
+        this.logger.warn(
+          { err: error, agentId: agent.id, requestId: event.request.id },
+          "agent.manager.permission_policy.respond_failed",
+        );
+      });
+      return;
+    }
     if (!hadPendingPermissions && raisesAttention(agent)) {
       this.broadcastAgentAttention(agent, "permission");
     }

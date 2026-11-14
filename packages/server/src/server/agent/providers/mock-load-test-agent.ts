@@ -290,6 +290,14 @@ const ROLLOUT_FLAG_PREVIEW = [
   "// LAST PREVIEW LINE",
 ].join("\n");
 
+/** "emit a synthetic command permission: npm install date-fns" asks to run that command. */
+function parseMockCommandPermission(prompt: AgentPromptInput): string | null {
+  const match = /emit\s+(?:a\s+)?synthetic\s+command\s+permission:\s*(.+)$/im.exec(
+    promptToText(prompt),
+  );
+  return match?.[1]?.trim() || null;
+}
+
 function parseMockQuestionPrompt(prompt: AgentPromptInput): MockQuestionPromptRequest | null {
   const text = promptToText(prompt);
   if (!/emit\s+(?:a\s+)?synthetic\s+questions?/i.test(text)) {
@@ -904,6 +912,7 @@ export class MockLoadTestAgentSession implements AgentSession {
     const largePayload = parseLargeAgentStreamPayloadPrompt(prompt);
     const stress = parseAgentStreamStressPrompt(prompt);
     const questionPrompt = parseMockQuestionPrompt(prompt);
+    const commandPermission = parseMockCommandPermission(prompt);
     const structuredBranchName = parseStructuredBranchNamePrompt(prompt);
     const settledAssistantImageMarkdown = parseSettledAssistantImageMarkdown(prompt);
     const steeringReplayShape = parseSteeringReplayShape(prompt);
@@ -925,6 +934,8 @@ export class MockLoadTestAgentSession implements AgentSession {
         this.scheduleSettledAssistantTurn(turn, settledAssistantImageMarkdown);
       } else if (shouldEmitPlanApprovalPrompt(prompt)) {
         this.schedulePlanApprovalTurn(turn);
+      } else if (commandPermission) {
+        this.scheduleCommandPermissionTurn(turn, commandPermission);
       } else if (questionPrompt) {
         this.scheduleQuestionPromptTurn(turn, questionPrompt);
       } else if (largePayload) {
@@ -1069,6 +1080,17 @@ export class MockLoadTestAgentSession implements AgentSession {
     });
 
     if (turn) {
+      const command = request.detail?.type === "shell" ? request.detail.command : null;
+      if (command) {
+        const text = `${response.behavior === "allow" ? "Ran" : "Did not run"} ${command}`;
+        this.emitTimeline(turn.turnId, {
+          type: "assistant_message",
+          text,
+          messageId: turn.assistantMessageId,
+        });
+        this.finishTurnWithText(turn, text);
+        return undefined;
+      }
       this.finishTurnWithText(
         turn,
         request.kind === "question"
@@ -1279,6 +1301,32 @@ export class MockLoadTestAgentSession implements AgentSession {
   private schedulePlanApprovalTurn(turn: ActiveTurn): void {
     turn.timer = setTimeout(() => {
       this.emitPlanApprovalTurn(turn);
+    }, 0);
+    turn.timer.unref?.();
+  }
+
+  private scheduleCommandPermissionTurn(turn: ActiveTurn, command: string): void {
+    turn.timer = setTimeout(() => {
+      if (this.activeTurn !== turn) return;
+      this.clearTurnTimer(turn);
+      this.emitTurnStarted(turn);
+      const request: AgentPermissionRequest = {
+        id: `mock-command-${turn.turnId}`,
+        provider: this.provider,
+        name: "Bash",
+        kind: "tool",
+        title: "Bash",
+        description: command,
+        input: { command },
+        detail: { type: "shell", command },
+      };
+      this.pendingPermissions.set(request.id, request);
+      this.emit({
+        type: "permission_requested",
+        provider: this.provider,
+        request,
+        turnId: turn.turnId,
+      });
     }, 0);
     turn.timer.unref?.();
   }

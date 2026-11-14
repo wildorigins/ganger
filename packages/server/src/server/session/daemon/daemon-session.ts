@@ -7,6 +7,7 @@ import { generateLocalPairingOffer } from "../../pairing-offer.js";
 import type { DeviceAccessController, DeviceAccessState } from "../../device-access-controller.js";
 import type { AgentNetworkController } from "../../egress/controller.js";
 import type { JobRoles } from "@ganger/protocol/messages";
+import type { JobState } from "@ganger/protocol/jobs";
 import {
   collectDaemonDiagnostics,
   type DaemonWebSocketRuntimeDiagnosticSnapshot,
@@ -29,6 +30,13 @@ export interface DaemonRuntimeConfig {
   deviceAccess?: DeviceAccessController;
   agentNetwork?: AgentNetworkController;
   jobRoles?: JobRolesStore;
+  jobs?: JobsService;
+}
+
+/** What the job view reads and changes about one job. */
+export interface JobsService {
+  getState(agentId: string): Promise<JobState>;
+  restoreCheckpoint(agentId: string, checkpointId: string): Promise<JobState>;
 }
 
 /** The default provider and model for planning, working on and reviewing jobs. */
@@ -342,6 +350,48 @@ export class DaemonSession {
         },
       });
     }
+  }
+
+  async handleGetJobStateRequest(
+    msg: Extract<SessionInboundMessage, { type: "job.get_state.request" }>,
+  ): Promise<void> {
+    const jobs = this.daemonRuntimeConfig?.jobs;
+    if (!jobs) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    let state: JobState | null = null;
+    let error: string | null = null;
+    try {
+      state = await jobs.getState(msg.agentId);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    }
+    this.host.emit({
+      type: "job.get_state.response",
+      payload: { requestId: msg.requestId, agentId: msg.agentId, state, error },
+    });
+  }
+
+  async handleRestoreJobCheckpointRequest(
+    msg: Extract<SessionInboundMessage, { type: "job.restore_checkpoint.request" }>,
+  ): Promise<void> {
+    const jobs = this.daemonRuntimeConfig?.jobs;
+    if (!jobs) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    let state: JobState | null = null;
+    let error: string | null = null;
+    try {
+      state = await jobs.restoreCheckpoint(msg.agentId, msg.checkpointId);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    }
+    this.host.emit({
+      type: "job.restore_checkpoint.response",
+      payload: { requestId: msg.requestId, agentId: msg.agentId, state, error },
+    });
   }
 
   private emitUnsupported(requestId: string, requestType: SessionInboundMessage["type"]): void {

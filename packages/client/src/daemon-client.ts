@@ -16,6 +16,7 @@ import {
 } from "@ganger/protocol/binary-frames/index";
 import { messageTooLargeError } from "./daemon-client-transport-utils.js";
 import type { HostAdd, HostUpdate, HostDirectory } from "@ganger/protocol/hosts";
+import type { JobState } from "@ganger/protocol/jobs";
 import { legacyUsageIcon } from "./legacy-usage-icons.js";
 import { subscribeTimeline, type TimelineMessage } from "./timeline-subscription/index.js";
 import { ProviderSnapshotUpdates } from "./provider-snapshots/index.js";
@@ -6125,6 +6126,35 @@ export class DaemonClient {
     return result.readiness;
   }
 
+  /** What a job has used, its checkpoints, and whether it stopped by itself. */
+  async getJobState(agentId: string): Promise<JobState | null> {
+    this.requireFeature("jobs", "Update the host to see what a job has used.");
+    const result = await this.sendNamespacedCorrelatedSessionRequest<
+      "job.get_state.response",
+      { state: JobState | null; error: string | null }
+    >({
+      message: { type: "job.get_state.request", agentId },
+      selectPayload: (payload) => ({ state: payload.state, error: payload.error }),
+    });
+    if (result.error) throw new Error(result.error);
+    return result.state;
+  }
+
+  /** Puts a job's folder back as it was at a checkpoint; the conversation stays. */
+  async restoreJobCheckpoint(agentId: string, checkpointId: string): Promise<JobState | null> {
+    this.requireFeature("jobs", "Update the host to go back to a checkpoint.");
+    const result = await this.sendNamespacedCorrelatedSessionRequest<
+      "job.restore_checkpoint.response",
+      { state: JobState | null; error: string | null }
+    >({
+      message: { type: "job.restore_checkpoint.request", agentId, checkpointId },
+      timeout: 120_000,
+      selectPayload: (payload) => ({ state: payload.state, error: payload.error }),
+    });
+    if (result.error) throw new Error(result.error);
+    return result.state;
+  }
+
   async listOpenAiCompatibleModels(input: {
     baseUrl: string;
     apiKey?: string;
@@ -7327,10 +7357,16 @@ export class DaemonClient {
   }
 
   private requireFeature(
-    feature: "deviceAccess" | "apiKeyConnections" | "agentEgress" | "jobRoles" | "jobReview",
+    feature:
+      | "deviceAccess"
+      | "apiKeyConnections"
+      | "agentEgress"
+      | "jobRoles"
+      | "jobReview"
+      | "jobs",
     message: string,
   ): void {
-    // COMPAT(deviceAccess, apiKeyConnections, agentEgress, jobRoles, jobReview): added in v0.16.0, remove gate after 2027-11-13.
+    // COMPAT(deviceAccess, apiKeyConnections, agentEgress, jobRoles, jobReview, jobs): added in v0.16.0, remove gate after 2027-11-14.
     if (this.lastServerInfoMessage?.features?.[feature] !== true) throw new Error(message);
   }
 

@@ -33,6 +33,7 @@ import { DaemonListener } from "./daemon-listener.js";
 import { DeviceAccessController } from "./device-access-controller.js";
 import { AgentNetworkController, apiKeyConnections } from "./egress/controller.js";
 import { createJobRolesStore } from "./job-roles.js";
+import { JobSupervisor } from "./jobs/job-supervisor.js";
 import { migrateConfigSecrets } from "./persisted-config.js";
 import { setTerminalNetworkHome } from "../terminal/terminal-network.js";
 import type { DaemonRuntimeConfig } from "./session/daemon/daemon-session.js";
@@ -1017,6 +1018,13 @@ export async function createGangerDaemon(
       resolveGangerToolPolicy(provider, daemonConfigStore.get().providers),
     logger,
   });
+  const jobSupervisor = new JobSupervisor({
+    agentManager,
+    gangerHome: config.gangerHome,
+    logger,
+  });
+  jobSupervisor.start();
+  daemonRuntimeConfig.jobs = jobSupervisor;
   const syncPluginProviders = () => {
     agentManager.updateProviderRegistry(
       providerSnapshotManager.replacePluginProviders(pluginRuntime.getProviderRegistrations()),
@@ -1841,6 +1849,7 @@ export async function createGangerDaemon(
     unsubscribePluginSessionChanges();
     workspaceReconciliation.dispose();
     scriptHealthMonitor.stop();
+    jobSupervisor.stop();
     unsubscribeIdleRuntimeCleanup();
     await idleRuntimeCleanup.close();
     // Freeze both ingress and registration before taking the agent closure snapshot.

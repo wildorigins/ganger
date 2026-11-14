@@ -3203,6 +3203,10 @@ export class Session {
         return this.daemonSession.handleSetJobRolesRequest(msg);
       case "review.pull_request_readiness.request":
         return this.daemonSession.handlePullRequestReadinessRequest(msg);
+      case "job.get_state.request":
+        return this.daemonSession.handleGetJobStateRequest(msg);
+      case "job.restore_checkpoint.request":
+        return this.daemonSession.handleRestoreJobCheckpointRequest(msg);
       case "providers.openai_compatible.list_models.request":
         return this.handleListOpenAiCompatibleModels(msg);
       case "providers.local.list_runtimes.request":

@@ -20,6 +20,7 @@ import {
   HostsRouteClosedSchema,
 } from "./hosts.js";
 import { PluginRegistryIdentitySchema } from "./plugin-registry.js";
+import { JobStateSchema } from "./jobs.js";
 import { AgentProfileSchema, AgentSkillSelectionSchema } from "./agent-profile.js";
 export {
   AgentProfileSchema,
@@ -1586,6 +1587,20 @@ export const ReviewPullRequestReadinessRequestSchema = z.object({
   type: z.literal("review.pull_request_readiness.request"),
   requestId: z.string(),
   cwd: z.string(),
+});
+
+export const JobGetStateRequestSchema = z.object({
+  type: z.literal("job.get_state.request"),
+  requestId: z.string(),
+  agentId: z.string(),
+});
+
+/** Puts the job's folder back as it was at a checkpoint; the conversation stays. */
+export const JobRestoreCheckpointRequestSchema = z.object({
+  type: z.literal("job.restore_checkpoint.request"),
+  requestId: z.string(),
+  agentId: z.string(),
+  checkpointId: z.string(),
 });
 
 export const ProvidersOpenAiCompatibleListModelsRequestSchema = z.object({
@@ -3501,6 +3516,8 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   DaemonRolesGetJobRolesRequestSchema,
   DaemonRolesSetJobRolesRequestSchema,
   ReviewPullRequestReadinessRequestSchema,
+  JobGetStateRequestSchema,
+  JobRestoreCheckpointRequestSchema,
   DiagnosticsRequestSchema,
   PluginCatalogGetRequestSchema,
   PluginListRequestSchema,
@@ -3910,6 +3927,8 @@ export const ServerInfoStatusPayloadSchema = z
         jobRoles: z.boolean().optional(),
         // COMPAT(jobReview): added in v0.16.0, remove gate after 2027-11-14.
         jobReview: z.boolean().optional(),
+        // COMPAT(jobs): added in v0.16.0, remove gate after 2027-11-14.
+        jobs: z.boolean().optional(),
         // COMPAT(speechSettings): added in v0.12.0, remove gate after 2027-04-18.
         speechSettings: z.boolean().optional(),
         // COMPAT(plugins): added in v0.3.0, remove gate after 2027-08-07.
@@ -5560,6 +5579,30 @@ export const ReviewPullRequestReadinessResponseSchema = z.object({
     .object({
       requestId: z.string(),
       readiness: PullRequestReadinessSchema.nullable(),
+      error: z.string().nullable(),
+    })
+    .passthrough(),
+});
+
+export const JobGetStateResponseSchema = z.object({
+  type: z.literal("job.get_state.response"),
+  payload: z
+    .object({
+      requestId: z.string(),
+      agentId: z.string(),
+      state: JobStateSchema.nullable(),
+      error: z.string().nullable(),
+    })
+    .passthrough(),
+});
+
+export const JobRestoreCheckpointResponseSchema = z.object({
+  type: z.literal("job.restore_checkpoint.response"),
+  payload: z
+    .object({
+      requestId: z.string(),
+      agentId: z.string(),
+      state: JobStateSchema.nullable(),
       error: z.string().nullable(),
     })
     .passthrough(),
@@ -7434,6 +7477,8 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   DaemonRolesGetJobRolesResponseSchema,
   DaemonRolesSetJobRolesResponseSchema,
   ReviewPullRequestReadinessResponseSchema,
+  JobGetStateResponseSchema,
+  JobRestoreCheckpointResponseSchema,
   DiagnosticsResponseSchema,
   GetDaemonConfigResponseMessageSchema,
   SetDaemonConfigResponseMessageSchema,
