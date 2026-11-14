@@ -55,6 +55,7 @@ export async function startJob(client: DaemonClient, job: JobStartRequest) {
       : { kind: "directory", path: job.repoRoot, projectId: job.projectId },
     agent: {
       provider: job.provider,
+      cwd: job.repoRoot,
       title: job.title,
       initialPrompt: job.prompt,
       labels: buildJobLabels(job),
