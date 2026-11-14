@@ -97,6 +97,7 @@ export function applyPatch(
           ...current.jobDefaults,
           ...patch.jobDefaults,
           permissions: { ...current.jobDefaults.permissions, ...patch.jobDefaults.permissions },
+          limits: { ...current.jobDefaults.limits, ...patch.jobDefaults.limits },
         }
       : current.jobDefaults,
     mcpServers: patch.mcpServers ?? current.mcpServers,

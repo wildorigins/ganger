@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { DEFAULT_CLEANUP_SETTINGS, DEFAULT_JOB_DEFAULTS } from "./settings-pages.js";
+import { DEFAULT_CLEANUP_SETTINGS, DEFAULT_JOB_DEFAULTS_SETTINGS } from "./settings-pages.js";
 
 test("the wire validator accepts every kind of MCP server in the settings", async () => {
   const { validateWSOutboundMessage } = await import("./validation/ws-outbound.js");
@@ -13,7 +13,7 @@ test("the wire validator accepts every kind of MCP server in the settings", asyn
     payload: {
       requestId: "r1",
       settings: {
-        jobDefaults: DEFAULT_JOB_DEFAULTS,
+        jobDefaults: DEFAULT_JOB_DEFAULTS_SETTINGS,
         mcpServers: transports.map((transport, index) => ({
           name: `server-${index}`,
           description: "",

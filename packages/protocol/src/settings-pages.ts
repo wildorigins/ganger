@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_JOB_DEFAULTS, JOB_ACTION_LEVELS, type JobDefaults } from "./jobs.js";
 
 /**
  * Settings the daemon keeps for Ganger's Settings pages, saved in config.json under `daemon`:
@@ -8,13 +9,8 @@ import { z } from "zod";
  * - `daemon.cleanup`: how long job folders and chats are kept (Storage).
  */
 
-/** The kinds of action a job's agent asks permission for, from least to most far-reaching. */
-export const JOB_PERMISSION_ACTIONS = ["edit", "run", "install", "commit", "push"] as const;
-export type JobPermissionAction = (typeof JOB_PERMISSION_ACTIONS)[number];
-
 /** Allowed lets the agent go ahead, Never refuses it, Ask first asks the user. */
-export const JobPermissionLevelSchema = z.enum(["allowed", "ask", "never"]);
-export type JobPermissionLevel = z.infer<typeof JobPermissionLevelSchema>;
+export const JobPermissionLevelSchema = z.enum(JOB_ACTION_LEVELS);
 
 export const JobPermissionDefaultsSchema = z.object({
   edit: JobPermissionLevelSchema,
@@ -23,11 +19,22 @@ export const JobPermissionDefaultsSchema = z.object({
   commit: JobPermissionLevelSchema,
   push: JobPermissionLevelSchema,
 });
-export type JobPermissionDefaults = z.infer<typeof JobPermissionDefaultsSchema>;
 
-export const JobDefaultsSchema = z.object({
+export const JobLimitsSchema = z.object({
+  /** A job's agent stops once it has worked this many minutes in one go. */
+  minutes: z.number().int().min(1),
+  /** A job's agent stops once it has used this many tokens in one go. */
+  tokens: z.number().int().min(1),
+});
+
+/**
+ * The jobs side's `JobDefaults` (permissions and limits, which each job keeps from the moment it
+ * starts) plus the limits that apply across jobs.
+ */
+export const JobDefaultsSettingsSchema = z.object({
   /** Each kind of action's level for a new job; a job can change its own. */
   permissions: JobPermissionDefaultsSchema,
+  limits: JobLimitsSchema,
   /** How many job agents work at the same time; more jobs wait their turn. */
   maxRunningAgents: z.number().int().min(1).max(32),
   /**
@@ -35,31 +42,30 @@ export const JobDefaultsSchema = z.object({
    * percent. 100 means they never pause.
    */
   pausePlanAtPercent: z.number().int().min(1).max(100),
-  /** A job's agent stops once it has worked this many minutes in one go. */
-  stopAfterMinutes: z.number().int().min(1),
-  /** A job's agent stops once it has used this many tokens in one go. */
-  stopAfterTokens: z.number().int().min(1),
-  /** The provider jobs move to while the planner's own agent is paused; null means they wait. */
+  /** The provider jobs move to while the workers' own agent is paused; null means they wait. */
   fallbackProvider: z.string().min(1).nullable(),
 });
-export type JobDefaults = z.infer<typeof JobDefaultsSchema>;
+export type JobDefaultsSettings = z.infer<typeof JobDefaultsSettingsSchema>;
 
-export const DEFAULT_JOB_DEFAULTS: JobDefaults = {
-  permissions: { edit: "allowed", run: "ask", install: "ask", commit: "allowed", push: "never" },
+export const DEFAULT_JOB_DEFAULTS_SETTINGS: JobDefaultsSettings = {
+  permissions: DEFAULT_JOB_DEFAULTS.permissions,
+  limits: DEFAULT_JOB_DEFAULTS.limits,
   maxRunningAgents: 3,
   pausePlanAtPercent: 90,
-  stopAfterMinutes: 45,
-  stopAfterTokens: 500_000,
   fallbackProvider: null,
 };
 
+/** The part a new job takes with it. */
+export function jobDefaultsFromSettings(settings: JobDefaultsSettings): JobDefaults {
+  return { permissions: settings.permissions, limits: settings.limits };
+}
+
 export const JobDefaultsPatchSchema = z.object({
   permissions: JobPermissionDefaultsSchema.partial().optional(),
-  maxRunningAgents: JobDefaultsSchema.shape.maxRunningAgents.optional(),
-  pausePlanAtPercent: JobDefaultsSchema.shape.pausePlanAtPercent.optional(),
-  stopAfterMinutes: JobDefaultsSchema.shape.stopAfterMinutes.optional(),
-  stopAfterTokens: JobDefaultsSchema.shape.stopAfterTokens.optional(),
-  fallbackProvider: JobDefaultsSchema.shape.fallbackProvider.optional(),
+  limits: JobLimitsSchema.partial().optional(),
+  maxRunningAgents: JobDefaultsSettingsSchema.shape.maxRunningAgents.optional(),
+  pausePlanAtPercent: JobDefaultsSettingsSchema.shape.pausePlanAtPercent.optional(),
+  fallbackProvider: JobDefaultsSettingsSchema.shape.fallbackProvider.optional(),
 });
 export type JobDefaultsPatch = z.infer<typeof JobDefaultsPatchSchema>;
 
@@ -121,7 +127,7 @@ export const DEFAULT_CLEANUP_SETTINGS: CleanupSettings = {
 };
 
 export const SettingsPagesStateSchema = z.object({
-  jobDefaults: JobDefaultsSchema,
+  jobDefaults: JobDefaultsSettingsSchema,
   mcpServers: z.array(UserMcpServerSchema),
   cleanup: CleanupSettingsSchema,
 });

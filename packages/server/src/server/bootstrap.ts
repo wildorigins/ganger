@@ -44,6 +44,7 @@ import {
   onlineMcpServerAddresses,
 } from "./settings-pages/mcp-servers.js";
 import { createStorageService } from "./settings-pages/wiring.js";
+import { jobDefaultsFromSettings } from "@ganger/protocol/settings-pages";
 import { migrateConfigSecrets } from "./persisted-config.js";
 import { setTerminalNetworkHome } from "../terminal/terminal-network.js";
 import type { DaemonRuntimeConfig } from "./session/daemon/daemon-session.js";
@@ -1048,6 +1049,7 @@ export async function createGangerDaemon(
   const jobSupervisor = new JobSupervisor({
     agentManager,
     gangerHome: config.gangerHome,
+    defaults: () => jobDefaultsFromSettings(settingsPages.get().jobDefaults),
     logger,
   });
   jobSupervisor.start();

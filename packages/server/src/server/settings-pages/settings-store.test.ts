@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CLEANUP_SETTINGS, DEFAULT_JOB_DEFAULTS } from "@ganger/protocol/settings-pages";
+import {
+  DEFAULT_CLEANUP_SETTINGS,
+  DEFAULT_JOB_DEFAULTS_SETTINGS,
+} from "@ganger/protocol/settings-pages";
 import {
   createSettingsPagesStore,
   readSettingsPages,
@@ -28,7 +31,7 @@ const github = {
 describe("settings pages store", () => {
   it("reads the built-in defaults when nothing is saved", () => {
     expect(readSettingsPages({})).toEqual({
-      jobDefaults: DEFAULT_JOB_DEFAULTS,
+      jobDefaults: DEFAULT_JOB_DEFAULTS_SETTINGS,
       mcpServers: [],
       cleanup: DEFAULT_CLEANUP_SETTINGS,
     });
@@ -36,14 +39,13 @@ describe("settings pages store", () => {
 
   it("keeps saved levels over the defaults and fills in the rest", () => {
     const state = readSettingsPages({
-      jobDefaults: { permissions: { run: "allowed" }, stopAfterMinutes: 90 },
+      jobDefaults: { permissions: { run: "allowed" }, limits: { minutes: 90 } },
     });
     expect(state.jobDefaults.permissions).toEqual({
-      ...DEFAULT_JOB_DEFAULTS.permissions,
+      ...DEFAULT_JOB_DEFAULTS_SETTINGS.permissions,
       run: "allowed",
     });
-    expect(state.jobDefaults.stopAfterMinutes).toBe(90);
-    expect(state.jobDefaults.stopAfterTokens).toBe(DEFAULT_JOB_DEFAULTS.stopAfterTokens);
+    expect(state.jobDefaults.limits).toEqual({ minutes: 90, tokens: 500_000 });
   });
 
   it("saves job defaults whole under daemon.jobDefaults", async () => {
@@ -51,8 +53,8 @@ describe("settings pages store", () => {
     const store = createSettingsPagesStore(memory.owner);
     await store.set({ jobDefaults: { permissions: { push: "ask" }, fallbackProvider: "codex" } });
     expect(memory.stored().jobDefaults).toEqual({
-      ...DEFAULT_JOB_DEFAULTS,
-      permissions: { ...DEFAULT_JOB_DEFAULTS.permissions, push: "ask" },
+      ...DEFAULT_JOB_DEFAULTS_SETTINGS,
+      permissions: { ...DEFAULT_JOB_DEFAULTS_SETTINGS.permissions, push: "ask" },
       fallbackProvider: "codex",
     });
   });

@@ -275,7 +275,7 @@ export const PersistedConfigSchema = z
           .strict()
           .optional(),
         jobDefaults: JobDefaultsPatchSchema.optional().describe(
-          "What a new job's agent may do (permissions: edit, run, install, commit, push, each allowed, ask or never) and its limits (maxRunningAgents, pausePlanAtPercent, stopAfterMinutes, stopAfterTokens, fallbackProvider).",
+          "What a new job's agent may do (permissions: edit, run, install, commit, push, each allowed, ask or never) and when it stops (limits: minutes, tokens), plus maxRunningAgents, pausePlanAtPercent and fallbackProvider. Each job keeps the defaults it started with.",
         ),
         mcpServers: z
           .array(UserMcpServerSchema)

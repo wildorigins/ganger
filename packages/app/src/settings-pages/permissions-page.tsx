@@ -3,12 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { Lock } from "lucide-react-native";
-import {
-  JOB_PERMISSION_ACTIONS,
-  type JobDefaults,
-  type JobPermissionAction,
-  type JobPermissionLevel,
-} from "@ganger/protocol/settings-pages";
+import { JOB_ACTIONS, type JobAction, type JobActionLevel } from "@ganger/protocol/jobs";
+import type { JobDefaultsSettings } from "@ganger/protocol/settings-pages";
 import { agentName } from "@/connections/agent-name";
 import {
   ChoiceGroup,
@@ -29,7 +25,7 @@ import { useSettingsPages, type SettingsPagesControls } from "./use-settings-pag
 
 const ThemedLock = withUnistyles(Lock, (theme) => ({ color: theme.colors.foregroundSecondary }));
 
-const ACTION_COPY: Record<JobPermissionAction, { label: string; hint: string | null }> = {
+const ACTION_COPY: Record<JobAction, { label: string; hint: string | null }> = {
   edit: { label: "settingsPages.permissions.edit", hint: null },
   run: { label: "settingsPages.permissions.run", hint: "settingsPages.permissions.runHint" },
   install: {
@@ -90,7 +86,7 @@ function PermissionsCard({
   defaults,
 }: {
   controls: SettingsPagesControls;
-  defaults: JobDefaults;
+  defaults: JobDefaultsSettings;
 }) {
   const { t } = useTranslation();
   const levels = useMemo(
@@ -110,7 +106,7 @@ function PermissionsCard({
       headerStyle={styles.header}
       testID="permissions-card"
     >
-      {JOB_PERMISSION_ACTIONS.map((action, index) => (
+      {JOB_ACTIONS.map((action, index) => (
         <PermissionRow
           key={action}
           action={action}
@@ -144,16 +140,16 @@ function PermissionRow({
   levels,
   onChange,
 }: {
-  action: JobPermissionAction;
+  action: JobAction;
   first: boolean;
-  level: JobPermissionLevel;
-  levels: { value: JobPermissionLevel; label: string }[];
+  level: JobActionLevel;
+  levels: { value: JobActionLevel; label: string }[];
   onChange: SettingsPagesControls["save"];
 }) {
   const { t } = useTranslation();
   const copy = ACTION_COPY[action];
   const handleChange = useCallback(
-    (next: JobPermissionLevel) => {
+    (next: JobActionLevel) => {
       void onChange({ jobDefaults: { permissions: { [action]: next } } });
     },
     [action, onChange],
@@ -183,7 +179,7 @@ function LimitsCard({
 }: {
   serverId: string;
   controls: SettingsPagesControls;
-  defaults: JobDefaults;
+  defaults: JobDefaultsSettings;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage;
@@ -208,19 +204,19 @@ function LimitsCard({
   );
   const minuteOptions = useMemo(
     () =>
-      withCurrent(STOP_MINUTES, defaults.stopAfterMinutes).map((minutes) => ({
+      withCurrent(STOP_MINUTES, defaults.limits.minutes).map((minutes) => ({
         value: String(minutes),
         label: t("settingsPages.limits.minutes", { count: minutes }),
       })),
-    [defaults.stopAfterMinutes, t],
+    [defaults.limits.minutes, t],
   );
   const tokenOptions = useMemo(
     () =>
-      withCurrent(STOP_TOKENS, defaults.stopAfterTokens).map((tokens) => ({
+      withCurrent(STOP_TOKENS, defaults.limits.tokens).map((tokens) => ({
         value: String(tokens),
         label: t("settingsPages.limits.tokens", { amount: formatTokens(tokens, locale) }),
       })),
-    [defaults.stopAfterTokens, locale, t],
+    [defaults.limits.tokens, locale, t],
   );
 
   const handleRunning = useCallback(
@@ -232,11 +228,11 @@ function LimitsCard({
     [save],
   );
   const handleMinutes = useCallback(
-    (value: string) => void save({ jobDefaults: { stopAfterMinutes: Number(value) } }),
+    (value: string) => void save({ jobDefaults: { limits: { minutes: Number(value) } } }),
     [save],
   );
   const handleTokens = useCallback(
-    (value: string) => void save({ jobDefaults: { stopAfterTokens: Number(value) } }),
+    (value: string) => void save({ jobDefaults: { limits: { tokens: Number(value) } } }),
     [save],
   );
   const handleFallback = useCallback(
@@ -286,7 +282,7 @@ function LimitsCard({
       >
         <View style={styles.pair}>
           <SelectBox
-            value={String(defaults.stopAfterMinutes)}
+            value={String(defaults.limits.minutes)}
             options={minuteOptions}
             onChange={handleMinutes}
             width={110}
@@ -294,7 +290,7 @@ function LimitsCard({
             testID="limits-stop-minutes"
           />
           <SelectBox
-            value={String(defaults.stopAfterTokens)}
+            value={String(defaults.limits.tokens)}
             options={tokenOptions}
             onChange={handleTokens}
             width={140}

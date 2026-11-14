@@ -1,11 +1,11 @@
 import {
   CleanupSettingsSchema,
   DEFAULT_CLEANUP_SETTINGS,
-  DEFAULT_JOB_DEFAULTS,
-  JobDefaultsSchema,
+  DEFAULT_JOB_DEFAULTS_SETTINGS,
+  JobDefaultsSettingsSchema,
   UserMcpServerSchema,
   type CleanupSettings,
-  type JobDefaults,
+  type JobDefaultsSettings,
   type JobDefaultsPatch,
   type SettingsPagesPatch,
   type SettingsPagesState,
@@ -31,14 +31,21 @@ export interface SettingsPagesStore {
 }
 
 /** Saved job defaults over the built-in ones, so a partial or older entry still reads whole. */
-export function resolveJobDefaults(stored: JobDefaultsPatch | undefined): JobDefaults {
-  const merged = {
-    ...DEFAULT_JOB_DEFAULTS,
-    ...stored,
-    permissions: { ...DEFAULT_JOB_DEFAULTS.permissions, ...stored?.permissions },
-  };
-  const parsed = JobDefaultsSchema.safeParse(merged);
-  return parsed.success ? parsed.data : DEFAULT_JOB_DEFAULTS;
+export function resolveJobDefaults(stored: JobDefaultsPatch | undefined): JobDefaultsSettings {
+  return mergeJobDefaults(DEFAULT_JOB_DEFAULTS_SETTINGS, stored);
+}
+
+function mergeJobDefaults(
+  current: JobDefaultsSettings,
+  patch: JobDefaultsPatch | undefined,
+): JobDefaultsSettings {
+  const parsed = JobDefaultsSettingsSchema.safeParse({
+    ...current,
+    ...patch,
+    permissions: { ...current.permissions, ...patch?.permissions },
+    limits: { ...current.limits, ...patch?.limits },
+  });
+  return parsed.success ? parsed.data : current;
 }
 
 export function resolveCleanup(stored: Partial<CleanupSettings> | undefined): CleanupSettings {
@@ -88,10 +95,11 @@ export function createSettingsPagesStore(owner: SettingsOwner): SettingsPagesSto
       const current = read();
       const next: StoredSettings = {};
       if (patch.jobDefaults) {
-        next.jobDefaults = JobDefaultsSchema.parse({
+        next.jobDefaults = JobDefaultsSettingsSchema.parse({
           ...current.jobDefaults,
           ...patch.jobDefaults,
           permissions: { ...current.jobDefaults.permissions, ...patch.jobDefaults.permissions },
+          limits: { ...current.jobDefaults.limits, ...patch.jobDefaults.limits },
         });
       }
       if (patch.mcpServers) next.mcpServers = normalizeMcpServers(patch.mcpServers);
