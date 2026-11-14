@@ -14,6 +14,9 @@ export const ru: TranslationResources = {
     modelsPicked_one: "Выбрана {{count}} модель",
     modelsPicked_other: "Выбрано моделей: {{count}}",
     status: {
+      starting: "Запуск...",
+      working: "Работает",
+      signedIn: "Вход выполнен",
       inTerminal: "В терминале",
       notSignedIn: "Вход не выполнен",
       ready: "Готов",
@@ -26,6 +29,13 @@ export const ru: TranslationResources = {
       stopped: "Остановлен",
     },
     agents: {
+      window: {
+        monthly: "на месяц",
+        weekly: "на неделю",
+        fiveHour: "на 5 часов",
+      },
+      limitUsed: "Использовано {{percent}} лимита {{window}}",
+      opencode: "Работает с любой моделью ниже, в сети или на этом ПК",
       install: "Установить",
       installHint: "Установите на этот ПК, затем войдите",
       installInTerminal: "Завершите в окне терминала, затем закройте его",
@@ -39,15 +49,18 @@ export const ru: TranslationResources = {
       loading: "Поиск агентов...",
     },
     apiKeys: {
+      subtitleConfig: "Любой сервис с API OpenAI. Ключи хранятся в настройках Ganger на этом ПК.",
       title: "Ключи API",
-      subtitle: "Любой сервис с OpenAI Responses API, работающий через Codex.",
+      subtitle: "Любой сервис с API OpenAI. Ключи хранятся в вашей связке ключей.",
       customTitle: "Свой адрес",
       customSubtitle: "Ваш сервер или другой провайдер, по адресу и ключу",
     },
     local: {
+      start: "Запустить",
       installHint: "Установите на этот ПК, затем скачайте модель",
       title: "Модели на этом ПК",
-      subtitle: "Полностью офлайн. Запросы и код остаются на этом ПК.",
+      subtitle:
+        "Работают полностью офлайн. Ничего не покидает ПК, поэтому сетевое правило не нужно.",
       looking: "Поиск серверов моделей на этом ПК...",
       unavailable: "Обновите хост, чтобы искать модели на этом ПК.",
       notFound: "Нет на этом ПК",
@@ -58,6 +71,8 @@ export const ru: TranslationResources = {
       models: "Модели",
     },
     roles: {
+      pick: "Выберите агента",
+      workersFallback: "При лимите переходит на {{agent}}",
       reviewerHint: "Второе мнение от другой модели",
       reviewer: "Рецензент",
       workersHint: "Работает над каждой задачей",
@@ -65,13 +80,18 @@ export const ru: TranslationResources = {
       plannerHint: "Делит цели на задачи",
       planner: "Планировщик",
       title: "Кто что делает",
-      hint: "По умолчанию для новых задач.",
+      hint: "По умолчанию для новых задач. Можно изменить в любой задаче.",
       quickTasks: "Быстрые задачи",
-      quickTasksHint: "Сообщения коммитов, заголовки и сводки",
-      quickTasksOffline: "Сообщения коммитов, заголовки и сводки, офлайн",
+      quickTasksHint: "Сообщения коммитов и сводки",
+      quickTasksOffline: "Сообщения коммитов и сводки, офлайн",
       quickTasksAutomatic: "Ganger выбирает одного из ваших агентов",
     },
     dialog: {
+      reachAfter: ". Адрес появится в списке «Сеть», где его можно отключить в любой момент.",
+      reachBefore: "После добавления агенты смогут обращаться к ",
+      servicesNote:
+        "Подойдёт любой сервис с API, совместимым с OpenAI, например OpenRouter или Groq. Для другого выберите «Другой сервис» и укажите адрес.",
+      whichServices: "Какие сервисы подходят",
       keyStoredInConfig:
         "Связка ключей не найдена, поэтому ключ хранится в настройках Ganger на этом ПК, доступных только вам.",
       title: "Добавить подключение",
@@ -94,7 +114,6 @@ export const ru: TranslationResources = {
       searchAll_one: "Искать среди {{count}}",
       searchAll_other: "Искать среди {{count}}",
       searchModels: "Поиск моделей",
-      sendsTo: "Агенты, использующие это подключение, отправляют ваши запросы и код на {{host}}.",
       staysLocal: "Модель работает на этом ПК. Запросы и код его не покидают.",
       server: "Сервер",
       noLocal:
@@ -192,6 +211,10 @@ export const ru: TranslationResources = {
       title: "Сам Ganger ничего не отправляет",
       body: "Ни учётной записи, ни отслеживания использования, ни отчётов о сбоях, ни проверки обновлений. Обновления приходят через Store, как у любого другого приложения.",
     },
+  },
+  settingsPages: {
+    updateHost: "Обновите хост, чтобы изменить эти настройки.",
+    loading: "Загрузка...",
   },
   pluginCombobox: {
     searching: "Поиск…",

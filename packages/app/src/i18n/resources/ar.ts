@@ -14,6 +14,9 @@ export const ar: TranslationResources = {
     modelsPicked_one: "تم اختيار نموذج واحد ({{count}})",
     modelsPicked_other: "تم اختيار {{count}} نماذج",
     status: {
+      starting: "جارٍ التشغيل...",
+      working: "يعمل",
+      signedIn: "تم تسجيل الدخول",
       inTerminal: "في الطرفية",
       notSignedIn: "لم يُسجَّل الدخول",
       ready: "جاهز",
@@ -26,6 +29,13 @@ export const ar: TranslationResources = {
       stopped: "متوقف عن العمل",
     },
     agents: {
+      window: {
+        monthly: "الشهري",
+        weekly: "الأسبوعي",
+        fiveHour: "الخمس ساعات",
+      },
+      limitUsed: "استُخدم {{percent}} من حد {{window}}",
+      opencode: "يشغّل أي نموذج أدناه، عبر الإنترنت أو على هذا الكمبيوتر",
       install: "تثبيت",
       installHint: "ثبّته على هذا الحاسوب ثم سجّل الدخول",
       installInTerminal: "أكمل في نافذة الطرفية ثم أغلقها",
@@ -39,15 +49,18 @@ export const ar: TranslationResources = {
       loading: "جارٍ البحث عن الوكلاء...",
     },
     apiKeys: {
+      subtitleConfig:
+        "أي خدمة تتحدث واجهة OpenAI البرمجية. تبقى المفاتيح في إعدادات Ganger على هذا الكمبيوتر.",
       title: "مفاتيح API",
-      subtitle: "أي خدمة تدعم واجهة OpenAI Responses، تُستخدم عبر Codex.",
+      subtitle: "أي خدمة تتحدث واجهة OpenAI البرمجية. تبقى المفاتيح في حلقة المفاتيح لديك.",
       customTitle: "نقطة اتصال مخصصة",
       customSubtitle: "خادمك الخاص أو مزود آخر، بالعنوان والمفتاح",
     },
     local: {
+      start: "تشغيل",
       installHint: "ثبّته على هذا الحاسوب ثم نزّل نموذجًا",
       title: "النماذج على هذا الحاسوب",
-      subtitle: "تعمل دون اتصال تمامًا. تبقى الطلبات والشيفرة على هذا الحاسوب.",
+      subtitle: "تعمل دون اتصال تمامًا. لا يغادر شيء الكمبيوتر، لذا لا حاجة إلى قاعدة شبكة.",
       looking: "جارٍ البحث عن خوادم نماذج على هذا الحاسوب...",
       unavailable: "حدّث المضيف للعثور على النماذج على هذا الحاسوب.",
       notFound: "غير موجود على هذا الحاسوب",
@@ -58,6 +71,8 @@ export const ar: TranslationResources = {
       models: "النماذج",
     },
     roles: {
+      pick: "اختر وكيلًا",
+      workersFallback: "ينتقل إلى {{agent}} عند بلوغ الحد",
       reviewerHint: "رأي ثانٍ من نموذج مختلف",
       reviewer: "المراجع",
       workersHint: "يعمل على كل مهمة",
@@ -65,13 +80,18 @@ export const ar: TranslationResources = {
       plannerHint: "يقسّم الأهداف إلى مهام",
       planner: "المخطِّط",
       title: "من يفعل ماذا",
-      hint: "الإعداد الافتراضي للمهام الجديدة.",
+      hint: "الإعداد الافتراضي للمهام الجديدة. يمكنك تغييره في أي مهمة.",
       quickTasks: "مهام سريعة",
-      quickTasksHint: "رسائل الإيداع والعناوين والملخصات",
-      quickTasksOffline: "رسائل الإيداع والعناوين والملخصات، دون اتصال",
+      quickTasksHint: "رسائل الإيداع والملخصات",
+      quickTasksOffline: "رسائل الإيداع والملخصات، دون اتصال",
       quickTasksAutomatic: "يختار Ganger واحدًا من وكلائك",
     },
     dialog: {
+      reachAfter: ". يُضاف إلى قائمة الشبكة لديك، حيث يمكنك إيقافه في أي وقت.",
+      reachBefore: "إضافة هذا تتيح للوكلاء الوصول إلى ",
+      servicesNote:
+        "تعمل أي خدمة لها واجهة برمجية متوافقة مع OpenAI، مثل OpenRouter أو Groq. لخدمة أخرى، اختر خدمة أخرى وأدخل عنوانها.",
+      whichServices: "أي الخدمات تعمل",
       keyStoredInConfig:
         "لم يُعثر على سلسلة مفاتيح، لذا يُحفظ في إعدادات Ganger على هذا الحاسوب، ولا يقرؤه غيرك.",
       title: "إضافة اتصال",
@@ -94,7 +114,6 @@ export const ar: TranslationResources = {
       searchAll_one: "البحث في كل الـ {{count}}",
       searchAll_other: "البحث في كل الـ {{count}}",
       searchModels: "البحث في النماذج",
-      sendsTo: "الوكلاء الذين يستخدمون هذا الاتصال يرسلون طلباتك وشيفرتك إلى {{host}}.",
       staysLocal: "يعمل النموذج على هذا الحاسوب. لا تغادره الطلبات ولا الشيفرة.",
       server: "الخادم",
       noLocal: "لا يعمل أي خادم نماذج على هذا الحاسوب. شغّل Ollama أو LM Studio ثم أعد المحاولة.",
@@ -186,6 +205,10 @@ export const ar: TranslationResources = {
       title: "Ganger نفسه لا يرسل شيئًا",
       body: "لا حساب ولا تتبع للاستخدام ولا تقارير أعطال ولا تحقق من التحديثات. تصل التحديثات عبر المتجر مثل أي تطبيق آخر.",
     },
+  },
+  settingsPages: {
+    updateHost: "حدّث المضيف لتغيير هذه الإعدادات.",
+    loading: "جارٍ التحميل...",
   },
   pluginCombobox: {
     searching: "جارٍ البحث…",

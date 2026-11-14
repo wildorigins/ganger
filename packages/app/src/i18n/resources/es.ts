@@ -14,6 +14,9 @@ export const es: TranslationResources = {
     modelsPicked_one: "{{count}} modelo elegido",
     modelsPicked_other: "{{count}} modelos elegidos",
     status: {
+      starting: "Iniciando...",
+      working: "Funciona",
+      signedIn: "Sesión iniciada",
       inTerminal: "En la terminal",
       notSignedIn: "Sin iniciar sesión",
       ready: "Listo",
@@ -26,6 +29,13 @@ export const es: TranslationResources = {
       stopped: "Detenido",
     },
     agents: {
+      window: {
+        monthly: "mensual",
+        weekly: "semanal",
+        fiveHour: "de 5 horas",
+      },
+      limitUsed: "{{percent}} del límite {{window}} usado",
+      opencode: "Usa cualquier modelo de abajo, en línea o en este PC",
       install: "Instalar",
       installHint: "Instálalo en este PC y luego inicia sesión",
       installInTerminal: "Termina en la ventana de terminal y luego ciérrala",
@@ -39,15 +49,20 @@ export const es: TranslationResources = {
       loading: "Buscando agentes...",
     },
     apiKeys: {
+      subtitleConfig:
+        "Cualquier servicio que hable la API de OpenAI. Las claves se quedan en los ajustes de Ganger en este PC.",
       title: "Claves de API",
-      subtitle: "Cualquier servicio compatible con la API Responses de OpenAI, a través de Codex.",
+      subtitle:
+        "Cualquier servicio que hable la API de OpenAI. Las claves se quedan en tu llavero.",
       customTitle: "Endpoint personalizado",
       customSubtitle: "Tu propio servidor u otro proveedor, por dirección y clave",
     },
     local: {
+      start: "Iniciar",
       installHint: "Instálalo en este PC y luego descarga un modelo",
       title: "Modelos en este PC",
-      subtitle: "Totalmente sin conexión. Los prompts y el código se quedan en este PC.",
+      subtitle:
+        "Funcionan sin conexión. Nada sale del PC, así que no hace falta ninguna regla de red.",
       looking: "Buscando servidores de modelos en este PC...",
       unavailable: "Actualiza el host para encontrar modelos en este PC.",
       notFound: "No está en este PC",
@@ -58,6 +73,8 @@ export const es: TranslationResources = {
       models: "Modelos",
     },
     roles: {
+      pick: "Elige un agente",
+      workersFallback: "Pasa a {{agent}} al llegar al límite",
       reviewerHint: "Una segunda opinión de otro modelo",
       reviewer: "Revisor",
       workersHint: "Trabaja en cada trabajo",
@@ -65,13 +82,18 @@ export const es: TranslationResources = {
       plannerHint: "Divide los objetivos en trabajos",
       planner: "Planificador",
       title: "Quién hace qué",
-      hint: "Lo predeterminado para los trabajos nuevos.",
+      hint: "Lo predeterminado para los trabajos nuevos. Puedes cambiarlo en cualquier trabajo.",
       quickTasks: "Tareas rápidas",
-      quickTasksHint: "Mensajes de commit, títulos y resúmenes",
-      quickTasksOffline: "Mensajes de commit, títulos y resúmenes, sin conexión",
+      quickTasksHint: "Mensajes de commit y resúmenes",
+      quickTasksOffline: "Mensajes de commit y resúmenes, sin conexión",
       quickTasksAutomatic: "Ganger elige uno entre tus agentes",
     },
     dialog: {
+      reachAfter: ". Se añade a tu lista de Red, donde puedes desactivarlo cuando quieras.",
+      reachBefore: "Al añadirlo, los agentes pueden llegar a ",
+      servicesNote:
+        "Funciona cualquier servicio con una API compatible con OpenAI, como OpenRouter o Groq. Para otro, elige Otro servicio e indica su dirección.",
+      whichServices: "Qué servicios funcionan",
       keyStoredInConfig:
         "No hay llavero, así que se guarda en los ajustes de Ganger en este PC, que solo tú puedes leer.",
       title: "Añadir una conexión",
@@ -94,7 +116,6 @@ export const es: TranslationResources = {
       searchAll_one: "Buscar entre los {{count}}",
       searchAll_other: "Buscar entre los {{count}}",
       searchModels: "Buscar modelos",
-      sendsTo: "Los agentes que usan esta conexión envían tus prompts y tu código a {{host}}.",
       staysLocal: "El modelo se ejecuta en este PC. Los prompts y el código no salen de él.",
       server: "Servidor",
       noLocal:
@@ -193,6 +214,10 @@ export const es: TranslationResources = {
       title: "Ganger por sí mismo no envía nada",
       body: "Sin cuenta, sin seguimiento de uso, sin informes de fallos y sin búsqueda de actualizaciones. Las actualizaciones llegan por la Store como cualquier otra app.",
     },
+  },
+  settingsPages: {
+    updateHost: "Actualiza el host para cambiar estos ajustes.",
+    loading: "Cargando...",
   },
   pluginCombobox: {
     searching: "Buscando…",

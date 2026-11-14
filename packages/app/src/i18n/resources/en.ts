@@ -11,6 +11,9 @@ export const en = {
     modelsPicked_one: "{{count}} model picked",
     modelsPicked_other: "{{count}} models picked",
     status: {
+      starting: "Starting...",
+      working: "Working",
+      signedIn: "Signed in",
       inTerminal: "In terminal",
       notSignedIn: "Not signed in",
       ready: "Ready",
@@ -23,6 +26,13 @@ export const en = {
       stopped: "Stopped",
     },
     agents: {
+      window: {
+        monthly: "monthly",
+        weekly: "weekly",
+        fiveHour: "5-hour",
+      },
+      limitUsed: "{{percent}} of the {{window}} limit used",
+      opencode: "Runs any model below, online or on this PC",
       install: "Install",
       installHint: "Install it on this PC, then sign in",
       installInTerminal: "Finish in the terminal window, then close it",
@@ -36,15 +46,18 @@ export const en = {
       loading: "Looking for agents...",
     },
     apiKeys: {
+      subtitleConfig:
+        "Any service that speaks the OpenAI API. Keys stay in Ganger's settings on this PC.",
       title: "API keys",
-      subtitle: "Any service that speaks the OpenAI Responses API, run through Codex.",
+      subtitle: "Any service that speaks the OpenAI API. Keys stay in your keyring.",
       customTitle: "Custom endpoint",
       customSubtitle: "Your own server or another provider, by address and key",
     },
     local: {
+      start: "Start",
       installHint: "Install it on this PC, then download a model",
       title: "Models on this PC",
-      subtitle: "Run fully offline. Prompts and code stay on this PC.",
+      subtitle: "Run fully offline. Nothing leaves the PC, so no network rule is needed.",
       looking: "Looking for model servers on this PC...",
       unavailable: "Update the host to find models on this PC.",
       notFound: "Not on this PC",
@@ -55,6 +68,8 @@ export const en = {
       models: "Models",
     },
     roles: {
+      pick: "Pick an agent",
+      workersFallback: "Falls back to {{agent}} at the limit",
       reviewerHint: "A second opinion from a different model",
       reviewer: "Reviewer",
       workersHint: "Works on each job",
@@ -62,13 +77,18 @@ export const en = {
       plannerHint: "Splits goals into jobs",
       planner: "Planner",
       title: "Who does what",
-      hint: "The default for new jobs.",
+      hint: "The default for new jobs. You can change it on any job.",
       quickTasks: "Quick tasks",
-      quickTasksHint: "Commit messages, titles and summaries",
-      quickTasksOffline: "Commit messages, titles and summaries, offline",
+      quickTasksHint: "Commit messages and summaries",
+      quickTasksOffline: "Commit messages and summaries, offline",
       quickTasksAutomatic: "Ganger picks one from the agents you have",
     },
     dialog: {
+      reachAfter: ". It goes on your Network list, where you can turn it off any time.",
+      reachBefore: "Adding this lets agents reach ",
+      servicesNote:
+        "Any service with an OpenAI-compatible API works, such as OpenRouter or Groq. For another, pick Other service and enter its address.",
+      whichServices: "Which services work",
       keyStoredInConfig:
         "No keyring found, so it is saved in Ganger's settings on this PC, readable only by you.",
       title: "Add a connection",
@@ -91,7 +111,6 @@ export const en = {
       searchAll_one: "Search all {{count}}",
       searchAll_other: "Search all {{count}}",
       searchModels: "Search models",
-      sendsTo: "Agents that use this connection send your prompts and code to {{host}}.",
       staysLocal: "The model runs on this PC. Prompts and code do not leave it.",
       server: "Server",
       noLocal: "No model server is running on this PC. Start Ollama or LM Studio, then try again.",
@@ -187,6 +206,10 @@ export const en = {
       title: "Ganger itself sends nothing",
       body: "No account, no usage tracking, no crash reports and no update checks. Updates come through the Store like every other app.",
     },
+  },
+  settingsPages: {
+    updateHost: "Update the host to change these settings.",
+    loading: "Loading...",
   },
   pluginCombobox: {
     searching: "Searching…",

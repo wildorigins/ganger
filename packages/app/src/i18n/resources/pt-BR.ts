@@ -14,6 +14,9 @@ export const ptBR: TranslationResources = {
     modelsPicked_one: "{{count}} modelo escolhido",
     modelsPicked_other: "{{count}} modelos escolhidos",
     status: {
+      starting: "Iniciando...",
+      working: "Funcionando",
+      signedIn: "Conectado",
       inTerminal: "No terminal",
       notSignedIn: "Não conectado",
       ready: "Pronto",
@@ -26,6 +29,13 @@ export const ptBR: TranslationResources = {
       stopped: "Parado",
     },
     agents: {
+      window: {
+        monthly: "mensal",
+        weekly: "semanal",
+        fiveHour: "de 5 horas",
+      },
+      limitUsed: "{{percent}} do limite {{window}} usado",
+      opencode: "Usa qualquer modelo abaixo, online ou neste PC",
       install: "Instalar",
       installHint: "Instale neste PC e depois entre",
       installInTerminal: "Termine na janela do terminal e depois feche-a",
@@ -39,15 +49,19 @@ export const ptBR: TranslationResources = {
       loading: "Procurando agentes...",
     },
     apiKeys: {
+      subtitleConfig:
+        "Qualquer serviço que fale a API da OpenAI. As chaves ficam nas configurações do Ganger neste PC.",
       title: "Chaves de API",
-      subtitle: "Qualquer serviço compatível com a API Responses da OpenAI, usado pelo Codex.",
+      subtitle: "Qualquer serviço que fale a API da OpenAI. As chaves ficam no seu chaveiro.",
       customTitle: "Endpoint personalizado",
       customSubtitle: "Seu próprio servidor ou outro provedor, por endereço e chave",
     },
     local: {
+      start: "Iniciar",
       installHint: "Instale neste PC e depois baixe um modelo",
       title: "Modelos neste PC",
-      subtitle: "Totalmente offline. Prompts e código ficam neste PC.",
+      subtitle:
+        "Funcionam totalmente offline. Nada sai do PC, então nenhuma regra de rede é necessária.",
       looking: "Procurando servidores de modelos neste PC...",
       unavailable: "Atualize o host para encontrar modelos neste PC.",
       notFound: "Não está neste PC",
@@ -58,6 +72,8 @@ export const ptBR: TranslationResources = {
       models: "Modelos",
     },
     roles: {
+      pick: "Escolha um agente",
+      workersFallback: "Passa para {{agent}} no limite",
       reviewerHint: "Uma segunda opinião de outro modelo",
       reviewer: "Revisor",
       workersHint: "Trabalha em cada tarefa",
@@ -65,13 +81,18 @@ export const ptBR: TranslationResources = {
       plannerHint: "Divide objetivos em trabalhos",
       planner: "Planejador",
       title: "Quem faz o quê",
-      hint: "O padrão para trabalhos novos.",
+      hint: "O padrão para novos trabalhos. Você pode mudar em qualquer trabalho.",
       quickTasks: "Tarefas rápidas",
-      quickTasksHint: "Mensagens de commit, títulos e resumos",
-      quickTasksOffline: "Mensagens de commit, títulos e resumos, offline",
+      quickTasksHint: "Mensagens de commit e resumos",
+      quickTasksOffline: "Mensagens de commit e resumos, offline",
       quickTasksAutomatic: "O Ganger escolhe um entre seus agentes",
     },
     dialog: {
+      reachAfter: ". Ele entra na sua lista de Rede, onde você pode desativá-lo quando quiser.",
+      reachBefore: "Adicionar isto permite que os agentes acessem ",
+      servicesNote:
+        "Qualquer serviço com uma API compatível com a OpenAI funciona, como OpenRouter ou Groq. Para outro, escolha Outro serviço e informe o endereço.",
+      whichServices: "Quais serviços funcionam",
       keyStoredInConfig:
         "Nenhum chaveiro encontrado, então ela fica nas configurações do Ganger neste PC, legíveis só por você.",
       title: "Adicionar uma conexão",
@@ -94,7 +115,6 @@ export const ptBR: TranslationResources = {
       searchAll_one: "Pesquisar entre os {{count}}",
       searchAll_other: "Pesquisar entre os {{count}}",
       searchModels: "Pesquisar modelos",
-      sendsTo: "Os agentes que usam esta conexão enviam seus prompts e seu código para {{host}}.",
       staysLocal: "O modelo roda neste PC. Prompts e código não saem dele.",
       server: "Servidor",
       noLocal:
@@ -192,6 +212,10 @@ export const ptBR: TranslationResources = {
       title: "O próprio Ganger não envia nada",
       body: "Sem conta, sem rastreamento de uso, sem relatórios de falhas e sem verificação de atualizações. As atualizações vêm pela Store como qualquer outro app.",
     },
+  },
+  settingsPages: {
+    updateHost: "Atualize o host para mudar estas configurações.",
+    loading: "Carregando...",
   },
   pluginCombobox: {
     searching: "Pesquisando…",

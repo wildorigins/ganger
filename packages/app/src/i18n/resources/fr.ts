@@ -14,6 +14,9 @@ export const fr: TranslationResources = {
     modelsPicked_one: "{{count}} modèle choisi",
     modelsPicked_other: "{{count}} modèles choisis",
     status: {
+      starting: "Démarrage...",
+      working: "Fonctionne",
+      signedIn: "Connecté",
       inTerminal: "Dans le terminal",
       notSignedIn: "Non connecté",
       ready: "Prêt",
@@ -26,6 +29,13 @@ export const fr: TranslationResources = {
       stopped: "Arrêté",
     },
     agents: {
+      window: {
+        monthly: "mensuelle",
+        weekly: "hebdomadaire",
+        fiveHour: "de 5 heures",
+      },
+      limitUsed: "{{percent}} de la limite {{window}} utilisée",
+      opencode: "Utilise n'importe quel modèle ci-dessous, en ligne ou sur ce PC",
       install: "Installer",
       installHint: "Installez-le sur ce PC, puis connectez-vous",
       installInTerminal: "Terminez dans la fenêtre du terminal, puis fermez-la",
@@ -39,15 +49,19 @@ export const fr: TranslationResources = {
       loading: "Recherche des agents...",
     },
     apiKeys: {
+      subtitleConfig:
+        "Tout service qui parle l'API OpenAI. Les clés restent dans les réglages de Ganger sur ce PC.",
       title: "Clés d’API",
-      subtitle: "Tout service compatible avec l’API Responses d’OpenAI, utilisé via Codex.",
+      subtitle: "Tout service qui parle l'API OpenAI. Les clés restent dans votre trousseau.",
       customTitle: "Point d’accès personnalisé",
       customSubtitle: "Votre propre serveur ou un autre fournisseur, par adresse et clé",
     },
     local: {
+      start: "Démarrer",
       installHint: "Installez-le sur ce PC, puis téléchargez un modèle",
       title: "Modèles sur ce PC",
-      subtitle: "Entièrement hors ligne. Les prompts et le code restent sur ce PC.",
+      subtitle:
+        "Fonctionnent hors ligne. Rien ne quitte le PC, aucune règle réseau n'est donc nécessaire.",
       looking: "Recherche de serveurs de modèles sur ce PC...",
       unavailable: "Mettez à jour l’hôte pour trouver les modèles de ce PC.",
       notFound: "Absent de ce PC",
@@ -58,6 +72,8 @@ export const fr: TranslationResources = {
       models: "Modèles",
     },
     roles: {
+      pick: "Choisir un agent",
+      workersFallback: "Passe à {{agent}} à la limite",
       reviewerHint: "Un second avis d’un autre modèle",
       reviewer: "Relecteur",
       workersHint: "Travaille sur chaque tâche",
@@ -65,13 +81,18 @@ export const fr: TranslationResources = {
       plannerHint: "Découpe les objectifs en tâches",
       planner: "Planificateur",
       title: "Qui fait quoi",
-      hint: "Le choix par défaut pour les nouvelles tâches.",
+      hint: "Le choix par défaut des nouvelles tâches. Vous pouvez le changer sur chaque tâche.",
       quickTasks: "Tâches rapides",
-      quickTasksHint: "Messages de commit, titres et résumés",
-      quickTasksOffline: "Messages de commit, titres et résumés, hors ligne",
+      quickTasksHint: "Messages de commit et résumés",
+      quickTasksOffline: "Messages de commit et résumés, hors ligne",
       quickTasksAutomatic: "Ganger en choisit un parmi vos agents",
     },
     dialog: {
+      reachAfter: ". Il rejoint votre liste Réseau, où vous pouvez le désactiver à tout moment.",
+      reachBefore: "L'ajouter permet aux agents de joindre ",
+      servicesNote:
+        "Tout service avec une API compatible OpenAI fonctionne, comme OpenRouter ou Groq. Pour un autre, choisissez Autre service et saisissez son adresse.",
+      whichServices: "Quels services fonctionnent",
       keyStoredInConfig:
         "Aucun trousseau trouvé : elle est enregistrée dans les réglages de Ganger sur ce PC, lisibles par vous seul.",
       title: "Ajouter une connexion",
@@ -95,8 +116,6 @@ export const fr: TranslationResources = {
       searchAll_one: "Chercher parmi les {{count}}",
       searchAll_other: "Chercher parmi les {{count}}",
       searchModels: "Chercher un modèle",
-      sendsTo:
-        "Les agents qui utilisent cette connexion envoient vos prompts et votre code à {{host}}.",
       staysLocal: "Le modèle tourne sur ce PC. Les prompts et le code n’en sortent pas.",
       server: "Serveur",
       noLocal:
@@ -196,6 +215,10 @@ export const fr: TranslationResources = {
       title: "Ganger lui-même n’envoie rien",
       body: "Pas de compte, pas de suivi d’utilisation, pas de rapports de plantage ni de recherche de mises à jour. Les mises à jour passent par le Store comme pour toute autre app.",
     },
+  },
+  settingsPages: {
+    updateHost: "Mettez à jour l'hôte pour modifier ces réglages.",
+    loading: "Chargement...",
   },
   pluginCombobox: {
     searching: "Recherche…",

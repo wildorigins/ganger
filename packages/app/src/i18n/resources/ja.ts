@@ -14,6 +14,9 @@ export const ja: TranslationResources = {
     modelsPicked_one: "{{count}} 個のモデルを選択",
     modelsPicked_other: "{{count}} 個のモデルを選択",
     status: {
+      starting: "起動中...",
+      working: "動作中",
+      signedIn: "サインイン済み",
       inTerminal: "ターミナルで実行中",
       notSignedIn: "未サインイン",
       ready: "準備完了",
@@ -26,6 +29,13 @@ export const ja: TranslationResources = {
       stopped: "停止中",
     },
     agents: {
+      window: {
+        monthly: "月間",
+        weekly: "週間",
+        fiveHour: "5 時間",
+      },
+      limitUsed: "{{window}}の上限の {{percent}} を使用",
+      opencode: "下のどのモデルでも使えます。オンラインでもこの PC でも",
       install: "インストール",
       installHint: "この PC にインストールしてからサインインします",
       installInTerminal: "ターミナルウィンドウで完了したら閉じてください",
@@ -39,15 +49,19 @@ export const ja: TranslationResources = {
       loading: "エージェントを探しています...",
     },
     apiKeys: {
+      subtitleConfig:
+        "OpenAI API に対応したサービスなら使えます。キーはこの PC の Ganger の設定に保存されます。",
       title: "API キー",
-      subtitle: "OpenAI Responses API に対応したサービスを Codex 経由で使います。",
+      subtitle: "OpenAI API に対応したサービスなら使えます。キーはキーリングに保存されます。",
       customTitle: "カスタムエンドポイント",
       customSubtitle: "自分のサーバーや別のプロバイダーを、アドレスとキーで",
     },
     local: {
+      start: "起動",
       installHint: "この PC にインストールしてからモデルをダウンロードします",
       title: "この PC のモデル",
-      subtitle: "完全にオフラインで動作。プロンプトとコードはこの PC から出ません。",
+      subtitle:
+        "完全にオフラインで動きます。PC の外に何も出ないので、ネットワークの許可は不要です。",
       looking: "この PC のモデルサーバーを探しています...",
       unavailable: "この PC のモデルを探すにはホストを更新してください。",
       notFound: "この PC にはありません",
@@ -58,6 +72,8 @@ export const ja: TranslationResources = {
       models: "モデル",
     },
     roles: {
+      pick: "エージェントを選択",
+      workersFallback: "上限に達すると {{agent}} に切り替えます",
       reviewerHint: "別のモデルによるセカンドオピニオン",
       reviewer: "レビュアー",
       workersHint: "各ジョブに取り組みます",
@@ -65,13 +81,18 @@ export const ja: TranslationResources = {
       plannerHint: "目標をジョブに分けます",
       planner: "プランナー",
       title: "担当",
-      hint: "新しいジョブの既定。",
+      hint: "新しいジョブの既定です。どのジョブでも変更できます。",
       quickTasks: "簡単なタスク",
-      quickTasksHint: "コミットメッセージ、タイトル、要約",
-      quickTasksOffline: "コミットメッセージ、タイトル、要約（オフライン）",
+      quickTasksHint: "コミットメッセージと要約",
+      quickTasksOffline: "コミットメッセージと要約、オフライン",
       quickTasksAutomatic: "お使いのエージェントから Ganger が選びます",
     },
     dialog: {
+      reachAfter: "。ネットワークの一覧に追加され、いつでもオフにできます。",
+      reachBefore: "追加すると、エージェントは次に接続できます: ",
+      servicesNote:
+        "OpenRouter や Groq のように、OpenAI 互換の API を持つサービスなら使えます。それ以外は「その他のサービス」を選んでアドレスを入力してください。",
+      whichServices: "使えるサービス",
       keyStoredInConfig:
         "キーリングが見つからないため、この PC の Ganger の設定に保存されます。読めるのはあなただけです。",
       title: "接続を追加",
@@ -96,7 +117,6 @@ export const ja: TranslationResources = {
       searchAll_one: "{{count}} 個すべてを検索",
       searchAll_other: "{{count}} 個すべてを検索",
       searchModels: "モデルを検索",
-      sendsTo: "この接続を使うエージェントは、プロンプトとコードを {{host}} に送信します。",
       staysLocal: "モデルはこの PC で動作します。プロンプトとコードは外に出ません。",
       server: "サーバー",
       noLocal:
@@ -196,6 +216,10 @@ export const ja: TranslationResources = {
       title: "Ganger 自身は何も送信しません",
       body: "アカウントも、利用状況の追跡も、クラッシュレポートも、更新の確認もありません。更新はほかのアプリと同じく Store から届きます。",
     },
+  },
+  settingsPages: {
+    updateHost: "これらの設定を変更するにはホストを更新してください。",
+    loading: "読み込み中...",
   },
   pluginCombobox: {
     searching: "検索中…",

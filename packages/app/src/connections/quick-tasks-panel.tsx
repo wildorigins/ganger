@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
-import { StyleSheet } from "react-native-unistyles";
+import { StyleSheet, withUnistyles } from "react-native-unistyles";
+import { ChevronDown } from "lucide-react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import type { AgentProvider } from "@ganger/protocol/agent-types";
 import type { JobRoles } from "@ganger/protocol/messages";
@@ -12,8 +13,14 @@ import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { buildSelectableProviderSelectorProviders } from "@/provider-selection/provider-selection";
 import { useHostFeature } from "@/runtime/host-features";
 import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-runtime";
+import { WEIGHT_SEMIBOLD } from "@/shell/frame-type";
+import { useSettingsPages } from "@/settings-pages/use-settings-pages";
 import { listApiConnections } from "./api-connections";
-import { PagePanel } from "./page-parts";
+import { agentName } from "./agent-name";
+
+const ThemedChevron = withUnistyles(ChevronDown, (theme) => ({
+  color: theme.colors.foregroundSecondary,
+}));
 
 type JobRoleName = "planner" | "worker" | "reviewer";
 type Providers = ReturnType<typeof buildSelectableProviderSelectorProviders>;
@@ -42,6 +49,7 @@ export function QuickTasksPanel({ serverId }: { serverId: string }) {
   const rolesSupported = useHostFeature(serverId, "jobRoles");
   const { config, patchConfig } = useDaemonConfig(serverId);
   const snapshot = useProvidersSnapshot(serverId);
+  const { settings } = useSettingsPages(serverId);
   const [saveError, setSaveError] = useState<string | null>(null);
   const providers = useMemo(
     () => buildSelectableProviderSelectorProviders(snapshot.entries),
@@ -103,6 +111,12 @@ export function QuickTasksPanel({ serverId }: { serverId: string }) {
     [config, patchConfig],
   );
 
+  const fallback = settings?.jobDefaults.fallbackProvider ?? null;
+  const fallbackName = useMemo(() => {
+    if (!fallback) return null;
+    const entry = snapshot.entries?.find((candidate) => candidate.provider === fallback);
+    return agentName({ provider: fallback, label: entry?.label });
+  }, [fallback, snapshot.entries]);
   let quickHint = t("connections.roles.quickTasksAutomatic");
   if (quickTasks) {
     quickHint = t(
@@ -111,18 +125,24 @@ export function QuickTasksPanel({ serverId }: { serverId: string }) {
   }
 
   return (
-    <PagePanel
-      title={t("connections.roles.title")}
-      hint={t("connections.roles.hint")}
-      testID="connections-roles"
-    >
+    <View style={styles.panel} testID="connections-roles">
+      <View style={styles.header}>
+        <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+          {t("connections.roles.title")}
+        </Text>
+        <Text style={styles.hint}>{t("connections.roles.hint")}</Text>
+      </View>
       {rolesSupported
         ? JOB_ROLES.map((role) => (
             <RoleRow
               key={role.name}
               name={role.name}
               label={t(role.label)}
-              hint={t(role.hint)}
+              hint={
+                role.name === "worker" && fallbackName
+                  ? t("connections.roles.workersFallback", { agent: fallbackName })
+                  : t(role.hint)
+              }
               selected={rolesQuery.data?.[role.name] ?? null}
               providers={providers}
               snapshot={snapshot}
@@ -144,8 +164,27 @@ export function QuickTasksPanel({ serverId }: { serverId: string }) {
         onSelect={saveQuickTasks}
       />
       {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
-    </PagePanel>
+    </View>
   );
+}
+
+/** "Claude Code", or "Ollama · gpt-oss:20b" when a model is picked. */
+function roleLabel(
+  selected: { provider: string; model?: string } | null,
+  providers: Providers,
+  snapshot: Snapshot,
+  fallback: string,
+): string {
+  if (!selected?.provider) return fallback;
+  const entry = snapshot.entries?.find((candidate) => candidate.provider === selected.provider);
+  const provider = providers.find((candidate) => candidate.id === selected.provider);
+  const name = agentName({
+    provider: selected.provider,
+    label: entry?.label ?? provider?.label,
+  });
+  if (!selected.model) return name;
+  const model = entry?.models?.find((candidate) => candidate.id === selected.model);
+  return `${name} · ${model?.label ?? selected.model}`;
 }
 
 function RoleRow<TName extends string>({
@@ -185,11 +224,26 @@ function RoleRow<TName extends string>({
     (provider: AgentProvider) => snapshot.refresh([provider]),
     [snapshot],
   );
+  const { t } = useTranslation();
+  const shown = roleLabel(selected, providers, snapshot, t("connections.roles.pick"));
+  const renderTrigger = useCallback(
+    ({ hovered, isOpen }: { hovered: boolean; isOpen: boolean }) => (
+      <View style={hovered || isOpen ? [styles.field, styles.fieldHovered] : styles.field}>
+        <Text style={styles.fieldLabel} numberOfLines={1}>
+          {shown}
+        </Text>
+        <ThemedChevron size={14} strokeWidth={2} />
+      </View>
+    ),
+    [shown],
+  );
   return (
     <View style={styles.role} testID={`connections-role-${name}`}>
       <Text style={styles.roleLabel}>{label}</Text>
-      <View style={styles.selector}>
+      <View>
         <CombinedModelSelector
+          renderTrigger={renderTrigger}
+          triggerFill
           providers={providers}
           selectedProvider={selected?.provider ?? ""}
           selectedModel={selected?.model ?? ""}
@@ -210,35 +264,66 @@ function RoleRow<TName extends string>({
 }
 
 const styles = StyleSheet.create((theme) => ({
+  panel: {
+    backgroundColor: theme.colors.surfaceCard,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    overflow: "hidden",
+  },
+  header: {
+    padding: 16,
+    gap: 3,
+  },
+  title: {
+    color: theme.colors.foreground,
+    fontSize: 15,
+    fontWeight: WEIGHT_SEMIBOLD,
+  },
+  hint: {
+    color: theme.colors.foregroundSecondary,
+    fontSize: 12.5,
+  },
+  field: {
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surfaceField,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  fieldHovered: {
+    backgroundColor: theme.colors.surfaceCardHover,
+  },
+  fieldLabel: {
+    flexShrink: 1,
+    minWidth: 0,
+    color: theme.colors.foreground,
+    fontSize: 13.5,
+  },
   role: {
-    gap: theme.spacing[2],
-    paddingHorizontal: theme.spacing[4],
-    paddingTop: theme.spacing[3],
-    paddingBottom: theme.spacing[4],
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
   },
   roleLabel: {
-    color: theme.colors.foreground,
-    fontSize: theme.fontSize.sm,
-    fontWeight: theme.fontWeight.medium,
-  },
-  selector: {
-    alignSelf: "stretch",
-    borderRadius: theme.borderRadius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface2,
-    paddingHorizontal: theme.spacing[1],
+    color: theme.colors.foregroundSecondary,
+    fontSize: 12.5,
   },
   roleHint: {
     color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
+    fontSize: 12,
   },
   error: {
     color: theme.colors.statusDanger,
-    fontSize: theme.fontSize.sm,
-    paddingHorizontal: theme.spacing[4],
-    paddingBottom: theme.spacing[3],
+    fontSize: 12.5,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
   },
 }));

@@ -14,6 +14,9 @@ export const ko: TranslationResources = {
     modelsPicked_one: "모델 {{count}}개 선택됨",
     modelsPicked_other: "모델 {{count}}개 선택됨",
     status: {
+      starting: "시작하는 중...",
+      working: "작동 중",
+      signedIn: "로그인됨",
       inTerminal: "터미널에서 진행 중",
       notSignedIn: "로그인 안 됨",
       ready: "준비됨",
@@ -26,6 +29,13 @@ export const ko: TranslationResources = {
       stopped: "중지됨",
     },
     agents: {
+      window: {
+        monthly: "월간",
+        weekly: "주간",
+        fiveHour: "5시간",
+      },
+      limitUsed: "{{window}} 한도의 {{percent}} 사용",
+      opencode: "아래의 어떤 모델이든 실행합니다. 온라인이든 이 PC에서든",
       install: "설치",
       installHint: "이 PC에 설치한 다음 로그인하세요",
       installInTerminal: "터미널 창에서 마친 후 창을 닫으세요",
@@ -39,15 +49,18 @@ export const ko: TranslationResources = {
       loading: "에이전트를 찾는 중...",
     },
     apiKeys: {
+      subtitleConfig: "OpenAI API를 지원하는 모든 서비스. 키는 이 PC의 Ganger 설정에 보관됩니다.",
       title: "API 키",
-      subtitle: "OpenAI Responses API를 지원하는 서비스를 Codex로 사용합니다.",
+      subtitle: "OpenAI API를 지원하는 모든 서비스. 키는 키링에 보관됩니다.",
       customTitle: "사용자 지정 엔드포인트",
       customSubtitle: "내 서버나 다른 제공업체를 주소와 키로 연결",
     },
     local: {
+      start: "시작",
       installHint: "이 PC에 설치한 다음 모델을 다운로드하세요",
       title: "이 PC의 모델",
-      subtitle: "완전히 오프라인으로 실행됩니다. 프롬프트와 코드는 이 PC에 남습니다.",
+      subtitle:
+        "완전히 오프라인으로 실행됩니다. PC 밖으로 나가는 것이 없어 네트워크 규칙이 필요 없습니다.",
       looking: "이 PC에서 모델 서버를 찾는 중...",
       unavailable: "이 PC의 모델을 찾으려면 호스트를 업데이트하세요.",
       notFound: "이 PC에 없음",
@@ -58,6 +71,8 @@ export const ko: TranslationResources = {
       models: "모델",
     },
     roles: {
+      pick: "에이전트 선택",
+      workersFallback: "한도에 도달하면 {{agent}}(으)로 넘어갑니다",
       reviewerHint: "다른 모델의 두 번째 의견",
       reviewer: "검토자",
       workersHint: "각 작업을 진행합니다",
@@ -65,13 +80,18 @@ export const ko: TranslationResources = {
       plannerHint: "목표를 작업으로 나눕니다",
       planner: "플래너",
       title: "역할 분담",
-      hint: "새 작업의 기본값입니다.",
+      hint: "새 작업의 기본값입니다. 작업마다 바꿀 수 있습니다.",
       quickTasks: "빠른 작업",
-      quickTasksHint: "커밋 메시지, 제목, 요약",
-      quickTasksOffline: "커밋 메시지, 제목, 요약(오프라인)",
+      quickTasksHint: "커밋 메시지와 요약",
+      quickTasksOffline: "커밋 메시지와 요약, 오프라인",
       quickTasksAutomatic: "Ganger가 내 에이전트 중에서 고릅니다",
     },
     dialog: {
+      reachAfter: ". 네트워크 목록에 추가되며, 언제든 끌 수 있습니다.",
+      reachBefore: "추가하면 에이전트가 다음에 연결할 수 있습니다: ",
+      servicesNote:
+        "OpenRouter나 Groq처럼 OpenAI 호환 API가 있는 서비스라면 사용할 수 있습니다. 다른 서비스는 기타 서비스를 고르고 주소를 입력하세요.",
+      whichServices: "사용할 수 있는 서비스",
       keyStoredInConfig:
         "키링을 찾지 못해 이 PC의 Ganger 설정에 저장됩니다. 본인만 읽을 수 있습니다.",
       title: "연결 추가",
@@ -94,7 +114,6 @@ export const ko: TranslationResources = {
       searchAll_one: "{{count}}개 전체 검색",
       searchAll_other: "{{count}}개 전체 검색",
       searchModels: "모델 검색",
-      sendsTo: "이 연결을 쓰는 에이전트는 프롬프트와 코드를 {{host}}(으)로 보냅니다.",
       staysLocal: "모델이 이 PC에서 실행됩니다. 프롬프트와 코드가 밖으로 나가지 않습니다.",
       server: "서버",
       noLocal:
@@ -193,6 +212,10 @@ export const ko: TranslationResources = {
       title: "Ganger 자체는 아무것도 보내지 않습니다",
       body: "계정, 사용 추적, 충돌 보고서, 업데이트 확인이 모두 없습니다. 업데이트는 다른 앱처럼 Store를 통해 받습니다.",
     },
+  },
+  settingsPages: {
+    updateHost: "이 설정을 바꾸려면 호스트를 업데이트하세요.",
+    loading: "불러오는 중...",
   },
   pluginCombobox: {
     searching: "검색 중…",

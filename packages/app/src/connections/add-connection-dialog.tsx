@@ -1,9 +1,16 @@
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
-import { Check, Info } from "lucide-react-native";
+import { Check, CircleHelp, Shield } from "lucide-react-native";
 import type { LocalModelRuntimePayload } from "@ganger/protocol/messages";
 import {
   AdaptiveModalSheet,
@@ -13,8 +20,6 @@ import {
 import { ProviderCatalogList } from "@/components/provider-catalog-list";
 import { Button } from "@/components/ui/button";
 import { PressHighlight } from "@/components/ui/press-highlight";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { SelectField } from "@/components/ui/select-field";
 import { useToast } from "@/contexts/toast-api-context";
 import {
   buildAcpProviderConfigPatch,
@@ -35,6 +40,7 @@ import {
   initialServiceFor,
   type ApiConnection,
 } from "./api-connections";
+import { ChoiceGroup, SelectBox } from "./page-parts";
 
 export type AddConnectionTab = "agent" | "api_key" | "local";
 
@@ -44,7 +50,10 @@ export type AddConnectionTarget =
   | { tab: "local"; runtimeId?: string; providerId?: string };
 
 const ThemedCheck = withUnistyles(Check, (theme) => ({ color: theme.colors.accentForeground }));
-const ThemedInfo = withUnistyles(Info, (theme) => ({ color: theme.colors.foregroundMuted }));
+const ThemedShield = withUnistyles(Shield, (theme) => ({
+  color: theme.colors.foregroundSecondary,
+}));
+const ThemedHelp = withUnistyles(CircleHelp, (theme) => ({ color: theme.colors.accent }));
 const ThemedSuccessCheck = withUnistyles(Check, (theme) => ({
   color: theme.colors.statusDotSuccess,
 }));
@@ -53,6 +62,38 @@ const ThemedSuccessCheck = withUnistyles(Check, (theme) => ({
 const SHORT_LIST = 3;
 /** The most rows the full list renders at once; typing narrows it. */
 const LONG_LIST = 150;
+
+/**
+ * Where a tab puts its buttons. The dialog draws them in its footer; only the footer redraws
+ * when they change, so a tab can hand over new buttons on every render.
+ */
+interface FooterSlot {
+  get: () => ReactNode;
+  set: (footer: ReactNode) => void;
+  subscribe: (listener: () => void) => () => void;
+}
+
+function createFooterSlot(): FooterSlot {
+  let footer: ReactNode = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => footer,
+    set: (next) => {
+      footer = next;
+      for (const listener of listeners) listener();
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+function FooterOutlet({ slot }: { slot: FooterSlot }) {
+  return <>{useSyncExternalStore(slot.subscribe, slot.get, slot.get)}</>;
+}
+
+type SetFooter = FooterSlot;
 
 interface AddConnectionDialogProps {
   serverId: string;
@@ -71,6 +112,8 @@ export function AddConnectionDialog({
 }: AddConnectionDialogProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<AddConnectionTab>(target.tab);
+  const [setFooter] = useState(createFooterSlot);
+  const footer = useMemo(() => <FooterOutlet slot={setFooter} />, [setFooter]);
   const editing =
     "providerId" in target && target.providerId
       ? (connections.find((connection) => connection.providerId === target.providerId) ?? null)
@@ -93,7 +136,7 @@ export function AddConnectionDialog({
 
   let body: ReactNode;
   if (tab === "agent") {
-    body = <AgentTab serverId={serverId} onDone={onClose} />;
+    body = <AgentTab serverId={serverId} onDone={onClose} setFooter={setFooter} />;
   } else if (tab === "api_key") {
     body = (
       <ApiKeyTab
@@ -101,6 +144,7 @@ export function AddConnectionDialog({
         editing={editing}
         initialService={target.tab === "api_key" ? target.service : undefined}
         onDone={onClose}
+        setFooter={setFooter}
       />
     );
   } else {
@@ -112,6 +156,7 @@ export function AddConnectionDialog({
         editing={editing}
         initialRuntimeId={target.tab === "local" ? target.runtimeId : undefined}
         onDone={onClose}
+        setFooter={setFooter}
       />
     );
   }
@@ -122,15 +167,17 @@ export function AddConnectionDialog({
       visible
       onClose={onClose}
       desktopMaxWidth={640}
+      footer={footer}
+      contentStyle={styles.content}
       testID="add-connection-dialog"
     >
       <View style={styles.body}>
         {editing ? null : (
-          <SegmentedControl
+          <ChoiceGroup
             options={tabOptions}
             value={tab}
-            onValueChange={setTab}
-            fill
+            onChange={setTab}
+            size="md"
             testID="add-connection-tabs"
           />
         )}
@@ -140,7 +187,15 @@ export function AddConnectionDialog({
   );
 }
 
-function AgentTab({ serverId, onDone }: { serverId: string; onDone: () => void }) {
+function AgentTab({
+  serverId,
+  onDone,
+  setFooter,
+}: {
+  serverId: string;
+  onDone: () => void;
+  setFooter: SetFooter;
+}) {
   const toast = useToast();
   const { patchConfig } = useDaemonConfig(serverId);
   const { refresh } = useProvidersSnapshot(serverId);
@@ -167,6 +222,8 @@ function AgentTab({ serverId, onDone }: { serverId: string; onDone: () => void }
     [installing, onDone, patchConfig, refresh, serverId, toast],
   );
 
+  useFooter(setFooter, <DialogActions serverId={serverId} editing={null} onDone={onDone} />);
+
   return (
     <ProviderCatalogList
       serverId={serverId}
@@ -174,6 +231,13 @@ function AgentTab({ serverId, onDone }: { serverId: string; onDone: () => void }
       onInstall={handleInstall}
     />
   );
+}
+
+/** Puts a tab's buttons in the dialog's footer while the tab shows. */
+function useFooter(slot: FooterSlot, footer: ReactNode) {
+  useEffect(() => {
+    slot.set(footer);
+  }, [footer, slot]);
 }
 
 interface ModelPickerState {
@@ -230,18 +294,10 @@ function useApiKeyForm({
   const serviceOptions = useMemo(
     () =>
       API_SERVICE_PRESETS.map((candidate) => ({
-        id: candidate.id,
         value: candidate.id,
         label: candidate.label,
       })),
     [],
-  );
-  const serviceDisplay = useMemo(
-    () => ({
-      label:
-        API_SERVICE_PRESETS.find((candidate) => candidate.id === serviceId)?.label ?? serviceId,
-    }),
-    [serviceId],
   );
 
   const handleService = useCallback((next: string) => {
@@ -316,7 +372,6 @@ function useApiKeyForm({
   return {
     serviceId,
     serviceOptions,
-    serviceDisplay,
     handleService,
     baseUrl,
     setBaseUrl,
@@ -341,82 +396,28 @@ function ApiKeyTab({
   editing,
   initialService,
   onDone,
+  setFooter,
 }: {
   serverId: string;
   editing: ApiConnection | null;
   initialService: string | undefined;
   onDone: () => void;
+  setFooter: SetFooter;
 }) {
   const { t } = useTranslation();
   const form = useApiKeyForm({ serverId, editing, initialService, onDone });
+  const [showServices, setShowServices] = useState(false);
+  const toggleServices = useCallback(() => setShowServices((shown) => !shown), []);
   const testLabel = form.tested ? "connections.dialog.testAgain" : "connections.dialog.test";
 
-  return (
-    <View style={styles.form}>
-      <FieldRow label={t("connections.dialog.service")}>
-        <SelectField
-          label={t("connections.dialog.service")}
-          value={form.serviceId}
-          selectedDisplay={form.serviceDisplay}
-          options={form.serviceOptions}
-          onChange={form.handleService}
-          placeholder={t("connections.dialog.service")}
-          emptyText={t("connections.dialog.service")}
-          field={false}
-          triggerTestID="add-connection-service"
-        />
-      </FieldRow>
-      <FieldRow label={t("connections.dialog.address")}>
-        <AdaptiveTextInput
-          initialValue={form.baseUrl}
-          resetKey={form.serviceId}
-          onChangeText={form.setBaseUrl}
-          placeholder="https://"
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={styles.input}
-          dataSet={CODE_SURFACE_DATASET}
-          accessibilityLabel={t("connections.dialog.address")}
-          testID="add-connection-address"
-        />
-      </FieldRow>
-      <FieldRow label={t("connections.dialog.key")}>
-        <AdaptiveTextInput
-          initialValue=""
-          onChangeText={form.setApiKey}
-          placeholder={editing?.hasKey ? t("connections.dialog.keyKept") : ""}
-          autoCapitalize="none"
-          autoCorrect={false}
-          secureTextEntry
-          style={styles.input}
-          dataSet={CODE_SURFACE_DATASET}
-          accessibilityLabel={t("connections.dialog.key")}
-          testID="add-connection-key"
-        />
-        <Text style={styles.hint}>
-          {form.secretStorage === "keyring"
-            ? t("connections.dialog.keyStored")
-            : t("connections.dialog.keyStoredInConfig")}
-        </Text>
-      </FieldRow>
-      <FieldRow label={t("connections.dialog.models")}>
-        <ModelChecklist
-          picker={form.picker}
-          status={
-            form.tested
-              ? t("connections.dialog.found", { count: form.picker.available.length })
-              : null
-          }
-          error={form.testError}
-          emptyText={t("connections.dialog.testFirst")}
-        />
-      </FieldRow>
-      {form.host ? <InfoNote text={t("connections.dialog.sendsTo", { host: form.host })} /> : null}
-      {form.saveError ? <Text style={styles.error}>{form.saveError}</Text> : null}
+  const footer = useMemo(
+    () => (
       <DialogActions
         serverId={serverId}
         editing={editing}
         onDone={onDone}
+        helpLabel={t("connections.dialog.whichServices")}
+        onHelp={toggleServices}
         secondaryLabel={form.testing ? t("connections.dialog.testing") : t(testLabel)}
         secondaryDisabled={!form.canTest || form.testing}
         onSecondary={form.handleTestPress}
@@ -428,6 +429,65 @@ function ApiKeyTab({
         primaryDisabled={!form.canSave}
         onPrimary={form.handleSavePress}
       />
+    ),
+    [editing, form, onDone, serverId, t, testLabel, toggleServices],
+  );
+  useFooter(setFooter, footer);
+
+  return (
+    <View style={styles.form}>
+      {showServices ? (
+        <Text style={styles.servicesNote}>{t("connections.dialog.servicesNote")}</Text>
+      ) : null}
+      <FieldRow label={t("connections.dialog.service")}>
+        <SelectBox
+          value={form.serviceId}
+          options={form.serviceOptions}
+          onChange={form.handleService}
+          size="field"
+          title={t("connections.dialog.service")}
+          testID="add-connection-service"
+        />
+      </FieldRow>
+      <FieldRow label={t("connections.dialog.address")}>
+        <FieldInput
+          initialValue={form.baseUrl}
+          resetKey={form.serviceId}
+          onChangeText={form.setBaseUrl}
+          placeholder="https://"
+          accessibilityLabel={t("connections.dialog.address")}
+          testID="add-connection-address"
+        />
+      </FieldRow>
+      <FieldRow label={t("connections.dialog.key")}>
+        <FieldInput
+          initialValue=""
+          onChangeText={form.setApiKey}
+          placeholder={editing?.hasKey ? t("connections.dialog.keyKept") : ""}
+          secureTextEntry
+          accessibilityLabel={t("connections.dialog.key")}
+          testID="add-connection-key"
+        />
+        <Text style={styles.hint}>
+          {form.secretStorage === "keyring"
+            ? t("connections.dialog.keyStored")
+            : t("connections.dialog.keyStoredInConfig")}
+        </Text>
+      </FieldRow>
+      <FieldRow label={t("connections.dialog.models")} tight>
+        <ModelChecklist
+          picker={form.picker}
+          status={
+            form.tested
+              ? t("connections.dialog.found", { count: form.picker.available.length })
+              : null
+          }
+          error={form.testError}
+          emptyText={t("connections.dialog.testFirst")}
+        />
+      </FieldRow>
+      {form.host ? <ReachNote host={form.host} /> : null}
+      {form.saveError ? <Text style={styles.error}>{form.saveError}</Text> : null}
     </View>
   );
 }
@@ -439,6 +499,7 @@ function LocalTab({
   editing,
   initialRuntimeId,
   onDone,
+  setFooter,
 }: {
   serverId: string;
   connections: ApiConnection[];
@@ -446,6 +507,7 @@ function LocalTab({
   editing: ApiConnection | null;
   initialRuntimeId: string | undefined;
   onDone: () => void;
+  setFooter: SetFooter;
 }) {
   const { t } = useTranslation();
   const { config, patchConfig } = useDaemonConfig(serverId);
@@ -519,12 +581,36 @@ function LocalTab({
   const primaryLabel = editing
     ? t("connections.dialog.save")
     : t("connections.dialog.addNamed", { name: runtime?.label ?? "" });
+  const hasRunning = running.length > 0;
 
-  if (running.length === 0) {
+  const footer = useMemo(
+    () => (
+      <DialogActions
+        serverId={serverId}
+        editing={editing}
+        onDone={onDone}
+        primaryLabel={hasRunning ? primaryLabel : undefined}
+        primaryDisabled={picker.selected.length === 0 || saving}
+        onPrimary={hasRunning ? handleSavePress : undefined}
+      />
+    ),
+    [
+      editing,
+      handleSavePress,
+      hasRunning,
+      onDone,
+      picker.selected.length,
+      primaryLabel,
+      saving,
+      serverId,
+    ],
+  );
+  useFooter(setFooter, footer);
+
+  if (!hasRunning) {
     return (
       <View style={styles.form}>
         <Text style={styles.hint}>{t("connections.dialog.noLocal")}</Text>
-        <DialogActions serverId={serverId} editing={editing} onDone={onDone} />
       </View>
     );
   }
@@ -532,13 +618,9 @@ function LocalTab({
   return (
     <View style={styles.form}>
       <FieldRow label={t("connections.dialog.server")}>
-        <SegmentedControl
-          options={runtimeOptions}
-          value={runtimeId}
-          onValueChange={handleRuntime}
-        />
+        <ChoiceGroup options={runtimeOptions} value={runtimeId} onChange={handleRuntime} />
       </FieldRow>
-      <FieldRow label={t("connections.dialog.models")}>
+      <FieldRow label={t("connections.dialog.models")} tight>
         <ModelChecklist
           picker={picker}
           status={t("connections.dialog.foundLocal", { count: picker.available.length })}
@@ -546,24 +628,69 @@ function LocalTab({
           emptyText={t("connections.dialog.noLocalModels")}
         />
       </FieldRow>
-      <InfoNote text={t("connections.dialog.staysLocal")} />
+      <InfoNote>
+        <Text style={styles.noteText}>{t("connections.dialog.staysLocal")}</Text>
+      </InfoNote>
       {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
-      <DialogActions
-        serverId={serverId}
-        editing={editing}
-        onDone={onDone}
-        primaryLabel={primaryLabel}
-        primaryDisabled={picker.selected.length === 0 || saving}
-        onPrimary={handleSavePress}
-      />
     </View>
   );
 }
 
-function FieldRow({ label, children }: { label: string; children: ReactNode }) {
+/** A one-line field in code type; focus shows as the accent line along its bottom edge. */
+function FieldInput({
+  initialValue,
+  resetKey,
+  onChangeText,
+  placeholder,
+  secureTextEntry,
+  accessibilityLabel,
+  testID,
+}: {
+  initialValue: string;
+  resetKey?: string;
+  onChangeText: (text: string) => void;
+  placeholder: string;
+  secureTextEntry?: boolean;
+  accessibilityLabel: string;
+  testID: string;
+}) {
+  const [focused, setFocused] = useState(false);
+  const handleFocus = useCallback(() => setFocused(true), []);
+  const handleBlur = useCallback(() => setFocused(false), []);
+  return (
+    <AdaptiveTextInput
+      initialValue={initialValue}
+      resetKey={resetKey}
+      onChangeText={onChangeText}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      placeholder={placeholder}
+      autoCapitalize="none"
+      autoCorrect={false}
+      secureTextEntry={secureTextEntry}
+      style={focused ? [styles.input, styles.inputFocused] : styles.input}
+      dataSet={CODE_SURFACE_DATASET}
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
+    />
+  );
+}
+
+function FieldRow({
+  label,
+  tight = false,
+  children,
+}: {
+  label: string;
+  /** Lines its label up with a first line of text rather than with a field. */
+  tight?: boolean;
+  children: ReactNode;
+}) {
   return (
     <View style={styles.fieldRow}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={tight ? [styles.fieldLabel, styles.fieldLabelTight] : styles.fieldLabel}>
+        {label}
+      </Text>
       <View style={styles.fieldControl}>{children}</View>
     </View>
   );
@@ -596,28 +723,31 @@ function ModelChecklist({
       .slice(0, LONG_LIST);
   }, [filter, picker.available, picker.selected, showAll]);
 
-  if (error) return <Text style={styles.error}>{error}</Text>;
-  if (picker.available.length === 0) return <Text style={styles.hint}>{emptyText}</Text>;
+  if (error) return <Text style={[styles.error, styles.statusRow]}>{error}</Text>;
+  if (picker.available.length === 0) {
+    return <Text style={[styles.hint, styles.statusRow]}>{emptyText}</Text>;
+  }
 
   return (
-    <View style={styles.checklist}>
+    <View>
       {status ? (
         <View style={styles.statusRow}>
           <ThemedSuccessCheck size={14} strokeWidth={2.5} />
-          <Text style={styles.success}>{status}</Text>
+          <Text style={styles.success} numberOfLines={1}>
+            {status}
+          </Text>
         </View>
       ) : null}
       {showAll ? (
-        <AdaptiveTextInput
-          initialValue=""
-          onChangeText={setFilter}
-          placeholder={t("connections.dialog.searchModels")}
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={styles.input}
-          dataSet={CODE_SURFACE_DATASET}
-          accessibilityLabel={t("connections.dialog.searchModels")}
-        />
+        <View style={styles.search}>
+          <FieldInput
+            initialValue=""
+            onChangeText={setFilter}
+            placeholder={t("connections.dialog.searchModels")}
+            accessibilityLabel={t("connections.dialog.searchModels")}
+            testID="add-connection-search-models"
+          />
+        </View>
       ) : null}
       {visible.map((model) => (
         <ModelCheckRow
@@ -628,9 +758,11 @@ function ModelChecklist({
         />
       ))}
       {!showAll && picker.available.length > visible.length ? (
-        <Button variant="ghost" size="sm" onPress={handleShowAll} style={styles.searchAll}>
-          {t("connections.dialog.searchAll", { count: picker.available.length })}
-        </Button>
+        <PressHighlight onPress={handleShowAll} accessibilityRole="link" style={styles.searchAll}>
+          <Text style={styles.link}>
+            {t("connections.dialog.searchAll", { count: picker.available.length })}
+          </Text>
+        </PressHighlight>
       ) : null}
     </View>
   );
@@ -664,12 +796,39 @@ function ModelCheckRow({
   );
 }
 
-function InfoNote({ text }: { text: string }) {
+function InfoNote({ children }: { children: ReactNode }) {
   return (
     <View style={styles.note}>
-      <ThemedInfo size={16} strokeWidth={2} />
-      <Text style={styles.noteText}>{text}</Text>
+      <ThemedShield size={17} strokeWidth={2} />
+      <View style={styles.noteBody}>{children}</View>
     </View>
+  );
+}
+
+/** "Adding this lets agents reach openrouter.ai. It goes on your Network list, ..." */
+function ReachNote({ host }: { host: string }) {
+  const { t } = useTranslation();
+  return (
+    <InfoNote>
+      <Text style={styles.noteText}>
+        {t("connections.dialog.reachBefore")}
+        <Text style={styles.noteHost} dataSet={CODE_SURFACE_DATASET}>
+          {host}
+        </Text>
+        {t("connections.dialog.reachAfter")}
+      </Text>
+    </InfoNote>
+  );
+}
+
+function HelpLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <PressHighlight onPress={onPress} accessibilityRole="button" style={styles.helpLink}>
+      <ThemedHelp size={15} strokeWidth={2} />
+      <Text style={styles.helpLabel} numberOfLines={1}>
+        {label}
+      </Text>
+    </PressHighlight>
   );
 }
 
@@ -677,6 +836,8 @@ function DialogActions({
   serverId,
   editing,
   onDone,
+  helpLabel,
+  onHelp,
   secondaryLabel,
   secondaryDisabled,
   onSecondary,
@@ -687,6 +848,8 @@ function DialogActions({
   serverId: string;
   editing: ApiConnection | null;
   onDone: () => void;
+  helpLabel?: string;
+  onHelp?: () => void;
   secondaryLabel?: string;
   secondaryDisabled?: boolean;
   onSecondary?: () => void;
@@ -700,6 +863,7 @@ function DialogActions({
       {editing ? (
         <RemoveConnectionButton serverId={serverId} connection={editing} onRemoved={onDone} />
       ) : null}
+      {!editing && helpLabel && onHelp ? <HelpLink label={helpLabel} onPress={onHelp} /> : null}
       <View style={styles.actionsSpacer} />
       <Button variant="secondary" onPress={onDone}>
         {t("connections.dialog.cancel")}
@@ -759,77 +923,96 @@ function RemoveConnectionButton({
 }
 
 const styles = StyleSheet.create((theme) => ({
+  // The board's dialog sits its first control 4 px under the title.
+  content: {
+    paddingTop: 4,
+    paddingBottom: 22,
+  },
   body: {
-    gap: theme.spacing[4],
+    gap: 16,
   },
   form: {
-    gap: theme.spacing[4],
+    gap: 16,
   },
   fieldRow: {
     flexDirection: { xs: "column", md: "row" },
     alignItems: { xs: "stretch", md: "flex-start" },
-    gap: theme.spacing[2],
+    gap: { xs: 6, md: 0 },
   },
   fieldLabel: {
-    width: { xs: undefined, md: 112 },
-    paddingTop: { xs: 0, md: theme.spacing[2] },
-    color: theme.colors.foreground,
-    fontSize: theme.fontSize.base,
+    width: { xs: undefined, md: 120 },
+    paddingTop: { xs: 0, md: 8 },
+    color: theme.colors.foregroundSecondary,
+    fontSize: 13,
+  },
+  fieldLabelTight: {
+    paddingTop: { xs: 0, md: 6 },
   },
   fieldControl: {
     flex: 1,
     minWidth: 0,
-    gap: theme.spacing[2],
+    gap: 6,
   },
   input: {
-    backgroundColor: theme.colors.surface2,
-    borderRadius: theme.borderRadius.lg,
+    height: 32,
+    backgroundColor: theme.colors.surfaceField,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    paddingHorizontal: theme.spacing[3],
-    paddingVertical: theme.spacing[2],
+    paddingHorizontal: 10,
     color: theme.colors.foreground,
-    fontSize: theme.fontSize.base,
+    fontSize: 12.5,
     fontFamily: theme.fontFamily.mono,
+    outlineWidth: 0,
+  },
+  inputFocused: {
+    borderBottomWidth: 2,
+    borderBottomColor: theme.colors.accent,
+  },
+  search: {
+    marginBottom: 4,
   },
   hint: {
     color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
+    fontSize: 12,
+  },
+  servicesNote: {
+    color: theme.colors.foregroundSecondary,
+    fontSize: 12.5,
+    lineHeight: 19,
   },
   error: {
     color: theme.colors.statusDanger,
-    fontSize: theme.fontSize.sm,
+    fontSize: 12.5,
   },
   success: {
+    flexShrink: 1,
     color: theme.colors.statusDotSuccess,
-    fontSize: theme.fontSize.sm,
+    fontSize: 12.5,
   },
   statusRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[2],
-    paddingTop: theme.spacing[2],
-  },
-  checklist: {
-    gap: theme.spacing[1],
+    gap: 7,
+    minHeight: 30,
   },
   checkRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing[2],
-    paddingVertical: theme.spacing[1],
+    gap: 10,
+    height: 30,
   },
   checkbox: {
     width: 18,
     height: 18,
-    borderRadius: theme.borderRadius.base,
+    borderRadius: 4,
     borderWidth: 1.5,
     borderColor: theme.colors.foregroundMuted,
   },
   checkboxChecked: {
     width: 18,
     height: 18,
-    borderRadius: theme.borderRadius.base,
+    borderRadius: 4,
     backgroundColor: theme.colors.accent,
     alignItems: "center",
     justifyContent: "center",
@@ -837,33 +1020,57 @@ const styles = StyleSheet.create((theme) => ({
   modelId: {
     flex: 1,
     color: theme.colors.foreground,
-    fontSize: theme.fontSize.sm,
+    fontSize: 12.5,
     fontFamily: theme.fontFamily.mono,
   },
   searchAll: {
     alignSelf: "flex-start",
+    paddingTop: 4,
+  },
+  link: {
+    color: theme.colors.accent,
+    fontSize: 12.5,
   },
   note: {
     flexDirection: "row",
-    gap: theme.spacing[3],
-    padding: theme.spacing[4],
-    borderRadius: theme.borderRadius.lg,
+    alignItems: "flex-start",
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface1,
+    backgroundColor: theme.colors.surfaceCard,
+  },
+  noteBody: {
+    flex: 1,
+    minWidth: 0,
   },
   noteText: {
-    flex: 1,
-    color: theme.colors.foreground,
-    fontSize: theme.fontSize.sm,
+    color: theme.colors.foregroundSecondary,
+    fontSize: 12.5,
     lineHeight: 19,
   },
-  actions: {
+  noteHost: {
+    color: theme.colors.foreground,
+    fontFamily: theme.fontFamily.mono,
+  },
+  helpLink: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
-    gap: theme.spacing[2],
-    paddingTop: theme.spacing[2],
+    gap: 6,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  helpLabel: {
+    color: theme.colors.accent,
+    fontSize: 13,
+  },
+  actions: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   actionsSpacer: {
     flex: 1,

@@ -10,6 +10,11 @@ import { useIsCompactFormFactor } from "@/constants/layout";
 import { useDaemonConfig } from "@/hooks/use-daemon-config";
 import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { useProviderSettingsStore } from "@/stores/provider-settings-store";
+import { formatPct } from "@/usage/format";
+import { usedPercent } from "@/usage/model";
+import { useUsageHostReports } from "@/usage/queries";
+import type { UsageReportEntry } from "@/usage/types";
+import { agentName } from "./agent-name";
 import { listApiConnections, type ApiConnection } from "./api-connections";
 import { AddConnectionDialog, type AddConnectionTarget } from "./add-connection-dialog";
 import { ListRow, PageHeading, PageSection, type StatusTone } from "./page-parts";
@@ -17,6 +22,9 @@ import { QuickTasksPanel } from "./quick-tasks-panel";
 import { useLocalModelRuntimes } from "./use-local-model-runtimes";
 import { useAgentInstall, type AgentInstall } from "./use-agent-install";
 import { useToast } from "@/contexts/toast-context";
+import { useStartLocalRuntime } from "@/settings-pages/use-settings-pages";
+
+type ProviderStatus = ProviderSnapshotEntry["status"];
 
 export function ConnectionsScreen({ serverId }: { serverId: string }) {
   const { t } = useTranslation();
@@ -25,6 +33,7 @@ export function ConnectionsScreen({ serverId }: { serverId: string }) {
   const { config } = useDaemonConfig(serverId);
   const localRuntimes = useLocalModelRuntimes(serverId);
   const agentInstall = useAgentInstall(serverId);
+  const usage = useUsageHostReports({ serverId });
   const [dialog, setDialog] = useState<AddConnectionTarget | null>(null);
 
   const connections = useMemo(() => listApiConnections(config), [config]);
@@ -36,6 +45,11 @@ export function ConnectionsScreen({ serverId }: { serverId: string }) {
     () => listedAgents(entries ?? [], connectionIds),
     [connectionIds, entries],
   );
+  const providerStatus = useMemo(
+    () => new Map((entries ?? []).map((entry) => [entry.provider, entry.status])),
+    [entries],
+  );
+  const keyring = (config as { secretStorage?: string } | null)?.secretStorage === "keyring";
 
   const apiKeyConnections = useMemo(
     () => connections.filter((connection) => connection.kind === "api_key"),
@@ -68,15 +82,26 @@ export function ConnectionsScreen({ serverId }: { serverId: string }) {
       />
       <View style={isCompact ? styles.columnsCompact : styles.columns}>
         <View style={styles.mainColumn}>
-          <AgentsSection serverId={serverId} agents={agents} agentInstall={agentInstall} />
-          <ApiKeysSection connections={apiKeyConnections} onOpen={setDialog} />
+          <AgentsSection
+            serverId={serverId}
+            agents={agents}
+            agentInstall={agentInstall}
+            usage={usage}
+          />
+          <ApiKeysSection
+            connections={apiKeyConnections}
+            status={providerStatus}
+            keyring={keyring}
+            onOpen={setDialog}
+          />
           <LocalModelsSection
+            serverId={serverId}
             runtimes={localRuntimes.runtimes}
             loading={localRuntimes.isLoading}
             connections={localConnections}
             onOpen={setDialog}
             agentInstall={agentInstall}
-            onInstalled={localRuntimes.refresh}
+            onChanged={localRuntimes.refresh}
           />
         </View>
         <View style={isCompact ? undefined : styles.sideColumn}>
@@ -98,7 +123,7 @@ export function ConnectionsScreen({ serverId }: { serverId: string }) {
 
 // The agents Ganger offers, in this order. Others the daemon knows (Copilot, Pi, Oh My Pi,
 // custom ones) are listed only once they are installed on this PC.
-const AGENT_ORDER = ["claude", "codex", "grok", "opencode"];
+const AGENT_ORDER = ["claude", "codex", "opencode", "gemini", "grok"];
 
 export function listedAgents(
   entries: ProviderSnapshotEntry[],
@@ -112,6 +137,42 @@ export function listedAgents(
     .filter((entry) => !connectionIds.has(entry.provider))
     .filter((entry) => AGENT_ORDER.includes(entry.provider) || entry.status !== "unavailable")
     .sort((a, b) => rank(a.provider) - rank(b.provider));
+}
+
+const WINDOW_NAME_KEYS: Record<string, string> = {
+  five_hour: "connections.agents.window.fiveHour",
+  session: "connections.agents.window.fiveHour",
+  weekly: "connections.agents.window.weekly",
+  week: "connections.agents.window.weekly",
+  seven_day: "connections.agents.window.weekly",
+  monthly: "connections.agents.window.monthly",
+  month: "connections.agents.window.monthly",
+};
+
+/** "Max plan · 62% of the 5-hour limit used": the plan and its fullest window. */
+export function planSummary(
+  report: UsageReportEntry | undefined,
+  t: TFunction,
+  locale?: string,
+): string | null {
+  if (!report) return null;
+  const available =
+    report.report.status === "available" ? report.report : report.lastSuccessful?.report;
+  if (!available) return null;
+  let fullest: { percent: number; name: string } | null = null;
+  for (const window of available.windows) {
+    const used = usedPercent(window);
+    if (used === null || (fullest && fullest.percent >= used)) continue;
+    const key = WINDOW_NAME_KEYS[window.id];
+    fullest = { percent: used, name: key ? t(key) : window.label.toLowerCase() };
+  }
+  const limit = fullest
+    ? t("connections.agents.limitUsed", {
+        percent: formatPct(fullest.percent, locale),
+        window: fullest.name,
+      })
+    : null;
+  return [available.planLabel, limit].filter(Boolean).join(" · ") || null;
 }
 
 /** What the user still has to do before Ganger can use this agent, if anything. */
@@ -128,12 +189,16 @@ function agentSetupStep(
 
 function agentStatus(
   entry: ProviderSnapshotEntry,
+  signedIn: boolean,
   t: TFunction,
 ): { tone: StatusTone; label: string } {
   if (entry.enabled === false) return { tone: "muted", label: t("connections.status.off") };
   switch (entry.status) {
     case "ready":
-      return { tone: "success", label: t("connections.status.ready") };
+      return {
+        tone: "success",
+        label: signedIn ? t("connections.status.signedIn") : t("connections.status.ready"),
+      };
     case "loading":
       return { tone: "muted", label: t("connections.status.checking") };
     case "error":
@@ -143,9 +208,11 @@ function agentStatus(
   }
 }
 
-function agentSubtitle(entry: ProviderSnapshotEntry, t: TFunction): string {
+function agentSubtitle(entry: ProviderSnapshotEntry, plan: string | null, t: TFunction): string {
   if (entry.status === "unavailable") return t("connections.agents.notInstalled");
   if (entry.status === "error" && entry.error) return entry.error;
+  if (plan) return plan;
+  if (entry.provider === "opencode") return t("connections.agents.opencode");
   const modelCount = entry.models?.length ?? 0;
   const models = modelCount > 0 ? t("connections.models", { count: modelCount }) : null;
   return [entry.description, models].filter(Boolean).join(" · ") || t("connections.agents.ready");
@@ -155,10 +222,12 @@ function AgentsSection({
   serverId,
   agents,
   agentInstall,
+  usage,
 }: {
   serverId: string;
   agents: ProviderSnapshotEntry[];
   agentInstall: AgentInstall;
+  usage: readonly UsageReportEntry[];
 }) {
   const { t } = useTranslation();
   return (
@@ -177,6 +246,7 @@ function AgentsSection({
             entry={entry}
             first={index === 0}
             agentInstall={agentInstall}
+            report={usage.find((report) => report.sourceId === entry.provider)}
           />
         ))
       )}
@@ -189,25 +259,30 @@ function AgentRow({
   entry,
   first,
   agentInstall,
+  report,
 }: {
   serverId: string;
   entry: ProviderSnapshotEntry;
   first: boolean;
   agentInstall: AgentInstall;
+  report: UsageReportEntry | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toast = useToast();
   const { refresh } = useProvidersSnapshot(serverId);
   const openProviderSettings = useProviderSettingsStore((state) => state.open);
-  const label = entry.label ?? entry.provider;
+  const label = agentName(entry);
   const busy = agentInstall.busy === entry.provider;
   const step = agentSetupStep(entry, agentInstall);
+  const plan = planSummary(report, t, i18n.resolvedLanguage);
+  // A plan report means the agent is signed in to the user's own account.
+  const signedIn = agentInstall.isSignedIn(entry.provider) === true || plan !== null;
   const status = useMemo(() => {
     if (busy) return { tone: "muted" as const, label: t("connections.status.inTerminal") };
     if (step === "sign-in")
       return { tone: "warning" as const, label: t("connections.status.notSignedIn") };
-    return agentStatus(entry, t);
-  }, [busy, entry, step, t]);
+    return agentStatus(entry, signedIn, t);
+  }, [busy, entry, signedIn, step, t]);
   const { install, signIn } = agentInstall;
   const action = useMemo(() => {
     if (busy) return null;
@@ -243,14 +318,14 @@ function AgentRow({
     t,
     toast,
   ]);
-  let subtitle = agentSubtitle(entry, t);
+  let subtitle = agentSubtitle(entry, plan, t);
   if (busy) subtitle = t("connections.agents.installInTerminal");
   else if (step === "install") subtitle = t("connections.agents.installHint");
   else if (step === "sign-in") subtitle = t("connections.agents.signInHint");
   return (
     <ListRow
       first={first}
-      letter={label.charAt(0).toUpperCase()}
+      letter={agentLetter(entry)}
       title={label}
       subtitle={subtitle}
       status={status}
@@ -260,11 +335,21 @@ function AgentRow({
   );
 }
 
+// Codex's tile carries an X, as on the boards, so it does not read as a second C beside Claude.
+function agentLetter(entry: ProviderSnapshotEntry): string {
+  if (entry.provider === "codex") return "X";
+  return agentName(entry).charAt(0).toUpperCase();
+}
+
 function ApiKeysSection({
   connections,
+  status,
+  keyring,
   onOpen,
 }: {
   connections: ApiConnection[];
+  status: Map<string, ProviderStatus>;
+  keyring: boolean;
   onOpen: (target: AddConnectionTarget) => void;
 }) {
   const { t } = useTranslation();
@@ -278,13 +363,16 @@ function ApiKeysSection({
   return (
     <PageSection
       title={t("connections.apiKeys.title")}
-      subtitle={t("connections.apiKeys.subtitle")}
+      subtitle={
+        keyring ? t("connections.apiKeys.subtitle") : t("connections.apiKeys.subtitleConfig")
+      }
       testID="connections-api-keys"
     >
       {connections.map((connection, index) => (
         <ConnectionRow
           key={connection.providerId}
           connection={connection}
+          status={status.get(connection.providerId)}
           first={index === 0}
           onOpen={onOpen}
         />
@@ -303,10 +391,12 @@ function ApiKeysSection({
 
 function ConnectionRow({
   connection,
+  status: providerStatus,
   first,
   onOpen,
 }: {
   connection: ApiConnection;
+  status: ProviderStatus | undefined;
   first: boolean;
   onOpen: (target: AddConnectionTarget) => void;
 }) {
@@ -318,10 +408,15 @@ function ConnectionRow({
     }),
     [connection.kind, connection.providerId, onOpen, t],
   );
-  const status = useMemo(
-    () => ({ tone: "success" as const, label: t("connections.status.added") }),
-    [t],
-  );
+  const status = useMemo(() => {
+    if (providerStatus === "ready") {
+      return { tone: "success" as const, label: t("connections.status.working") };
+    }
+    if (providerStatus === "error") {
+      return { tone: "danger" as const, label: t("connections.status.problem") };
+    }
+    return { tone: "muted" as const, label: t("connections.status.checking") };
+  }, [providerStatus, t]);
   return (
     <ListRow
       first={first}
@@ -349,20 +444,29 @@ function runtimeSubtitle(runtime: LocalModelRuntimePayload, t: TFunction): strin
     : `${host} · ${shown}`;
 }
 
+// Ollama's tile carries an L, as on the boards, for the local models it runs.
+function runtimeLetter(runtime: LocalModelRuntimePayload): string {
+  if (runtime.id === "ollama") return "L";
+  if (runtime.id === "lmstudio") return "S";
+  return runtime.label.charAt(0).toUpperCase();
+}
+
 function LocalModelsSection({
+  serverId,
   runtimes,
   loading,
   connections,
   onOpen,
   agentInstall,
-  onInstalled,
+  onChanged,
 }: {
+  serverId: string;
   runtimes: LocalModelRuntimePayload[] | null;
   loading: boolean;
   connections: ApiConnection[];
   onOpen: (target: AddConnectionTarget) => void;
   agentInstall: AgentInstall;
-  onInstalled: () => void;
+  onChanged: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -379,12 +483,13 @@ function LocalModelsSection({
         runtimes.map((runtime, index) => (
           <RuntimeRow
             key={runtime.id}
+            serverId={serverId}
             runtime={runtime}
             connection={connections.find((connection) => connection.baseUrl === runtime.baseUrl)}
             first={index === 0}
             onOpen={onOpen}
             agentInstall={agentInstall}
-            onInstalled={onInstalled}
+            onChanged={onChanged}
           />
         ))
       )}
@@ -393,27 +498,35 @@ function LocalModelsSection({
 }
 
 function RuntimeRow({
+  serverId,
   runtime,
   connection,
   first,
   onOpen,
   agentInstall,
-  onInstalled,
+  onChanged,
 }: {
+  serverId: string;
   runtime: LocalModelRuntimePayload;
   connection: ApiConnection | undefined;
   first: boolean;
   onOpen: (target: AddConnectionTarget) => void;
   agentInstall: AgentInstall;
-  onInstalled: () => void;
+  onChanged: () => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const {
+    supported: canStart,
+    starting: startingId,
+    run: startRuntime,
+  } = useStartLocalRuntime(serverId);
   const busy = agentInstall.busy === runtime.id;
+  const starting = startingId === runtime.id;
   const offerInstall = !runtime.installed && agentInstall.canInstall(runtime.id);
   const { install } = agentInstall;
   const action = useMemo(() => {
-    if (busy) return null;
+    if (busy || starting) return null;
     if (offerInstall) {
       return {
         label: t("connections.agents.install"),
@@ -421,7 +534,20 @@ function RuntimeRow({
         onPress: () => {
           void install(runtime.id).then((result) => {
             if (result === "failed") toast.error(t("connections.agents.installNoTerminal"));
-            else onInstalled();
+            else onChanged();
+            return null;
+          });
+        },
+      };
+    }
+    if (runtime.installed && !runtime.running && canStart) {
+      return {
+        label: t("connections.local.start"),
+        testID: `connections-local-start-${runtime.id}`,
+        onPress: () => {
+          void startRuntime(runtime.id).then((error) => {
+            if (error) toast.error(error);
+            onChanged();
             return null;
           });
         },
@@ -442,15 +568,20 @@ function RuntimeRow({
     connection,
     install,
     offerInstall,
-    onInstalled,
+    onChanged,
     onOpen,
     runtime.id,
+    runtime.installed,
     runtime.running,
+    canStart,
+    startRuntime,
+    starting,
     t,
     toast,
   ]);
   let status: { tone: StatusTone; label: string };
   if (busy) status = { tone: "muted", label: t("connections.status.inTerminal") };
+  else if (starting) status = { tone: "muted", label: t("connections.status.starting") };
   else if (runtime.running) status = { tone: "success", label: t("connections.status.running") };
   else if (runtime.installed) status = { tone: "warning", label: t("connections.status.stopped") };
   else status = { tone: "muted", label: t("connections.status.notInstalled") };
@@ -461,7 +592,7 @@ function RuntimeRow({
   return (
     <ListRow
       first={first}
-      letter={runtime.label.charAt(0).toUpperCase()}
+      letter={runtimeLetter(runtime)}
       title={runtime.label}
       subtitle={subtitle}
       status={status}
@@ -473,28 +604,27 @@ function RuntimeRow({
 
 const styles = StyleSheet.create((theme) => ({
   page: {
-    gap: theme.spacing[4],
+    gap: 16,
   },
   columns: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: theme.spacing[6],
+    gap: 24,
   },
   columnsCompact: {
-    gap: theme.spacing[6],
+    gap: 16,
   },
   mainColumn: {
     flex: 1,
     minWidth: 0,
-    gap: theme.spacing[6],
+    gap: 16,
   },
   sideColumn: {
-    width: 300,
-    paddingTop: theme.spacing[1],
+    width: 302,
   },
   empty: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
-    padding: theme.spacing[4],
+    color: theme.colors.foregroundSecondary,
+    fontSize: 12.5,
+    padding: 16,
   },
 }));

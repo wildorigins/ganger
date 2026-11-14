@@ -14,6 +14,9 @@ export const zhCN: TranslationResources = {
     modelsPicked_one: "已选 {{count}} 个模型",
     modelsPicked_other: "已选 {{count}} 个模型",
     status: {
+      starting: "正在启动...",
+      working: "正常",
+      signedIn: "已登录",
       inTerminal: "在终端中",
       notSignedIn: "未登录",
       ready: "就绪",
@@ -26,6 +29,13 @@ export const zhCN: TranslationResources = {
       stopped: "已停止",
     },
     agents: {
+      window: {
+        monthly: "每月",
+        weekly: "每周",
+        fiveHour: "5 小时",
+      },
+      limitUsed: "已用{{window}}额度的 {{percent}}",
+      opencode: "可运行下方任何模型，在线或在这台电脑上",
       install: "安装",
       installHint: "在这台电脑上安装，然后登录",
       installInTerminal: "在终端窗口中完成后关闭它",
@@ -39,15 +49,17 @@ export const zhCN: TranslationResources = {
       loading: "正在查找智能体...",
     },
     apiKeys: {
+      subtitleConfig: "任何支持 OpenAI API 的服务。密钥保存在这台电脑上的 Ganger 设置中。",
       title: "API 密钥",
-      subtitle: "任何支持 OpenAI Responses API 的服务，通过 Codex 使用。",
+      subtitle: "任何支持 OpenAI API 的服务。密钥保存在你的密钥环中。",
       customTitle: "自定义端点",
       customSubtitle: "你自己的服务器或其他提供商，按地址和密钥连接",
     },
     local: {
+      start: "启动",
       installHint: "在这台电脑上安装，然后下载一个模型",
       title: "这台电脑上的模型",
-      subtitle: "完全离线运行。提示词和代码留在这台电脑上。",
+      subtitle: "完全离线运行。没有任何内容离开这台电脑，因此不需要网络规则。",
       looking: "正在查找这台电脑上的模型服务器...",
       unavailable: "请更新主机以查找这台电脑上的模型。",
       notFound: "这台电脑上没有",
@@ -58,6 +70,8 @@ export const zhCN: TranslationResources = {
       models: "模型",
     },
     roles: {
+      pick: "选择代理",
+      workersFallback: "达到上限时改用 {{agent}}",
       reviewerHint: "来自另一个模型的第二意见",
       reviewer: "审阅者",
       workersHint: "处理每个任务",
@@ -65,13 +79,18 @@ export const zhCN: TranslationResources = {
       plannerHint: "把目标拆分成任务",
       planner: "规划者",
       title: "分工",
-      hint: "新任务的默认设置。",
+      hint: "新任务的默认设置。你可以在任何任务上更改。",
       quickTasks: "快速任务",
-      quickTasksHint: "提交信息、标题和摘要",
-      quickTasksOffline: "提交信息、标题和摘要，离线",
+      quickTasksHint: "提交信息和摘要",
+      quickTasksOffline: "提交信息和摘要，离线",
       quickTasksAutomatic: "由 Ganger 从你的智能体中挑选",
     },
     dialog: {
+      reachAfter: "。它会加入你的网络列表，你可以随时关闭。",
+      reachBefore: "添加后，代理可以访问 ",
+      servicesNote:
+        "任何具有 OpenAI 兼容 API 的服务都可用，例如 OpenRouter 或 Groq。其他服务请选择“其他服务”并输入地址。",
+      whichServices: "哪些服务可用",
       keyStoredInConfig: "未找到钥匙串，因此保存在这台电脑上的 Ganger 设置中，只有你能读取。",
       title: "添加连接",
       tabs: {
@@ -93,7 +112,6 @@ export const zhCN: TranslationResources = {
       searchAll_one: "搜索全部 {{count}} 个",
       searchAll_other: "搜索全部 {{count}} 个",
       searchModels: "搜索模型",
-      sendsTo: "使用此连接的智能体会把你的提示词和代码发送到 {{host}}。",
       staysLocal: "模型在这台电脑上运行。提示词和代码不会离开它。",
       server: "服务器",
       noLocal: "这台电脑上没有正在运行的模型服务器。请启动 Ollama 或 LM Studio 后重试。",
@@ -182,6 +200,10 @@ export const zhCN: TranslationResources = {
       title: "Ganger 自身不发送任何内容",
       body: "没有账号、没有使用跟踪、没有崩溃报告，也不检查更新。更新和其他应用一样通过 Store 获取。",
     },
+  },
+  settingsPages: {
+    updateHost: "请更新主机以更改这些设置。",
+    loading: "正在加载...",
   },
   pluginCombobox: {
     searching: "搜索中…",
