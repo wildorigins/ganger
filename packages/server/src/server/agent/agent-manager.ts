@@ -284,6 +284,11 @@ export type AgentManagerEvent =
 
 export type AgentSubscriber = (event: AgentManagerEvent) => void;
 
+export type CreateConfigPolicy = (
+  config: AgentSessionConfig,
+  options: CreateAgentOptions,
+) => AgentSessionConfig | null;
+
 export type PermissionPolicy = (
   agent: ManagedAgent,
   request: AgentPermissionRequest,
@@ -875,6 +880,7 @@ export class AgentManager {
   ) => ProviderGangerToolsPolicy | undefined;
   private appendSystemPrompt: string;
   private permissionPolicy: PermissionPolicy | null = null;
+  private createConfigPolicy: CreateConfigPolicy | null = null;
   private onAgentAttention?: AgentAttentionCallback;
   private onAgentArchived?: AgentArchivedCallback;
   private onWorkspaceStateMayHaveChanged?: (params: { cwd: string }) => void;
@@ -972,6 +978,14 @@ export class AgentManager {
    */
   setPermissionPolicy(policy: PermissionPolicy | null): void {
     this.permissionPolicy = policy;
+  }
+
+  /**
+   * Adjusts a new agent's session before it starts, such as the mode a job needs so its
+   * permission levels hold. Returning null keeps the config as given.
+   */
+  setCreateConfigPolicy(policy: CreateConfigPolicy | null): void {
+    this.createConfigPolicy = policy;
   }
 
   setAgentAttentionCallback(callback: AgentAttentionCallback): void {
@@ -1491,9 +1505,10 @@ export class AgentManager {
     options: CreateAgentOptions,
   ): Promise<ManagedAgent> {
     const resolvedAgentId = validateAgentId(agentId ?? this.idFactory(), "createAgent");
+    const effectiveConfig = this.createConfigPolicy?.(config, options) ?? config;
     return this.trackAgentRegistrationOperation(
       this.runLifecycleMutation(resolvedAgentId, () =>
-        this.createAgentInternal(config, resolvedAgentId, options),
+        this.createAgentInternal(effectiveConfig, resolvedAgentId, options),
       ),
     );
   }

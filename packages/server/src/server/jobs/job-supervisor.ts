@@ -22,6 +22,7 @@ import {
   takeFolderSnapshot,
 } from "./job-checkpoints.js";
 import { decideJobPermission } from "./job-permission-policy.js";
+import { askingModeFor, jobNeedsAsking } from "./job-modes.js";
 
 /** The short-lived agent that writes a plan; it is not a job. */
 const PLANNER_LABEL = "ganger-planner";
@@ -59,7 +60,13 @@ type JobRecord = z.infer<typeof JobRecordSchema>;
 
 type SupervisedAgentManager = Pick<
   AgentManager,
-  "subscribe" | "getAgent" | "cancelAgentRun" | "getLastAssistantMessage" | "setPermissionPolicy"
+  | "subscribe"
+  | "getAgent"
+  | "cancelAgentRun"
+  | "getLastAssistantMessage"
+  | "setPermissionPolicy"
+  | "setCreateConfigPolicy"
+  | "setAgentMode"
 >;
 
 export interface JobSupervisorOptions {
@@ -140,6 +147,9 @@ export class JobSupervisor {
   /** Tokens the running turn has reported so far, before the turn's own total arrives. */
   private readonly turnUsage = new Map<string, number>();
   private readonly notGit = new Set<string>();
+  private readonly switchingMode = new Set<string>();
+  /** Switches already tried, so a provider that refuses a mode is not asked again and again. */
+  private readonly triedModes = new Set<string>();
   private unsubscribe: (() => void) | null = null;
   private timer: NodeJS.Timeout | null = null;
 
@@ -165,6 +175,13 @@ export class JobSupervisor {
         })?.response ?? null
       );
     });
+    this.agentManager.setCreateConfigPolicy((config, options) => {
+      if (options.labels?.[PLANNER_LABEL]) return null;
+      const permissions = readJobPermissions(options.labels, this.defaults().permissions);
+      if (!jobNeedsAsking(permissions)) return null;
+      const modeId = askingModeFor(config.provider, config.modeId);
+      return modeId ? { ...config, modeId } : null;
+    });
     this.unsubscribe = this.agentManager.subscribe((event) => this.onEvent(event), {
       replayState: false,
     });
@@ -174,6 +191,7 @@ export class JobSupervisor {
 
   stop(): void {
     this.agentManager.setPermissionPolicy(null);
+    this.agentManager.setCreateConfigPolicy(null);
     this.unsubscribe?.();
     this.unsubscribe = null;
     if (this.timer) clearInterval(this.timer);
@@ -207,6 +225,10 @@ export class JobSupervisor {
   }
 
   private onEvent(event: AgentManagerEvent): void {
+    if (event.type === "agent_state") {
+      this.keepAskingMode(event.agent);
+      return;
+    }
     if (event.type !== "agent_stream") return;
     const agent = this.agentManager.getAgent(event.agentId);
     if (!agent || !isJob(agent)) return;
@@ -235,6 +257,29 @@ export class JobSupervisor {
       default:
         return;
     }
+  }
+
+  /**
+   * Moves a job's agent into the mode where it asks before acting whenever its levels need that,
+   * for instance after the user sets an action to Ask first, or the agent was started elsewhere.
+   */
+  private keepAskingMode(agent: ManagedAgent): void {
+    if (!isJob(agent) || this.switchingMode.has(agent.id)) return;
+    if (agent.lifecycle === "initializing" || agent.lifecycle === "closed") return;
+    const permissions = readJobPermissions(agent.labels, this.defaultsFor(agent.id).permissions);
+    if (!jobNeedsAsking(permissions)) return;
+    const modeId = askingModeFor(agent.provider, agent.currentModeId);
+    if (!modeId) return;
+    const attempt = `${agent.id}:${agent.currentModeId ?? ""}:${modeId}`;
+    if (this.triedModes.has(attempt)) return;
+    this.triedModes.add(attempt);
+    this.switchingMode.add(agent.id);
+    void this.agentManager
+      .setAgentMode(agent.id, modeId)
+      .catch((error) => {
+        this.logger.warn({ err: error, agentId: agent.id, modeId }, "A job's agent kept its mode");
+      })
+      .finally(() => this.switchingMode.delete(agent.id));
   }
 
   private async onTurnStarted(record: JobRecord, agent: ManagedAgent, at: Date): Promise<void> {

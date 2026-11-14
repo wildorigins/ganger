@@ -8,6 +8,7 @@ import { JOB_LABELS } from "@ganger/protocol/jobs";
 import type {
   AgentManagerEvent,
   AgentSubscriber,
+  CreateConfigPolicy,
   ManagedAgent,
   PermissionPolicy,
 } from "../agent/agent-manager.js";
@@ -31,6 +32,8 @@ function git(cwd: string, ...args: string[]): string {
 class FakeAgentManager {
   subscriber: AgentSubscriber | null = null;
   policy: PermissionPolicy | null = null;
+  createPolicy: CreateConfigPolicy | null = null;
+  readonly setMode = vi.fn(async (_agentId: string, _modeId: string) => null);
   lastMessage: string | null = "I added the reminders setting. Next I'll wire the page.";
   readonly cancel = vi.fn(async () => ({}) as never);
   constructor(readonly agent: ManagedAgent) {}
@@ -51,6 +54,15 @@ class FakeAgentManager {
   }
   setPermissionPolicy(policy: PermissionPolicy | null) {
     this.policy = policy;
+  }
+  setCreateConfigPolicy(policy: CreateConfigPolicy | null) {
+    this.createPolicy = policy;
+  }
+  setAgentMode(agentId: string, modeId: string) {
+    return this.setMode(agentId, modeId);
+  }
+  emitState() {
+    this.subscriber?.({ type: "agent_state", agent: this.agent } as AgentManagerEvent);
   }
   emit(event: AgentStreamEvent) {
     this.subscriber?.({ type: "agent_stream", agentId: this.agent.id, event } as AgentManagerEvent);
@@ -237,6 +249,38 @@ describe("JobSupervisor", () => {
     const state = await supervisor.getState("a1");
     expect(state.limits).toEqual({ minutes: 30, tokens: 100_000 });
     expect(state.permissions).toMatchObject({ run: "allowed", push: "ask" });
+  });
+
+  it("starts a job's Claude agent in Always Ask while any level is not Allowed", () => {
+    const config = { provider: "claude", cwd: repo, modeId: "auto" } as const;
+    expect(manager.createPolicy?.(config, { workspaceId: undefined })).toEqual({
+      ...config,
+      modeId: "default",
+    });
+    const allowed = Object.fromEntries(
+      ["edit", "run", "install", "commit", "push"].map((action) => [
+        JOB_LABELS.permission(action as never),
+        "allowed",
+      ]),
+    );
+    expect(manager.createPolicy?.(config, { workspaceId: undefined, labels: allowed })).toBeNull();
+    expect(
+      manager.createPolicy?.(config, {
+        workspaceId: undefined,
+        labels: { "ganger-planner": "1" },
+      }),
+    ).toBeNull();
+  });
+
+  it("moves a running agent into the asking mode once, when its levels need it", async () => {
+    Object.assign(manager.agent, { currentModeId: "auto" });
+    manager.emitState();
+    manager.emitState();
+    await vi.waitFor(() => expect(manager.setMode).toHaveBeenCalledTimes(1));
+    expect(manager.setMode).toHaveBeenCalledWith("a1", "default");
+    Object.assign(manager.agent, { currentModeId: "default" });
+    manager.emitState();
+    expect(manager.setMode).toHaveBeenCalledTimes(1);
   });
 
   it("answers permission requests from the job's levels", () => {

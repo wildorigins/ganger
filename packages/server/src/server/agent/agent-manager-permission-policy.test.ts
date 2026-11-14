@@ -57,3 +57,26 @@ test("a request the policy leaves alone waits for the user", async () => {
   await vi.waitFor(() => expect(manager.getPendingPermissions(agentId)).toHaveLength(1));
   await manager.cancelAgentRun(agentId);
 });
+
+test("a create policy sets the new agent's mode before it starts", async () => {
+  const workdir = mkdtempSync(join(tmpdir(), "agent-manager-create-policy-"));
+  onTestFinished(() => rmSync(workdir, { recursive: true, force: true }));
+  const manager = new AgentManager({
+    clients: { mock: new MockLoadTestAgentClient(logger) },
+    logger,
+  });
+  manager.setCreateConfigPolicy((config, options) =>
+    options.labels?.job ? { ...config, modeId: "approval-test" } : null,
+  );
+  const job = await manager.createAgent({ provider: "mock", cwd: workdir }, undefined, {
+    workspaceId: undefined,
+    labels: { job: "1" },
+  });
+  const other = await manager.createAgent({ provider: "mock", cwd: workdir }, undefined, {
+    workspaceId: undefined,
+  });
+  onTestFinished(() => manager.closeAgent(job.id));
+  onTestFinished(() => manager.closeAgent(other.id));
+  expect(manager.getAgent(job.id)?.currentModeId).toBe("approval-test");
+  expect(manager.getAgent(other.id)?.currentModeId).not.toBe("approval-test");
+});
