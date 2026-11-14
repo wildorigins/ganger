@@ -249,6 +249,7 @@ export const ptBR: TranslationResources = {
       tokens: "{{amount}} tokens",
       fallback: "Reserva quando {{agent}} estiver em pausa",
       wait: "Esperar",
+      note: "As mudanças valem para tarefas novas. As que já estão em andamento mantêm os limites com que começaram.",
     },
     mcp: {
       add: "Adicionar um servidor",

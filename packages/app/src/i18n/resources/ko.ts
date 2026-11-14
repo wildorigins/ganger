@@ -249,6 +249,7 @@ export const ko: TranslationResources = {
       tokens: "토큰 {{amount}}",
       fallback: "{{agent}}이(가) 멈췄을 때 대체",
       wait: "기다리기",
+      note: "변경 사항은 새 작업에 적용됩니다. 이미 실행 중인 작업은 시작할 때의 한도를 유지합니다.",
     },
     mcp: {
       add: "서버 추가",

@@ -237,6 +237,7 @@ export const zhCN: TranslationResources = {
       tokens: "{{amount}} 个令牌",
       fallback: "{{agent}} 暂停时的后备",
       wait: "等待",
+      note: "更改只对新任务生效。已在运行的任务保持开始时的限制。",
     },
     mcp: {
       add: "添加服务器",

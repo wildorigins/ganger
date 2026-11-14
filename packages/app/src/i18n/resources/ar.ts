@@ -242,6 +242,7 @@ export const ar: TranslationResources = {
       tokens: "{{amount}} رمز",
       fallback: "البديل عند إيقاف {{agent}} مؤقتًا",
       wait: "انتظار",
+      note: "تنطبق التغييرات على المهام الجديدة. تحتفظ المهام الجارية بالحدود التي بدأت بها.",
     },
     mcp: {
       add: "إضافة خادم",

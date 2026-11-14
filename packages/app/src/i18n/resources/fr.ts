@@ -252,6 +252,7 @@ export const fr: TranslationResources = {
       tokens: "{{amount}} jetons",
       fallback: "Secours quand {{agent}} est en pause",
       wait: "Attendre",
+      note: "Les changements s'appliquent aux nouvelles tâches. Les tâches en cours gardent les limites de leur départ.",
     },
     mcp: {
       add: "Ajouter un serveur",

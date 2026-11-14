@@ -243,6 +243,7 @@ export const en = {
       tokens: "{{amount}} tokens",
       fallback: "Fallback when {{agent}} is paused",
       wait: "Wait",
+      note: "Changes apply to new jobs. Jobs already running keep the limits they started with.",
     },
     mcp: {
       add: "Add a server",

@@ -253,6 +253,7 @@ export const ja: TranslationResources = {
       tokens: "{{amount}} トークン",
       fallback: "{{agent}} が一時停止中の代わり",
       wait: "待機",
+      note: "変更は新しいジョブに適用されます。実行中のジョブは開始時の上限のままです。",
     },
     mcp: {
       add: "サーバーを追加",

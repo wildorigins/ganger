@@ -251,6 +251,7 @@ export const es: TranslationResources = {
       tokens: "{{amount}} tokens",
       fallback: "Reserva cuando {{agent}} esté en pausa",
       wait: "Esperar",
+      note: "Los cambios se aplican a los trabajos nuevos. Los que ya están en marcha conservan los límites con los que empezaron.",
     },
     mcp: {
       add: "Añadir un servidor",

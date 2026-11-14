@@ -259,78 +259,81 @@ function LimitsCard({
   );
 
   return (
-    <PagePanel
-      outlined
-      title={t("settingsPages.limits.title")}
-      hint={t("settingsPages.limits.hint")}
-      headerStyle={styles.header}
-      testID="limits-card"
-    >
-      <SettingRow first label={t("settingsPages.limits.running")} testID="limits-running">
-        <SelectBox
-          value={String(defaults.maxRunningAgents)}
-          options={runningOptions}
-          onChange={handleRunning}
-          width={90}
-          title={t("settingsPages.limits.running")}
-          testID="limits-running-select"
-        />
-      </SettingRow>
-      <SettingRow
-        first={false}
-        label={t("settingsPages.limits.pause")}
-        hint={t("settingsPages.limits.pauseHint")}
-        testID="limits-pause"
+    <>
+      <PagePanel
+        outlined
+        title={t("settingsPages.limits.title")}
+        hint={t("settingsPages.limits.hint")}
+        headerStyle={styles.header}
+        testID="limits-card"
       >
-        <SelectBox
-          value={String(defaults.pausePlanAtPercent)}
-          options={pauseOptions}
-          onChange={handlePause}
-          width={90}
-          title={t("settingsPages.limits.pause")}
-          testID="limits-pause-select"
-        />
-      </SettingRow>
-      <SettingRow
-        first={false}
-        label={t("settingsPages.limits.stop")}
-        hint={t("settingsPages.limits.stopHint")}
-        testID="limits-stop"
-      >
-        <View style={styles.pair}>
+        <SettingRow first label={t("settingsPages.limits.running")} testID="limits-running">
           <SelectBox
-            value={String(defaults.limits.minutes)}
-            options={minuteOptions}
-            onChange={handleMinutes}
-            width={110}
-            title={t("settingsPages.limits.stop")}
-            testID="limits-stop-minutes"
+            value={String(defaults.maxRunningAgents)}
+            options={runningOptions}
+            onChange={handleRunning}
+            width={90}
+            title={t("settingsPages.limits.running")}
+            testID="limits-running-select"
           />
+        </SettingRow>
+        <SettingRow
+          first={false}
+          label={t("settingsPages.limits.pause")}
+          hint={t("settingsPages.limits.pauseHint")}
+          testID="limits-pause"
+        >
           <SelectBox
-            value={String(defaults.limits.tokens)}
-            options={tokenOptions}
-            onChange={handleTokens}
-            width={140}
-            title={t("settingsPages.limits.stop")}
-            testID="limits-stop-tokens"
+            value={String(defaults.pausePlanAtPercent)}
+            options={pauseOptions}
+            onChange={handlePause}
+            width={90}
+            title={t("settingsPages.limits.pause")}
+            testID="limits-pause-select"
           />
-        </View>
-      </SettingRow>
-      <SettingRow
-        first={false}
-        label={t("settingsPages.limits.fallback", { agent: workerName })}
-        testID="limits-fallback"
-      >
-        <SelectBox
-          value={defaults.fallbackProvider ?? WAIT}
-          options={fallbackOptions}
-          onChange={handleFallback}
-          width={160}
-          title={t("settingsPages.limits.fallback", { agent: workerName })}
-          testID="limits-fallback-select"
-        />
-      </SettingRow>
-    </PagePanel>
+        </SettingRow>
+        <SettingRow
+          first={false}
+          label={t("settingsPages.limits.stop")}
+          hint={t("settingsPages.limits.stopHint")}
+          testID="limits-stop"
+        >
+          <View style={styles.pair}>
+            <SelectBox
+              value={String(defaults.limits.minutes)}
+              options={minuteOptions}
+              onChange={handleMinutes}
+              width={110}
+              title={t("settingsPages.limits.stop")}
+              testID="limits-stop-minutes"
+            />
+            <SelectBox
+              value={String(defaults.limits.tokens)}
+              options={tokenOptions}
+              onChange={handleTokens}
+              width={140}
+              title={t("settingsPages.limits.stop")}
+              testID="limits-stop-tokens"
+            />
+          </View>
+        </SettingRow>
+        <SettingRow
+          first={false}
+          label={t("settingsPages.limits.fallback", { agent: workerName })}
+          testID="limits-fallback"
+        >
+          <SelectBox
+            value={defaults.fallbackProvider ?? WAIT}
+            options={fallbackOptions}
+            onChange={handleFallback}
+            width={160}
+            title={t("settingsPages.limits.fallback", { agent: workerName })}
+            testID="limits-fallback-select"
+          />
+        </SettingRow>
+      </PagePanel>
+      <Text style={styles.limitsNote}>{t("settingsPages.limits.note")}</Text>
+    </>
   );
 }
 
@@ -404,6 +407,11 @@ const styles = StyleSheet.create((theme) => ({
   note: {
     color: theme.colors.foregroundSecondary,
     fontSize: 13.5,
+  },
+  limitsNote: {
+    paddingHorizontal: 4,
+    fontSize: 12,
+    color: theme.colors.foregroundMuted,
   },
   error: {
     color: theme.colors.statusDanger,
