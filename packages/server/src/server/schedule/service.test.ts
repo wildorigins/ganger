@@ -338,6 +338,34 @@ describe("ScheduleService", () => {
     await rm(tempDir, { recursive: true, force: true });
   });
 
+  test("a run due in quiet hours waits until they end", async () => {
+    let quiet = true;
+    const service = createScheduleService({
+      gangerHome: tempDir,
+      logger: createTestLogger(),
+      agentManager: new AgentManager({ logger: createTestLogger() }),
+      agentStorage,
+      providerSnapshotManager: NO_UNATTENDED_SCHEDULE_POLICY,
+      now: () => now,
+      holdsNewJobs: () => quiet,
+      runner: async () => ({ agentId: "00000000-0000-0000-0000-000000000002", output: "ran" }),
+    });
+    const created = await service.create({
+      prompt: "Nightly tidy",
+      cadence: { type: "every", everyMs: 60_000 },
+      target: { type: "new-agent", config: { provider: "claude", cwd: tempDir } },
+    });
+
+    now = new Date("2026-01-01T00:01:00.000Z");
+    await service.tick();
+    expect((await service.inspect(created.id)).runs).toHaveLength(0);
+
+    quiet = false;
+    now = new Date("2026-01-01T00:05:00.000Z");
+    await service.tick();
+    expect((await service.inspect(created.id)).runs).toHaveLength(1);
+  });
+
   test("ticks due schedules and records run history on disk", async () => {
     const service = createScheduleService({
       gangerHome: tempDir,

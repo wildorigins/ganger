@@ -13,6 +13,7 @@ import {
 import { createWorkspaceRuntimeStore } from "./workspace-runtime-store/index.js";
 import type { PluginRegistries } from "@ganger/protocol/plugin-registry";
 import {
+  isQuietTime,
   resolveNotificationSettings,
   type NotificationSettings,
 } from "@ganger/protocol/notification-settings";
@@ -1353,6 +1354,10 @@ export async function createGangerDaemon(
     createDirectoryWorkspace: createScheduleLocalWorkspaceExternal,
     createGangerWorktreeWorkspace: createScheduleGangerWorktreeExternal,
     archiveWorkspace: archiveScheduleWorkspaceExternal,
+    holdsNewJobs: (now) => {
+      const { quietHours } = resolveNotificationSettings(daemonConfigStore.get().notifications);
+      return quietHours.holdNewJobs && isQuietTime(quietHours, now);
+    },
   });
   await scheduleService.start();
 

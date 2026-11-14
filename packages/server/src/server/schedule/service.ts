@@ -263,6 +263,8 @@ export interface ScheduleServiceOptions {
     input: ScheduleWorkspaceCreateInput,
   ) => Promise<CreateGangerWorktreeWorkflowResult>;
   archiveWorkspace: (workspaceId: string) => Promise<void>;
+  /** True while the user's quiet hours hold new jobs; due runs wait for the window to end. */
+  holdsNewJobs?: (now: Date) => boolean;
   now?: () => Date;
   runner?: (schedule: StoredSchedule, runId: string) => Promise<ScheduleExecutionResult>;
 }
@@ -281,6 +283,7 @@ export class ScheduleService {
   ) => Promise<CreateGangerWorktreeWorkflowResult>;
   private readonly archiveWorkspace: (workspaceId: string) => Promise<void>;
   private readonly now: () => Date;
+  private readonly holdsNewJobs: (now: Date) => boolean;
   private readonly runner: (
     schedule: StoredSchedule,
     runId: string,
@@ -298,6 +301,7 @@ export class ScheduleService {
     this.createGangerWorktreeWorkspace = options.createGangerWorktreeWorkspace;
     this.archiveWorkspace = options.archiveWorkspace;
     this.now = options.now ?? (() => new Date());
+    this.holdsNewJobs = options.holdsNewJobs ?? (() => false);
     this.runner = options.runner ?? ((schedule, runId) => this.executeSchedule(schedule, runId));
   }
 
@@ -570,6 +574,8 @@ export class ScheduleService {
 
   async tick(): Promise<void> {
     const now = this.now();
+    // A run that falls in quiet hours stays due, so the first tick after them starts it.
+    if (this.holdsNewJobs(now)) return;
     const schedules = await this.store.list();
     for (const schedule of schedules) {
       if (schedule.status !== "active" || !schedule.nextRunAt) {
