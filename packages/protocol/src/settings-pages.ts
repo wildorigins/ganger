@@ -68,6 +68,12 @@ export const MCP_SERVER_ROLES = ["planner", "worker", "reviewer"] as const;
 export const McpServerRoleSchema = z.enum(MCP_SERVER_ROLES);
 export type McpServerRole = z.infer<typeof McpServerRoleSchema>;
 
+const OnlineMcpTransportFields = {
+  url: z.string().trim().url(),
+  headers: z.record(z.string(), z.string()).default({}),
+};
+
+// One literal per option: the generated wire validators match a discriminator by literal only.
 export const UserMcpServerTransportSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("stdio"),
@@ -75,11 +81,8 @@ export const UserMcpServerTransportSchema = z.discriminatedUnion("type", [
     args: z.array(z.string()).default([]),
     env: z.record(z.string(), z.string()).default({}),
   }),
-  z.object({
-    type: z.enum(["http", "sse"]),
-    url: z.string().trim().url(),
-    headers: z.record(z.string(), z.string()).default({}),
-  }),
+  z.object({ type: z.literal("http"), ...OnlineMcpTransportFields }),
+  z.object({ type: z.literal("sse"), ...OnlineMcpTransportFields }),
 ]);
 export type UserMcpServerTransport = z.infer<typeof UserMcpServerTransportSchema>;
 
