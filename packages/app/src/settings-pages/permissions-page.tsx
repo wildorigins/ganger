@@ -18,6 +18,7 @@ import {
 } from "@/connections/page-parts";
 import { jobRolesQueryKey } from "@/connections/quick-tasks-panel";
 import { useFetchQuery } from "@/data/query";
+import { useEgress } from "@/network/use-egress";
 import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { useHostFeature } from "@/runtime/host-features";
 import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-runtime";
@@ -63,7 +64,11 @@ export function PermissionsPage({ serverId }: { serverId: string }) {
       {controls.settings ? (
         <PageColumns>
           <PageColumn flex={1.3}>
-            <PermissionsCard controls={controls} defaults={controls.settings.jobDefaults} />
+            <PermissionsCard
+              serverId={serverId}
+              controls={controls}
+              defaults={controls.settings.jobDefaults}
+            />
           </PageColumn>
           <PageColumn>
             <LimitsCard
@@ -82,9 +87,11 @@ export function PermissionsPage({ serverId }: { serverId: string }) {
 }
 
 function PermissionsCard({
+  serverId,
   controls,
   defaults,
 }: {
+  serverId: string;
   controls: SettingsPagesControls;
   defaults: JobDefaultsSettings;
 }) {
@@ -98,6 +105,10 @@ function PermissionsCard({
     [t],
   );
   const { save } = controls;
+  // The sandbox that blocks the network also keeps agents to the job folder; without it, say so.
+  const { egress } = useEgress(serverId);
+  const enforcement = egress?.enforcement ?? null;
+  const blocked = enforcement?.enforced === true;
   return (
     <PagePanel
       outlined
@@ -119,13 +130,19 @@ function PermissionsCard({
       <SettingRow
         first={false}
         label={t("settingsPages.permissions.outside")}
-        hint={t("settingsPages.permissions.outsideHint")}
+        hint={
+          blocked || !enforcement?.reason
+            ? t("settingsPages.permissions.outsideHint")
+            : enforcement.reason
+        }
         testID="permissions-outside"
       >
         <View style={styles.fixed}>
           <ThemedLock size={13} strokeWidth={2} />
           <Text style={styles.fixedLabel} numberOfLines={1}>
-            {t("settingsPages.permissions.alwaysAsks")}
+            {blocked
+              ? t("settingsPages.permissions.alwaysBlocked")
+              : t("settingsPages.permissions.notBlocked")}
           </Text>
         </View>
       </SettingRow>

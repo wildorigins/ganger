@@ -229,7 +229,8 @@ export const ptBR: TranslationResources = {
       pushHint: "Você faz isso pela Revisão",
       outside: "Mexer em qualquer coisa fora da pasta do trabalho",
       outsideHint: "Seus outros projetos e sua pasta pessoal",
-      alwaysAsks: "Sempre pergunta a você",
+      alwaysBlocked: "Sempre bloqueado",
+      notBlocked: "Não bloqueado aqui",
       allow: "Permitir",
       ask: "Perguntar",
       never: "Nunca",
@@ -262,7 +263,9 @@ export const ptBR: TranslationResources = {
       online: "Online",
       toggle: "Ativar ou desativar {{name}}",
       edit: "Editar {{name}}",
-      note: "Servidores online entram na sua lista de Rede quando você os ativa. Servidores neste PC iniciam na pasta do trabalho que os usa. Os que você configurou no Claude Code ou no Codex continuam funcionando.",
+      note: "Servidores online entram na sua lista de Rede quando você os ativa. Servidores neste PC só veem a pasta do trabalho que os usa. Os que você configurou no Claude Code ou no Codex continuam funcionando.",
+      noteUnsandboxed:
+        "Servidores online entram na sua lista de Rede quando você os ativa. Este sistema não consegue limitar os servidores neste PC à pasta do trabalho, porque o Bubblewrap não consegue criar um ambiente isolado aqui. Os que você configurou no Claude Code ou no Codex continuam funcionando.",
       roles: {
         planner: "Planejador",
         workers: "Executores",

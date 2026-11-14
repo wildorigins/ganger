@@ -231,7 +231,8 @@ export const es: TranslationResources = {
       pushHint: "Lo haces tú desde Revisión",
       outside: "Tocar cualquier cosa fuera de la carpeta del trabajo",
       outsideHint: "Tus otros proyectos y tu carpeta personal",
-      alwaysAsks: "Siempre te pregunta",
+      alwaysBlocked: "Siempre bloqueado",
+      notBlocked: "No se bloquea aquí",
       allow: "Permitir",
       ask: "Preguntar",
       never: "Nunca",
@@ -264,7 +265,9 @@ export const es: TranslationResources = {
       online: "En línea",
       toggle: "Activar o desactivar {{name}}",
       edit: "Editar {{name}}",
-      note: "Los servidores en línea se añaden a tu lista de Red al activarlos. Los servidores en este PC arrancan en la carpeta del trabajo que los usa. Los que configuraste tú en Claude Code o Codex siguen funcionando.",
+      note: "Los servidores en línea se añaden a tu lista de Red al activarlos. Los servidores en este PC solo ven la carpeta del trabajo que los usa. Los que configuraste tú en Claude Code o Codex siguen funcionando.",
+      noteUnsandboxed:
+        "Los servidores en línea se añaden a tu lista de Red al activarlos. Este sistema no puede limitar los servidores en este PC a la carpeta del trabajo, porque Bubblewrap no puede crear un entorno aislado aquí. Los que configuraste tú en Claude Code o Codex siguen funcionando.",
       roles: {
         planner: "Planificador",
         workers: "Trabajadores",

@@ -233,7 +233,8 @@ export const ja: TranslationResources = {
       pushHint: "これはレビューから自分で行います",
       outside: "ジョブフォルダーの外にあるものに触れる",
       outsideHint: "ほかのプロジェクトとホームフォルダー",
-      alwaysAsks: "必ず確認します",
+      alwaysBlocked: "常にブロック",
+      notBlocked: "ここではブロックされません",
       allow: "許可",
       ask: "先に確認",
       never: "しない",
@@ -266,7 +267,9 @@ export const ja: TranslationResources = {
       online: "オンライン",
       toggle: "{{name}} のオンとオフ",
       edit: "{{name}} を編集",
-      note: "オンラインのサーバーはオンにするとネットワークの一覧に追加されます。この PC のサーバーは、使うジョブのフォルダーで起動します。Claude Code や Codex で自分で設定したサーバーもそのまま使えます。",
+      note: "オンラインのサーバーはオンにするとネットワークの一覧に追加されます。この PC のサーバーは、使うジョブのフォルダーしか見えません。Claude Code や Codex で自分で設定したサーバーもそのまま使えます。",
+      noteUnsandboxed:
+        "オンラインのサーバーはオンにするとネットワークの一覧に追加されます。このシステムでは Bubblewrap がサンドボックスを作れないため、この PC のサーバーをジョブのフォルダーに限定できません。Claude Code や Codex で自分で設定したサーバーもそのまま使えます。",
       roles: {
         planner: "プランナー",
         workers: "ワーカー",

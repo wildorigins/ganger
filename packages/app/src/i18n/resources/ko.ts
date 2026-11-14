@@ -229,7 +229,8 @@ export const ko: TranslationResources = {
       pushHint: "검토에서 직접 합니다",
       outside: "작업 폴더 밖의 항목 건드리기",
       outsideHint: "다른 프로젝트와 홈 폴더",
-      alwaysAsks: "항상 묻습니다",
+      alwaysBlocked: "항상 차단",
+      notBlocked: "여기서는 차단되지 않음",
       allow: "허용",
       ask: "먼저 묻기",
       never: "안 함",
@@ -262,7 +263,9 @@ export const ko: TranslationResources = {
       online: "온라인",
       toggle: "{{name}} 켜기 또는 끄기",
       edit: "{{name}} 편집",
-      note: "온라인 서버는 켜면 네트워크 목록에 추가됩니다. 이 PC의 서버는 사용하는 작업의 폴더에서 시작합니다. Claude Code나 Codex에서 직접 설정한 서버도 계속 작동합니다.",
+      note: "온라인 서버는 켜면 네트워크 목록에 추가됩니다. 이 PC의 서버는 사용하는 작업의 폴더만 봅니다. Claude Code나 Codex에서 직접 설정한 서버도 계속 작동합니다.",
+      noteUnsandboxed:
+        "온라인 서버는 켜면 네트워크 목록에 추가됩니다. 이 시스템에서는 Bubblewrap이 샌드박스를 만들 수 없어 이 PC의 서버를 작업 폴더로 제한할 수 없습니다. Claude Code나 Codex에서 직접 설정한 서버도 계속 작동합니다.",
       roles: {
         planner: "플래너",
         workers: "작업자",

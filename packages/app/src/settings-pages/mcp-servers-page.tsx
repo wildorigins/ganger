@@ -7,6 +7,7 @@ import type { McpServerRole, UserMcpServer } from "@ganger/protocol/settings-pag
 import { Switch } from "@/components/ui/switch";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { LetterTile, PageHeading } from "@/connections/page-parts";
+import { useEgress } from "@/network/use-egress";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { WEIGHT_MEDIUM, WEIGHT_SEMIBOLD } from "@/shell/frame-type";
 import { McpServerDialog } from "./mcp-server-dialog";
@@ -25,6 +26,8 @@ type DialogTarget = { mode: "add" } | { mode: "edit"; name: string };
 export function McpServersPage({ serverId }: { serverId: string }) {
   const { t } = useTranslation();
   const controls = useSettingsPages(serverId);
+  const { egress } = useEgress(serverId);
+  const sandboxed = egress?.enforcement.enforced === true;
   const [dialog, setDialog] = useState<DialogTarget | null>(null);
   const addAction = useMemo(
     () => ({
@@ -94,7 +97,9 @@ export function McpServersPage({ serverId }: { serverId: string }) {
       {controls.saveError ? <Text style={styles.error}>{controls.saveError}</Text> : null}
       <View style={styles.note}>
         <ThemedShield size={17} strokeWidth={2} />
-        <Text style={styles.noteText}>{t("settingsPages.mcp.note")}</Text>
+        <Text style={styles.noteText}>
+          {sandboxed ? t("settingsPages.mcp.note") : t("settingsPages.mcp.noteUnsandboxed")}
+        </Text>
       </View>
       {dialog && servers ? (
         <McpServerDialog

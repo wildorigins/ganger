@@ -217,7 +217,8 @@ export const zhCN: TranslationResources = {
       pushHint: "你在审查中自己完成",
       outside: "改动任务文件夹之外的任何内容",
       outsideHint: "你的其他项目和主文件夹",
-      alwaysAsks: "始终先问你",
+      alwaysBlocked: "始终阻止",
+      notBlocked: "此处未阻止",
       allow: "允许",
       ask: "先询问",
       never: "从不",
@@ -250,7 +251,9 @@ export const zhCN: TranslationResources = {
       online: "在线",
       toggle: "开启或关闭 {{name}}",
       edit: "编辑 {{name}}",
-      note: "在线服务器开启后会加入你的网络列表。这台电脑上的服务器会在使用它的任务文件夹中启动。你自己在 Claude Code 或 Codex 中设置的服务器也会继续工作。",
+      note: "在线服务器开启后会加入你的网络列表。这台电脑上的服务器只能看到使用它的任务文件夹。你自己在 Claude Code 或 Codex 中设置的服务器也会继续工作。",
+      noteUnsandboxed:
+        "在线服务器开启后会加入你的网络列表。由于 Bubblewrap 无法在这里创建沙盒，这个系统无法把这台电脑上的服务器限制在任务文件夹内。你自己在 Claude Code 或 Codex 中设置的服务器也会继续工作。",
       roles: {
         planner: "规划者",
         workers: "执行者",

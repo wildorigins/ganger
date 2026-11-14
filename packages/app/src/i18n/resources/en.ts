@@ -223,7 +223,8 @@ export const en = {
       pushHint: "You do this from Review",
       outside: "Touch anything outside the job folder",
       outsideHint: "Your other projects and home folder",
-      alwaysAsks: "Always asks you",
+      alwaysBlocked: "Always blocked",
+      notBlocked: "Not blocked here",
       allow: "Allow",
       ask: "Ask first",
       never: "Never",
@@ -256,7 +257,9 @@ export const en = {
       online: "Online",
       toggle: "Turn {{name}} on or off",
       edit: "Edit {{name}}",
-      note: "Online servers go on your Network list when you turn them on. Servers on this PC start in the folder of the job using them. Servers you set up in Claude Code or Codex yourself keep working too.",
+      note: "Online servers go on your Network list when you turn them on. Servers on this PC only see the folder of the job using them. Servers you set up in Claude Code or Codex yourself keep working too.",
+      noteUnsandboxed:
+        "Online servers go on your Network list when you turn them on. This system cannot keep servers on this PC to the job's folder, because Bubblewrap cannot make a sandbox here. Servers you set up in Claude Code or Codex yourself keep working too.",
       roles: {
         planner: "Planner",
         workers: "Workers",

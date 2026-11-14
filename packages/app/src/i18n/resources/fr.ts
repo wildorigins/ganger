@@ -232,7 +232,8 @@ export const fr: TranslationResources = {
       pushHint: "Vous le faites depuis Relecture",
       outside: "Toucher à quoi que ce soit hors du dossier de la tâche",
       outsideHint: "Vos autres projets et votre dossier personnel",
-      alwaysAsks: "Vous demande toujours",
+      alwaysBlocked: "Toujours bloqué",
+      notBlocked: "Pas bloqué ici",
       allow: "Autoriser",
       ask: "Demander",
       never: "Jamais",
@@ -265,7 +266,9 @@ export const fr: TranslationResources = {
       online: "En ligne",
       toggle: "Activer ou désactiver {{name}}",
       edit: "Modifier {{name}}",
-      note: "Les serveurs en ligne rejoignent votre liste Réseau quand vous les activez. Les serveurs sur ce PC démarrent dans le dossier de la tâche qui les utilise. Ceux que vous avez configurés vous-même dans Claude Code ou Codex continuent de fonctionner.",
+      note: "Les serveurs en ligne rejoignent votre liste Réseau quand vous les activez. Les serveurs sur ce PC ne voient que le dossier de la tâche qui les utilise. Ceux que vous avez configurés vous-même dans Claude Code ou Codex continuent de fonctionner.",
+      noteUnsandboxed:
+        "Les serveurs en ligne rejoignent votre liste Réseau quand vous les activez. Ce système ne peut pas limiter les serveurs sur ce PC au dossier de la tâche, car Bubblewrap ne peut pas créer de bac à sable ici. Ceux que vous avez configurés vous-même dans Claude Code ou Codex continuent de fonctionner.",
       roles: {
         planner: "Planificateur",
         workers: "Exécutants",
