@@ -13,6 +13,10 @@ import { loadPersistedConfig } from "./persisted-config.js";
 import { readSpeechSettings } from "./speech/speech-settings.js";
 import type { PersistedConfig } from "./persisted-config.js";
 import type { MutableDaemonConfig } from "@ganger/protocol/messages";
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  resolveNotificationSettings,
+} from "@ganger/protocol/notification-settings";
 
 function usageEnabled(persisted: PersistedConfig): boolean {
   return persisted.daemon?.usage?.enabled === true;
@@ -100,6 +104,33 @@ describe("DaemonConfigStore", () => {
     for (const dir of tempDirs) {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  test("notification settings patch one value at a time and survive a restart", async () => {
+    const gangerHome = mkdtempSync(path.join(tmpdir(), "ganger-daemon-config-store-"));
+    tempDirs.push(gangerHome);
+    const store = new DaemonConfigStore(gangerHome, {
+      mcp: { injectIntoAgents: false },
+      browserTools: { enabled: false },
+      providers: {},
+      metadataGeneration: { providers: [] },
+      autoArchiveAfterMerge: false,
+      enableTerminalAgentHooks: false,
+      appendSystemPrompt: "",
+      notifications: resolveNotificationSettings(undefined),
+    });
+
+    await store.patch({ notifications: { quietHours: { enabled: true, to: "07:30" } } });
+    await store.patch({ notifications: { jobMerged: true } });
+
+    const expected = {
+      ...DEFAULT_NOTIFICATION_SETTINGS,
+      jobMerged: true,
+      quietHours: { ...DEFAULT_NOTIFICATION_SETTINGS.quietHours, enabled: true, to: "07:30" },
+    };
+    expect(store.get().notifications).toEqual(expected);
+    expect(loadPersistedConfig(gangerHome).daemon?.notifications).toEqual(expected);
+    expect(loadConfig(gangerHome, { env: {} }).notifications).toEqual(expected);
   });
 
   test("patch round-trips agent profiles through the strictly-parsed persisted config", async () => {

@@ -21,6 +21,7 @@ import {
 import { AgentProfileSchema, AgentSkillSelectionSchema } from "@ganger/protocol/agent-profile";
 import { PluginIdSchema, PluginSourceSchema } from "@ganger/protocol/plugin-config";
 import { TerminalProfileSchema } from "@ganger/protocol/terminal-profile";
+import { NotificationSettingsWireSchema } from "@ganger/protocol/notification-settings";
 import { GangerServicePortAllocationSchema } from "@ganger/protocol/ganger-config-schema";
 
 export const LogLevelSchema = z.enum(["trace", "debug", "info", "warn", "error", "fatal"]);
@@ -308,6 +309,7 @@ export const PersistedConfigSchema = z
           .optional(),
         autoArchiveAfterMerge: z.boolean().optional(),
         enableTerminalAgentHooks: z.boolean().optional(),
+        notifications: NotificationSettingsWireSchema.strict().optional(),
         appendSystemPrompt: z.string().optional(),
         terminalProfiles: z.array(TerminalProfileSchema).optional(),
         agentProfiles: z.array(AgentProfileSchema).optional(),
