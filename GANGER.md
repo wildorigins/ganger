@@ -4,7 +4,7 @@ Ganger is Wild Origins' app for running AI coding agents on Wild OS. It started 
 
 The rule: **Ganger makes no network calls of its own.** The only traffic is what the user's agents need (for example Claude Code to Anthropic, Codex to OpenAI, git to GitHub) and what the user explicitly asks for, and every address is on a list the user controls.
 
-Design: section 19 of the WildOS Desktop canvas (boards 19.1 to 19.7).
+Design: section 19 of the WildOS Desktop canvas (boards 19.1 to 19.22).
 
 ## How it differs from where it started
 
@@ -33,6 +33,6 @@ API keys: kept in the system keyring (`@napi-rs/keyring`: Secret Service on Linu
 2. Model lists: when the app connects, the daemon starts the provider CLIs to list models; those CLIs talk to their vendors. Decide whether that should wait for first use.
 3. The this-PC rule trusts the socket's address. A reverse proxy or tunnel running on the same PC (nginx, Caddy, `tailscale serve`, `cloudflared`) makes outside traffic look local and gets past it. Docker's published port has the opposite problem: requests arrive from Docker's network and are refused. Decide how both should work.
 
-## Then the product
+## The interface
 
-Build the new interface from the canvas boards, in this order: Board, Planner, Job view, Connections, Network, light mode.
+The interface follows the boards.

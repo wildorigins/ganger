@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description    = 'Shapes and paints terminal frames on the terminal cell grid'
   s.license        = 'Apache-2.0'
   s.author         = 'Ganger'
-  s.homepage       = 'https://ganger.sh'
+  s.homepage       = 'https://github.com/wildorigins/ganger'
   s.platforms      = { :ios => '15.1' }
   s.swift_version  = '5.4'
   s.source         = { :path => '.' }

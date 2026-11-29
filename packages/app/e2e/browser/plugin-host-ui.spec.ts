@@ -110,7 +110,7 @@ async function expectPluginMarkdown(page: Page): Promise<void> {
   await expect(page.getByText("Checks passed.", { exact: false })).toBeVisible();
   await expect(page.getByRole("link", { name: "Documentation", exact: true })).toHaveAttribute(
     "href",
-    "https://ganger.sh/docs/plugins",
+    "https://example.com/docs/plugins",
   );
 }
 

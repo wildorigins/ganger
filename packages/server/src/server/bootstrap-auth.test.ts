@@ -125,7 +125,7 @@ describe("daemon bearer auth", () => {
     try {
       const preflight = await fetch(`http://127.0.0.1:${daemonHandle.port}/api/files/download`, {
         method: "OPTIONS",
-        headers: { Origin: "https://app.ganger.sh" },
+        headers: { Origin: "https://app.example.com" },
       });
       expect(preflight.status).toBe(204);
 
@@ -184,7 +184,9 @@ describe("daemon bearer auth", () => {
   });
 
   test("accepts hello password and local credential and reports the negotiated protocol", async () => {
-    const daemonHandle = await createTestGangerDaemon({ auth: { password: CORRECT_PASSWORD_HASH } });
+    const daemonHandle = await createTestGangerDaemon({
+      auth: { password: CORRECT_PASSWORD_HASH },
+    });
     try {
       const token = (
         await readFile(join(daemonHandle.gangerHome, "local-credential"), "utf8")
@@ -229,7 +231,9 @@ describe("daemon bearer auth", () => {
   });
 
   test("uses the per-run credential in memory after the file changes", async () => {
-    const daemonHandle = await createTestGangerDaemon({ auth: { password: CORRECT_PASSWORD_HASH } });
+    const daemonHandle = await createTestGangerDaemon({
+      auth: { password: CORRECT_PASSWORD_HASH },
+    });
     try {
       const path = join(daemonHandle.gangerHome, "local-credential");
       const token = (await readFile(path, "utf8")).trim();
@@ -258,9 +262,14 @@ describe("daemon bearer auth", () => {
   });
 
   test("a desktop-style client connects to its password-protected local daemon without a saved password", async () => {
-    const daemonHandle = await createTestGangerDaemon({ auth: { password: CORRECT_PASSWORD_HASH } });
+    const daemonHandle = await createTestGangerDaemon({
+      auth: { password: CORRECT_PASSWORD_HASH },
+    });
     const target = `127.0.0.1:${daemonHandle.port}`;
-    await writeFile(join(daemonHandle.gangerHome, "ganger.pid"), JSON.stringify({ listen: target }));
+    await writeFile(
+      join(daemonHandle.gangerHome, "ganger.pid"),
+      JSON.stringify({ listen: target }),
+    );
     const client = new DaemonClient({
       url: `ws://${target}/ws`,
       clientId: "desktop-managed-test",
@@ -281,7 +290,9 @@ describe("daemon bearer auth", () => {
   });
 
   test("rejects a wrong hello password with a protocol frame before close", async () => {
-    const daemonHandle = await createTestGangerDaemon({ auth: { password: CORRECT_PASSWORD_HASH } });
+    const daemonHandle = await createTestGangerDaemon({
+      auth: { password: CORRECT_PASSWORD_HASH },
+    });
     try {
       const { ws } = await connectWebSocket({ port: daemonHandle.port });
       const frames: unknown[] = [];
@@ -308,7 +319,9 @@ describe("daemon bearer auth", () => {
   });
 
   test("surfaces a typed auth reason from a real client with the wrong password", async () => {
-    const daemonHandle = await createTestGangerDaemon({ auth: { password: CORRECT_PASSWORD_HASH } });
+    const daemonHandle = await createTestGangerDaemon({
+      auth: { password: CORRECT_PASSWORD_HASH },
+    });
     const client = new DaemonClient({
       url: `ws://127.0.0.1:${daemonHandle.port}/ws`,
       clientId: "typed-wrong-password",
@@ -353,7 +366,9 @@ describe("daemon bearer auth", () => {
   });
 
   test("ignores a proxy Basic header and admits the hello password", async () => {
-    const daemonHandle = await createTestGangerDaemon({ auth: { password: CORRECT_PASSWORD_HASH } });
+    const daemonHandle = await createTestGangerDaemon({
+      auth: { password: CORRECT_PASSWORD_HASH },
+    });
     try {
       const ws = new WebSocket(`ws://127.0.0.1:${daemonHandle.port}/ws`, undefined, {
         headers: { Authorization: "Basic proxy-credential" },
@@ -385,7 +400,9 @@ describe("daemon bearer auth", () => {
   });
 
   test("sends password_required to a capable client without a credential", async () => {
-    const daemonHandle = await createTestGangerDaemon({ auth: { password: CORRECT_PASSWORD_HASH } });
+    const daemonHandle = await createTestGangerDaemon({
+      auth: { password: CORRECT_PASSWORD_HASH },
+    });
     try {
       const { ws } = await connectWebSocket({ port: daemonHandle.port });
       const frames: unknown[] = [];
@@ -412,7 +429,9 @@ describe("daemon bearer auth", () => {
   });
 
   test("closes a pre-hello ping without sending server data", async () => {
-    const daemonHandle = await createTestGangerDaemon({ auth: { password: CORRECT_PASSWORD_HASH } });
+    const daemonHandle = await createTestGangerDaemon({
+      auth: { password: CORRECT_PASSWORD_HASH },
+    });
     try {
       const { ws } = await connectWebSocket({ port: daemonHandle.port });
       const frames: unknown[] = [];

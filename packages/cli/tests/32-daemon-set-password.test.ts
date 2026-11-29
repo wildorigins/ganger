@@ -40,7 +40,7 @@ try {
           daemon: {
             listen: "127.0.0.1:9999",
           },
-          app: { baseUrl: "https://app.ganger.sh" },
+          app: { baseUrl: "https://app.example.com" },
         },
         null,
         2,

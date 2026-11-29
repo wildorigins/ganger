@@ -2,19 +2,22 @@
   "name": "ganger",
   "version": "0.16.0-beta.2",
   "private": true,
-  "description": "Ganger: voice-controlled development environment for local AI coding agents",
+  "description": "Run AI coding agents on your own PC",
   "keywords": [
-    "development",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "coding-agents",
+    "linux",
     "mcp",
-    "openai",
-    "voice",
-    "voice-assistant"
+    "privacy",
+    "self-hosted",
+    "wild-os"
   ],
-  "homepage": "https://ganger.sh",
+  "homepage": "https://github.com/wildorigins/ganger",
   "license": "Apache-2.0",
   "author": {
-    "name": "Mohamed Boudra",
-    "email": "hello@moboudra.com"
+    "name": "Wild Origins"
   },
   "repository": {
     "type": "git",

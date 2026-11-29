@@ -37,7 +37,7 @@ const LEGACY_PLUGIN = {
 };
 const LEGACY_INDEX = {
   schemaVersion: 1,
-  registry: { name: "Ganger", url: "https://plugins.ganger.sh" },
+  registry: { name: "Ganger", url: "https://plugins.example.com" },
   categories: [{ slug: "themes", label: "Themes" }],
   plugins: [LEGACY_PLUGIN],
   featured: [],

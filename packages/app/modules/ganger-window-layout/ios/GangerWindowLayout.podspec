@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description = 'Publishes system bar and division geometry'
   s.license = 'Apache-2.0'
   s.author = 'Ganger'
-  s.homepage = 'https://ganger.sh'
+  s.homepage = 'https://github.com/wildorigins/ganger'
   s.platforms = { :ios => '16.4' }
   s.swift_version = '5.4'
   s.source = { :path => '.' }

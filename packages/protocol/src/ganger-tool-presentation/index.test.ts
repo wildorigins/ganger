@@ -33,7 +33,7 @@ describe("Ganger tool display", () => {
     ["start_workspace_script", { scriptName: "web" }, "Start script", "web"],
     ["send_terminal_keys", { terminalId: "t1", keys: "npm test" }, "Send keys", "npm test"],
     ["create_schedule", { prompt: "Check CI", cron: "0 9 * * 1" }, "Create schedule", "0 9 * * 1"],
-    ["browser_navigate", { url: "https://ganger.sh" }, "Navigate", "https://ganger.sh"],
+    ["browser_navigate", { url: "https://example.com" }, "Navigate", "https://example.com"],
     [
       "browser_upload",
       { ref: "@e1", filePaths: ["/a.png", "/b.png"] },
@@ -50,7 +50,11 @@ describe("Ganger tool display", () => {
   });
 
   it("recognizes every Ganger namespace format", () => {
-    for (const name of ["mcp__ganger__kill_agent", "ganger.kill_agent", "ganger_remote.kill_agent"]) {
+    for (const name of [
+      "mcp__ganger__kill_agent",
+      "ganger.kill_agent",
+      "ganger_remote.kill_agent",
+    ]) {
       expect(display(name, { agentId: "agt_1" })?.displayName).toBe("Kill agent");
     }
   });
@@ -77,7 +81,11 @@ describe("Ganger tool display", () => {
       }),
     ).toBe("agt_1");
     expect(
-      getGangerToolTargetAgentId("Bash", { type: "unknown", input: { agentId: "x" }, output: null }),
+      getGangerToolTargetAgentId("Bash", {
+        type: "unknown",
+        input: { agentId: "x" },
+        output: null,
+      }),
     ).toBeNull();
   });
 

@@ -61,11 +61,11 @@ describe("createMarkdownParser", () => {
   });
 
   it("linkifies bare URLs only when asked", () => {
-    expect(createMarkdownParser({ linkify: true }).render("see https://ganger.sh now")).toContain(
-      'href="https://ganger.sh"',
+    expect(createMarkdownParser({ linkify: true }).render("see https://example.com now")).toContain(
+      'href="https://example.com"',
     );
     expect(
-      createMarkdownParser({ linkify: false }).render("see https://ganger.sh now"),
+      createMarkdownParser({ linkify: false }).render("see https://example.com now"),
     ).not.toContain("href");
   });
 });

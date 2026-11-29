@@ -685,7 +685,6 @@ describe("PersistedConfigSchema voice mode config", () => {
 });
 
 describe("loadPersistedConfig", () => {
-
   test("accepts the documented config schema marker", () => {
     const home = createTempHome();
     const configPath = path.join(home, "config.json");
@@ -694,7 +693,7 @@ describe("loadPersistedConfig", () => {
         configPath,
         `${JSON.stringify(
           {
-            $schema: "https://ganger.sh/schemas/ganger.config.v1.json",
+            $schema: "https://example.com/schemas/ganger.config.v1.json",
             version: 1,
             daemon: {
               listen: "127.0.0.1:6767",

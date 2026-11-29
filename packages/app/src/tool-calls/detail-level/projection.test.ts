@@ -311,7 +311,7 @@ describe("tool call detail-level projection", () => {
         { type: "unknown", input: null, output: null },
         { name: "mcp__ganger__list_worktrees" },
       ),
-      toolCall("3", { type: "fetch", url: "https://ganger.sh" }),
+      toolCall("3", { type: "fetch", url: "https://example.com" }),
       toolCall("4", { type: "fetch", url: "https://github.com/ganger" }),
     ];
 

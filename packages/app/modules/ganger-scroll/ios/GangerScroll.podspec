@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description    = 'Scroll view corrections for Ganger'
   s.license        = 'Apache-2.0'
   s.author         = 'Ganger'
-  s.homepage       = 'https://ganger.sh'
+  s.homepage       = 'https://github.com/wildorigins/ganger'
   s.platforms      = { :ios => '15.1' }
   s.source         = { :path => '.' }
   s.static_framework = true

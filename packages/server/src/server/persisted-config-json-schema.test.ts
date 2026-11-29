@@ -6,15 +6,12 @@ import { z } from "zod";
 import { PersistedConfigSchema } from "./persisted-config.js";
 
 const publishedSchema = JSON.parse(
-  readFileSync(
-    new URL("../../schemas/ganger.config.v1.json", import.meta.url),
-    "utf8",
-  ),
+  readFileSync(new URL("../../schemas/ganger.config.v1.json", import.meta.url), "utf8"),
 );
 
 test("editors accept the daemon's browser, profile, plugin and metadata configuration", () => {
   const config = {
-    $schema: "https://ganger.sh/schemas/ganger.config.v1.json",
+    $schema: "https://example.com/schemas/ganger.config.v1.json",
     version: 1,
     daemon: {
       browserTools: { enabled: true },
@@ -41,10 +38,9 @@ test("the published schema stays current with the daemon's configuration schema"
     io: "input",
   });
   generated.title = "GangerConfigV1";
-  expect(
-    publishedSchema,
-    "Run npm run generate:config-schema --workspace=@ganger/server",
-  ).toEqual(generated);
+  expect(publishedSchema, "Run npm run generate:config-schema --workspace=@ganger/server").toEqual(
+    generated,
+  );
 });
 
 test("editors retain the existing proxy configuration help", () => {
