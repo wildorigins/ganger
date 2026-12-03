@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.wildos.ganger</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <name>Ganger</name>
+  <summary>Run AI coding agents on your own PC</summary>
+  <description>
+    <p>
+      Ganger runs AI coding agents on your own PC and turns them into a
+      team you can manage. Describe a goal and Ganger splits it into jobs,
+      hands each job to an agent in its own folder and branch, checks the
+      work, and puts it in front of you to approve and merge.
+    </p>
+    <p>
+      It works with the agents you already pay for, such as Claude Code,
+      Codex, Grok and OpenCode, with any OpenAI-compatible API, and with
+      models running on this PC. Ganger has no cloud, account or tracking
+      of its own, and every address your agents can reach is on a list you
+      control.
+    </p>
+  </description>
+  <launchable type="desktop-id">Ganger.desktop</launchable>
+  <icon type="stock">wildos-ganger</icon>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <pkgname>ganger</pkgname>
+  <url type="homepage">https://wildos.io</url>
+  <developer id="io.wildos">
+    <name>Wild OS</name>
+  </developer>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The board, with every job and where it has got to</caption>
+      <image type="source" width="2079" height="1206">https://deb.wildos.io/screenshots/io.wildos.ganger/1-ad532f0c.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A job in progress with a live preview</caption>
+      <image type="source" width="2079" height="1206">https://deb.wildos.io/screenshots/io.wildos.ganger/2-75b967c8.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Review the changes before they are merged</caption>
+      <image type="source" width="2079" height="1206">https://deb.wildos.io/screenshots/io.wildos.ganger/3-cddd013a.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Two attempts at the same job, side by side</caption>
+      <image type="source" width="2079" height="1206">https://deb.wildos.io/screenshots/io.wildos.ganger/4-4f130105.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Every job, finished or not</caption>
+      <image type="source" width="2079" height="1206">https://deb.wildos.io/screenshots/io.wildos.ganger/5-d5423fd3.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.16.0~beta.2" date="2026-12-03"/>
+  </releases>
+</component>

@@ -80,11 +80,13 @@ deb:
   # The Wild OS theme's copy comes with Wild OS, so the Store can show it before Ganger is installed.
   fpm:
     - assets/wildos-ganger.svg=/usr/share/icons/hicolor/scalable/apps/wildos-ganger.svg
+    - assets/io.wildos.ganger.metainfo.xml=/usr/share/metainfo/io.wildos.ganger.metainfo.xml
 rpm:
   afterInstall: scripts/linux-sandbox/after-install.tpl
   # The Wild OS theme's copy comes with Wild OS, so the Store can show it before Ganger is installed.
   fpm:
     - assets/wildos-ganger.svg=/usr/share/icons/hicolor/scalable/apps/wildos-ganger.svg
+    - assets/io.wildos.ganger.metainfo.xml=/usr/share/metainfo/io.wildos.ganger.metainfo.xml
 appImage:
   # A nonempty argument list replaces builder's hardcoded --no-sandbox default.
   executableArgs: ["--class=Ganger"]
