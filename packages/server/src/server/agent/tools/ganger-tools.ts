@@ -2345,7 +2345,10 @@ function createToolCatalog(
         await agentManager.setAgentOptions(agentId, settings.features);
       }
 
-      await updateAgentCommand({ agentManager }, { agentId, name, labels });
+      await updateAgentCommand(
+        { agentManager },
+        { agentId, name, nameSource: "automatic", labels },
+      );
 
       return {
         content: [],

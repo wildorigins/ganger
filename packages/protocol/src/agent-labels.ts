@@ -3,6 +3,10 @@ export const PARENT_SERVER_ID_LABEL = "ganger.parent-server-id";
 export const PARENT_AGENT_ID_LABEL = "ganger.parent-agent-id";
 /** Holds the id of the terminal a chat is open in. Until it goes, only that terminal writes to it. */
 export const OPEN_IN_TERMINAL_LABEL = "ganger.open-in-terminal";
+/** "1" on an agent that is a conversation rather than a job, so it stays off the board. */
+export const CHAT_LABEL = "ganger.chat";
+/** Set while an agent has a name its user typed. Holds the automatic title that name replaced. */
+export const AUTOMATIC_TITLE_LABEL = "ganger.automatic-title";
 const OPEN_AGENT_TAB_LABEL_PREFIX = "ganger.open-agent-tab.";
 
 export function getOpenAgentTabLabel(clientId: string): string {
@@ -11,6 +15,11 @@ export function getOpenAgentTabLabel(clientId: string): string {
 
 export function isOpenAgentTabLabel(label: string): boolean {
   return label.startsWith(OPEN_AGENT_TAB_LABEL_PREFIX);
+}
+
+/** A chat made into a job keeps the label with another value: a label can't be removed by a client. */
+export function isChatAgent(labels: Record<string, string> | null | undefined): boolean {
+  return labels?.[CHAT_LABEL] === "1";
 }
 
 export interface AgentLabelSource {

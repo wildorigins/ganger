@@ -480,6 +480,21 @@ export function wrapSessionProvider(provider: AgentProvider, inner: AgentSession
   } satisfies ForwardedAgentSession;
 }
 
+function wrapNativeSessionNames(
+  inner: AgentClient,
+): Pick<AgentClient, "nameNativeSession" | "readNativeSessionName" | "duplicateNativeSession"> {
+  const name = inner.nameNativeSession?.bind(inner);
+  const readName = inner.readNativeSessionName?.bind(inner);
+  const duplicate = inner.duplicateNativeSession?.bind(inner);
+  const own = (handle: AgentPersistenceHandle) => ({ ...handle, provider: inner.provider });
+  return {
+    nameNativeSession: name && ((handle, cwd, title) => name(own(handle), cwd, title)),
+    readNativeSessionName: readName && ((handle, cwd) => readName(own(handle), cwd)),
+    duplicateNativeSession:
+      duplicate && ((handle, cwd, title) => duplicate(own(handle), cwd, title)),
+  };
+}
+
 function wrapClientProvider(
   provider: AgentProvider,
   inner: AgentClient,
@@ -611,6 +626,7 @@ function wrapClientProvider(
     archiveNativeSession: archiveNativeSession
       ? async (handle) => await archiveNativeSession({ ...handle, provider: inner.provider })
       : undefined,
+    ...wrapNativeSessionNames(inner),
     unarchiveNativeSession: unarchiveNativeSession
       ? async (handle) => await unarchiveNativeSession({ ...handle, provider: inner.provider })
       : undefined,

@@ -1,4 +1,5 @@
 import type { AgentSnapshotPayload } from "@ganger/protocol/messages";
+import { isChatAgent } from "@ganger/protocol/agent-labels";
 import type { AgentTimelineItem } from "../agent/agent-sdk-types.js";
 import { agentRole } from "../settings-pages/mcp-servers.js";
 import type { JobHistoryEntry, JobOutcome, JobOutcomeFilter } from "@ganger/protocol/jobs-messages";
@@ -10,9 +11,9 @@ const SYSTEM_NOTE_PREFIX = "<ganger-system>";
 const LIMIT_ERROR =
   /\b(usage|rate|token|context|quota|plan)\b.{0,40}\blimit|limit.{0,20}\b(reached|exceeded|hit)\b|quota|too many requests|\b429\b/i;
 
-/** Planners and reviewers serve a job; they are never jobs of their own. */
+/** Planners and reviewers serve a job, and a chat is only a conversation; none of them is a job. */
 export function isJobAgent(agent: Pick<AgentSnapshotPayload, "labels" | "internal">): boolean {
-  return !agent.internal && agentRole(agent.labels) === "worker";
+  return !agent.internal && !isChatAgent(agent.labels) && agentRole(agent.labels) === "worker";
 }
 
 /** The chat and the files an agent touched, read from its timeline. */

@@ -297,4 +297,20 @@ describe("importing a renamed Claude session", () => {
 
     expect(imported.config.title).toBe("Large attachment review");
   });
+
+  test("names a session where Claude Code reads it back", async () => {
+    const sessionId = "0e6f4a52-6f3c-4c6b-9d5c-2f6b7f0c1a11";
+    const client = new ClaudeAgentClient({
+      logger: createTestLogger(),
+      resolveBinary: async () => "/test/claude/bin",
+    });
+    const handle = { provider: "claude", sessionId, nativeHandle: sessionId };
+
+    expect(await client.nameNativeSession(handle, SESSION_CWD, "Too early")).toBe(false);
+
+    await writeSession({ sessionId, records: [userRecord({ sessionId, content: "Hello" })] });
+    expect(await client.nameNativeSession(handle, SESSION_CWD, "Billing questions")).toBe(true);
+    expect(await client.readNativeSessionName(handle, SESSION_CWD)).toBe("Billing questions");
+    expect((await importSession(sessionId)).config.title).toBe("Billing questions");
+  });
 });

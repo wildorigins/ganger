@@ -27,7 +27,7 @@ export const realClaudeRewindSdk: ClaudeRewindSdk = {
     }),
 };
 
-function projectFolderSessionStore(projectFolder: string): SessionStore {
+export function projectFolderSessionStore(projectFolder: string): SessionStore {
   const transcriptPath = (sessionId: string) => path.join(projectFolder, `${sessionId}.jsonl`);
   return {
     async load({ sessionId }) {

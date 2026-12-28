@@ -1,3 +1,4 @@
+import { isChatAgent } from "@ganger/protocol/agent-labels";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { Logger } from "pino";
@@ -110,7 +111,7 @@ export function summariseForCheckpoint(text: string | null): string {
 }
 
 function isJob(agent: ManagedAgent): boolean {
-  return !agent.internal && !agent.labels[PLANNER_LABEL];
+  return !agent.internal && !agent.labels[PLANNER_LABEL] && !isChatAgent(agent.labels);
 }
 
 function emptyRecord(agentId: string): JobRecord {
@@ -210,7 +211,7 @@ export class JobSupervisor {
       );
     });
     this.agentManager.setCreateConfigPolicy((config, options) => {
-      if (options.labels?.[PLANNER_LABEL]) return null;
+      if (options.labels?.[PLANNER_LABEL] || isChatAgent(options.labels)) return null;
       const permissions = readJobPermissions(options.labels, this.defaults().permissions);
       if (!jobNeedsAsking(permissions)) return null;
       const modeId = askingModeFor(config.provider, config.modeId);

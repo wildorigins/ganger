@@ -97,7 +97,7 @@ import { toWireDaemonConfig, type DaemonConfigStore } from "./daemon-config-stor
 import { releaseWorkspaceServicePortPlan } from "./workspace-service-port-registry.js";
 import { getErrorMessage, getErrorMessageOr } from "@ganger/protocol/error-utils";
 import { getAgentStatusPriority } from "@ganger/protocol/agent-state-bucket";
-import { getParentAgentIdFromLabels } from "@ganger/protocol/agent-labels";
+import { AUTOMATIC_TITLE_LABEL, getParentAgentIdFromLabels } from "@ganger/protocol/agent-labels";
 import { applyRecordPatch } from "./record-patch.js";
 import type { WorkspaceGitRuntimeSnapshot, WorkspaceGitService } from "./workspace-git-service.js";
 import type { ProjectUpdate } from "./workspace-reconciliation-service.js";
@@ -3068,6 +3068,8 @@ export class Session {
         return this.handleGetSessionDetailsRequest(msg);
       case "agent.status_line.get.request":
         return this.handleGetStatusLineRequest(msg);
+      case "agent.duplicate.request":
+        return this.handleDuplicateAgentRequest(msg);
       case "agent.terminal.open.request":
         return this.handleOpenAgentTerminalRequest(msg);
       case "agent.terminal.close.request":
@@ -3937,7 +3939,7 @@ export class Session {
     try {
       const result = await updateAgentCommand(
         { agentManager: this.agentManager },
-        { agentId, name, labels },
+        { agentId, name, nameSource: "typed", labels },
       );
 
       if (!result.accepted) {
@@ -5417,6 +5419,22 @@ export class Session {
     this.emit({
       type: "agent.session_details.get.response",
       payload: { requestId, details, error: failure },
+    });
+  }
+
+  private async handleDuplicateAgentRequest(
+    msg: Extract<SessionInboundMessage, { type: "agent.duplicate.request" }>,
+  ): Promise<void> {
+    let agentId: string | null = null;
+    let failure: string | null = null;
+    try {
+      agentId = (await this.agentManager.duplicateAgent(msg.agentId, msg)).id;
+    } catch (error) {
+      failure = getErrorMessage(error);
+    }
+    this.emit({
+      type: "agent.duplicate.response",
+      payload: { requestId: msg.requestId, agentId, error: failure },
     });
   }
 
@@ -9027,9 +9045,13 @@ export class Session {
       logger: this.sessionLogger,
     });
     const stored = await this.agentStorage.get(agentId);
-    if (stored && !stored.title && !stored.lastUserMessageAt) {
+    if (!stored || stored.lastUserMessageAt) return;
+    const automaticTitle = stored.labels[AUTOMATIC_TITLE_LABEL] ?? stored.title;
+    if (!automaticTitle) {
       const { provisionalTitle } = resolveCreateAgentTitles({ initialPrompt: text });
-      if (provisionalTitle) await this.agentManager.setTitle(agentId, provisionalTitle);
+      if (provisionalTitle) {
+        await this.agentManager.updateAgentMetadata(agentId, { title: provisionalTitle });
+      }
     }
   }
 

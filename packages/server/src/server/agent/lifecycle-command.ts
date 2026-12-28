@@ -1,3 +1,4 @@
+import type { AgentTitleSource } from "./agent-names.js";
 import type { Logger } from "pino";
 
 import {
@@ -164,14 +165,17 @@ export async function updateAgentCommand(
   dependencies: Pick<AgentLifecycleCommandDependencies, "agentManager">,
   input: {
     agentId: string;
+    /** Empty puts the automatic title back over a typed name. */
     name?: string;
+    nameSource: AgentTitleSource;
     labels?: Record<string, string>;
   },
 ): Promise<UpdateAgentResult> {
-  const title = input.name?.trim();
+  const typed = input.nameSource === "typed";
+  const title = input.name?.trim() || (typed ? input.name?.trim() : undefined);
   const labels = input.labels && Object.keys(input.labels).length > 0 ? input.labels : undefined;
 
-  if (!title && !labels) {
+  if (title === undefined && !labels) {
     return {
       accepted: false,
       error: "Nothing to update (provide name and/or labels)",
@@ -179,7 +183,7 @@ export async function updateAgentCommand(
   }
 
   await dependencies.agentManager.updateAgentMetadata(input.agentId, {
-    ...(title ? { title } : {}),
+    ...(title !== undefined ? { title, titleSource: input.nameSource } : {}),
     ...(labels ? { labels } : {}),
   });
 

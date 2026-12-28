@@ -489,6 +489,7 @@ const AgentCapabilityFlagsSchema: z.ZodType<AgentCapabilityFlags> = z
     supportsShellCommands: z.boolean().optional(),
     supportsStatusLine: z.boolean().optional(),
     supportsOpenInTerminal: z.boolean().optional(),
+    supportsDuplicate: z.boolean().optional(),
   })
   .catchall(z.boolean());
 
@@ -2369,6 +2370,24 @@ export const AgentSessionDetailsGetResponseSchema = z.object({
   }),
 });
 
+/** Copies a chat into a new one. Only for agents with `supportsDuplicate`. */
+export const AgentDuplicateRequestSchema = z.object({
+  type: z.literal("agent.duplicate.request"),
+  agentId: z.string(),
+  name: z.string(),
+  labels: z.record(z.string(), z.string()).optional(),
+  requestId: z.string(),
+});
+
+export const AgentDuplicateResponseSchema = z.object({
+  type: z.literal("agent.duplicate.response"),
+  payload: z.object({
+    requestId: z.string(),
+    agentId: z.string().nullable(),
+    error: z.string().nullable(),
+  }),
+});
+
 /** Only for agents with `supportsOpenInTerminal`. */
 export const AgentTerminalOpenRequestSchema = z.object({
   type: z.literal("agent.terminal.open.request"),
@@ -3731,6 +3750,7 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   AgentConversationClearRequestSchema,
   AgentSessionDetailsGetRequestSchema,
   AgentStatusLineGetRequestSchema,
+  AgentDuplicateRequestSchema,
   AgentTerminalOpenRequestSchema,
   AgentTerminalCloseRequestSchema,
   AgentPermissionResponseMessageSchema,
@@ -7667,6 +7687,7 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   AgentConversationClearResponseSchema,
   AgentSessionDetailsGetResponseSchema,
   AgentStatusLineGetResponseSchema,
+  AgentDuplicateResponseSchema,
   AgentTerminalOpenResponseSchema,
   AgentTerminalCloseResponseSchema,
   UpdateAgentResponseMessageSchema,

@@ -181,6 +181,7 @@ describe("buildJobHistory", () => {
       agent({ id: "new", title: "Fix broken links", archivedAt: "2026-11-12T10:00:00.000Z" }),
       agent({ id: "open", title: "Add a cookie banner", status: "running" }),
       agent({ id: "plan", title: "Planning", labels: { "ganger-planner": "1" } }),
+      agent({ id: "chat", title: "A question", labels: { "ganger.chat": "1" } }),
       agent({ id: "review", title: "Review", labels: { "ganger-reviewer": "1" } }),
     ];
     const records = new Map<string, JobRecord>([

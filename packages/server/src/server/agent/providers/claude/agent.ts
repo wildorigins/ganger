@@ -99,6 +99,7 @@ import {
   revertClaudeFiles,
   type ClaudeRewindSdk,
 } from "./rewind.js";
+import { duplicateClaudeSession, nameClaudeSession } from "./session-name.js";
 import { openClaudeMcpControl } from "./mcp-control.js";
 import type { ClaudeMcpLauncher } from "../../../claude-mcp/service.js";
 import { normalizeProviderReplayTimestamp } from "../../provider-history-timestamps.js";
@@ -402,6 +403,7 @@ const CLAUDE_CAPABILITIES: AgentCapabilityFlags = {
   supportsShellCommands: true,
   supportsStatusLine: true,
   supportsOpenInTerminal: true,
+  supportsDuplicate: true,
 };
 
 /** The thinking options its `--effort` takes. The rest are settings of Ganger's own. */
@@ -1871,6 +1873,34 @@ export class ClaudeAgentClient implements AgentClient {
       }
     }
     return { type: "parsed", descriptor: descriptor ? structuredClone(descriptor) : null };
+  }
+
+  async nameNativeSession(
+    handle: AgentPersistenceHandle,
+    cwd: string,
+    name: string,
+  ): Promise<boolean> {
+    return nameClaudeSession({ ...this.nativeSession(handle, cwd), name });
+  }
+
+  async readNativeSessionName(handle: AgentPersistenceHandle, cwd: string): Promise<string | null> {
+    return readClaudeRenamedSessionTitle(this.nativeSession(handle, cwd));
+  }
+
+  async duplicateNativeSession(
+    handle: AgentPersistenceHandle,
+    cwd: string,
+    name: string,
+  ): Promise<string> {
+    return duplicateClaudeSession({ ...this.nativeSession(handle, cwd), name });
+  }
+
+  private nativeSession(handle: AgentPersistenceHandle, cwd: string) {
+    return {
+      cwd,
+      sessionId: handle.nativeHandle ?? handle.sessionId,
+      configDir: claudeConfigDir(this.buildProviderEnv()),
+    };
   }
 
   async importSession(input: ImportProviderSessionInput, context: ImportProviderSessionContext) {

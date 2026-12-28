@@ -187,6 +187,8 @@ export interface AgentCapabilityFlags {
   supportsShellCommands?: boolean;
   /** Its chats can move into its own terminal and back. */
   supportsOpenInTerminal?: boolean;
+  /** Can copy a chat, with everything said in it, into a new one. */
+  supportsDuplicate?: boolean;
   /** Can show the status line the user set for its terminal. */
   supportsStatusLine?: boolean;
 }
@@ -935,6 +937,16 @@ export interface AgentClient {
    * Called before Ganger clears its archived flag so provider resume can succeed.
    */
   unarchiveNativeSession?(handle: AgentPersistenceHandle): Promise<void>;
+  /** Names the session in the provider's own list. False while it has nothing saved to name. */
+  nameNativeSession?(handle: AgentPersistenceHandle, cwd: string, name: string): Promise<boolean>;
+  /** The name the session was given in the provider's own program, if any. */
+  readNativeSessionName?(handle: AgentPersistenceHandle, cwd: string): Promise<string | null>;
+  /** Copies the whole session into a new one. Returns the copy's handle for `importSession`. */
+  duplicateNativeSession?(
+    handle: AgentPersistenceHandle,
+    cwd: string,
+    name: string,
+  ): Promise<string>;
   /**
    * Release any provider-owned resources held by this client (background
    * processes, sockets, cached subprocesses, etc.). Called when the daemon

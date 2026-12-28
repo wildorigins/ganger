@@ -1,6 +1,7 @@
 import type { SignInRenewal, SignInRenewalReason } from "./sign-in-renewal.js";
 import type { ClaudeMcpLauncher } from "../claude-mcp/service.js";
 import type { AttachedAgentTool, PluginAgentToolsRuntime } from "../plugins/agent-tools.js";
+import { resolveNameChange, type AgentTitleSource } from "./agent-names.js";
 import { ProviderOptionsValidationError } from "./provider-options.js";
 import type { AgentToolResult } from "@ganger/plugin/server";
 import type { RuntimeCleanupCandidate } from "./idle-runtime-cleanup/index.js";
@@ -23,6 +24,7 @@ import {
   isDelegatedAgent,
   isOpenAgentTabLabel,
   PARENT_AGENT_ID_LABEL,
+  AUTOMATIC_TITLE_LABEL,
   OPEN_IN_TERMINAL_LABEL,
 } from "@ganger/protocol/agent-labels";
 import type { Logger } from "pino";
@@ -644,7 +646,7 @@ interface WriteLabelsResult {
 }
 
 interface AgentMetadataPatch {
-  title?: string;
+  title?: string | null;
   labels?: AgentLabelPatch;
   metadata?: Record<string, JsonValue | null>;
 }
@@ -881,6 +883,8 @@ export class AgentManager {
   private readonly reloadedSessionCloses = new WeakMap<AgentSession, Promise<void>>();
   private readonly runtimeCleanupIdentities = new WeakMap<AgentSession, object>();
   private readonly collectingRuntimes = new Set<string>();
+  /** The session and name last given to the provider, by agent. */
+  private readonly namedNativeSessions = new Map<string, string>();
   private readonly lifecycleMutationTails = new Map<string, Promise<void>>();
   private readonly agentStreamCoalescer: AgentStreamCoalescer;
   private mcpBaseUrl: string | null;
@@ -2740,7 +2744,7 @@ export class AgentManager {
 
     const nextRecord = {
       ...record,
-      ...(patch.title ? { title: patch.title } : {}),
+      ...(patch.title !== undefined ? { title: patch.title } : {}),
       ...(patch.labels ? { labels: applyRecordPatch(record.labels, patch.labels) } : {}),
       ...(patch.metadata ? { metadata: applyRecordPatch(record.metadata, patch.metadata) } : {}),
       updatedAt: this.nextStoredUpdatedAt(record),
@@ -2974,6 +2978,8 @@ export class AgentManager {
     agentId: string,
     updates: {
       title?: string;
+      /** Defaults to automatic, which leaves a typed name alone. */
+      titleSource?: AgentTitleSource;
       labels?: Record<string, string>;
     },
   ): Promise<void> {
@@ -2986,21 +2992,89 @@ export class AgentManager {
     agentId: string,
     updates: {
       title?: string;
+      /** Defaults to automatic, which leaves a typed name alone. */
+      titleSource?: AgentTitleSource;
       labels?: Record<string, string>;
     },
   ): Promise<void> {
-    const liveAgent = this.getAgent(agentId);
-    if (liveAgent) {
-      if (updates.title) {
-        await this.setTitle(agentId, updates.title);
-      }
-      if (updates.labels) {
-        await this.writeLabels(agentId, updates.labels);
-      }
-      return;
+    const liveAgent = this.agents.get(agentId);
+    const stored = await this.registry?.get(agentId);
+    const { title, labels } =
+      updates.title === undefined
+        ? {}
+        : resolveNameChange(
+            { title: stored?.title, labels: liveAgent?.labels ?? stored?.labels ?? {} },
+            updates.title,
+            updates.titleSource ?? "automatic",
+          );
+    const patch: AgentMetadataPatch = {
+      ...(title !== undefined ? { title } : {}),
+      ...(labels || updates.labels ? { labels: { ...updates.labels, ...labels } } : {}),
+    };
+    if (!liveAgent) {
+      await this.writeStoredMetadata(agentId, patch);
+    } else {
+      if (title) await this.setTitle(agentId, title);
+      else if (title === null) await this.persistSnapshot(liveAgent, { title: null });
+      if (patch.labels) await this.writeLabels(agentId, patch.labels);
     }
+    if (title && updates.titleSource === "typed") await this.nameNativeSession(agentId);
+  }
 
-    await this.writeStoredMetadata(agentId, updates);
+  /** Copies an agent's chat, with everything said in it, into a new agent beside it. */
+  async duplicateAgent(
+    agentId: string,
+    copy: { name: string; labels?: Record<string, string> },
+  ): Promise<ManagedAgent> {
+    const record = await this.requireRegistry().get(agentId);
+    if (!record) throw new Error(`Agent not found: ${agentId}`);
+    const handle = this.agents.get(agentId)?.persistence ?? record.persistence;
+    const client = this.clients.get(record.provider);
+    if (!client?.duplicateNativeSession) {
+      throw new Error(`Provider '${record.provider}' can't copy a chat`);
+    }
+    if (!handle) throw new Error("This chat has nothing in it to copy yet.");
+    if (!record.workspaceId) throw new Error("This chat has no project folder.");
+    const duplicate = await this.importProviderSession({
+      provider: record.provider,
+      providerHandleId: await client.duplicateNativeSession(handle, record.cwd, copy.name),
+      cwd: record.cwd,
+      workspaceId: record.workspaceId,
+      labels: copy.labels,
+    });
+    const modeId = this.getAgent(agentId)?.currentModeId ?? record.config?.modeId;
+    if (modeId && modeId !== duplicate.currentModeId) {
+      await this.setAgentMode(duplicate.id, modeId).catch((error: unknown) => {
+        this.logger.warn({ err: error, agentId }, "A copied chat kept its default mode");
+      });
+    }
+    return duplicate;
+  }
+
+  /** Gives the provider's own session the agent's name, so both lists read the same. */
+  private async nameNativeSession(agentId: string): Promise<void> {
+    const record = await this.registry?.get(agentId);
+    const handle = this.agents.get(agentId)?.persistence ?? record?.persistence;
+    const client = record ? this.clients.get(record.provider) : undefined;
+    if (!record?.title || !handle || !client?.nameNativeSession) return;
+    const named = `${handle.sessionId}\n${record.title}`;
+    if (this.namedNativeSessions.get(agentId) === named) return;
+    try {
+      if (await client.nameNativeSession(handle, record.cwd, record.title)) {
+        this.namedNativeSessions.set(agentId, named);
+      }
+    } catch (error) {
+      this.logger.warn({ err: error, agentId }, "Could not name the provider's session");
+    }
+  }
+
+  /** A name given in the provider's own program while the chat was there counts as typed. */
+  private async adoptNativeSessionName(agent: ActiveManagedAgent): Promise<void> {
+    const client = this.clients.get(agent.provider);
+    if (!agent.persistence || !client?.readNativeSessionName) return;
+    const name = await client.readNativeSessionName(agent.persistence, agent.cwd);
+    if (!name || name === (await this.registry?.get(agent.id))?.title) return;
+    await this.updateAgentMetadata(agent.id, { title: name, titleSource: "typed" });
   }
 
   private async runLifecycleMutation<T>(agentId: string, mutation: () => Promise<T>): Promise<T> {
@@ -4024,6 +4098,9 @@ export class AgentManager {
       detail: {},
       replacesTimeline: true,
       run: async () => agent.session.returnFromTerminal?.(),
+    });
+    await this.adoptNativeSessionName(agent).catch((error: unknown) => {
+      this.logger.warn({ err: error, agentId }, "Could not read the session's name");
     });
   }
 
@@ -5422,6 +5499,9 @@ export class AgentManager {
       },
       "agent.manager.turn.completed",
     );
+    // A name typed before the first message, or before a rewind moved to a new session, is only
+    // now something the provider can save.
+    if (agent.labels[AUTOMATIC_TITLE_LABEL] !== undefined) void this.nameNativeSession(agent.id);
     if (terminalDisposition === "stale") return;
     if (event.usage) {
       agent.lastUsage = { ...agent.lastUsage, ...event.usage };

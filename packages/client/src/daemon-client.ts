@@ -4360,6 +4360,23 @@ export class DaemonClient {
     return details;
   }
 
+  /** Copies a chat into a new one and returns its id. Only for `supportsDuplicate`. */
+  async duplicateAgent(
+    agentId: string,
+    copy: { name: string; labels?: Record<string, string> },
+  ): Promise<string> {
+    const { agentId: copyId, error } = await this.sendNamespacedCorrelatedSessionRequest<
+      "agent.duplicate.response",
+      { agentId: string | null; error: string | null }
+    >({
+      message: { type: "agent.duplicate.request", agentId, ...copy },
+      timeout: 60_000,
+      selectPayload: (payload) => ({ agentId: payload.agentId, error: payload.error }),
+    });
+    if (error || !copyId) throw new Error(error ?? "The chat was not copied");
+    return copyId;
+  }
+
   /** Moves a chat into its provider's own terminal. Only for `supportsOpenInTerminal`. */
   async openAgentInTerminal(agentId: string): Promise<string> {
     const { terminalId, error } = await this.sendNamespacedCorrelatedSessionRequest<

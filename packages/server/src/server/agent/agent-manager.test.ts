@@ -5597,6 +5597,33 @@ test("updateAgentMetadata bumps updatedAt for stored agents", async () => {
   expect(Date.parse(after!.updatedAt)).toBeGreaterThan(Date.parse(before!.updatedAt));
 });
 
+test("a typed name survives automatic titles, live and stored, and an empty one gives way", async () => {
+  const workdir = mkdtempSync(join(tmpdir(), "agent-manager-typed-name-"));
+  const storage = new AgentStorage(join(workdir, "agents"), logger);
+  const manager = new AgentManager({
+    clients: { codex: new TestAgentClient() },
+    registry: storage,
+    logger,
+    idFactory: () => "00000000-0000-4000-8000-000000000131",
+  });
+  const { id } = await manager.createAgent(
+    { provider: "codex", cwd: workdir, title: "Fix the build" },
+    undefined,
+    { workspaceId: undefined },
+  );
+  const titleNow = async () => (await storage.get(id))?.title;
+
+  await manager.updateAgentMetadata(id, { title: "Mine", titleSource: "typed" });
+  await manager.updateAgentMetadata(id, { title: "Repair CI" });
+  expect(await titleNow()).toBe("Mine");
+
+  await manager.closeAgent(id);
+  await manager.updateAgentMetadata(id, { title: "Repair the build" });
+  expect(await titleNow()).toBe("Mine");
+  await manager.updateAgentMetadata(id, { title: "", titleSource: "typed" });
+  expect(await titleNow()).toBe("Repair the build");
+});
+
 test("persists live mode, model, and thinking changes without an external snapshot subscriber", async () => {
   const workdir = mkdtempSync(join(tmpdir(), "agent-manager-live-persist-"));
   const storagePath = join(workdir, "agents");

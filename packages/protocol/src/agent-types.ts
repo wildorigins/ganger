@@ -193,6 +193,8 @@ export interface AgentCapabilityFlags {
   supportsShellCommands?: boolean;
   /** Its chats can move into its own terminal and back. */
   supportsOpenInTerminal?: boolean;
+  /** Can copy a chat, with everything said in it, into a new one. */
+  supportsDuplicate?: boolean;
   /** Can show the status line the user set for its terminal. */
   supportsStatusLine?: boolean;
 }
