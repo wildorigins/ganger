@@ -1,5 +1,15 @@
 import { execFile } from "node:child_process";
-import { link, lstat, mkdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  link,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 
 import { findExecutableWithoutProbing } from "../../executable-resolution/executable-resolution.js";
@@ -15,6 +25,8 @@ export interface AgentNetworkRuntime {
   entryPath: string;
   /** Tunnels SSH through the proxy, for git over SSH. Empty on Windows. */
   sshHelperPath: string;
+  /** The system's extra ssh settings, copied so ssh accepts them inside the sandbox. */
+  sshConfigDir?: string | null;
   proxyPort: number;
   proxySocket: string | null;
   /** The daemon's port on 127.0.0.1, which agents use for Ganger's tools. */
@@ -347,6 +359,7 @@ export function buildAgentLaunch(
   // agent: the agent is Bubblewrap's own child, so it dies with the sandbox.
   const script = `${electronNode()}"$0" "$1" "$$" "$2" || exit 125; shift 2; exec "$@"`;
   const inside = [
+    ...(runtime.sshConfigDir ? ["--ro-bind", runtime.sshConfigDir, SYSTEM_SSH_CONFIG_DIR] : []),
     "--",
     "/bin/sh",
     "-c",
@@ -630,6 +643,31 @@ export async function writeSshHelper(runtimeDir: string): Promise<string> {
   const helperPath = path.join(runtimeDir, "ssh-proxy.mjs");
   await writeFile(helperPath, SSH_HELPER_SOURCE, { mode: 0o644 });
   return helperPath;
+}
+
+const SYSTEM_SSH_CONFIG_DIR = "/etc/ssh/ssh_config.d";
+
+/**
+ * ssh only includes settings files owned by root or the user. Inside the sandbox root's files
+ * show as nobody's, so ssh would stop at the first one and git over SSH would never connect. The
+ * copies belong to the user. Returns null when the system has no such files.
+ */
+export async function copySystemSshConfig(
+  runtimeDir: string,
+  source = SYSTEM_SSH_CONFIG_DIR,
+): Promise<string | null> {
+  const names = await readdir(source).catch(() => []);
+  const target = path.join(runtimeDir, "ssh_config.d");
+  await rm(target, { recursive: true, force: true });
+  if (names.length === 0) return null;
+  await mkdir(target, { recursive: true });
+  await Promise.all(
+    names.map(async (name) => {
+      const content = await readFile(path.join(source, name)).catch(() => null);
+      if (content) await writeFile(path.join(target, name), content, { mode: 0o644 });
+    }),
+  );
+  return target;
 }
 
 /**

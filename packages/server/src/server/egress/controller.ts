@@ -24,6 +24,7 @@ import {
   buildMcpServerLaunch,
   moveClaudeConfigIntoClaudeFolder,
   planSandboxFilesystem,
+  copySystemSshConfig,
   writeSandboxEntry,
   writeSandboxLauncher,
   writeSshHelper,
@@ -144,6 +145,7 @@ export class AgentNetworkController {
             filesystem: await this.planFilesystem(),
           }
         : {}),
+      sshConfigDir: sandboxed ? await copySystemSshConfig(runtimeDir) : null,
       sshHelperPath: process.platform === "win32" ? "" : await writeSshHelper(runtimeDir),
       proxyPort: this.proxy.port,
       proxySocket: this.proxy.socketPath,

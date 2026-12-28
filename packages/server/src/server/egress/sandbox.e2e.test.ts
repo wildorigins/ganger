@@ -10,6 +10,7 @@ import { startEgressProxy, type EgressProxy } from "./proxy.js";
 import {
   buildAgentLaunch,
   detectSandbox,
+  copySystemSshConfig,
   writeSandboxEntry,
   writeSshHelper,
   type AgentNetworkRuntime,
@@ -108,6 +109,7 @@ describe.skipIf(!status.enforced)("an agent in the sandbox", () => {
       nodePath: process.execPath,
       entryPath: await writeSandboxEntry(dir),
       sshHelperPath: await writeSshHelper(dir),
+      sshConfigDir: await copySystemSshConfig(dir),
       proxyPort: proxy.port,
       proxySocket: proxy.socketPath,
       daemonPort: null,
