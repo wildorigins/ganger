@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import type { Theme } from "@/styles/theme";
 import { StatusIcon } from "@/components/status-icon";
 import { useCallback, useMemo, type ReactElement, type ReactNode } from "react";
@@ -199,7 +200,11 @@ export function WorkspaceTabOptionRow({
         }}
       </Pressable>
       {presentation.modified ? (
-        <View style={styles.optionModifiedDot} accessibilityLabel={t("workspace.tabs.modified")} />
+        <View
+          dataSet={ROUND_DATASET}
+          style={styles.optionModifiedDot}
+          accessibilityLabel={t("workspace.tabs.modified")}
+        />
       ) : null}
       {selected ? (
         <View style={styles.optionTrailingSlot}>

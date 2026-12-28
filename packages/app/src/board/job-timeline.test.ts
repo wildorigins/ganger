@@ -3,12 +3,12 @@ import type { ToolCallDetail } from "@ganger/protocol/agent-types";
 import type { StreamItem } from "@/types/stream";
 import {
   buildJobChatRows,
-  countEditLines,
   isHostAllowed,
   readJobChecks,
   readServerPort,
   readTestCounts,
 } from "@/board/job-timeline";
+import { countEditLines, foldOutput, splitCommand } from "@/board/tool-lines";
 
 let next = 0;
 function tool(
@@ -38,6 +38,69 @@ function say(text: string): StreamItem {
   next += 1;
   return { kind: "assistant_message", id: `m${next}`, text, timestamp: new Date() };
 }
+
+describe("buildJobChatRows with a line per tool", () => {
+  const lines = (items: StreamItem[], isWorking = true) =>
+    buildJobChatRows(items, { toolLines: true, isWorking });
+
+  it("gives every call its own row, named as the agent names it", () => {
+    const rows = lines([
+      tool({ type: "read", filePath: "src/a.ts", content: "one\ntwo\n" }),
+      tool({ type: "read", filePath: "src/b.ts" }),
+      tool({
+        type: "shell",
+        command: "npm test",
+        exitCode: 1,
+        output: "\u001b[31mfailed\u001b[0m\n",
+      }),
+    ]);
+    expect(rows.map((row) => row.type)).toEqual(["tool", "tool", "tool"]);
+    expect(rows[0]).toMatchObject({
+      tool: { name: "Read", argument: "src/a.ts", result: { kind: "lines", count: 2 } },
+    });
+    expect(rows[2]).toMatchObject({ tool: { state: "failed", output: "failed" } });
+  });
+
+  it("shows the plan's steps once, where they last changed", () => {
+    const todos = (id: string, completed: boolean): StreamItem => ({
+      kind: "todo_list",
+      id,
+      timestamp: new Date(),
+      provider: "claude",
+      items: [{ text: "Look", completed }],
+      activity: { type: "created", count: 1 },
+    });
+    const rows = lines([todos("a", false), say("Looking."), todos("b", true)]);
+    expect(rows.map((row) => row.type)).toEqual(["assistant", "todos"]);
+    expect(rows[1]).toMatchObject({ id: "b" });
+  });
+
+  it("settles a call the agent was cut off from finishing", () => {
+    const items = [tool({ type: "shell", command: "sleep 60" }, "running")];
+    expect(lines(items)[0]).toMatchObject({ tool: { state: "running" } });
+    expect(lines(items, false)[0]).toMatchObject({ tool: { state: "done" } });
+  });
+});
+
+describe("tool output and commands", () => {
+  it("folds long output but never to hide a single line", () => {
+    expect(foldOutput("a\nb\nc\nd", 3)).toEqual({ text: "a\nb\nc\nd", hidden: 0 });
+    expect(foldOutput("a\nb\nc\nd\ne", 3)).toEqual({ text: "a\nb\nc", hidden: 2 });
+  });
+
+  it("splits a command from what follows it, and leaves a path alone", () => {
+    expect(splitCommand("/review the page")).toEqual({ command: "/review", rest: " the page" });
+    expect(splitCommand("/home/sam is full")).toEqual({ command: "", rest: "/home/sam is full" });
+  });
+
+  it("counts a removed line that starts with dashes", () => {
+    const unifiedDiff = "--- a.sql\n+++ a.sql\n@@ -1,2 +1 @@\n--- old note\n+select 1;";
+    expect(countEditLines({ type: "edit", filePath: "a.sql", unifiedDiff })).toEqual({
+      added: 1,
+      removed: 1,
+    });
+  });
+});
 
 describe("buildJobChatRows", () => {
   it("folds runs of tool calls into one line each", () => {

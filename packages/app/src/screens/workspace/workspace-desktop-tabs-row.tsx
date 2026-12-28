@@ -16,6 +16,7 @@ import React, {
 import { Pressable, Text, View, type LayoutChangeEvent, type ScrollView } from "react-native";
 import { useFilePanelOpenWithMenu } from "@/file-panels";
 import {
+  Check,
   CopyX,
   ArrowLeftToLine,
   ArrowRightToLine,
@@ -142,6 +143,7 @@ const DOUBLE_PRESS_MS = 350;
 
 const ThemedLoadingSpinner = withUnistyles(LoadingSpinner);
 const ThemedX = withUnistyles(X);
+const ThemedCheck = withUnistyles(Check);
 const ThemedCopy = withUnistyles(Copy);
 
 const ThemedRotateCw = withUnistyles(RotateCw);
@@ -467,6 +469,8 @@ function TabContextMenuItem({
         return <ThemedFolder size={16} uniProps={mutedColorMapping} />;
       case "terminal":
         return <ThemedSquareTerminal size={16} uniProps={mutedColorMapping} />;
+      case "check":
+        return <ThemedCheck size={16} uniProps={mutedColorMapping} />;
       case "x":
         return <ThemedX size={16} uniProps={mutedColorMapping} />;
       case "blank":
@@ -521,6 +525,8 @@ export interface WorkspaceDesktopTabRowItem {
 /** What a row outside a workspace draws and offers in place of a workspace pane's own parts. */
 export interface WorkspaceTabStrip {
   metrics: Partial<WorkspaceTabLayoutMetrics>;
+  /** The Terminal look's lower row, with a line under the tab in front instead of a box. */
+  dense?: boolean;
   /** Room kept for the parts after the tabs. */
   actionsWidth: number;
   fixedTabWidth: (item: ResolvedWorkspaceDesktopTabRowItem) => number | null;
@@ -976,6 +982,9 @@ function TabChip({
       styles.tab,
       strip && styles.tabStrip,
       closeStays && styles.tabStripActive,
+      strip?.dense && styles.tabDense,
+      strip?.dense && isFilled && styles.tabDenseFilled,
+      strip?.dense && closeStays && styles.tabDenseActive,
       isFilled && styles.tabFill(chipBackdrop),
       isWeb && isDragging && ({ cursor: "grabbing" } as object),
       {
@@ -1313,6 +1322,18 @@ function StripActions({
   );
 }
 
+function tabsContainerStyle(
+  rail: WorkspaceTabRailSurface,
+  strip: ResolvedWorkspaceDesktopTabsRowProps["strip"],
+) {
+  return [
+    styles.tabsContainer,
+    rail === "sidebar" && styles.tabsContainerSidebar,
+    strip && styles.tabsContainerStrip,
+    strip?.dense && styles.tabsContainerDense,
+  ];
+}
+
 export function ResolvedWorkspaceDesktopTabsRow({
   strip,
   host = "main",
@@ -1572,7 +1593,6 @@ export function ResolvedWorkspaceDesktopTabsRow({
   });
 
   const rail: WorkspaceTabRailSurface = host === "explorer" ? "sidebar" : "surface";
-  const onSidebar = rail === "sidebar";
 
   const renderTab = useCallback(
     ({
@@ -1667,11 +1687,7 @@ export function ResolvedWorkspaceDesktopTabsRow({
 
   const row = (
     <View
-      style={[
-        styles.tabsContainer,
-        onSidebar && styles.tabsContainerSidebar,
-        strip && styles.tabsContainerStrip,
-      ]}
+      style={tabsContainerStyle(rail, strip)}
       {...stripListProps(strip)}
       testID="workspace-tabs-row"
       onLayout={handleTabsContainerLayout}
@@ -1873,7 +1889,7 @@ function ResolvedDesktopTabChip({
       : rawTooltipLabel;
 
   return (
-    <View style={styles.tabSlot}>
+    <View style={[styles.tabSlot, strip?.dense && styles.tabSlotDense]}>
       {showDropIndicatorBefore ? (
         <View style={[styles.tabDropIndicator, styles.tabDropIndicatorBefore]} />
       ) : null}
@@ -1931,6 +1947,24 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "transparent",
+  },
+  tabsContainerDense: {
+    height: 30,
+    paddingHorizontal: 0,
+    backgroundColor: theme.colors.surfaceSidebar,
+  },
+  tabDense: {
+    paddingHorizontal: 12,
+    height: 29,
+    borderWidth: 0,
+    borderBottomWidth: 2,
+    borderColor: "transparent",
+  },
+  tabDenseFilled: {
+    backgroundColor: theme.colors.surface2,
+  },
+  tabDenseActive: {
+    borderColor: theme.colors.accent,
   },
   menuItemBlank: {
     width: 16,
@@ -1997,6 +2031,9 @@ const styles = StyleSheet.create((theme) => ({
     position: "relative",
     overflow: "visible",
     marginHorizontal: TAB_CHIP_GAP / 2,
+  },
+  tabSlotDense: {
+    marginHorizontal: 0,
   },
   tabHandle: {
     flexDirection: "row",

@@ -26,6 +26,7 @@ const patchedPackages = [
   // https://github.com/jpudysz/react-native-unistyles/pull/1203.
   // Adaptive themes: keep until colorScheme reads no longer consume listener-owned media changes.
   // withUnistyles: also keep the uniProps filter until upstream consumes its control prop.
+  // ScopedThemeContext: ours, not a backport. A tab with a look of its own needs it (docs/looks.md).
   // Android configuration: backport 3.5.3; remove the two NativePlatform hunks at >= 3.5.3.
   // https://github.com/jpudysz/react-native-unistyles/compare/v3.5.2...v3.5.3
   // Layout constraints: backport of https://github.com/jpudysz/react-native-unistyles/pull/1357

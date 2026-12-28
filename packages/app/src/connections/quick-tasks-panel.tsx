@@ -277,12 +277,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   title: {
     color: theme.colors.foreground,
-    fontSize: 15,
+    fontSize: 15 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
   },
   hint: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   field: {
     height: 34,
@@ -303,7 +303,7 @@ const styles = StyleSheet.create((theme) => ({
     flexShrink: 1,
     minWidth: 0,
     color: theme.colors.foreground,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
   },
   role: {
     gap: 6,
@@ -314,15 +314,15 @@ const styles = StyleSheet.create((theme) => ({
   },
   roleLabel: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   roleHint: {
     color: theme.colors.foregroundMuted,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
   },
   error: {
     color: theme.colors.statusDanger,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     paddingHorizontal: 16,
     paddingBottom: 12,
   },

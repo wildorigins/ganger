@@ -273,13 +273,13 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: "transparent",
   },
   cardTitle: {
-    fontSize: 15,
+    fontSize: 15 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
     color: theme.colors.foreground,
   },
   cardDescription: {
     flexGrow: 1,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     lineHeight: 19.5,
     color: theme.colors.foregroundSecondary,
   },
@@ -305,13 +305,13 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "center",
   },
   badgeText: {
-    fontSize: 10.5,
+    fontSize: 10.5 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
     color: theme.colors.foreground,
   },
   metaText: {
     flexShrink: 1,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   schedule: {
@@ -322,7 +322,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   noSchedule: {
     flexShrink: 0,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   actions: {
@@ -331,7 +331,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingTop: 2,
   },
   empty: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
 }));

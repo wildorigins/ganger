@@ -26,6 +26,7 @@ import {
   THEME_OPTIONS,
   type ThemePreference,
 } from "@/styles/theme";
+import { TERMINAL_COLORS, type DarkTerminalColors } from "@/styles/terminal-palettes";
 import { z } from "zod";
 import { APP_SETTINGS_KEY, LEGACY_SETTINGS_KEY } from "./keys";
 import { migrateAppSettings } from "./migrations";
@@ -43,6 +44,11 @@ export type PullRequestOpenLocation = "main" | "side" | "explorer";
 export type SidebarWorkspaceTrailing = "diff" | "timestamp" | "none";
 /** Comfortable board cards show the agent's question on Needs you cards; compact ones do not. */
 export type BoardDensity = "comfortable" | "compact";
+/** How chats and windows are drawn. Every look shares the same screens. */
+export const LOOKS = ["wild", "terminal", "chat"] as const;
+export type Look = (typeof LOOKS)[number];
+export type TerminalCursor = "block" | "bar" | "underline";
+export type TerminalToolOutput = "folded" | "full";
 /** How much of an agent's work the chat shows between the user's message and the reply. */
 export type ChatDisplay = "full" | "collapseToolCalls" | "collapseTurns";
 
@@ -113,6 +119,15 @@ export interface AppSettings {
   openInSidePane: OpenInSidePanePreferences;
   pullRequestOpenLocation: PullRequestOpenLocation;
   boardDensity: BoardDensity;
+  look: Look;
+  /** The dark set the Terminal look uses. Its light set is always Paper. */
+  terminalDarkColors: DarkTerminalColors;
+  terminalFont: string; // "" = JetBrains Mono
+  terminalCursor: TerminalCursor;
+  terminalToolOutput: TerminalToolOutput;
+  terminalStatusLine: boolean;
+  /** Lets a tab have a look of its own. */
+  lookPerTab: boolean;
 }
 
 export type AppSettingsUpdate =
@@ -169,6 +184,13 @@ export const DEFAULT_CLIENT_SETTINGS: AppSettings = {
   openInSidePane: DEFAULT_OPEN_IN_SIDE_PANE_PREFERENCES,
   pullRequestOpenLocation: "explorer",
   boardDensity: "comfortable",
+  look: "wild",
+  terminalDarkColors: "night",
+  terminalFont: "",
+  terminalCursor: "block",
+  terminalToolOutput: "folded",
+  terminalStatusLine: true,
+  lookPerTab: false,
 };
 
 export const DEFAULT_APP_SETTINGS: Settings = {
@@ -294,6 +316,13 @@ const StoredAppSettingsSchema = z
       }),
     pullRequestOpenLocation: z.enum(["main", "side", "explorer"]).optional(),
     boardDensity: z.enum(["comfortable", "compact"]).catch("comfortable"),
+    look: z.enum(LOOKS).catch("wild"),
+    terminalDarkColors: z.enum(TERMINAL_COLORS).exclude(["paper"]).catch("night"),
+    terminalFont: sanitizedFontFamily().catch(""),
+    terminalCursor: z.enum(["block", "bar", "underline"]).catch("block"),
+    terminalToolOutput: z.enum(["folded", "full"]).catch("folded"),
+    terminalStatusLine: z.boolean().catch(true),
+    lookPerTab: z.boolean().catch(false),
     // COMPAT(explorerSidebarRouting): replaced by source-specific side-pane preferences in v0.6.
     openSupportingTabsInSidePanel: z.boolean().optional().catch(undefined),
     // COMPAT(rendererDesktopSettings): these fields used to share this renderer-owned key.

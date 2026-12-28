@@ -327,7 +327,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   title: {
     flexShrink: 1,
-    fontSize: 18,
+    fontSize: 18 * theme.textScale,
     fontWeight: theme.fontWeight.semibold,
     color: theme.colors.foreground,
   },
@@ -338,7 +338,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: 6,
   },
   statusText: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   metaRow: {
@@ -349,13 +349,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   branch: {
     flexShrink: 1,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     fontFamily: theme.fontFamily.mono,
     color: theme.colors.foregroundMuted,
   },
   meta: {
     flexShrink: 1,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   actions: {

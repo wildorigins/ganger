@@ -141,7 +141,7 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     minWidth: 0,
     height: 30,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     fontFamily: theme.fontFamily.mono,
     color: theme.colors.foregroundSecondary,
   },
@@ -155,7 +155,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceCardHover,
   },
   phoneLabel: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foreground,
   },
   frame: {
@@ -188,7 +188,7 @@ const styles = StyleSheet.create((theme) => ({
   emptyText: {
     maxWidth: 360,
     textAlign: "center",
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     lineHeight: 19,
     color: theme.colors.foregroundMuted,
   },

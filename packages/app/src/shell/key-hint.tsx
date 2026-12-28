@@ -24,7 +24,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   label: {
-    fontSize: 11,
+    fontSize: 11 * theme.textScale,
     fontFamily: theme.fontFamily.mono,
     color: theme.colors.foregroundMuted,
   },

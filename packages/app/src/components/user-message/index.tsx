@@ -1,3 +1,4 @@
+import { useLook } from "@/appearance/look-context";
 import { useState, useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
@@ -27,6 +28,7 @@ export function MessagePreview({ itemId, children }: { itemId: string; children:
   const { t } = useTranslation();
   const { expanded, toggle: toggleExpanded } = useUserMessageExpanded(itemId);
   const bodyRef = useRef<View>(null);
+  const terminal = useLook() === "terminal";
   const [overflowing, setOverflowing] = useState(false);
   // A hidden panel lays out at zero height, which says nothing about the message.
   const applyBodyHeight = useCallback((height: number) => {
@@ -54,7 +56,12 @@ export function MessagePreview({ itemId, children }: { itemId: string; children:
           {children}
         </View>
         {overflowing && !expanded ? (
-          <EdgeFade edge="bottom" solidFraction={0} backdrop="surface3" style={styles.fade} />
+          <EdgeFade
+            edge="bottom"
+            solidFraction={0}
+            backdrop={terminal ? "surface1" : "surface3"}
+            style={styles.fade}
+          />
         ) : null}
       </View>
       {overflowing ? (

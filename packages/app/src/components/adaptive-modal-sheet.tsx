@@ -3,6 +3,7 @@ import { useOverlayRegistration, type KeyboardInputEvent } from "@/keyboard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { LookOverlay } from "@/appearance/look-context";
 import { useTranslation } from "react-i18next";
 import { Keyboard, Pressable, Text, View } from "react-native";
 import type { DimensionValue, StyleProp, ViewProps, ViewStyle } from "react-native";
@@ -845,7 +846,7 @@ export function AdaptiveModalSheet({
   // On web, use portal to overlay root for consistent stacking with toasts
   if (isWeb && typeof document !== "undefined") {
     if (!shouldRenderWeb) return null;
-    return createPortal(desktopContent, getOverlayRoot());
+    return createPortal(<LookOverlay>{desktopContent}</LookOverlay>, getOverlayRoot());
   }
 
   return (

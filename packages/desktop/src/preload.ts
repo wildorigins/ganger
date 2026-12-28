@@ -104,6 +104,9 @@ contextBridge.exposeInMainWorld("gangerDesktop", {
     signIn: (provider: string) => ipcRenderer.invoke("ganger:agent-setup:sign-in", provider),
     isSignedIn: (provider: string) => ipcRenderer.invoke("ganger:agent-setup:signed-in", provider),
   },
+  fonts: {
+    monospaced: () => ipcRenderer.invoke("ganger:fonts:monospaced"),
+  },
   editor: {
     listTargets: (input?: { workspacePath?: string }) =>
       ipcRenderer.invoke("ganger:editor:listTargets", input),

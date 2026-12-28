@@ -123,6 +123,16 @@ export function useShellTabActions() {
           attempt(() => continueInDraft(tab, target.agentId, false));
         }
       },
+      makeJob: (tab: ShellTab) => {
+        const { target } = tab;
+        if (target.kind !== "agent") return;
+        attempt(async () => {
+          const client = useSessionStore.getState().sessions[tab.serverId]?.client;
+          if (!client) throw new Error(t("workspace.terminal.hostDisconnected"));
+          await client.updateAgent(target.agentId, { labels: { [CHAT_LABEL]: "0" } });
+          toast.show(t("chats.madeJob"));
+        });
+      },
       openInTerminal: (tab: ShellTab) => {
         const { target } = tab;
         if (target.kind !== "agent") return;

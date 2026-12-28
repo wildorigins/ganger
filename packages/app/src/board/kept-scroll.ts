@@ -4,12 +4,15 @@ import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { z } from "zod";
+import { readVisibleRows, topForRows } from "@/board/visible-rows";
 import { createValidatedPersistStorage } from "@/storage/validated-persist-storage";
 
 const PlaceSchema = z.object({
   top: z.number(),
   /** How tall the chat was, to tell a chat that grew since from one loaded again. */
   height: z.number(),
+  /** What was on screen. Another look or text size puts the same rows at other heights. */
+  rows: z.array(z.object({ id: z.string(), offset: z.number() })).optional(),
 });
 
 const PersistedSchema = z.object({ places: z.record(z.string(), PlaceSchema) });
@@ -113,6 +116,11 @@ export function useKeptScroll(key: string, scroll: RefObject<ScrollView | null>)
       restoring.current = null;
       scroll.current?.scrollTo({ y: top, animated: false });
     };
+    const top = topForRows(scroll.current, place.rows ?? []);
+    if (top !== null) {
+      restore(top);
+      return;
+    }
     if (contentHeight.current >= place.height) {
       restore(place.top);
       return;
@@ -148,10 +156,18 @@ export function useKeptScroll(key: string, scroll: RefObject<ScrollView | null>)
           movedUp: contentOffset.y < lastTop.current,
         });
         lastTop.current = contentOffset.y;
-        remember(following.current ? null : { top: contentOffset.y, height: contentSize.height });
+        remember(
+          following.current
+            ? null
+            : {
+                top: contentOffset.y,
+                height: contentSize.height,
+                rows: readVisibleRows(scroll.current),
+              },
+        );
       },
     }),
-    [remember, settle],
+    [remember, scroll, settle],
   );
   return { toEnd, jumpToEnd, scrollProps };
 }

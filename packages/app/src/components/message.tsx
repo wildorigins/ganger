@@ -1,3 +1,6 @@
+import type { Look } from "@/hooks/use-settings";
+import { useLook } from "@/appearance/look-context";
+import { splitCommand } from "@/board/tool-lines";
 import { useDisclosureHold } from "@/agent-stream/disclosure";
 import { MessagePreview, MessageSender } from "@/components/user-message";
 import { useStableEvent } from "@/hooks/use-stable-event";
@@ -392,6 +395,134 @@ function UserMessageImagePill({ image, onOpen, accessibilityLabel }: UserMessage
 
 const MESSAGE_TEXT_DATASET = { messageText: "true" };
 
+/**
+ * How the current look draws the user's own message: a bubble, a wider bubble in the Chat look's
+ * column, or a bar with a prompt in the Terminal look. The last two keep the row of actions beside
+ * the text, so it takes no line of its own while it is hidden.
+ */
+function useUserMessageLook(isCompact: boolean) {
+  const look = useLook();
+  return useMemo(() => {
+    const terminal = look === "terminal";
+    const chat = look === "chat";
+    return {
+      look,
+      contentStyle: [
+        userMessageStylesheet.content,
+        terminal && lookMessageStyles.terminalContent,
+        chat && !isCompact && lookMessageStyles.chatContent,
+      ],
+      bubbleStyle: [
+        userMessageStylesheet.bubble,
+        terminal && lookMessageStyles.terminalBar,
+        chat && lookMessageStyles.chatBubble,
+      ],
+      textStyle: [
+        userMessageStylesheet.text,
+        terminal && lookMessageStyles.terminalText,
+        chat && lookMessageStyles.chatText,
+      ],
+      actionsStyle: [
+        terminal && !isCompact && lookMessageStyles.terminalActions,
+        chat && !isCompact && lookMessageStyles.chatActions,
+      ],
+    };
+  }, [isCompact, look]);
+}
+
+function CommandText({ text }: { text: string }) {
+  const { command, rest } = splitCommand(text);
+  return (
+    <>
+      {command ? <Text style={lookMessageStyles.command}>{command}</Text> : null}
+      {rest}
+    </>
+  );
+}
+
+const lookMessageStyles = StyleSheet.create((theme) => ({
+  terminalContent: {
+    width: "100%",
+    alignItems: "stretch",
+  },
+  terminalBar: {
+    flexDirection: "row",
+    gap: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    backgroundColor: theme.colors.surfaceCard,
+  },
+  terminalBody: {
+    flex: 1,
+    minWidth: 0,
+  },
+  prompt: {
+    fontSize: 13 * theme.textScale,
+    lineHeight: 21 * theme.textScale,
+    color: theme.colors.accent,
+  },
+  terminalText: {
+    fontSize: 13 * theme.textScale,
+    lineHeight: 21 * theme.textScale,
+    fontFamily: theme.fontFamily.mono,
+  },
+  terminalActions: {
+    position: "absolute",
+    top: 6,
+    right: 12,
+    marginTop: 0,
+    paddingLeft: 8,
+    backgroundColor: theme.colors.surfaceCard,
+  },
+  chatContent: {
+    maxWidth: "100%",
+  },
+  chatBubble: {
+    maxWidth: 560,
+    borderRadius: 12,
+    borderTopRightRadius: 12,
+    borderBottomRightRadius: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  chatText: {
+    fontSize: 13.5 * theme.textScale,
+    lineHeight: 20 * theme.textScale,
+  },
+  chatActions: {
+    position: "absolute",
+    top: 8,
+    right: "100%",
+    marginTop: 0,
+    paddingRight: 10,
+  },
+  command: {
+    fontFamily: theme.fontFamily.mono,
+    color: theme.colors.accent,
+  },
+}));
+
+function UserMessageBubble({
+  look,
+  style,
+  children,
+}: {
+  look: Look;
+  style: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  return (
+    <View style={style}>
+      {look === "terminal" ? (
+        <Text selectable={false} style={lookMessageStyles.prompt} aria-hidden>
+          ❯
+        </Text>
+      ) : null}
+      <View style={look === "terminal" ? lookMessageStyles.terminalBody : null}>{children}</View>
+    </View>
+  );
+}
+
 export const UserMessage = memo(function UserMessage({
   itemId,
   sender,
@@ -418,6 +549,8 @@ export const UserMessage = memo(function UserMessage({
     () => (lightboxMetadata ? { type: "attachment", metadata: lightboxMetadata } : null),
     [lightboxMetadata],
   );
+  const { look, contentStyle, bubbleStyle, textStyle, actionsStyle } =
+    useUserMessageLook(isCompact);
   const resolvedDisableOuterSpacing = useDisableOuterSpacing(disableOuterSpacing);
   const hasText = message.trim().length > 0;
   const hasImages = images.length > 0;
@@ -467,22 +600,23 @@ export const UserMessage = memo(function UserMessage({
   const trailingRowStyle = useMemo(
     () => [
       userMessageStylesheet.trailingRow,
+      actionsStyle,
       showTrailingRow
         ? userMessageStylesheet.trailingRowVisible
         : userMessageStylesheet.trailingRowHidden,
     ],
-    [showTrailingRow],
+    [actionsStyle, showTrailingRow],
   );
 
   return (
     <View style={containerStyle} testID="user-message" aria-busy={isPending}>
       <View
-        style={userMessageStylesheet.content}
+        style={contentStyle}
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
       >
         {sender ? <MessageSender sender={sender} serverId={serverId} /> : null}
-        <View style={userMessageStylesheet.bubble}>
+        <UserMessageBubble look={look} style={bubbleStyle}>
           <MessagePreview itemId={itemId}>
             {hasImages ? (
               <View style={imagePreviewContainerStyle}>
@@ -515,12 +649,12 @@ export const UserMessage = memo(function UserMessage({
               </View>
             ) : null}
             {hasText ? (
-              <Text selectable style={userMessageStylesheet.text} dataSet={MESSAGE_TEXT_DATASET}>
-                {message}
+              <Text selectable style={textStyle} dataSet={MESSAGE_TEXT_DATASET}>
+                {look === "wild" ? message : <CommandText text={message} />}
               </Text>
             ) : null}
           </MessagePreview>
-        </View>
+        </UserMessageBubble>
         {hasText ? (
           <View
             style={trailingRowStyle}

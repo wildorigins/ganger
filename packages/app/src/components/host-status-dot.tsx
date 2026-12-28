@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import {
@@ -8,7 +9,7 @@ import {
 export function HostStatusDot({ serverId }: { serverId: string }) {
   const status = useHostRuntimeConnectionStatus(serverId);
 
-  return <View style={[styles.dot, statusStyle(status)]} />;
+  return <View dataSet={ROUND_DATASET} style={[styles.dot, statusStyle(status)]} />;
 }
 
 function statusStyle(status: HostRuntimeConnectionStatus) {

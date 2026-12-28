@@ -1,6 +1,6 @@
 # Design
 
-Tokens — every color, font size, weight, spacing step, radius, icon size — live in `packages/app/src/styles/theme.ts`.
+Tokens — every color, font size, weight, spacing step, radius, icon size — live in `packages/app/src/styles/theme.ts`. This doc describes the Wild look. Terminal and Chat change some of it; see [looks.md](looks.md).
 
 ---
 

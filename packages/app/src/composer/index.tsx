@@ -1,3 +1,4 @@
+import { useLook } from "@/appearance/look-context";
 import {
   useComposerEditingSession,
   useComposerFullscreen,
@@ -1026,6 +1027,8 @@ interface ComposerProps {
    * `inputMode`.
    */
   editingSession?: ComposerEditingSession;
+  /** Follows the context used, at the end of the toolbar. */
+  statusContent?: React.ReactNode;
 }
 
 const EMPTY_ARRAY: readonly QueuedMessage[] = [];
@@ -1328,6 +1331,7 @@ function ComposerContentImpl({
   isCompactLayout: isCompactLayoutOverride,
   inputMode = "chat",
   editingSession: providedEditingSession,
+  statusContent,
   readOnly = false,
   submitLabel,
   placeholder,
@@ -2281,6 +2285,7 @@ function ComposerContentImpl({
             showPercentage={!isCompactLayout && agentState.contextWindowUsedTokens !== null}
             toolbarRing={TOOLBAR_RINGS[controlSizing]}
           />
+          {statusContent}
         </View>
       ) : null,
     [
@@ -2292,6 +2297,7 @@ function ComposerContentImpl({
       agentState.totalCostUsd,
       controlSizing,
       isCompactLayout,
+      statusContent,
     ],
   );
 
@@ -2500,13 +2506,15 @@ function ComposerContentImpl({
 
   // Fullscreen fills the dock slot: the chain down to the input stretches and drops
   // the inline padding, which the fullscreen presentation supplies itself.
+  const isTerminalLook = useLook() === "terminal";
   const inputAreaContainerStyle = useMemo(
     () => [
       styles.inputAreaContainer,
+      isTerminalLook && styles.inputAreaTerminal,
       isComposerLocked && styles.inputAreaLocked,
       isFullscreen && styles.inputAreaFullscreen,
     ],
-    [isComposerLocked, isFullscreen],
+    [isComposerLocked, isFullscreen, isTerminalLook],
   );
   const inputAreaContentStyle = useMemo(
     () => [styles.inputAreaContent, isFullscreen && styles.fullscreenFill],
@@ -2771,6 +2779,9 @@ const styles = StyleSheet.create((theme: Theme) => ({
     overflow: "visible",
     paddingHorizontal: theme.spacing[4],
   },
+  inputAreaTerminal: {
+    paddingHorizontal: 26,
+  },
   inputAreaLocked: {
     opacity: 0.6,
   },
@@ -2824,6 +2835,8 @@ const styles = StyleSheet.create((theme: Theme) => ({
     height: TOOLBAR_DISC_SIZE,
     minWidth: TOOLBAR_DISC_SIZE,
     flexShrink: 0,
+    flexDirection: "row",
+    gap: 10,
     alignItems: "center",
     justifyContent: "center",
   },

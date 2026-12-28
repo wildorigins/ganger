@@ -589,7 +589,7 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     minWidth: 0,
     height: 54,
-    fontSize: 16,
+    fontSize: 16 * theme.textScale,
     color: theme.colors.foreground,
     fontFamily: theme.fontFamily.ui,
     outlineWidth: 0,
@@ -601,7 +601,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingTop: 10,
     paddingHorizontal: 20,
     paddingBottom: 4,
-    fontSize: 11.5,
+    fontSize: 11.5 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
     color: theme.colors.foregroundMuted,
   },
@@ -620,19 +620,19 @@ const styles = StyleSheet.create((theme) => ({
   rowTitle: {
     flex: 1,
     minWidth: 0,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
     color: theme.colors.foreground,
   },
   rowDetail: {
     flexShrink: 0,
     maxWidth: "45%",
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   empty: {
     paddingVertical: 16,
     paddingHorizontal: 20,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   footer: {
@@ -651,7 +651,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: 6,
   },
   footerText: {
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
 }));

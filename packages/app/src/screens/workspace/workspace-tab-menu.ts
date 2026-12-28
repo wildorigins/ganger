@@ -52,6 +52,7 @@ export type WorkspaceTabMenuEntry =
         | "copy-x"
         | "pencil"
         | "pin"
+        | "check"
         | "duplicate"
         | "split"
         | "folder"

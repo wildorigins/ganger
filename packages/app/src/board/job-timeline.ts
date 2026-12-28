@@ -4,10 +4,13 @@ import type {
   CompactionItem,
   NotificationItem,
   StreamItem,
+  TodoEntry,
+  TodoListItem,
   UserMessageItem,
 } from "@/types/stream";
 import { stripAnsi } from "@/utils/ansi";
 import { describeJobActivity, isTestCommand } from "@/board/job-activity";
+import { countEditLines, describeToolLine, type ToolLine } from "@/board/tool-lines";
 
 /** One line in the job's chat that stands for a run of the agent's tool calls of one kind. */
 export interface ToolGroup {
@@ -27,6 +30,9 @@ export type JobChatRow =
   | { type: "user"; id: string; message: UserMessageItem }
   | { type: "assistant"; id: string; text: string }
   | { type: "tools"; id: string; group: ToolGroup }
+  /** One tool call, in the looks that give each its own line. */
+  | { type: "tool"; id: string; tool: ToolLine }
+  | { type: "todos"; id: string; items: TodoEntry[] }
   /** What a command the user typed after `!` printed. The command is the message above it. */
   | { type: "output"; id: string; text: string; exitCode: number | null }
   | { type: "compaction"; id: string; item: CompactionItem }
@@ -70,29 +76,6 @@ export function readTestCounts(output: string | undefined): {
     passed: number(/(\d+)\s+(?:tests?\s+)?passed/gi) ?? number(/\bok\s+(\d+)\s+tests?/gi),
     failed: number(/(\d+)\s+(?:tests?\s+)?failed/gi),
   };
-}
-
-function countLines(text: string | undefined): number {
-  if (!text) return 0;
-  return text.split("\n").filter((line, index, all) => index < all.length - 1 || line !== "")
-    .length;
-}
-
-/** Lines an edit added and removed, from its diff when there is one. */
-export function countEditLines(detail: ToolCallDetail): { added: number; removed: number } {
-  if (detail.type === "write") return { added: countLines(detail.content), removed: 0 };
-  if (detail.type !== "edit") return { added: 0, removed: 0 };
-  if (detail.unifiedDiff) {
-    let added = 0;
-    let removed = 0;
-    for (const line of detail.unifiedDiff.split("\n")) {
-      if (line.startsWith("+++") || line.startsWith("---")) continue;
-      if (line.startsWith("+")) added += 1;
-      else if (line.startsWith("-")) removed += 1;
-    }
-    return { added, removed };
-  }
-  return { added: countLines(detail.newString), removed: countLines(detail.oldString) };
 }
 
 function groupKind(detail: ToolCallDetail): ToolGroup["kind"] {
@@ -170,7 +153,17 @@ function addToGroup(group: ToolGroup, data: AgentToolCallData): void {
 }
 
 function settleGroups(rows: readonly JobChatRow[]): void {
-  for (const row of rows) if (row.type === "tools") row.group.running = false;
+  for (const row of rows) {
+    if (row.type === "tools") row.group.running = false;
+    if (row.type === "tool" && row.tool.state === "running") row.tool.state = "done";
+  }
+}
+
+/** Each change to the steps sends the whole list, so only the latest one shows. */
+function moveTodos(rows: JobChatRow[], item: TodoListItem): void {
+  const earlier = rows.findIndex((row) => row.type === "todos");
+  if (earlier >= 0) rows.splice(earlier, 1);
+  rows.push({ type: "todos", id: item.id, items: item.items });
 }
 
 /** What a command the user typed printed, once it is done and there is something to show. */
@@ -185,30 +178,50 @@ function readTypedOutput(
   return text || exitCode ? { text, exitCode } : null;
 }
 
+/** The row a tool call has to itself, or null when it folds in with others of its kind. */
+function ownToolRow(id: string, data: AgentToolCallData, toolLines: boolean): JobChatRow | null {
+  const reason = data.metadata?.hookBlock;
+  if (typeof reason === "string") return { type: "blocked", id, entry: entryFor(data), reason };
+  const output = readTypedOutput(data);
+  if (output) return { type: "output", id, ...output };
+  return toolLines ? { type: "tool", id, tool: describeToolLine(data) } : null;
+}
+
+/** The row for anything but a tool call or the plan's steps; null when there is nothing to show. */
+function messageRow(item: StreamItem, isWorking: boolean): JobChatRow | null {
+  if (item.kind === "user_message") return { type: "user", id: item.id, message: item };
+  if (item.kind === "assistant_message") {
+    return item.text.trim() ? { type: "assistant", id: item.id, text: item.text } : null;
+  }
+  if (item.kind === "compaction") {
+    return isWorking || item.status === "completed"
+      ? { type: "compaction", id: item.id, item }
+      : null;
+  }
+  return item.kind === "notification" ? { type: "notice", id: item.id, item } : null;
+}
+
 /**
  * The chat as the job view shows it: the user's messages, what the agent said, and each run of
  * tool calls of one kind folded into a line such as "Read 6 files" or "Ran the tests". Once the
  * agent stops, whatever it was cut off from finishing no longer counts as running.
+ *
+ * With `toolLines` every call is a row of its own and the plan's steps sit where they last changed,
+ * as a terminal shows them.
  */
 export function buildJobChatRows(
   items: readonly StreamItem[],
-  { isWorking = true }: { isWorking?: boolean } = {},
+  { isWorking = true, toolLines = false }: { isWorking?: boolean; toolLines?: boolean } = {},
 ): JobChatRow[] {
   const rows: JobChatRow[] = [];
   let open: { id: string; group: ToolGroup } | null = null;
   for (const item of items) {
     if (item.kind === "tool_call" && item.payload.source === "agent") {
       const data = item.payload.data;
-      const reason = data.metadata?.hookBlock;
-      if (typeof reason === "string") {
+      const own = ownToolRow(item.id, data, toolLines);
+      if (own) {
         open = null;
-        rows.push({ type: "blocked", id: item.id, entry: entryFor(data), reason });
-        continue;
-      }
-      const output = readTypedOutput(data);
-      if (output) {
-        open = null;
-        rows.push({ type: "output", id: item.id, ...output });
+        rows.push(own);
         continue;
       }
       const kind = groupKind(data.detail);
@@ -219,19 +232,14 @@ export function buildJobChatRows(
       addToGroup(open.group, data);
       continue;
     }
-    if (item.kind === "user_message") {
-      open = null;
-      rows.push({ type: "user", id: item.id, message: item });
-    } else if (item.kind === "assistant_message" && item.text.trim()) {
-      open = null;
-      rows.push({ type: "assistant", id: item.id, text: item.text });
-    } else if (item.kind === "compaction" && (isWorking || item.status === "completed")) {
-      open = null;
-      rows.push({ type: "compaction", id: item.id, item });
-    } else if (item.kind === "notification") {
-      open = null;
-      rows.push({ type: "notice", id: item.id, item });
+    if (item.kind === "todo_list") {
+      if (toolLines) moveTodos(rows, item);
+      continue;
     }
+    const row = messageRow(item, isWorking);
+    if (!row) continue;
+    open = null;
+    rows.push(row);
   }
   if (!isWorking) settleGroups(rows);
   return rows;

@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
@@ -175,7 +176,7 @@ function Legend({ dot, label, value }: { dot: object; label: string; value: stri
   return (
     <View style={styles.legend}>
       <View style={styles.legendName}>
-        <View style={[styles.dot, dot]} />
+        <View dataSet={ROUND_DATASET} style={[styles.dot, dot]} />
         <Text style={styles.legendLabel} numberOfLines={1}>
           {label}
         </Text>
@@ -385,7 +386,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   measuring: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     paddingHorizontal: 18,
     paddingBottom: 16,
   },
@@ -439,15 +440,15 @@ const styles = StyleSheet.create((theme) => ({
   },
   legendLabel: {
     color: theme.colors.foreground,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
   },
   legendValue: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
   },
   path: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     fontFamily: theme.fontFamily.mono,
     flexShrink: 1,
   },
@@ -474,7 +475,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   actionLabel: {
     color: theme.colors.foreground,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     fontWeight: WEIGHT_MEDIUM,
   },
   disabled: {
@@ -483,14 +484,14 @@ const styles = StyleSheet.create((theme) => ({
   message: {
     flexShrink: 1,
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   note: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
   },
   error: {
     color: theme.colors.statusDanger,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
 }));

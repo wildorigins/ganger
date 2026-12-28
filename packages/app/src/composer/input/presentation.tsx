@@ -1,5 +1,6 @@
+import { useLook } from "@/appearance/look-context";
 import { useCallback, useMemo, type ReactNode, type Ref } from "react";
-import { View, type ViewProps } from "react-native";
+import { Text, View, type ViewProps } from "react-native";
 import { Maximize2, Minimize2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,22 @@ import { resolveGlyphRailOffset } from "./state";
 
 function keepEditorFocused(event: import("react-native").PointerEvent) {
   if (isWeb) event.preventDefault();
+}
+
+function PromptMark({ caret }: { caret: "filled" | "outline" | null }) {
+  return (
+    <>
+      <Text selectable={false} style={styles.prompt} aria-hidden>
+        ❯
+      </Text>
+      {caret ? (
+        <View
+          pointerEvents="none"
+          style={[styles.caret, caret === "outline" && styles.caretOutline]}
+        />
+      ) : null}
+    </>
+  );
 }
 
 /**
@@ -43,6 +60,8 @@ export function ComposerInputPresentation({
   showFullscreenButton,
   onEnter,
   overlay,
+  promptCaret,
+  showsSend,
 }: {
   fullscreen: boolean;
   /** The sizing the toolbar's stylesheet resolves to; see `resolveControlSizing`. */
@@ -60,8 +79,13 @@ export function ComposerInputPresentation({
   showFullscreenButton: boolean;
   onEnter: () => void;
   overlay: ReactNode;
+  /** The Terminal look's block caret while the prompt is empty; the text has the input's own. */
+  promptCaret: "filled" | "outline" | null;
+  /** Whether the Terminal look's prompt has something to send or stop. */
+  showsSend: boolean;
 }) {
   const { t } = useTranslation();
+  const terminal = useLook() === "terminal" && !fullscreen;
   // A retained tab keeps its fullscreen editor mounted while hidden; the global exit
   // action (Escape, hardware back) belongs only to the pane the user is in.
   const { isActiveComposer } = useComposerKeyboardScope();
@@ -83,6 +107,10 @@ export function ComposerInputPresentation({
   // The toolbar row bleeds 6px past the input padding; the inline glyph sits on that edge.
   const enterStyle = useMemo(() => [styles.enterButton, { right: -6 + railOffset }], [railOffset]);
   const exitStyle = useMemo(() => [styles.iconButton, { marginRight: railOffset }], [railOffset]);
+  const textSurfaceStyle = [
+    fullscreen ? styles.fullscreenTextSurface : styles.inlineTextSurface,
+    terminal && styles.promptRow,
+  ];
   return (
     <View
       ref={exitScopeRef}
@@ -112,9 +140,11 @@ export function ComposerInputPresentation({
           pointerEvents={inputPointerEvents}
         >
           {fullscreen ? null : attachmentSlot}
-          <View style={fullscreen ? styles.fullscreenTextSurface : styles.inlineTextSurface}>
+          <View style={textSurfaceStyle}>
+            {terminal ? <PromptMark caret={promptCaret} /> : null}
             {surface}
-            {showFullscreenButton && !fullscreen ? (
+            {terminal && showsSend ? <View style={styles.promptSend}>{send}</View> : null}
+            {showFullscreenButton && !fullscreen && !terminal ? (
               <Button
                 variant="ghost"
                 size="sm"
@@ -129,8 +159,9 @@ export function ComposerInputPresentation({
               </Button>
             ) : null}
           </View>
-          {fullscreen ? null : toolbar}
+          {fullscreen || terminal ? null : toolbar}
         </View>
+        {terminal ? toolbar : null}
       </ComposerFullscreenBody>
       {fullscreen ? (
         <ComposerFullscreenFooter style={styles.footer}>
@@ -146,6 +177,24 @@ export function ComposerInputPresentation({
 const styles = StyleSheet.create((theme) => ({
   inline: { flexShrink: 1, position: "relative" },
   inlineTextSurface: { flexShrink: 1, position: "relative" },
+  promptRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  prompt: {
+    fontSize: 13 * theme.textScale,
+    lineHeight: 20 * theme.textScale,
+    color: theme.colors.accent,
+  },
+  caret: {
+    position: "absolute",
+    left: 16 * theme.textScale,
+    top: 2,
+    width: 8 * theme.textScale,
+    height: 16 * theme.textScale,
+    borderWidth: 1,
+    borderColor: theme.colors.accent,
+    backgroundColor: theme.colors.accent,
+  },
+  caretOutline: { backgroundColor: "transparent" },
+  promptSend: { flexShrink: 0, marginVertical: -4 },
   iconButton: {
     width: TOOLBAR_CONTROL_HEIGHT,
     height: TOOLBAR_CONTROL_HEIGHT,

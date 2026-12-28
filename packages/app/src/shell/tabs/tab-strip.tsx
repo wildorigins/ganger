@@ -1,3 +1,4 @@
+import { useLook } from "@/appearance/look-context";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -5,6 +6,7 @@ import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { Columns2, List, MessageSquare, Plus } from "lucide-react-native";
 import { useStoreWithEqualityFn } from "zustand/traditional";
 import equal from "fast-deep-equal";
+import { isChatAgent } from "@ganger/protocol/agent-labels";
 import { ToneDot } from "@/board/board-card";
 import { agentNameFor } from "@/connections/agent-name";
 import {
@@ -27,6 +29,8 @@ import { ShellTextInput } from "@/shell/shell-text-input";
 import { reorderTabs, type ShellTab } from "@/shell/tabs/model";
 import { closeShellTabs, showTab } from "@/shell/tabs/routes";
 import { useShellTabsStore } from "@/shell/tabs/store";
+import { pickTabLook, TAB_LOOKS } from "@/shell/tabs/tab-look";
+import { useSettings } from "@/hooks/use-settings";
 import { readShellTabInfo, type ShellTabInfo, type ShellTabStatus } from "@/shell/tabs/tab-status";
 import {
   openBeside,
@@ -48,6 +52,12 @@ const METRICS = {
   closeButtonWidth: 30,
   scrollsAtMinimumWidth: true,
 };
+const TERMINAL_METRICS = {
+  ...METRICS,
+  // The number takes the badge's place.
+  tabIconWidth: 8,
+  tabHorizontalPadding: 12,
+};
 /** The new chat, split and list buttons with their gaps. */
 const ACTIONS_WIDTH = 140;
 
@@ -66,6 +76,8 @@ const ThemedChat = withUnistyles(MessageSquare, mutedMapping);
 const ThemedSpinner = withUnistyles(LoadingSpinner, (theme: Theme) => ({
   color: theme.colors.accent,
 }));
+
+const TERMINAL_ACTIONS_WIDTH = 150;
 
 const NO_INFO: ShellTabInfo = {
   title: null,
@@ -92,6 +104,14 @@ export function useShellTabInfos(tabs: readonly ShellTab[]): ShellTabInfo[] {
 function noop() {}
 
 function StatusMark({ status }: { status: ShellTabStatus }) {
+  const terminal = useLook() === "terminal";
+  if (status === "working" && terminal) {
+    return (
+      <Text selectable={false} style={styles.workingGlyph}>
+        ◐
+      </Text>
+    );
+  }
   if (status === "working") return <ThemedSpinner size={11} />;
   if (status === "needs-you") return <ToneDot tone="danger" />;
   if (status === "review") return <ToneDot tone="warning" />;
@@ -110,6 +130,16 @@ function ProviderLetter({ provider }: { provider: string | null }) {
         <ThemedChat size={11} />
       )}
     </View>
+  );
+}
+
+/** What a tab starts with: its number in the Terminal look, as Alt 1 to 9 picks it. */
+function TabMark({ provider, position }: { provider: string | null; position: number }) {
+  if (useLook() !== "terminal") return <ProviderLetter provider={provider} />;
+  return (
+    <Text selectable={false} style={styles.number}>
+      {position}
+    </Text>
   );
 }
 
@@ -167,6 +197,7 @@ function TabContent({
   highlighted,
   showsClose,
   editing,
+  position,
 }: {
   tab: ShellTab;
   info: ShellTabInfo;
@@ -174,6 +205,7 @@ function TabContent({
   highlighted: boolean;
   showsClose: boolean;
   editing: boolean;
+  position: number;
 }) {
   const actions = useShellTabActions();
   const save = useCallback((name: string) => actions.saveName(tab, name), [actions, tab]);
@@ -181,7 +213,7 @@ function TabContent({
   if (editing) {
     return (
       <View style={[styles.content, styles.contentEditing]}>
-        <ProviderLetter provider={info.provider} />
+        <TabMark provider={info.provider} position={position} />
         <RenameField title={info.title ?? ""} onSave={save} onCancel={cancel} />
       </View>
     );
@@ -189,7 +221,7 @@ function TabContent({
   if (tab.pinned) {
     return (
       <View style={styles.contentPinned}>
-        <ProviderLetter provider={info.provider} />
+        <TabMark provider={info.provider} position={position} />
         {info.status ? (
           <View style={styles.pinnedMark}>
             <StatusMark status={info.status} />
@@ -200,7 +232,7 @@ function TabContent({
   }
   return (
     <View style={[styles.content, showsClose && styles.contentWithClose]}>
-      <ProviderLetter provider={info.provider} />
+      <TabMark provider={info.provider} position={position} />
       <Text
         numberOfLines={1}
         selectable={false}
@@ -228,6 +260,7 @@ function StripButton({
   children: React.ReactNode;
   testID: string;
 }) {
+  const terminal = useLook() === "terminal";
   const [hovered, setHovered] = useState(false);
   const hoverIn = useCallback(() => setHovered(true), []);
   const hoverOut = useCallback(() => setHovered(false), []);
@@ -241,6 +274,7 @@ function StripButton({
       onHoverOut={hoverOut}
       style={[
         styles.button,
+        terminal && styles.buttonTerminal,
         (hovered || selected) && styles.buttonLit,
         disabled && styles.buttonDisabled,
       ]}
@@ -296,6 +330,7 @@ function TabListButton({
   activeId: string;
 }) {
   const { t } = useTranslation();
+  const terminal = useLook() === "terminal";
   const anchor = useRef<View>(null);
   const [open, setOpen] = useState(false);
   const toggle = useCallback(() => setOpen((value) => !value), []);
@@ -323,8 +358,10 @@ function TabListButton({
         selected={open}
         testID="shell-tab-list"
       >
-        <ThemedList size={16} />
-        <Text style={styles.count}>{options.length}</Text>
+        {terminal ? null : <ThemedList size={16} />}
+        <Text style={styles.count}>
+          {terminal ? t("tabs.openCount", { count: options.length }) : options.length}
+        </Text>
       </StripButton>
       <Combobox
         options={options}
@@ -348,6 +385,7 @@ function TabListButton({
 interface StripItem extends ResolvedWorkspaceDesktopTabRowItem {
   shellTab: ShellTab;
   info: ShellTabInfo;
+  position: number;
 }
 
 function useStripItems(
@@ -371,6 +409,7 @@ function useStripItems(
         return {
           shellTab,
           info,
+          position: index + 1,
           serverId: shellTab.serverId,
           workspaceId: info.workspaceId ?? "",
           tab: { key: shellTab.id, tabId: shellTab.id, kind: target.kind, target },
@@ -417,10 +456,13 @@ function reorder(tabs: WorkspaceTabDescriptor[]) {
 
 function useTabMenu() {
   const { t } = useTranslation();
+  const lookPerTab = useSettings((settings) => settings.lookPerTab);
   const actions = useShellTabActions();
+  const appLook = useLook();
   return useCallback(
     ({ shellTab, info }: StripItem): WorkspaceTabMenuEntry[] => {
       const { id } = shellTab;
+      const lookOf = (tab: ShellTab) => (lookPerTab && tab.look) || appLook;
       const ctrl = t("tabs.keys.ctrl");
       const item = (
         key: string,
@@ -462,6 +504,10 @@ function useTabMenu() {
             item("move", "tabs.menu.move", "folder", () => actions.moveToProject(shellTab), {
               tooltip: t("tabs.menu.moveHint"),
             }),
+            // The Terminal look has no header above the chat to hold this button.
+            ...(isChatAgent(agent.labels) && !info.archived && lookOf(shellTab) === "terminal"
+              ? [item("job", "chats.makeJob", "blank", () => actions.makeJob(shellTab))]
+              : []),
             ...(agent.capabilities.supportsOpenInTerminal && !info.archived
               ? [
                   item(
@@ -481,13 +527,26 @@ function useTabMenu() {
         : [pin, beside];
       return [
         ...own,
+        ...(lookPerTab
+          ? [
+              { kind: "separator" as const, key: "look-separator" },
+              ...TAB_LOOKS.map(({ look, label }) =>
+                item(
+                  `look-${look ?? "app"}`,
+                  label,
+                  (shellTab.look ?? null) === look ? "check" : "blank",
+                  () => pickTabLook(id, look),
+                ),
+              ),
+            ]
+          : []),
         { kind: "separator", key: "close-separator" },
         item("close", "tabs.menu.close", "x", () => closeTab(id), { keys: [ctrl, "W"] }),
         item("close-others", "tabs.menu.closeOthers", "blank", () => actions.closeOthers(id)),
         item("close-right", "tabs.menu.closeRight", "blank", () => actions.closeRight(id)),
       ];
     },
-    [actions, t],
+    [actions, appLook, lookPerTab, t],
   );
 }
 
@@ -506,6 +565,7 @@ export function ShellTabStrip({
   const { t } = useTranslation();
   const tabs = useShellTabsStore((state) => state.layout.tabs);
   const isSplit = useShellTabsStore((state) => state.layout.split !== null);
+  const terminal = useLook() === "terminal";
   const renamingId = useShellTabsStore((state) => state.renamingId);
   const newChat = useNewChat();
   const actions = useShellTabActions();
@@ -532,8 +592,9 @@ export function ShellTabStrip({
   );
   const strip = useMemo<WorkspaceTabStrip>(
     () => ({
-      metrics: METRICS,
-      actionsWidth: ACTIONS_WIDTH,
+      metrics: terminal ? TERMINAL_METRICS : METRICS,
+      dense: terminal,
+      actionsWidth: terminal ? TERMINAL_ACTIONS_WIDTH : ACTIONS_WIDTH,
       fixedTabWidth: (item) => {
         const { shellTab } = asStripItem(item);
         if (shellTab.id === renamingId) return METRICS.maxTabWidth;
@@ -541,9 +602,10 @@ export function ShellTabStrip({
       },
       menuEntries: (item) => buildMenu(asStripItem(item)),
       renderTab: (item, state) => {
-        const { shellTab, info, presentation } = asStripItem(item);
+        const { shellTab, info, presentation, position } = asStripItem(item);
         return (
           <TabContent
+            position={position}
             tab={shellTab}
             info={info}
             label={presentation.label}
@@ -592,11 +654,12 @@ export function ShellTabStrip({
       startRename,
       t,
       tabs.length,
+      terminal,
       statuses,
     ],
   );
   return (
-    <View style={styles.strip}>
+    <View style={[styles.strip, terminal && styles.stripTerminal]}>
       <ResolvedWorkspaceDesktopTabsRow
         strip={strip}
         tabs={items}
@@ -632,6 +695,22 @@ const styles = StyleSheet.create((theme) => ({
   strip: {
     height: 50,
     flexShrink: 0,
+  },
+  stripTerminal: {
+    height: 30,
+  },
+  number: {
+    minWidth: 8,
+    fontSize: 12 * theme.textScale,
+    color: theme.colors.foregroundExtraMuted,
+  },
+  workingGlyph: {
+    fontSize: 12 * theme.textScale,
+    color: theme.colors.accent,
+  },
+  buttonTerminal: {
+    height: 26,
+    minWidth: 26,
   },
   content: {
     flex: 1,
@@ -671,14 +750,14 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceCardHover,
   },
   badgeText: {
-    fontSize: 9,
+    fontSize: 9 * theme.textScale,
     fontWeight: theme.fontWeight.semibold,
     color: theme.colors.foreground,
   },
   label: {
     flex: 1,
     minWidth: 0,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   labelActive: {
@@ -689,7 +768,7 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     minWidth: 0,
     padding: 0,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foreground,
     outlineWidth: 0,
   },
@@ -715,7 +794,7 @@ const styles = StyleSheet.create((theme) => ({
     opacity: 0.4,
   },
   count: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
     fontVariant: ["tabular-nums"],
   },

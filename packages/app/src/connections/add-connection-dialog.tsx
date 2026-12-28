@@ -943,7 +943,7 @@ const styles = StyleSheet.create((theme) => ({
     width: { xs: undefined, md: 120 },
     paddingTop: { xs: 0, md: 8 },
     color: theme.colors.foregroundSecondary,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
   },
   fieldLabelTight: {
     paddingTop: { xs: 0, md: 6 },
@@ -961,7 +961,7 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.border,
     paddingHorizontal: 10,
     color: theme.colors.foreground,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     fontFamily: theme.fontFamily.mono,
     outlineWidth: 0,
   },
@@ -974,21 +974,21 @@ const styles = StyleSheet.create((theme) => ({
   },
   hint: {
     color: theme.colors.foregroundMuted,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
   },
   servicesNote: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     lineHeight: 19,
   },
   error: {
     color: theme.colors.statusDanger,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   success: {
     flexShrink: 1,
     color: theme.colors.statusDotSuccess,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   statusRow: {
     flexDirection: "row",
@@ -1020,7 +1020,7 @@ const styles = StyleSheet.create((theme) => ({
   modelId: {
     flex: 1,
     color: theme.colors.foreground,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     fontFamily: theme.fontFamily.mono,
   },
   searchAll: {
@@ -1029,7 +1029,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   link: {
     color: theme.colors.accent,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   note: {
     flexDirection: "row",
@@ -1048,7 +1048,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   noteText: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     lineHeight: 19,
   },
   noteHost: {
@@ -1064,7 +1064,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   helpLabel: {
     color: theme.colors.accent,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
   },
   actions: {
     flex: 1,

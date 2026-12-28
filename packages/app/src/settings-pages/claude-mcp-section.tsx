@@ -186,12 +186,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   title: {
     color: theme.colors.foreground,
-    fontSize: 17,
+    fontSize: 17 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
   },
   hint: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   list: {
     borderRadius: 12,
@@ -201,12 +201,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   empty: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     padding: 16,
   },
   error: {
     color: theme.colors.statusDanger,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   notice: {
     paddingVertical: 12,
@@ -217,7 +217,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   noticeText: {
     color: theme.colors.foreground,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     lineHeight: 18.75,
   },
 }));

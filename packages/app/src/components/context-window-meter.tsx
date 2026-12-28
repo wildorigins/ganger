@@ -1,3 +1,4 @@
+import { useLook } from "@/appearance/look-context";
 import { useCallback, useMemo, useState } from "react";
 import {
   Pressable,
@@ -160,6 +161,7 @@ export function ContextWindowMeter({
   toolbarRing,
 }: ContextWindowMeterProps) {
   const { t, i18n } = useTranslation();
+  const terminal = useLook() === "terminal";
   const { width } = useWindowDimensions();
   // Usage cards need a wider popover; without them it keeps the plain tooltip shape.
   const showsUsage = useHostReportsUsage(serverId);
@@ -206,8 +208,11 @@ export function ContextWindowMeter({
   );
   const percentageLabel =
     showsText && context ? (
-      <Text numberOfLines={1} style={styles.percentageLabel}>
-        {t("contextWindow.meter", {
+      <Text
+        numberOfLines={1}
+        style={[styles.percentageLabel, terminal && styles.percentageLabelTerminal]}
+      >
+        {t(terminal ? "contextWindow.meterShort" : "contextWindow.meter", {
           percentage: formatContextPercentage(context.percentage, i18n.resolvedLanguage),
         })}
       </Text>
@@ -341,6 +346,9 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.foregroundMuted,
     fontSize: theme.fontSize.base,
     fontWeight: theme.fontWeight.normal,
+  },
+  percentageLabelTerminal: {
+    fontSize: 11.5 * theme.textScale,
   },
   // Plain details use a small inset; account usage cards have their own content density.
   plainPopover: { paddingVertical: theme.spacing[1], paddingHorizontal: theme.spacing[2] },

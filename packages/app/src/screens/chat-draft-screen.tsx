@@ -316,7 +316,7 @@ const styles = StyleSheet.create((theme) => ({
     borderBottomColor: theme.colors.border,
   },
   title: {
-    fontSize: 16,
+    fontSize: 16 * theme.textScale,
     fontWeight: theme.fontWeight.semibold,
     color: theme.colors.foreground,
   },
@@ -332,7 +332,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   pickerLabel: {
     maxWidth: 260,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     fontWeight: WEIGHT_MEDIUM,
     color: theme.colors.foreground,
   },

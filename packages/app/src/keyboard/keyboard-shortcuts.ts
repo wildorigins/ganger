@@ -179,6 +179,7 @@ export const SHORTCUT_HELP_ROW_ORDER: Record<ShortcutSectionId, readonly string[
     "show-shortcuts",
     "toggle-settings",
     "cycle-theme",
+    "cycle-look",
   ],
   workspaces: [
     "new-agent",
@@ -274,6 +275,7 @@ const SHORTCUT_HELP_LABEL_KEYS: Record<string, string> = {
   "toggle-settings": "settings.shortcuts.help.toggleSettings",
   "toggle-focus": "settings.shortcuts.help.toggleFocusMode",
   "cycle-theme": "settings.shortcuts.help.cycleTheme",
+  "cycle-look": "settings.shortcuts.help.cycleLook",
   "focus-message-input": "settings.shortcuts.help.focusMessageInput",
   "cycle-agent-mode": "settings.shortcuts.help.cycleAgentMode",
   "voice-toggle": "settings.shortcuts.help.toggleVoiceMode",
@@ -1326,6 +1328,30 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
       id: "cycle-theme",
       section: "general",
       label: "Cycle theme",
+    },
+  },
+
+  // --- Look cycling ---
+  {
+    id: "look-cycle-cmd-shift-l-mac",
+    action: "look.cycle",
+    combo: "Cmd+Shift+L",
+    when: { mac: true, commandCenter: false },
+    help: {
+      id: "cycle-look",
+      section: "general",
+      label: "Next look",
+    },
+  },
+  {
+    id: "look-cycle-ctrl-shift-l-non-mac",
+    action: "look.cycle",
+    combo: "Ctrl+Shift+L",
+    when: { mac: false, commandCenter: false },
+    help: {
+      id: "cycle-look",
+      section: "general",
+      label: "Next look",
     },
   },
 

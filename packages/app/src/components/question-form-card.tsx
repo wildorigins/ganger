@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { Alert } from "@/components/ui/alert";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useState, useCallback, useMemo, useRef, type RefObject } from "react";
@@ -142,7 +143,9 @@ function QuestionOptionRow({
           {isSelected && multiSelect ? (
             <Check size={12} color={theme.colors.accentForeground} />
           ) : null}
-          {isSelected && !multiSelect ? <View style={radioDotStyle} /> : null}
+          {isSelected && !multiSelect ? (
+            <View dataSet={ROUND_DATASET} style={radioDotStyle} />
+          ) : null}
         </View>
         <View style={styles.optionTextBlock}>
           <MarkdownRenderer text={option.label} compact muted={!isSelected} selectable={false} />

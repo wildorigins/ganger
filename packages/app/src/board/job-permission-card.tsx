@@ -213,7 +213,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   title: {
     flexShrink: 1,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     fontWeight: theme.fontWeight.medium,
     color: theme.colors.foreground,
   },
@@ -227,12 +227,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   codeText: {
     fontFamily: theme.fontFamily.mono,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     lineHeight: 20,
     color: theme.colors.foreground,
   },
   note: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     lineHeight: 18,
     color: theme.colors.foregroundSecondary,
   },

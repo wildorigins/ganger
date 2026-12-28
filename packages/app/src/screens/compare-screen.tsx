@@ -337,7 +337,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   title: {
     flexShrink: 1,
-    fontSize: 18,
+    fontSize: 18 * theme.textScale,
     fontWeight: theme.fontWeight.semibold,
     color: theme.colors.foreground,
   },
@@ -347,11 +347,11 @@ const styles = StyleSheet.create((theme) => ({
     gap: 6,
   },
   statusText: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   meta: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   body: {
@@ -384,7 +384,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceCardHover,
   },
   avatarLetter: {
-    fontSize: 15,
+    fontSize: 15 * theme.textScale,
     fontWeight: theme.fontWeight.semibold,
     color: theme.colors.foreground,
   },
@@ -394,12 +394,12 @@ const styles = StyleSheet.create((theme) => ({
     gap: 2,
   },
   cardTitle: {
-    fontSize: 15,
+    fontSize: 15 * theme.textScale,
     fontWeight: theme.fontWeight.semibold,
     color: theme.colors.foreground,
   },
   cardAgent: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   chip: {
@@ -410,12 +410,12 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceCardHover,
   },
   chipText: {
-    fontSize: 11.5,
+    fontSize: 11.5 * theme.textScale,
     fontWeight: theme.fontWeight.medium,
     color: theme.colors.foregroundSecondary,
   },
   summary: {
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
     lineHeight: 21,
     color: theme.colors.foregroundSecondary,
   },
@@ -428,11 +428,11 @@ const styles = StyleSheet.create((theme) => ({
     borderTopColor: theme.colors.border,
   },
   factLabel: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   factValue: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     fontVariant: ["tabular-nums"],
     color: theme.colors.foreground,
   },
@@ -452,7 +452,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   codeText: {
     fontFamily: theme.fontFamily.mono,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     lineHeight: 20,
     color: theme.colors.foreground,
   },

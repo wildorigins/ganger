@@ -9,6 +9,7 @@ import {
   reopenClosedTab,
   reorderTabs,
   retargetTab,
+  setTabLook,
   settleTabs,
   splitWith,
   tabAtDigit,
@@ -24,6 +25,12 @@ const open = (...names: string[]) =>
 const names = (state: ShellTabs) => state.tabs.map((tab) => tab.id.replace("s:", ""));
 
 describe("shell tabs", () => {
+  test("gives one tab its own look, and hands it back to the app's", () => {
+    const own = setTabLook(open("a", "b"), id("a"), "chat");
+    expect(own.tabs.map((tab) => tab.look)).toEqual(["chat", undefined]);
+    expect(setTabLook(own, id("a"), null).tabs[0]?.look).toBeUndefined();
+  });
+
   test("opens beside the tab in front, and only once", () => {
     let state = focusTab(open("a", "b", "c"), id("a"));
     state = openTab(state, agentTab("s", "d"));

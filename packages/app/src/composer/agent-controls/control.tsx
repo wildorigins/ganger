@@ -1,3 +1,4 @@
+import { useLook } from "@/appearance/look-context";
 import { forwardRef, useCallback, type ComponentProps } from "react";
 import { Text, View, type PressableStateCallbackType } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
@@ -21,7 +22,14 @@ type AgentControlTriggerProps = Omit<
   open?: boolean;
   onPress: () => void;
   accessibilityLabel: string;
+  /** The colour of the value in the Terminal look, which draws it as text without an icon. */
+  terminalTone?: "agent" | "accent" | "muted";
 };
+
+/** The Terminal look writes its controls out as text, without icons. */
+function useDrawnAsText(surface: "toolbar" | "sheet", hasLabel: boolean): boolean {
+  return useLook() === "terminal" && surface === "toolbar" && hasLabel;
+}
 
 export const AgentControlTrigger = forwardRef<View, AgentControlTriggerProps>(
   function AgentControlTrigger(
@@ -38,11 +46,13 @@ export const AgentControlTrigger = forwardRef<View, AgentControlTriggerProps>(
       onPress,
       accessibilityLabel,
       testID,
+      terminalTone = "muted",
       ...triggerProps
     },
     ref,
   ) {
     const { glyphs } = useComposerControlLayout();
+    const asText = useDrawnAsText(surface, showToolbarLabel);
     const glyphRole = showToolbarLabel ? "label" : "icon";
     const glyph = glyphs[glyphRole];
     const isSheet = surface === "sheet";
@@ -53,12 +63,13 @@ export const AgentControlTrigger = forwardRef<View, AgentControlTriggerProps>(
     const triggerStyle = useCallback(
       ({ pressed, hovered }: PressableStateCallbackType) => [
         isSheet ? styles.sheetRow : styles.toolbarControl,
+        asText && styles.textControl,
         !isSheet && !showToolbarLabel && styles.toolbarIconOnly,
         hovered && (isSheet ? styles.sheetRowInteractive : styles.hovered),
         (pressed || open) && (isSheet ? styles.sheetRowInteractive : styles.pressed),
         disabled && styles.disabled,
       ],
-      [disabled, isSheet, open, showToolbarLabel],
+      [asText, disabled, isSheet, open, showToolbarLabel],
     );
 
     return (
@@ -79,7 +90,8 @@ export const AgentControlTrigger = forwardRef<View, AgentControlTriggerProps>(
           <View style={styles.sheetGlyph}>
             <Icon size={16} color={resolvedIconColor} />
           </View>
-        ) : (
+        ) : null}
+        {isSheet || asText ? null : (
           <ComposerToolbarGlyph role={glyphRole}>
             <Icon size={glyph.size} strokeWidth={glyph.strokeWidth} color={resolvedIconColor} />
           </ComposerToolbarGlyph>
@@ -90,7 +102,13 @@ export const AgentControlTrigger = forwardRef<View, AgentControlTriggerProps>(
           </Text>
         ) : null}
         {showValue ? (
-          <Text style={isSheet ? styles.sheetValue : styles.toolbarValue} numberOfLines={1}>
+          <Text
+            style={[
+              isSheet ? styles.sheetValue : styles.toolbarValue,
+              asText && styles.textValue(terminalTone),
+            ]}
+            numberOfLines={1}
+          >
             {value ?? label}
           </Text>
         ) : null}
@@ -109,6 +127,18 @@ const styles = StyleSheet.create((theme) => ({
     ...toolbarContentSlot(),
     borderRadius: theme.borderRadius.full,
     backgroundColor: "transparent",
+  },
+  textControl: {
+    height: 24,
+    paddingHorizontal: 2,
+  },
+  textValue: (tone: "agent" | "accent" | "muted") => {
+    const colors = {
+      agent: theme.colors.agent,
+      accent: theme.colors.accent,
+      muted: theme.colors.foregroundMuted,
+    };
+    return { fontSize: 11.5 * theme.textScale, color: colors[tone] };
   },
   toolbarIconOnly: {
     ...toolbarSlot(),

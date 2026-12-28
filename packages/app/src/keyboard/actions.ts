@@ -58,6 +58,7 @@ export type KeyboardActionId =
   | "workspace.pin"
   | "view.toggle.focus"
   | "theme.cycle"
+  | "look.cycle"
   | "message-input.action"
   | "ganger.plan"
   | "ganger.template.new"

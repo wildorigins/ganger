@@ -992,7 +992,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.accent,
   },
   tabLabel: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   tabLabelActive: {
@@ -1000,7 +1000,7 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: theme.fontWeight.medium,
   },
   tabCount: {
-    fontSize: 11.5,
+    fontSize: 11.5 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   toolBody: {

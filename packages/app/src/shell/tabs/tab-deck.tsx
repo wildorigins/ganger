@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { LookScope } from "@/appearance/look-scope";
 import { ResizeHandle } from "@/components/resize-handle";
 import { RetainedPanel } from "@/components/retained-panel";
 import { isWeb } from "@/constants/platform";
@@ -9,6 +10,7 @@ import { JobScreen, type JobScreenPlace } from "@/screens/job-screen";
 import { useMountedTabSet } from "@/screens/workspace/use-mounted-tab-set";
 import { resizeSplit, type ShellTab } from "@/shell/tabs/model";
 import { showTab } from "@/shell/tabs/routes";
+import { useTabLook } from "@/shell/tabs/tab-look";
 import { useShellTabsStore } from "@/shell/tabs/store";
 
 /** Tabs kept ready behind the ones on screen, so going back to one is instant. */
@@ -28,6 +30,7 @@ function TabPane({
   share: number;
 }) {
   const pane = useRef<View>(null);
+  const look = useTabLook(tab);
   const place = useMemo<JobScreenPlace>(() => ({ shown, focused }), [focused, shown]);
   useEffect(() => {
     const node = isWeb ? (pane.current as unknown as HTMLElement | null) : null;
@@ -37,6 +40,15 @@ function TabPane({
     node.addEventListener("pointerdown", focus, true);
     return () => node.removeEventListener("pointerdown", focus, true);
   }, [focused, shown, tab.id]);
+  const screen = (
+    <RetainedPanel active={shown}>
+      {tab.target.kind === "agent" ? (
+        <JobScreen serverId={tab.serverId} agentId={tab.target.agentId} place={place} />
+      ) : (
+        <ChatDraftScreen draftId={tab.target.draftId} place={place} />
+      )}
+    </RetainedPanel>
+  );
   return (
     <View
       ref={pane}
@@ -44,13 +56,13 @@ function TabPane({
       style={shown ? styles.pane(side, share) : styles.hiddenPane}
       testID={shown ? `shell-pane-${side}` : undefined}
     >
-      <RetainedPanel active={shown}>
-        {tab.target.kind === "agent" ? (
-          <JobScreen serverId={tab.serverId} agentId={tab.target.agentId} place={place} />
-        ) : (
-          <ChatDraftScreen draftId={tab.target.draftId} place={place} />
-        )}
-      </RetainedPanel>
+      {look ? (
+        <LookScope look={look.look} themeName={look.themeName}>
+          <View style={styles.ownLook}>{screen}</View>
+        </LookScope>
+      ) : (
+        screen
+      )}
     </View>
   );
 }
@@ -150,6 +162,12 @@ const styles = StyleSheet.create((theme) => ({
     flexBasis: 0,
     minWidth: 0,
   }),
+  // Inside the scope, so the background is the tab's own look and not the app's.
+  ownLook: {
+    flex: 1,
+    minHeight: 0,
+    backgroundColor: theme.colors.surface0,
+  },
   hiddenPane: {
     display: "none",
   },

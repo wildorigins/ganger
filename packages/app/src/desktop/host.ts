@@ -209,6 +209,8 @@ export interface DesktopHostBridge {
   notification?: DesktopNotificationBridge;
   opener?: DesktopOpenerBridge;
   agentSetup?: DesktopAgentSetupBridge;
+  /** The monospaced fonts installed on this PC. */
+  fonts?: { monospaced?: () => Promise<string[]> };
   editor?: DesktopEditorBridge;
   webUtils?: DesktopWebUtilsBridge;
   menu?: DesktopMenuBridge;

@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -329,7 +330,7 @@ function StatusIndicator({ status, compact }: { status: ProviderStatus; compact:
       {status.tone === "loading" ? (
         <LoadingSpinner size={10} color={theme.colors.foregroundMuted} />
       ) : (
-        <View style={dotStyle} />
+        <View dataSet={ROUND_DATASET} style={dotStyle} />
       )}
       {!compact ? (
         <>

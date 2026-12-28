@@ -12,6 +12,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { LookOverlay } from "@/appearance/look-context";
 import { useTranslation } from "react-i18next";
 import {
   Dimensions,
@@ -446,7 +447,7 @@ export function MenuOverlay({
   );
 
   if (isWeb && typeof document !== "undefined") {
-    return createPortal(overlay, getOverlayRoot());
+    return createPortal(<LookOverlay>{overlay}</LookOverlay>, getOverlayRoot());
   }
 
   return (

@@ -53,6 +53,7 @@ import { readStartupReport } from "./splash/startup-report.js";
 import type { StartupSplashController } from "./splash/startup-splash-controller.js";
 import { resolveDesktopWindowChromeMode, windowChromeModeArgument } from "./window/chrome.js";
 import { registerAgentSetupHandlers } from "./features/agent-setup.js";
+import { registerFontHandlers } from "./features/fonts.js";
 import { registerDialogHandlers } from "./features/dialogs.js";
 import {
   registerNotificationHandlers,
@@ -1070,6 +1071,7 @@ async function bootstrap(): Promise<void> {
   registerWindowManager({ mode: DESKTOP_WINDOW_CHROME_MODE });
   registerDialogHandlers();
   registerAgentSetupHandlers();
+  registerFontHandlers();
   registerNotificationHandlers();
   const openExternalUrl = createExternalUrlOpener({ open: shell.openExternal });
   ipcMain.handle("ganger:opener:openUrl", (_event, value: unknown) => openExternalUrl(value));

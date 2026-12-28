@@ -24,6 +24,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { createPortal } from "react-dom";
+import { LookOverlay } from "@/appearance/look-context";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { EditingTextInputHandle } from "@/components/ui/text-input";
@@ -1267,7 +1268,7 @@ function DesktopComboboxBody(props: DesktopBodyProps): ReactElement | null {
   );
 
   if (isWeb && typeof document !== "undefined") {
-    return createPortal(overlay, getOverlayRoot());
+    return createPortal(<LookOverlay>{overlay}</LookOverlay>, getOverlayRoot());
   }
 
   return (

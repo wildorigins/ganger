@@ -1,3 +1,5 @@
+import { useLook } from "@/appearance/look-context";
+import { StatusBar } from "@/shell/status-bar";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
@@ -416,6 +418,12 @@ function buildAgentProviderModels(
   return map;
 }
 
+/** The Terminal look names the mode in its status line, so it never lays the modes side by side. */
+function widestDensity(isCompact: boolean, terminal: boolean): ComposerControlDensity {
+  if (isCompact) return "compact";
+  return terminal ? "full" : "wide";
+}
+
 function densityFolds(density: ComposerControlDensity): boolean {
   return resolveComposerControlPresentation(density).foldControls;
 }
@@ -458,7 +466,8 @@ function ControlledAgentControls({
   const [openSelector, setOpenSelector] = useState<string | null>(null);
   // A compact composer always folds its controls into the model sheet; the width budget only
   // decides whether the model keeps its label.
-  const minimumDensity: ComposerControlDensity = isCompact ? "compact" : "wide";
+  const terminal = useLook() === "terminal";
+  const minimumDensity = widestDensity(isCompact, terminal);
   const initialDensity = minimumDensity;
   const [density, setDensity] = useState<ComposerControlDensity>(initialDensity);
   const densityRef = useRef<ComposerControlDensity>(initialDensity);
@@ -518,7 +527,10 @@ function ControlledAgentControls({
     }),
     [canSelectModel, canSelectThinking, featureControls, fontScale, modeControl, pluginItemsWidth],
   );
-  const presentation = useMemo(() => resolveComposerControlPresentation(density), [density]);
+  const presentation = useMemo(() => {
+    const resolved = resolveComposerControlPresentation(density);
+    return terminal ? { ...resolved, showCarets: false } : resolved;
+  }, [density, terminal]);
   const layoutContextValue = useMemo(
     () => ({
       glyphs: toolbarGeometry.glyphs,
@@ -760,6 +772,7 @@ function DesktopAgentControlsContent(props: DesktopAgentControlsContentProps) {
   const sheetBridge = useComposerSheetBridge();
   const { theme } = useUnistyles();
   const { t } = useTranslation();
+  const terminal = useLook() === "terminal";
   const {
     provider,
     selectedModelId,
@@ -853,6 +866,7 @@ function DesktopAgentControlsContent(props: DesktopAgentControlsContentProps) {
         onOpenIdChange={handleToolbarOpenChange}
       />
 
+      {terminal && modes && !presentation.foldControls ? <StatusBar /> : null}
       {presentation.showModeSegments ? null : modes}
 
       {presentation.aggregateFeatures && hasFeatures ? (

@@ -1,3 +1,4 @@
+import { useLook } from "@/appearance/look-context";
 import { router, useGlobalSearchParams, usePathname, type Href } from "expo-router";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -73,6 +74,8 @@ interface ShellNavRowProps {
   count?: string | number | null;
   active?: boolean;
   quiet?: boolean;
+  /** A name someone chose, which the Terminal look leaves as it was typed. */
+  keepsCase?: boolean;
   testID?: string;
 }
 
@@ -84,8 +87,10 @@ function ShellNavRow({
   count,
   active = false,
   quiet = false,
+  keepsCase = false,
   testID,
 }: ShellNavRowProps) {
+  const terminal = useLook() === "terminal";
   const beforeNavigate = useContext(BeforeNavigateContext);
   const [hovered, setHovered] = useState(false);
   const handleHoverIn = useCallback(() => setHovered(true), []);
@@ -102,12 +107,30 @@ function ShellNavRow({
       onHoverIn={handleHoverIn}
       onHoverOut={handleHoverOut}
       testID={testID}
-      style={[styles.row, hovered && styles.rowHovered, active && styles.rowSelected]}
+      style={[
+        styles.row,
+        terminal && styles.rowTerminal,
+        hovered && styles.rowHovered,
+        active && styles.rowSelected,
+      ]}
     >
-      <ToneIcon name={icon} size={NAV_ICON_SIZE} />
+      {terminal ? (
+        <Text selectable={false} style={styles.pointer} aria-hidden>
+          {active ? "▸" : ""}
+        </Text>
+      ) : (
+        <ToneIcon name={icon} size={NAV_ICON_SIZE} />
+      )}
       <Text
         numberOfLines={1}
-        style={[styles.rowLabel, active && styles.rowLabelActive, quiet && styles.rowLabelQuiet]}
+        style={[
+          styles.rowLabel,
+          active && styles.rowLabelActive,
+          quiet && styles.rowLabelQuiet,
+          terminal && styles.rowLabelTerminal,
+          terminal && active && styles.rowLabelTerminalActive,
+          terminal && keepsCase && styles.rowLabelKept,
+        ]}
       >
         {label}
       </Text>
@@ -118,6 +141,7 @@ function ShellNavRow({
 
 /** "Network locked, 3 blocked": one line that opens Settings > Network. */
 function NetworkStatusLine() {
+  const terminal = useLook() === "terminal";
   const { t } = useTranslation();
   const { egress } = useEgress(useShellHostId() ?? "");
   const beforeNavigate = useContext(BeforeNavigateContext);
@@ -132,7 +156,8 @@ function NetworkStatusLine() {
   const locked = summary?.kind === "locked";
   let label = t("shell.rail.network");
   if (summary) {
-    label = t(locked ? "shell.rail.networkLocked" : "shell.rail.networkOpen", {
+    const lockedKey = terminal ? "shell.rail.networkLockedShort" : "shell.rail.networkLocked";
+    label = t(locked ? lockedKey : "shell.rail.networkOpen", {
       blocked: summary.blockedToday,
     });
   }
@@ -142,15 +167,26 @@ function NetworkStatusLine() {
       onPress={handlePress}
       onHoverIn={handleHoverIn}
       onHoverOut={handleHoverOut}
-      style={[styles.networkLine, hovered && styles.rowHovered]}
+      style={[
+        styles.networkLine,
+        terminal && styles.networkLineTerminal,
+        hovered && styles.rowHovered,
+      ]}
       testID="shell-network-status"
     >
-      <ToneIcon
-        name={locked ? "shieldCheck" : "shieldAlert"}
-        size={16}
-        tone={locked ? "success" : "warning"}
-      />
-      <Text numberOfLines={1} style={styles.networkLabel}>
+      {terminal ? (
+        <View style={[styles.networkSquare, !locked && styles.networkSquareOpen]} />
+      ) : (
+        <ToneIcon
+          name={locked ? "shieldCheck" : "shieldAlert"}
+          size={16}
+          tone={locked ? "success" : "warning"}
+        />
+      )}
+      <Text
+        numberOfLines={1}
+        style={[styles.networkLabel, terminal && styles.networkLabelTerminal]}
+      >
         {label}
       </Text>
     </PressHighlight>
@@ -179,6 +215,7 @@ function useSelectedProjectName(agents: ReturnType<typeof useBoard>["agents"]): 
 }
 
 function MainNav() {
+  const terminal = useLook() === "terminal";
   const { t } = useTranslation();
   const pathname = usePathname();
   const board = useBoard();
@@ -240,11 +277,14 @@ function MainNav() {
         active={pathname.startsWith("/schedules")}
         testID="shell-nav-schedules"
       />
-      <Text style={styles.sectionLabel}>{t("shell.rail.projects")}</Text>
+      <Text style={[styles.sectionLabel, terminal && styles.sectionLabelTerminal]}>
+        {terminal ? `# ${t("shell.rail.projects")}` : t("shell.rail.projects")}
+      </Text>
       {projects.map((project) => (
         <ShellNavRow
           key={project.viewKey}
           icon="folder"
+          keepsCase
           label={project.projectCustomName || project.projectName}
           href={buildBoardRoute(project.projectName)}
           count={board.jobCountByProject.get(project.projectName) ?? null}
@@ -312,12 +352,13 @@ function SettingsNav() {
 }
 
 function RailFooter() {
+  const terminal = useLook() === "terminal";
   const { t } = useTranslation();
   const pathname = usePathname();
   return (
     <View style={styles.footer}>
       <NetworkStatusLine />
-      <View style={styles.divider} />
+      {terminal ? null : <View style={styles.divider} />}
       <ShellNavRow
         icon="settings"
         label={t("shell.rail.settings")}
@@ -377,6 +418,53 @@ const styles = StyleSheet.create((theme) => ({
     gap: 11,
     borderRadius: theme.borderRadius.lg,
   },
+  rowTerminal: {
+    height: 26,
+    marginHorizontal: 0,
+    paddingHorizontal: 14,
+    gap: 6,
+  },
+  pointer: {
+    width: 10,
+    fontSize: 12 * theme.textScale,
+    color: theme.colors.accent,
+  },
+  rowLabelTerminal: {
+    fontSize: 12.5 * theme.textScale,
+    fontWeight: theme.fontWeight.normal,
+    color: theme.colors.foregroundSecondary,
+    textTransform: "lowercase",
+  },
+  rowLabelTerminalActive: {
+    color: theme.colors.foreground,
+  },
+  rowLabelKept: {
+    textTransform: "none",
+  },
+  sectionLabelTerminal: {
+    paddingHorizontal: 14,
+    fontSize: 12.5 * theme.textScale,
+    fontWeight: theme.fontWeight.normal,
+    color: theme.colors.foregroundExtraMuted,
+    textTransform: "lowercase",
+  },
+  networkLineTerminal: {
+    marginHorizontal: 0,
+    paddingVertical: 4,
+    paddingHorizontal: 14,
+    gap: 8,
+  },
+  networkSquare: {
+    width: 8,
+    height: 8,
+    backgroundColor: theme.colors.statusDotSuccess,
+  },
+  networkSquareOpen: {
+    backgroundColor: theme.colors.statusDotWarning,
+  },
+  networkLabelTerminal: {
+    textTransform: "lowercase",
+  },
   rowHovered: {
     backgroundColor: theme.colors.surfaceSidebarHover,
   },
@@ -386,7 +474,7 @@ const styles = StyleSheet.create((theme) => ({
   rowLabel: {
     flex: 1,
     minWidth: 0,
-    fontSize: 14,
+    fontSize: 14 * theme.textScale,
     fontWeight: WEIGHT_REGULAR,
     color: theme.colors.foreground,
   },
@@ -394,12 +482,12 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: WEIGHT_MEDIUM,
   },
   rowLabelQuiet: {
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
     fontWeight: theme.fontWeight.normal,
     color: theme.colors.foregroundSecondary,
   },
   rowCount: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundMuted,
     fontVariant: ["tabular-nums"],
   },
@@ -407,7 +495,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingTop: 16,
     paddingHorizontal: 20,
     paddingBottom: 6,
-    fontSize: 11.5,
+    fontSize: 11.5 * theme.textScale,
     fontWeight: WEIGHT_MEDIUM,
     color: theme.colors.foregroundMuted,
   },
@@ -426,7 +514,7 @@ const styles = StyleSheet.create((theme) => ({
   networkLabel: {
     flexShrink: 1,
     minWidth: 0,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   divider: {
@@ -448,7 +536,7 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.borderRadius.lg,
   },
   backLabel: {
-    fontSize: 15,
+    fontSize: 15 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
     color: theme.colors.foreground,
   },

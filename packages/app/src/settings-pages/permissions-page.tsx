@@ -398,7 +398,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   fixedLabel: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   pair: {
     flexDirection: "row",
@@ -406,15 +406,15 @@ const styles = StyleSheet.create((theme) => ({
   },
   note: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
   },
   limitsNote: {
     paddingHorizontal: 4,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   error: {
     color: theme.colors.statusDanger,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
 }));

@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import {
   ArrowDown,
   ArrowUp,
@@ -198,7 +199,10 @@ function HostStatusBadges({ serverId }: { serverId: string }) {
     () => [styles.statusDot, { backgroundColor: statusDotColor }],
     [statusDotColor],
   );
-  const statusLeading = useMemo(() => <View style={statusDotStyle} />, [statusDotStyle]);
+  const statusLeading = useMemo(
+    () => <View dataSet={ROUND_DATASET} style={statusDotStyle} />,
+    [statusDotStyle],
+  );
 
   return (
     <View style={styles.identityBadges} testID="host-page-identity">

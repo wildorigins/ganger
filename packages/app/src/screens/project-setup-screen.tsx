@@ -446,7 +446,7 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.surfaceField,
     fontFamily: theme.fontFamily.mono,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     lineHeight: 20,
     color: theme.colors.foreground,
     outlineWidth: 0,
@@ -463,7 +463,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   checkName: {
     width: 80,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foreground,
   },
   checkCommand: {
@@ -472,7 +472,7 @@ const styles = StyleSheet.create((theme) => ({
     height: 28,
     paddingHorizontal: 0,
     fontFamily: theme.fontFamily.mono,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
     outlineWidth: 0,
   },
@@ -480,7 +480,7 @@ const styles = StyleSheet.create((theme) => ({
     height: 28,
     lineHeight: 28,
     paddingHorizontal: 10,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.accent,
   },
   githubRow: {
@@ -491,7 +491,7 @@ const styles = StyleSheet.create((theme) => ({
   repo: {
     flexShrink: 1,
     fontFamily: theme.fontFamily.mono,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foreground,
   },
   spacer: {
@@ -501,11 +501,11 @@ const styles = StyleSheet.create((theme) => ({
     width: 170,
   },
   message: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   error: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.statusDotDanger,
   },
 }));

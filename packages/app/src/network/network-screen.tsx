@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
@@ -185,7 +186,7 @@ function AccessOption({
       accessibilityState={accessibilityState}
       testID={`network-device-access-${mode}`}
     >
-      <View style={selected ? styles.radioSelected : styles.radio} />
+      <View dataSet={ROUND_DATASET} style={selected ? styles.radioSelected : styles.radio} />
       <View style={styles.optionText}>
         <Text style={styles.optionLabel}>{t(copy.label)}</Text>
         <Text style={styles.optionHint}>{hint}</Text>
@@ -362,11 +363,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   optionLabel: {
     color: theme.colors.foreground,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
   },
   optionHint: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
   },
   vpnPicker: {
     gap: theme.spacing[2],
@@ -397,12 +398,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   note: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     paddingTop: 8,
   },
   error: {
     color: theme.colors.statusDanger,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     paddingTop: 8,
   },
   sendsNothing: {
@@ -418,12 +419,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   panelTitle: {
     color: theme.colors.foreground,
-    fontSize: 15,
+    fontSize: 15 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
   },
   sendsNothingBody: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     lineHeight: 18.75,
   },
 }));

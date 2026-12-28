@@ -1,6 +1,7 @@
+import { useLook } from "@/appearance/look-context";
 import { router } from "expo-router";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
-import { StyleSheet as RNStyleSheet, View } from "react-native";
+import { StyleSheet as RNStyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import type { WorkspaceComposerAttachment } from "@/attachments/types";
 import { useWorkspaceAttachmentScopeKey } from "@/attachments/workspace-attachments-store";
@@ -24,6 +25,7 @@ import { useKeyboardActionDispatcher } from "@/keyboard/keyboard-action-dispatch
 import { OpenInTerminalBar, useChatTerminalId } from "./open-in-terminal";
 import { RewindSheet } from "./rewind-sheet";
 import { StatusLine } from "./status-line";
+import { TerminalStatus } from "./terminal-status";
 import { ChatScreenSheet, type ChatScreen } from "@/panels/chat-screens";
 import { usePaneContext } from "@/panels/pane-context";
 import { resolveChatAgentFromSession } from "@/panels/resolve-chat-agent";
@@ -40,6 +42,9 @@ const CHAT_SCREENS: Partial<Record<ClientSlashCommandKind, ChatScreen>> = {
   "open-subagents": "subagents",
   "open-output-styles": "output-styles",
 };
+
+/** Narrower than this, the Terminal look's status line keeps to the chat's own controls. */
+const STATUS_WIDTH = 940;
 
 /** The composer of an agent that exists, wherever its chat is shown. */
 export function ActiveAgentComposer({
@@ -76,6 +81,22 @@ export function ActiveAgentComposer({
   const { onLayout: onInputAreaLayout, isBelow: isCompactComposerLayout } = useContainerWidthBelow(
     COMPACT_CONTENT_WIDTH,
     { initialIsBelow: isCompactFormFactor },
+  );
+  const { onLayout: onStatusLayout, isBelow: isStatusNarrow } = useContainerWidthBelow(
+    STATUS_WIDTH,
+    { initialIsBelow: true },
+  );
+  const onLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      onInputAreaLayout(event);
+      onStatusLayout(event);
+    },
+    [onInputAreaLayout, onStatusLayout],
+  );
+  const showsStatus = useLook() === "terminal" && !isStatusNarrow;
+  const statusContent = useMemo(
+    () => (showsStatus ? <TerminalStatus serverId={serverId} agentId={agentId} /> : null),
+    [agentId, serverId, showsStatus],
   );
   const paneContext = usePaneContext();
   const openInSidePane = useSettings((settings) => settings.openInSidePane);
@@ -185,7 +206,7 @@ export function ActiveAgentComposer({
   if (isInTerminal) return <OpenInTerminalBar serverId={serverId} agentId={agentId} />;
 
   return (
-    <View style={staticStyles.inputAreaWrapper} onLayout={onInputAreaLayout}>
+    <View style={staticStyles.inputAreaWrapper} onLayout={onLayout}>
       <Composer
         agentId={agentId}
         serverId={serverId}
@@ -199,6 +220,7 @@ export function ActiveAgentComposer({
         attachmentScopeKeys={attachmentScopeKeys}
         onOpenWorkspaceAttachment={handleOpenWorkspaceAttachment}
         onChangeAttachments={agentInputDraft.setAttachments}
+        statusContent={statusContent}
         cwd={cwd}
         clearDraft={agentInputDraft.clear}
         editingSession={editingSession}

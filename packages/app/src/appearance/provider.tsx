@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useColorScheme } from "react-native";
 import { UnistylesRuntime } from "react-native-unistyles";
 import {
   DEFAULT_THEME_PREFERENCE,
@@ -21,6 +22,9 @@ import {
 } from "@/plugins/themes";
 import { PLUGIN_THEME_NAMES, PLUGIN_THEME_PREFERENCE, THEME_TO_UNISTYLES } from "@/styles/theme";
 import { applyAppearance } from "./apply";
+import { CHAT_COLUMN_WIDTH, themeNameFor, type RegisteredThemeName } from "./look";
+import { LookContext } from "./look-context";
+import { applyRootLook } from "./look-dom";
 import { AppearanceSystemBars } from "./system-bars";
 
 interface ContributedThemes {
@@ -32,14 +36,24 @@ interface ContributedThemes {
 interface ApplyThemeInput {
   preference: AppSettings["theme"];
   contributedTheme: PluginThemeOption | null;
+  /** The Terminal look's theme, which stands in for the picked one. */
+  terminalTheme: RegisteredThemeName | null;
 }
 
 const ContributedThemesContext = createContext<ContributedThemes | null>(null);
 
-function applyTheme({ preference, contributedTheme }: ApplyThemeInput): void {
+function applyTheme({ preference, contributedTheme, terminalTheme }: ApplyThemeInput): void {
   if (contributedTheme) {
     const themeName = PLUGIN_THEME_NAMES[contributedTheme.theme.colorScheme];
     UnistylesRuntime.updateTheme(themeName, () => contributedTheme.theme);
+  }
+  if (terminalTheme) {
+    UnistylesRuntime.setAdaptiveThemes(false);
+    UnistylesRuntime.setTheme(terminalTheme);
+    return;
+  }
+  if (contributedTheme) {
+    const themeName = PLUGIN_THEME_NAMES[contributedTheme.theme.colorScheme];
     UnistylesRuntime.setAdaptiveThemes(false);
     UnistylesRuntime.setTheme(themeName);
     return;
@@ -65,22 +79,40 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     return options.find((option) => option.id === settings.pluginThemeId) ?? null;
   }, [options, settings.pluginThemeId, settings.theme]);
 
+  const system = useColorScheme() === "light" ? "light" : "dark";
+  const { look } = settings;
+  const themeName = themeNameFor(look, settings, system, selected?.theme.colorScheme ?? null);
+
   useEffect(() => {
     if (isLoading) return;
-    applyTheme({ preference: settings.theme, contributedTheme: selected });
+    const terminal = look === "terminal";
+    applyRootLook(look);
+    applyTheme({
+      preference: settings.theme,
+      contributedTheme: selected,
+      terminalTheme: terminal ? themeName : null,
+    });
     applyAppearance({
       uiFontFamily: settings.uiFontFamily,
       monoFontFamily: settings.monoFontFamily,
       uiBaseFontSize: settings.uiBaseFontSize,
       contentFontSize: settings.contentFontSize,
       codeFontSize: settings.codeFontSize,
-      contentMaxWidth: resolveContentMaxWidth({ contentMaxWidth: settings.contentMaxWidth }),
+      contentMaxWidth:
+        look === "chat"
+          ? CHAT_COLUMN_WIDTH
+          : resolveContentMaxWidth({ contentMaxWidth: settings.contentMaxWidth }),
       syntaxTheme: settings.syntaxTheme,
+      terminalFont: settings.terminalFont,
+      terminal,
     });
     setHasAppliedAppearance(true);
   }, [
     isLoading,
+    look,
     selected,
+    themeName,
+    settings.terminalFont,
     settings.theme,
     settings.uiFontFamily,
     settings.monoFontFamily,
@@ -103,14 +135,21 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   );
   const value = useMemo(() => ({ options, selected, select }), [options, selected, select]);
 
+  const lookValue = useMemo(
+    () => ({ look, themeName, scoped: false, contentWidth: null }),
+    [look, themeName],
+  );
+
   // The first settings load changes appearance keys. Mount screens only after applying it
   // so startup does not destroy and recreate an already-visible workspace.
   if (!hasAppliedAppearance) return null;
 
   return (
     <ContributedThemesContext.Provider value={value}>
-      <AppearanceSystemBars />
-      {children}
+      <LookContext.Provider value={lookValue}>
+        <AppearanceSystemBars />
+        {children}
+      </LookContext.Provider>
     </ContributedThemesContext.Provider>
   );
 }

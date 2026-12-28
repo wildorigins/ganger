@@ -370,6 +370,12 @@ Register every dependency patch in `scripts/postinstall-patches.mjs`. A file in
 `patches/` is inert unless that script knows which installed package activates
 it.
 
+## Metro Picks `.ts` Before `.web.tsx`
+
+Metro tries every platform suffix for one extension before it moves to the next, so a native stub
+named `thing.ts` wins over `thing.web.tsx` on the web and the web version never loads. Nothing
+fails. Give the stub the same extension: `thing.tsx` beside `thing.web.tsx`.
+
 ## Debugging
 
 To inspect what the Babel plugin sees, temporarily enable [`debug: true`](https://www.unistyl.es/v3/other/babel-plugin#debug) in `packages/app/babel.config.js`:

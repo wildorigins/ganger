@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { useCallback, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
@@ -133,7 +134,7 @@ export type StatusTone = "success" | "warning" | "danger" | "muted";
 export function StatusLine({ tone, label }: { tone: StatusTone; label: string }) {
   return (
     <View style={styles.status}>
-      <View style={DOT_STYLES[tone]} />
+      <View dataSet={ROUND_DATASET} style={DOT_STYLES[tone]} />
       <Text style={styles.statusLabel} numberOfLines={1}>
         {label}
       </Text>
@@ -536,13 +537,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   pageTitle: {
     color: theme.colors.foreground,
-    fontSize: 26,
+    fontSize: 26 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
     letterSpacing: -0.39,
   },
   pageSubtitle: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
   },
   section: {
     gap: 8,
@@ -552,12 +553,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   sectionTitle: {
     color: theme.colors.foreground,
-    fontSize: 17,
+    fontSize: 17 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
   },
   sectionSubtitle: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   list: {
     borderRadius: 12,
@@ -588,12 +589,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   panelTitle: {
     color: theme.colors.foreground,
-    fontSize: 15,
+    fontSize: 15 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
   },
   panelHint: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   row: {
     flexDirection: "row",
@@ -616,7 +617,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   tileLetter: {
     color: theme.colors.foreground,
-    fontSize: 15,
+    fontSize: 15 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
   },
   rowText: {
@@ -626,12 +627,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   rowTitle: {
     color: theme.colors.foreground,
-    fontSize: 14,
+    fontSize: 14 * theme.textScale,
     fontWeight: WEIGHT_MEDIUM,
   },
   rowSubtitle: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   rowStatus: {
     width: 140,
@@ -643,7 +644,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   statusLabel: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   setting: {
     minHeight: 56,
@@ -660,11 +661,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   settingLabel: {
     color: theme.colors.foreground,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
   },
   settingHint: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
   },
   pill: {
     height: 30,
@@ -682,7 +683,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   pillLabel: {
     color: theme.colors.foreground,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     fontWeight: WEIGHT_MEDIUM,
   },
   accent: {
@@ -700,7 +701,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   accentLabel: {
     color: theme.colors.accentForeground,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
   },
   link: {
@@ -712,7 +713,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   linkLabel: {
     color: theme.colors.accent,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   disabled: {
     opacity: 0.5,
@@ -760,12 +761,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   choiceLabel: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     fontWeight: WEIGHT_REGULAR,
   },
   choiceLabelMd: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     fontWeight: WEIGHT_REGULAR,
   },
   choiceLabelSelected: {
@@ -807,13 +808,13 @@ const styles = StyleSheet.create((theme) => ({
     flexShrink: 1,
     minWidth: 0,
     color: theme.colors.foreground,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
   },
   selectLabelMd: {
     flexShrink: 1,
     minWidth: 0,
     color: theme.colors.foreground,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
   },
   columns: {
     flexDirection: "row",

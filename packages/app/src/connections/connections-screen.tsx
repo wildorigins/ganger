@@ -633,7 +633,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   empty: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     padding: 16,
   },
 }));

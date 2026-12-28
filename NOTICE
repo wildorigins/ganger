@@ -9,3 +9,7 @@ Imported from upstream commit cc16ac6ac495734774e75b09bf4a0c80bb7f7439.
 Modifications by Wild Origins are listed in the commit history of this repository.
 "Paseo" is the name of the upstream project; Ganger is not affiliated with or
 endorsed by it.
+
+The Terminal look uses JetBrains Mono, Copyright 2020 The JetBrains Mono Project
+Authors (https://github.com/JetBrains/JetBrainsMono), licensed under the SIL Open
+Font License 1.1. The licence is in packages/app/public/fonts/JetBrainsMono-OFL.txt.

@@ -17,6 +17,7 @@ import { describeJobActivity, type JobActivity } from "@/board/job-activity";
 import { canMergeJob } from "@/board/merge";
 import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtime";
 import { useSessionStore } from "@/stores/session-store";
+import { ROUND_DATASET } from "@/styles/round";
 import { useWorkspace } from "@/stores/session-store-hooks";
 import { useToast } from "@/contexts/toast-api-context";
 import { confirmDialog } from "@/utils/confirm-dialog";
@@ -29,12 +30,12 @@ import {
 import { openJobDetails } from "@/board/job-header";
 
 export function ToneDot({ tone }: { tone: BoardTone }) {
-  return <View style={[styles.dot, styles.dotTone(tone)]} />;
+  return <View dataSet={ROUND_DATASET} style={[styles.dot, styles.dotTone(tone)]} />;
 }
 
 /** A quarter arc that marks a job an agent is working on. */
 export function WorkingRing() {
-  return <View style={styles.ring} />;
+  return <View dataSet={ROUND_DATASET} style={styles.ring} />;
 }
 
 function useJobQuestion(serverId: string, agentId: string | null): string | null {
@@ -275,7 +276,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.foregroundMuted,
   },
   cardQuestion: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     lineHeight: 19.5,
     color: theme.colors.foregroundSecondary,
   },
@@ -287,7 +288,7 @@ const styles = StyleSheet.create((theme) => ({
   statusText: {
     flex: 1,
     minWidth: 0,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   statusTextDanger: {

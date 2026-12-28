@@ -623,14 +623,14 @@ const styles = StyleSheet.create((theme) => ({
   fieldLabel: {
     width: { xs: "100%", md: 108 },
     paddingTop: theme.spacing[2],
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   inlineLabel: {
     paddingTop: theme.spacing[2],
     paddingLeft: { xs: 0, md: theme.spacing[4] },
     width: { xs: "100%", md: "auto" },
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   select: {
@@ -650,14 +650,14 @@ const styles = StyleSheet.create((theme) => ({
     borderBottomWidth: 2,
     borderBottomColor: theme.colors.accent,
     backgroundColor: theme.colors.surfaceField,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
     lineHeight: 20,
     color: theme.colors.foreground,
     fontFamily: theme.fontFamily.ui,
   },
   planHeading: {
     paddingTop: theme.spacing[1.5],
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     fontWeight: theme.fontWeight.medium,
     color: theme.colors.foregroundSecondary,
   },
@@ -704,13 +704,13 @@ const styles = StyleSheet.create((theme) => ({
     // A text field is a fixed 20 characters wide on the web, which cut titles short; this sizes
     // it to its title so the After chip follows the words, as on the board.
     ...(isWeb ? ({ fieldSizing: "content", maxWidth: "100%" } as object) : null),
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
     fontWeight: theme.fontWeight.medium,
     color: theme.colors.foreground,
     fontFamily: theme.fontFamily.ui,
   },
   jobDescription: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
     fontFamily: theme.fontFamily.ui,
   },
@@ -722,7 +722,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceCardHover,
   },
   afterChipText: {
-    fontSize: 11,
+    fontSize: 11 * theme.textScale,
     fontWeight: theme.fontWeight.medium,
     color: theme.colors.foregroundSecondary,
   },
@@ -745,7 +745,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing[1],
   },
   addJobText: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.accent,
   },
   options: {
@@ -772,7 +772,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   checkboxLabel: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foreground,
   },
   help: {
@@ -795,7 +795,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing[1.5],
   },
   helpLinkText: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.accent,
   },
 }));

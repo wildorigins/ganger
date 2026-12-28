@@ -9,18 +9,16 @@ import { useAgentInstall, type AgentInstall } from "@/connections/use-agent-inst
 import { useQueryClient } from "@tanstack/react-query";
 import { refreshReports } from "@/usage/queries";
 import { formatPct } from "@/usage/format";
-import { useUsageDisplay } from "@/usage/display";
 import { useUsageHostId } from "@/usage/hosts";
-import { useUsageHostReports } from "@/usage/queries";
 import { WEIGHT_SEMIBOLD } from "@/shell/frame-type";
 import {
   buildPlanLimitBlocks,
-  summarizeHeaderLimit,
   type PlanLimitBlock,
   type PlanLimitLine,
 } from "@/shell/plan-limits-model";
 import { buildGangerSettingsRoute } from "@/shell/settings-sections";
 import { ToneIcon } from "@/shell/shell-icons";
+import { useHeaderUsage } from "@/shell/use-header-limit";
 import { describePausePolicy } from "@/board/start-job";
 import { useSettingsPages } from "@/settings-pages/use-settings-pages";
 
@@ -32,13 +30,6 @@ const POPOVER_INSET = 14;
 interface Anchor {
   top: number;
   right: number;
-}
-
-function useHeaderUsage(serverId: string | null) {
-  const reports = useUsageHostReports({ serverId, shouldPoll: true });
-  const { preferences } = useUsageDisplay(reports);
-  const summary = useMemo(() => summarizeHeaderLimit(reports, preferences), [preferences, reports]);
-  return { reports, summary };
 }
 
 /** "62% of Claude limit" in the title bar; it opens Plan limits. */
@@ -304,7 +295,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceSidebarHover,
   },
   triggerLabel: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
     fontVariant: ["tabular-nums"],
   },
@@ -333,12 +324,12 @@ const styles = StyleSheet.create((theme) => ({
     gap: 3,
   },
   headTitle: {
-    fontSize: 15,
+    fontSize: 15 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
     color: theme.colors.foreground,
   },
   headSubtitle: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   blocks: {
@@ -358,13 +349,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   blockName: {
     flexShrink: 1,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
     color: theme.colors.foreground,
   },
   blockPlan: {
     flexShrink: 0,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   windowLine: {
@@ -377,12 +368,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   lineLabel: {
     flexShrink: 1,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foreground,
   },
   lineValue: {
     flexShrink: 0,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
     fontVariant: ["tabular-nums"],
   },
@@ -401,7 +392,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.statusDotDanger,
   },
   note: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   // The button's own padding lines its label up with the text above.
@@ -428,7 +419,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceSidebarHover,
   },
   footButtonLabel: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.accent,
   },
 }));

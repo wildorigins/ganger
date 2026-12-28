@@ -395,7 +395,7 @@ const styles = StyleSheet.create((theme) => ({
     width: { xs: undefined, md: 120 },
     paddingTop: { xs: 0, md: 8 },
     color: theme.colors.foregroundSecondary,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
   },
   fieldLabelTight: {
     paddingTop: { xs: 0, md: 6 },
@@ -414,11 +414,11 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: 10,
     paddingVertical: 6,
     color: theme.colors.foreground,
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
     outlineWidth: 0,
   },
   inputMono: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     fontFamily: theme.fontFamily.mono,
   },
   inputMultiline: {
@@ -431,7 +431,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   hint: {
     color: theme.colors.foregroundMuted,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
   },
   roleList: {
     gap: 0,
@@ -459,7 +459,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   checkLabel: {
     color: theme.colors.foreground,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
   },
   note: {
     flexDirection: "row",
@@ -476,7 +476,7 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     minWidth: 0,
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     lineHeight: 18.75,
   },
   noteHost: {
@@ -485,7 +485,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   error: {
     color: theme.colors.statusDanger,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   actions: {
     flex: 1,

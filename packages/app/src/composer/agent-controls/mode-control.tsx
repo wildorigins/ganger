@@ -1,3 +1,4 @@
+import { useLook } from "@/appearance/look-context";
 import { useCallback, useMemo, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
@@ -89,6 +90,7 @@ export function AgentModeControl({
   onClose,
 }: AgentModeControlValue & { surface?: "toolbar" | "sheet"; onClose?: () => void }) {
   const { presentation } = useComposerControlLayout();
+  const terminal = useLook() === "terminal";
   const { t } = useTranslation();
   const { isActiveComposer } = useComposerKeyboardScope();
   const cycleShortcutKeys = useShortcutKeys("cycle-agent-mode");
@@ -233,6 +235,7 @@ export function AgentModeControl({
             value={selectedModeLabel}
             showToolbarLabel={presentation.showModeLabel}
             showCaret={surface === "toolbar" && presentation.showCarets}
+            terminalTone="accent"
             open={open}
             disabled={disabled}
             onPress={handlePress}
@@ -249,6 +252,11 @@ export function AgentModeControl({
           </View>
         </TooltipContent>
       </Tooltip>
+      {terminal && surface === "toolbar" && presentation.showModeLabel && cycleShortcutKeys ? (
+        <Text selectable={false} numberOfLines={1} style={styles.shortcutHint}>
+          {t("job.chat.shiftTab")}
+        </Text>
+      ) : null}
       <Combobox
         options={options}
         value={selectedMode.id}
@@ -372,6 +380,10 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing[2],
+  },
+  shortcutHint: {
+    fontSize: 11.5 * theme.textScale,
+    color: theme.colors.foregroundExtraMuted,
   },
   tooltipRow: {
     flexDirection: "row",

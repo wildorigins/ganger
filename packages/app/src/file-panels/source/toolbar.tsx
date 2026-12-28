@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
@@ -76,6 +77,7 @@ export function TextFileToolbar({
           >
             {editorStatus === "dirty" ? (
               <View
+                dataSet={ROUND_DATASET}
                 style={styles.dirtyDot}
                 accessibilityLabel={t("panels.file.editor.unsavedChanges")}
               />

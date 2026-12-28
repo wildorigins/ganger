@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import {
   useCallback,
   useEffect,
@@ -118,7 +119,9 @@ function MenuSubTrailing({
           {value}
         </Text>
       ) : null}
-      {indicator ? <View style={styles.indicator} testID="menu-sub-indicator" /> : null}
+      {indicator ? (
+        <View dataSet={ROUND_DATASET} style={styles.indicator} testID="menu-sub-indicator" />
+      ) : null}
       <ThemedChevronRight size={14} uniProps={mutedIconMapping} />
     </View>
   );

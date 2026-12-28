@@ -227,11 +227,11 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.foreground,
   },
   summary: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   finished: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.accent,
   },
   goal: {
@@ -251,7 +251,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: 18,
   },
   planItText: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     fontWeight: theme.fontWeight.semibold,
   },
   goalInput: {
@@ -285,12 +285,12 @@ const styles = StyleSheet.create((theme) => ({
     borderBottomColor: theme.colors.border,
   },
   columnTitle: {
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
     fontWeight: theme.fontWeight.medium,
     color: theme.colors.foreground,
   },
   columnCount: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   columnScroll: {

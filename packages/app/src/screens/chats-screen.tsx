@@ -372,7 +372,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: 8,
   },
   sectionTitle: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     fontWeight: WEIGHT_MEDIUM,
     color: theme.colors.foregroundMuted,
   },
@@ -415,12 +415,12 @@ const styles = StyleSheet.create((theme) => ({
     flexShrink: 1,
     flexBasis: 0,
     minWidth: 0,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     fontWeight: WEIGHT_MEDIUM,
     color: theme.colors.foreground,
   },
   rowText: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   rowPlace: {
@@ -446,7 +446,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   empty: {
     padding: 18,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
 }));

@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { darkHighlightColors, lightHighlightColors } from "@ganger/highlight";
+import { TERMINAL_PALETTES, type TerminalPalette } from "./terminal-palettes";
 
 export const baseColors = {
   // Base colors
@@ -322,6 +323,8 @@ export function buildLightSemanticColors(tint: LightThemeConfig) {
     input: tint.surface2,
     ring: tint.ring,
 
+    agent: tint.foreground,
+    subagent: lightStatusColors.statusMerged,
     ...lightDiffColors,
     ...lightStatusColors,
     ...lightStatusTints,
@@ -492,6 +495,8 @@ export function buildDarkSemanticColors(tint: DarkThemeConfig) {
     input: tint.surface2,
     ring,
 
+    agent: foreground,
+    subagent: darkStatusColors.statusMerged,
     ...darkDiffColors,
     ...darkStatusColors,
     ...darkStatusTints,
@@ -720,6 +725,13 @@ export const DEFAULT_UI_FONT_STACK: string = Platform.select({
   web: "'Albert Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
 });
 
+/** The Terminal look's face, which ships with the app. */
+export const TERMINAL_FONT_STACK: string = Platform.select({
+  ios: "ui-monospace",
+  default: "monospace",
+  web: "'JetBrains Mono', ui-monospace, Menlo, Consolas, 'Liberation Mono', monospace",
+});
+
 export const DEFAULT_MONO_FONT_STACK: string = Platform.select({
   ios: "ui-monospace",
   default: "monospace",
@@ -739,6 +751,8 @@ interface CommonTheme {
   fontFamily: { ui: string; mono: string };
   lineHeight: Record<keyof typeof LINE_HEIGHT, number>;
   contentMaxWidth: number;
+  /** What the shell's own pixel sizes are multiplied by, from the text size setting. */
+  textScale: number;
   iconSize: typeof ICON_SIZE;
   fontWeight: typeof FONT_WEIGHT;
   borderRadius: typeof BORDER_RADIUS;
@@ -752,6 +766,7 @@ const commonTheme: CommonTheme = {
   fontFamily: { ui: DEFAULT_UI_FONT_STACK, mono: DEFAULT_MONO_FONT_STACK },
   lineHeight: LINE_HEIGHT,
   contentMaxWidth: DEFAULT_CONTENT_MAX_WIDTH,
+  textScale: 1,
   iconSize: ICON_SIZE,
   fontWeight: FONT_WEIGHT,
   borderRadius: BORDER_RADIUS,
@@ -857,6 +872,115 @@ export function buildLightTheme(semanticColors: ReturnType<typeof buildLightSema
 
 export const lightTheme = buildLightTheme(lightSemanticColors);
 
+function terminalRoles(palette: TerminalPalette) {
+  const tint = (color: string) => `${color}26`;
+  return {
+    agent: palette.agent,
+    subagent: palette.purple,
+    diffAddition: palette.green,
+    diffDeletion: palette.red,
+    statusSuccess: palette.green,
+    statusDanger: palette.red,
+    statusWarning: palette.amber,
+    statusMerged: palette.purple,
+    statusSuccessTint: tint(palette.green),
+    statusDangerTint: tint(palette.red),
+    statusWarningTint: tint(palette.amber),
+    statusDotSuccess: palette.green,
+    statusDotDanger: palette.red,
+    statusDotWarning: palette.amber,
+    statusDotRunning: palette.accent,
+    statusDotMerged: palette.purple,
+  };
+}
+
+function terminalSurfaces(palette: TerminalPalette) {
+  return {
+    surface0: palette.window,
+    surface1: palette.panel,
+    surface2: palette.selected,
+    surface3: palette.line,
+    surface4: palette.line,
+    surfaceDiffEmpty: palette.bars,
+    surfaceSidebar: palette.bars,
+    surfaceCard: palette.panel,
+    surfaceCardHover: palette.hover,
+    surfaceDialog: palette.panel,
+    surfaceDialogFooter: palette.bars,
+    borderDialog: palette.line,
+    surfaceField: palette.window,
+    borderField: palette.line,
+    foreground: palette.text,
+    foregroundSecondary: palette.muted,
+    foregroundMuted: palette.muted,
+    foregroundExtraMuted: palette.faint,
+    border: palette.line,
+    borderAccent: palette.line,
+    accent: palette.accent,
+    accentBright: palette.accent,
+    accentForeground: palette.window,
+    destructive: palette.red,
+    terminalBlack: palette.line,
+    terminalBrightBlack: palette.faint,
+    ring: palette.accent,
+  };
+}
+
+function terminalAnsi(palette: TerminalPalette) {
+  const { red, green, amber: yellow, accent: blue, purple: magenta, cyan } = palette;
+  return {
+    red,
+    green,
+    yellow,
+    blue,
+    magenta,
+    cyan,
+    brightRed: red,
+    brightGreen: green,
+    brightYellow: yellow,
+    brightBlue: blue,
+    brightMagenta: magenta,
+    brightCyan: cyan,
+  };
+}
+
+function buildDarkTerminalTheme(palette: TerminalPalette) {
+  const base = buildDarkSemanticColors({
+    ...terminalSurfaces(palette),
+    surfaceSidebarHover: palette.hover,
+  });
+  return buildDarkTheme({
+    ...base,
+    ...terminalRoles(palette),
+    surfaceWorkspace: palette.window,
+    destructiveForeground: palette.window,
+    successForeground: palette.window,
+    terminal: { ...base.terminal, ...terminalAnsi(palette) },
+  } as unknown as typeof base);
+}
+
+function buildLightTerminalTheme(palette: TerminalPalette) {
+  const base = buildLightSemanticColors({
+    ...terminalSurfaces(palette),
+    primary: palette.text,
+    primaryForeground: palette.window,
+  });
+  return buildLightTheme({
+    ...base,
+    ...terminalRoles(palette),
+    surfaceSidebarHover: palette.hover,
+    surfaceSidebarSelected: palette.selected,
+    terminal: { ...base.terminal, ...terminalAnsi(palette) },
+  } as unknown as typeof base);
+}
+
+/** The Terminal look's colour sets, by the names Unistyles registers them under. */
+export const TERMINAL_THEMES = {
+  terminalNight: buildDarkTerminalTheme(TERMINAL_PALETTES.night),
+  terminalPhosphor: buildDarkTerminalTheme(TERMINAL_PALETTES.phosphor),
+  terminalPaper: buildLightTerminalTheme(TERMINAL_PALETTES.paper),
+};
+
 // Keep compatibility with existing code
 export const theme = darkTheme;
 
@@ -943,7 +1067,7 @@ type RegisteredThemes = {
 } & {
   pluginLight: typeof lightTheme;
   pluginDark: typeof darkTheme;
-};
+} & typeof TERMINAL_THEMES;
 
 export const THEME_TO_UNISTYLES = Object.fromEntries(
   CONCRETE_THEME_OPTIONS.map((option) => [option.name, option.unistylesName]),
@@ -959,6 +1083,7 @@ export const REGISTERED_THEMES = {
   ),
   [PLUGIN_THEME_NAMES.light]: lightTheme,
   [PLUGIN_THEME_NAMES.dark]: darkTheme,
+  ...TERMINAL_THEMES,
 } as RegisteredThemes;
 
 export function getNextThemePreference(current: ThemePreference): ThemePreference {

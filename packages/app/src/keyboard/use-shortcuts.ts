@@ -41,6 +41,7 @@ export function useKeyboardShortcuts({
   toggleBothSidebars,
   exitFocusMode,
   cycleTheme,
+  cycleLook,
 }: {
   enabled: boolean;
   isMobile: boolean;
@@ -49,6 +50,7 @@ export function useKeyboardShortcuts({
   toggleBothSidebars?: () => void;
   exitFocusMode: () => void;
   cycleTheme?: () => void;
+  cycleLook?: () => void;
 }) {
   const keyboardActionDispatcher = useKeyboardActionDispatcher();
   const pathname = usePathname();
@@ -109,6 +111,7 @@ export function useKeyboardShortcuts({
     "toggle-agent-list": toggleAgentList,
     "toggle-both-sidebars": toggleBothSidebars,
     "cycle-theme": cycleTheme,
+    "cycle-look": cycleLook,
   };
 
   const performShortcutAction = (

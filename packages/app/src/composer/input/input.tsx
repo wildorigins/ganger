@@ -1,3 +1,4 @@
+import { useLook } from "@/appearance/look-context";
 import { useKeyboardFocusSurface } from "@/keyboard";
 import type { SendShortcut } from "@/hooks/use-settings";
 import {
@@ -244,6 +245,7 @@ export interface MessageInputRef {
 
 const MIN_INPUT_HEIGHT_MOBILE = 30;
 const MIN_INPUT_HEIGHT_DESKTOP = 46;
+const MIN_INPUT_HEIGHT_TERMINAL = 20;
 const DEFAULT_MAX_INPUT_HEIGHT = 160;
 const MAX_INPUT_VIEWPORT_RATIO = 0.5;
 const MIN_INPUT_HEIGHT = isWeb ? MIN_INPUT_HEIGHT_DESKTOP : MIN_INPUT_HEIGHT_MOBILE;
@@ -927,6 +929,29 @@ function resolvePrimaryActionKind(input: {
   return input.offersVoiceMode ? "voiceMode" : "none";
 }
 
+/** The Terminal look's prompt is one line until there is more to show. */
+function minInputHeight(terminal: boolean): number {
+  return terminal ? MIN_INPUT_HEIGHT_TERMINAL : MIN_INPUT_HEIGHT;
+}
+
+function offersPromptCaret(input: {
+  terminal: boolean;
+  hasText: boolean;
+  readOnly: boolean;
+  fullscreen: boolean;
+}): boolean {
+  return input.terminal && !input.hasText && !input.readOnly && !input.fullscreen;
+}
+
+function hasPromptAction(kind: string, sendDisabled: boolean): boolean {
+  return kind === "active" || (kind === "send" && !sendDisabled);
+}
+
+function resolvePromptCaret(shown: boolean, focused: boolean): "filled" | "outline" | null {
+  if (!shown) return null;
+  return focused ? "filled" : "outline";
+}
+
 function PrimaryAction({
   kind,
   activeActionContent,
@@ -1347,6 +1372,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     const showVoice = mode.showVoice && dictationOffered;
     const { t } = useTranslation();
     const isCompact = useIsCompactFormFactor();
+    const terminal = useLook() === "terminal";
     const { height: windowHeight } = useWindowDimensions();
     const editingSession = useComposerEditingSession(inputMode, props.editingSession);
     const isFullscreen = useComposerFullscreen(editingSession);
@@ -1444,7 +1470,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     const composerHeight = useComposerHeight({
       getText: getLiveText,
       textareaRef: webTextareaRef,
-      minHeight: MIN_INPUT_HEIGHT,
+      minHeight: minInputHeight(terminal),
       maxHeight: maxInputHeight,
       onRenderedLinesChange: setRenderedLines,
       presentationKey: isFullscreen,
@@ -2010,15 +2036,29 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
       void handleStopRealtimeVoice();
     }, [handleStopRealtimeVoice]);
 
+    const showsPromptCaret = offersPromptCaret({
+      terminal,
+      hasText: hasLiveText,
+      readOnly,
+      fullscreen: isFullscreen,
+    });
     const inputWrapperCombinedStyle = useMemo(
       () => [
         styles.inputWrapper,
+        terminal && styles.inputWrapperTerminal,
         Platform.OS !== "ios" && isCompact && !isFullscreen && styles.inputWrapperCompact,
         readOnly && styles.inputWrapperReadOnly,
         inputWrapperStyle,
         { opacity: surfacePresentation.input.opacity },
       ],
-      [inputWrapperStyle, isCompact, isFullscreen, readOnly, surfacePresentation.input.opacity],
+      [
+        inputWrapperStyle,
+        isCompact,
+        isFullscreen,
+        readOnly,
+        surfacePresentation.input.opacity,
+        terminal,
+      ],
     );
     // `withUnistyles` maps this component's `style` into a `.hash > *` child
     // rule, which ties on specificity with react-native-web's own
@@ -2031,8 +2071,10 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         isMonospace && styles.textInputMonospace,
         isFullscreen ? styles.fullscreenTextInput : composerHeightStyle,
         isCompact && !isFullscreen && styles.compactTextInput,
+        terminal && !isFullscreen && styles.textInputTerminal,
+        showsPromptCaret && styles.textInputHiddenCaret,
       ],
-      [composerHeightStyle, isMonospace, isFullscreen, isCompact],
+      [composerHeightStyle, isMonospace, isFullscreen, isCompact, showsPromptCaret, terminal],
     );
     // Static content has no textarea to mirror, so it grows with its own text
     // instead of the measured input height.
@@ -2214,12 +2256,13 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     const buttonRowStyle = useMemo(
       () => [
         styles.buttonRow,
+        terminal && styles.buttonRowTerminal,
         {
           marginLeft: -composerToolbarOverhang(leadingEdge, controlSizing),
           marginRight: -composerToolbarOverhang(trailingEdge, controlSizing),
         },
       ],
-      [controlSizing, leadingEdge, trailingEdge],
+      [controlSizing, leadingEdge, terminal, trailingEdge],
     );
     const toolbar = useMemo(
       () => (
@@ -2253,7 +2296,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
               voiceMuteToggleKeys={voiceMuteToggleKeys}
               dictationToggleKeys={dictationToggleKeys}
             />
-            <View style={styles.trailingDisc}>{sendButton}</View>
+            {terminal ? null : <View style={styles.trailingDisc}>{sendButton}</View>}
           </View>
         </View>
       ),
@@ -2279,6 +2322,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         voiceMuteToggleKeys,
         dictationToggleKeys,
         sendButton,
+        terminal,
       ],
     );
     const voiceOverlay = useMemo(
@@ -2363,6 +2407,8 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
           )}
           onEnter={enterFullscreen}
           overlay={voiceOverlay}
+          promptCaret={resolvePromptCaret(showsPromptCaret, isInputFocused)}
+          showsSend={hasPromptAction(presentedActionKind, isPresentedSendDisabled)}
         />
       </View>
     );
@@ -2398,6 +2444,26 @@ const styles = StyleSheet.create((theme: Theme) => ({
         }
       : {}),
   },
+  inputWrapperTerminal: {
+    gap: theme.spacing[2],
+    paddingTop: 8,
+    paddingBottom: 8,
+    paddingHorizontal: 12,
+    backgroundColor: theme.colors.surface0,
+  },
+  textInputTerminal: {
+    minHeight: 20 * theme.textScale,
+    fontSize: 13 * theme.textScale,
+    ...(isWeb
+      ? ({ lineHeight: 20 * theme.textScale, caretColor: theme.colors.accent } as object)
+      : {}),
+  },
+  textInputHiddenCaret: isWeb ? ({ caretColor: "transparent" } as object) : {},
+  buttonRowTerminal: {
+    minHeight: 30,
+    marginLeft: 0,
+    marginRight: 0,
+  },
   // Lifts the composer off the chat it sits under on phones.
   inputWrapperCompact: {
     ...theme.shadow.sm,
@@ -2425,6 +2491,8 @@ const styles = StyleSheet.create((theme: Theme) => ({
     height: undefined,
   },
   textInputScrollWrapper: {
+    // Fills the row it shares with the prompt mark and Send in the Terminal look.
+    flexGrow: 1,
     flexShrink: 1,
     position: "relative",
   },

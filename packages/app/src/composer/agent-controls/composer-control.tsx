@@ -260,6 +260,7 @@ export function ComposerControl({
       label={item.title}
       value={view.value}
       showToolbarLabel={!view.iconOnly}
+      terminalTone={item.id === "thinking" ? "agent" : undefined}
       showCaret={select?.showCaret === true && !isSheet}
       open={view.opensList && open}
       disabled={disabled || pending}

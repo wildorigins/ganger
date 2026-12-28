@@ -26,7 +26,8 @@ Closing one leaves the agent running. The strip closes a tab by itself only when
 | Tabs, order, pins, split, in front       | `ganger:shell-tabs`                                                           |
 | Names                                    | The agent, on the host                                                        |
 | Unsent text                              | The composer's drafts                                                         |
-| Scroll position                          | `ganger:chat-scroll`, only when not at the end                                |
+| Scroll position                          | `ganger:chat-scroll`, only when not at the end. See [looks.md](looks.md)      |
+| A look of its own                        | `ganger:shell-tabs`                                                           |
 | History carried by **Move to a project** | Not stored. The tab remembers which chat it came from and asks the host again |
 
 **Move to a project** starts a new chat with the old one's history. An agent's session belongs to its folder, so the original stays where it was.

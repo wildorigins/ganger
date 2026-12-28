@@ -71,6 +71,8 @@ function makeInput(overrides: Partial<AppearanceInput> = {}): AppearanceInput {
     codeFontSize: 12,
     contentMaxWidth: 820,
     syntaxTheme: "one",
+    terminalFont: "",
+    terminal: false,
     ...overrides,
   };
 }
@@ -108,7 +110,7 @@ describe("applyAppearance", () => {
   it("patches the content max width into the theme", () => {
     applyAppearance(makeInput({ contentMaxWidth: 1600 }));
 
-    expect(runCapturedUpdater().contentMaxWidth).toBe(1600);
+    expect(runCapturedUpdater().contentMaxWidth).toBe("1600px");
   });
 
   it("resolves an empty UI font family to the default stack", () => {

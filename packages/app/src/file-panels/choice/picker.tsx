@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
@@ -133,8 +134,8 @@ function PanelRadioRow({
       accessibilityState={accessibilityState}
       aria-checked={selected}
     >
-      <View style={selected ? styles.radioSelected : styles.radio}>
-        {selected ? <View style={styles.radioDot} /> : null}
+      <View dataSet={ROUND_DATASET} style={selected ? styles.radioSelected : styles.radio}>
+        {selected ? <View dataSet={ROUND_DATASET} style={styles.radioDot} /> : null}
       </View>
       <ThemedPanelIcon icon={filePanelIcon(panel)} size={16} uniProps={mutedIconMapping} />
       <Text style={settingsStyles.rowTitle} numberOfLines={1}>

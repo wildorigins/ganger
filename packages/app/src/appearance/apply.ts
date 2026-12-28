@@ -5,8 +5,12 @@ import {
   DEFAULT_MONO_FONT_STACK,
   FONT_SIZE,
   REGISTERED_THEMES,
+  TERMINAL_FONT_STACK,
+  TERMINAL_THEMES,
   type Theme,
 } from "@/styles/theme";
+import { isWeb } from "@/constants/platform";
+import { DEFAULT_UI_BASE_FONT_SIZE } from "@/hooks/use-settings/storage";
 import { applyRootUiFont } from "./apply-root-font";
 
 const ALL_THEME_KEYS = Object.keys(REGISTERED_THEMES) as (keyof typeof REGISTERED_THEMES)[];
@@ -19,6 +23,10 @@ export interface AppearanceInput {
   codeFontSize: number; // already clamped
   contentMaxWidth: number; // already clamped, default resolved
   syntaxTheme: SyntaxThemeId;
+  /** The Terminal look's font; "" is JetBrains Mono. */
+  terminalFont: string;
+  /** Whether the active theme draws the Terminal look, whose font then covers the whole app. */
+  terminal: boolean;
 }
 
 /**
@@ -49,6 +57,23 @@ function scaleFontSize(
   };
 }
 
+/** A family picked by name still falls back to the bundled face for glyphs it does not have. */
+export function terminalFontStack(family: string): string {
+  const name = family.trim().replace(/["'\\]/g, "");
+  return name ? `'${name}', ${TERMINAL_FONT_STACK}` : TERMINAL_FONT_STACK;
+}
+
+/**
+ * On web the width is text, so Unistyles keeps it as a variable a single tab can redefine instead
+ * of baking the number into its classes.
+ */
+function columnWidth(width: number): number {
+  return isWeb ? (`${width}px` as unknown as number) : width;
+}
+
+/** Terminal text runs the width of the window. */
+const TERMINAL_COLUMN = 10_000;
+
 /**
  * Patch every registered Unistyles theme with the user's appearance choices.
  * All keys in `ALL_THEME_KEYS` are patched because the active theme can change
@@ -64,6 +89,7 @@ export function applyAppearance(input: AppearanceInput): void {
   const ui = input.uiFontFamily.trim() || DEFAULT_UI_FONT_STACK;
   const mono = input.monoFontFamily.trim() || DEFAULT_MONO_FONT_STACK;
   const diffLineHeight = Math.round(input.codeFontSize * 1.5); // couple to code size
+  const terminalFont = terminalFontStack(input.terminalFont);
   const activeTheme = UnistylesRuntime.themeName;
   // Unistyles web emits after each registry patch. Updating the mounted theme
   // first ensures subscribers receive its new numeric tokens in this render;
@@ -74,7 +100,10 @@ export function applyAppearance(input: AppearanceInput): void {
 
   for (const key of themeKeys) {
     UnistylesRuntime.updateTheme(key, (t) => {
-      const fontFamily = { ui, mono };
+      const isTerminal = key in TERMINAL_THEMES;
+      const fontFamily = isTerminal ? { ui: terminalFont, mono: terminalFont } : { ui, mono };
+      const contentMaxWidth = columnWidth(isTerminal ? TERMINAL_COLUMN : input.contentMaxWidth);
+      const textScale = input.uiBaseFontSize / DEFAULT_UI_BASE_FONT_SIZE;
       const fontSize = scaleFontSize(
         input.uiBaseFontSize,
         input.contentFontSize,
@@ -87,7 +116,8 @@ export function applyAppearance(input: AppearanceInput): void {
           fontFamily,
           fontSize,
           lineHeight,
-          contentMaxWidth: input.contentMaxWidth,
+          contentMaxWidth,
+          textScale,
           colors: { ...t.colors, syntax: resolveSyntaxColors(input.syntaxTheme, t.colorScheme) },
         };
       }
@@ -96,7 +126,8 @@ export function applyAppearance(input: AppearanceInput): void {
         fontFamily,
         fontSize,
         lineHeight,
-        contentMaxWidth: input.contentMaxWidth,
+        contentMaxWidth,
+        textScale,
         colors: { ...t.colors, syntax: resolveSyntaxColors(input.syntaxTheme, t.colorScheme) },
       };
     });
@@ -104,5 +135,5 @@ export function applyAppearance(input: AppearanceInput): void {
 
   // Web: apply the UI font app-wide (RN-web stamps a default font on every text
   // element, so it can't be done through the theme alone). No-op on native.
-  applyRootUiFont(ui);
+  applyRootUiFont(input.terminal ? terminalFont : ui);
 }

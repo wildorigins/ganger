@@ -67,7 +67,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface2,
   },
   exitBadgeText: {
-    fontSize: 10,
+    fontSize: 10 * theme.textScale,
     lineHeight: 12,
     fontWeight: theme.fontWeight.medium,
     color: theme.colors.foregroundMuted,

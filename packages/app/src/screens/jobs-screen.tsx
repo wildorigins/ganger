@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { router } from "expo-router";
 import { memo, useCallback, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -43,7 +44,7 @@ function useFilterOptions(): FilterOption<JobOutcomeFilter>[] {
 }
 
 function OutcomeDot({ tone }: { tone: OutcomeTone }) {
-  return <View style={[styles.dot, styles.dotTone(tone)]} />;
+  return <View dataSet={ROUND_DATASET} style={[styles.dot, styles.dotTone(tone)]} />;
 }
 
 /** Two attempts at one job share its title, so each says which attempt it is. */
@@ -302,7 +303,7 @@ const styles = StyleSheet.create((theme) => ({
     borderBottomColor: theme.colors.border,
   },
   headerText: {
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   row: {
@@ -358,12 +359,12 @@ const styles = StyleSheet.create((theme) => ({
     textAlign: "right",
   },
   jobTitle: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     fontWeight: WEIGHT_MEDIUM,
     color: theme.colors.foreground,
   },
   cellText: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   shrink: {
@@ -371,7 +372,7 @@ const styles = StyleSheet.create((theme) => ({
     minWidth: 0,
   },
   mono: {
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     fontFamily: theme.fontFamily.mono,
     color: theme.colors.foregroundSecondary,
   },
@@ -379,7 +380,7 @@ const styles = StyleSheet.create((theme) => ({
     fontVariant: ["tabular-nums"],
   },
   finished: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   dot: {
@@ -401,7 +402,7 @@ const styles = StyleSheet.create((theme) => ({
   empty: {
     paddingVertical: theme.spacing[6],
     paddingHorizontal: 18,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   scroll: {

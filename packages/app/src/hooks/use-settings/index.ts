@@ -56,6 +56,9 @@ import {
   type WorkspaceTitleSource,
 } from "./storage";
 
+export { LOOKS } from "./storage";
+export type { Look, TerminalCursor, TerminalToolOutput } from "./storage";
+
 export {
   APP_SETTINGS_KEY,
   DEFAULT_APP_SETTINGS,

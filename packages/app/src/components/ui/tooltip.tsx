@@ -14,6 +14,7 @@ import {
   type ReactElement,
 } from "react";
 import { createPortal } from "react-dom";
+import { LookOverlay } from "@/appearance/look-context";
 import {
   Dimensions,
   Platform,
@@ -539,23 +540,25 @@ export function TooltipContent({
   // exact same positioning math as DropdownMenu, without hover feedback loops.
   if (isWeb) {
     return createPortal(
-      <View pointerEvents="none" style={styles.portalOverlay}>
-        <View pointerEvents="box-none" style={frame.holder}>
-          <FloatingSurface
-            pointerEvents="none"
-            entering={FadeIn.duration(80)}
-            exiting={FadeOut.duration(80)}
-            collapsable={false}
-            role="tooltip"
-            testID={testID}
-            onLayout={handleLayout}
-            style={contentStyle}
-            frameStyle={frameStyle}
-          >
-            {children}
-          </FloatingSurface>
+      <LookOverlay>
+        <View pointerEvents="none" style={styles.portalOverlay}>
+          <View pointerEvents="box-none" style={frame.holder}>
+            <FloatingSurface
+              pointerEvents="none"
+              entering={FadeIn.duration(80)}
+              exiting={FadeOut.duration(80)}
+              collapsable={false}
+              role="tooltip"
+              testID={testID}
+              onLayout={handleLayout}
+              style={contentStyle}
+              frameStyle={frameStyle}
+            >
+              {children}
+            </FloatingSurface>
+          </View>
         </View>
-      </View>,
+      </LookOverlay>,
       getOverlayRoot(),
     );
   }

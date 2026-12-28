@@ -1,5 +1,6 @@
+import { useLook } from "@/appearance/look-context";
 import { useOpenModelAction } from "@/composer/agent-controls/use-open-model-action";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View, type PressableStateCallbackType } from "react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
@@ -69,6 +70,11 @@ interface CombinedModelSelectorProps {
     glyph: ToolbarGlyph;
     showCaret: boolean;
   };
+}
+
+function useTriggerTextStyle(inToolbar: boolean) {
+  const terminal = useLook() === "terminal" && inToolbar;
+  return useMemo(() => [styles.triggerText, terminal && styles.triggerTextTerminal], [terminal]);
 }
 
 export function CombinedModelSelector({
@@ -150,6 +156,7 @@ export function CombinedModelSelector({
 
   const openFromCommand = useCallback(() => handleOpenChange(true), [handleOpenChange]);
   useOpenModelAction(openFromCommand, { disabled, toolbar });
+  const triggerTextStyle = useTriggerTextStyle(toolbar !== undefined);
 
   const triggerStyle = useCallback(
     ({ pressed, hovered }: PressableStateCallbackType & { hovered?: boolean }) => {
@@ -271,7 +278,7 @@ export function CombinedModelSelector({
               />
             </View>
           ) : null}
-          <Text style={styles.triggerText} numberOfLines={1} ellipsizeMode="tail">
+          <Text style={triggerTextStyle} numberOfLines={1} ellipsizeMode="tail">
             {browser.triggerLabel}
           </Text>
         </ComboboxTrigger>
@@ -337,6 +344,10 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.foregroundMuted,
     fontSize: theme.fontSize.base,
     fontWeight: theme.fontWeight.normal,
+  },
+  triggerTextTerminal: {
+    fontSize: 11.5 * theme.textScale,
+    color: theme.colors.agent,
   },
   // A custom trigger, such as a form field, owns its own box: none of the toolbar slot applies.
   customTriggerWrapper: {

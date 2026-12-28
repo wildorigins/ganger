@@ -6,6 +6,8 @@ import { StyleSheet } from "react-native-unistyles";
 import type { AgentPermissionRequest } from "@ganger/protocol/agent-types";
 import type { JobPermissions } from "@ganger/protocol/jobs";
 import { AgentCommandsProvider } from "@/agent-commands";
+import { CHAT_COLUMN_WIDTH } from "@/appearance/look";
+import { useLook } from "@/appearance/look-context";
 import { RewindComposerRestoreProvider } from "@/components/rewind/composer-restore";
 import { useAgentInputDraft } from "@/composer/draft/input-draft";
 import { useComposerEditingSession, useComposerFullscreen } from "@/composer/editing-session";
@@ -31,11 +33,14 @@ import { useSessionStore, type Agent } from "@/stores/session-store";
 import type { StreamItem } from "@/types/stream";
 import { WorkingRing } from "@/board/board-card";
 import { JobIcon, type JobIconName } from "@/board/job-icons";
+import { TerminalActivity, TerminalLine, TodoRows, ToolRow } from "@/board/look-rows";
 import { useKeptScroll } from "@/board/kept-scroll";
+import { rowDataSet } from "@/board/visible-rows";
 import { JobPermissionCard } from "@/board/job-permission-card";
 import { buildJobChatRows, type JobChatRow, type ToolGroup } from "@/board/job-timeline";
 
 const EMPTY_ITEMS: StreamItem[] = [];
+const CHAT_GUTTER = 16;
 const EXPANDED = { expanded: true } as const;
 const COLLAPSED = { expanded: false } as const;
 
@@ -188,6 +193,31 @@ function ProviderBadge({ label }: { label: string }) {
   );
 }
 
+/** What the agent said. Only the Wild look names the agent above it. */
+function AssistantRow({
+  text,
+  label,
+}: {
+  text: string;
+  /** The agent's name, on the first of its messages in a row. */
+  label: string | null;
+}) {
+  const look = useLook();
+  if (look === "terminal") {
+    return (
+      <TerminalLine tone="agent">
+        <MarkdownRenderer text={text} compact />
+      </TerminalLine>
+    );
+  }
+  return (
+    <View style={styles.assistant}>
+      {label && look === "wild" ? <ProviderBadge label={label} /> : null}
+      <MarkdownRenderer text={text} compact />
+    </View>
+  );
+}
+
 function ChatRow({
   agent,
   row,
@@ -238,12 +268,11 @@ function ChatRow({
   if (row.type === "output") return <CommandOutput text={row.text} exitCode={row.exitCode} />;
   if (row.type === "assistant") {
     return (
-      <View style={styles.assistant}>
-        {previous?.type === "assistant" ? null : <ProviderBadge label={providerLabel} />}
-        <MarkdownRenderer text={row.text} compact />
-      </View>
+      <AssistantRow text={row.text} label={previous?.type === "assistant" ? null : providerLabel} />
     );
   }
+  if (row.type === "tool") return <ToolRow tool={row.tool} />;
+  if (row.type === "todos") return <TodoRows items={row.items} />;
   return <ToolGroupRow group={row.group} />;
 }
 
@@ -262,9 +291,10 @@ function groupRows(rows: JobChatRow[]): (JobChatRow | JobChatRow[])[] {
 function JobTranscript({ agent, providerLabel }: { agent: Agent; providerLabel: string }) {
   const items = useJobStreamItems(agent.serverId, agent.id);
   const isWorking = agent.status === "running" || (agent.backgroundWork?.count ?? 0) > 0;
+  const toolLines = useLook() !== "wild";
   const blocks = useMemo(
-    () => groupRows(buildJobChatRows(items, { isWorking })),
-    [items, isWorking],
+    () => groupRows(buildJobChatRows(items, { isWorking, toolLines })),
+    [items, isWorking, toolLines],
   );
   const expansion = useAgentUserMessageExpansion(agent.id);
   return (
@@ -274,30 +304,51 @@ function JobTranscript({ agent, providerLabel }: { agent: Agent; providerLabel: 
           return (
             <View key={block[0]?.id ?? index} style={styles.toolBlock}>
               {block.map((row) => (
-                <ChatRow
-                  key={row.id}
-                  agent={agent}
-                  row={row}
-                  previous={undefined}
-                  providerLabel=""
-                />
+                <View key={row.id} dataSet={rowDataSet(row.id)}>
+                  <ChatRow agent={agent} row={row} previous={undefined} providerLabel="" />
+                </View>
               ))}
             </View>
           );
         }
         const previous = blocks[index - 1];
         return (
-          <ChatRow
-            key={block.id}
-            agent={agent}
-            row={block}
-            previous={Array.isArray(previous) ? undefined : previous}
-            providerLabel={providerLabel}
-          />
+          <View key={block.id} dataSet={rowDataSet(block.id)}>
+            <ChatRow
+              agent={agent}
+              row={block}
+              previous={Array.isArray(previous) ? undefined : previous}
+              providerLabel={providerLabel}
+            />
+          </View>
         );
       })}
     </UserMessageExpansionContext.Provider>
   );
+}
+
+/** What the agent is doing now, under everything it has done. */
+function ActivityRow({ agent, activity }: { agent: Agent; activity: string }) {
+  if (useLook() === "terminal") {
+    const startedAt = agent.turn.phase === "open" ? agent.turn.startedAt : null;
+    return <TerminalActivity activity={activity} startedAt={startedAt} />;
+  }
+  return (
+    <View style={styles.activity}>
+      <WorkingRing />
+      <Text numberOfLines={1} style={styles.activityText}>
+        {activity}
+      </Text>
+    </View>
+  );
+}
+
+function useChatPlaceholder(agent: string): string {
+  const { t } = useTranslation();
+  const look = useLook();
+  const isCompact = useIsCompactFormFactor();
+  if (look === "terminal" && !isCompact) return "";
+  return look === "chat" ? t("job.chat.replyPlaceholder") : t("job.chat.placeholder", { agent });
 }
 
 /**
@@ -323,7 +374,8 @@ export function JobChat({
   onAlwaysAllow: (request: AgentPermissionRequest) => Promise<void>;
 }) {
   const { serverId, id: agentId } = agent;
-  const { t } = useTranslation();
+  const look = useLook();
+  const placeholder = useChatPlaceholder(providerLabel);
   const isCompact = useIsCompactFormFactor();
   const scroll = useRef<ScrollView>(null);
   const { toEnd, jumpToEnd, scrollProps } = useKeptScroll(`${serverId}:${agentId}`, scroll);
@@ -339,9 +391,11 @@ export function JobChat({
     () => [
       styles.content,
       wide && styles.contentWide,
+      look === "terminal" && styles.contentTerminal,
+      look === "chat" && styles.contentChat,
       canType && { paddingBottom: resolveComposerTrackTailClearance(isCompact) },
     ],
-    [canType, isCompact, wide],
+    [canType, isCompact, look, wide],
   );
   return (
     <RewindComposerRestoreProvider
@@ -376,12 +430,7 @@ export function JobChat({
                 />
               ))}
               {activity && agent.pendingPermissions.length === 0 ? (
-                <View style={styles.activity}>
-                  <WorkingRing />
-                  <Text numberOfLines={1} style={styles.activityText}>
-                    {activity}
-                  </Text>
-                </View>
+                <ActivityRow agent={agent} activity={activity} />
               ) : null}
             </ScrollView>
             {canType ? (
@@ -403,7 +452,7 @@ export function JobChat({
               isSubmitLoading={false}
               agentInputDraft={draft}
               editingSession={editingSession}
-              placeholder={t("job.chat.placeholder", { agent: providerLabel })}
+              placeholder={placeholder}
               fitsControlsToWidth
               onAttentionInputFocus={noop}
               onAttentionPromptSend={noop}
@@ -435,6 +484,20 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: 24,
     gap: 16,
   },
+  contentTerminal: {
+    gap: 10,
+    paddingVertical: 16,
+    paddingHorizontal: 26,
+  },
+  // The column is 760 wide without the padding that keeps it off a narrow window's edges.
+  contentChat: {
+    gap: 12,
+    width: "100%",
+    maxWidth: CHAT_COLUMN_WIDTH + 2 * CHAT_GUTTER,
+    marginHorizontal: "auto",
+    paddingVertical: 14,
+    paddingHorizontal: CHAT_GUTTER,
+  },
   assistant: {
     gap: 6,
   },
@@ -452,12 +515,12 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceCardHover,
   },
   badgeLetter: {
-    fontSize: 10.5,
+    fontSize: 10.5 * theme.textScale,
     fontWeight: theme.fontWeight.semibold,
     color: theme.colors.foreground,
   },
   badgeLabel: {
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   toolBlock: {
@@ -477,11 +540,11 @@ const styles = StyleSheet.create((theme) => ({
   toolLabel: {
     flex: 1,
     minWidth: 0,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   toolCount: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
     fontVariant: ["tabular-nums"],
   },
@@ -503,7 +566,7 @@ const styles = StyleSheet.create((theme) => ({
     marginLeft: -8,
   },
   outputText: {
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     lineHeight: 18,
     fontFamily: theme.fontFamily.mono,
     color: theme.colors.foreground,
@@ -515,7 +578,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: 2,
   },
   toolEntry: {
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     fontFamily: theme.fontFamily.mono,
     color: theme.colors.foregroundMuted,
   },
@@ -526,7 +589,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   activityText: {
     flexShrink: 1,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
 }));

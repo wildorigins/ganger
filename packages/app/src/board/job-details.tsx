@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -58,7 +59,7 @@ function LevelValue({ level }: { level: JobActionLevel }) {
   const { t } = useTranslation();
   return (
     <View style={styles.level}>
-      <View style={[styles.levelDot, styles.levelTone(level)]} />
+      <View dataSet={ROUND_DATASET} style={[styles.levelDot, styles.levelTone(level)]} />
       <Text numberOfLines={1} style={styles.levelText}>
         {t(`job.details.levels.${level}`)}
       </Text>
@@ -130,7 +131,7 @@ function CheckpointRow({
   const restore = useCallback(() => onRestore(checkpoint), [checkpoint, onRestore]);
   return (
     <View style={styles.checkpoint} testID="job-checkpoint">
-      <View style={styles.checkpointDot} />
+      <View dataSet={ROUND_DATASET} style={styles.checkpointDot} />
       <Text style={styles.checkpointTime}>{formatClock(new Date(checkpoint.at))}</Text>
       <Text numberOfLines={1} style={styles.checkpointLabel}>
         {describeCheckpoint(checkpoint, t)}
@@ -237,7 +238,10 @@ export function JobDetailsPanel({
           {checkpoints.length > 0 ? (
             <>
               <View style={styles.checkpoint}>
-                <View style={[styles.checkpointDot, styles.checkpointNow]} />
+                <View
+                  dataSet={ROUND_DATASET}
+                  style={[styles.checkpointDot, styles.checkpointNow]}
+                />
                 <Text style={styles.checkpointTime}>{formatClock(nowTime)}</Text>
                 <Text numberOfLines={1} style={styles.checkpointLabel}>
                   {t("job.details.now")}
@@ -283,7 +287,7 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "space-between",
   },
   sectionTitle: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     fontWeight: theme.fontWeight.semibold,
     color: theme.colors.foreground,
   },
@@ -298,17 +302,17 @@ const styles = StyleSheet.create((theme) => ({
     gap: 2,
   },
   statValue: {
-    fontSize: 17,
+    fontSize: 17 * theme.textScale,
     fontWeight: theme.fontWeight.semibold,
     fontVariant: ["tabular-nums"],
     color: theme.colors.foreground,
   },
   statLabel: {
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   note: {
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     lineHeight: 16,
     color: theme.colors.foregroundMuted,
   },
@@ -320,7 +324,7 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: 6,
   },
   changeText: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.accent,
   },
   permissionRow: {
@@ -332,7 +336,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   permissionLabel: {
     flexShrink: 1,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foreground,
   },
   level: {
@@ -353,7 +357,7 @@ const styles = StyleSheet.create((theme) => ({
     }[level],
   }),
   levelText: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   levelTrigger: {
@@ -385,14 +389,14 @@ const styles = StyleSheet.create((theme) => ({
   },
   checkpointTime: {
     width: 38,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
     fontVariant: ["tabular-nums"],
     color: theme.colors.foregroundMuted,
   },
   checkpointLabel: {
     flex: 1,
     minWidth: 0,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foreground,
   },
   rollBack: {

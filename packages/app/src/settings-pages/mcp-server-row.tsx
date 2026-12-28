@@ -140,16 +140,16 @@ const styles = StyleSheet.create((theme) => ({
   },
   title: {
     color: theme.colors.foreground,
-    fontSize: 14,
+    fontSize: 14 * theme.textScale,
     fontWeight: WEIGHT_MEDIUM,
   },
   subtitle: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   detail: {
     color: theme.colors.statusDanger,
-    fontSize: 12,
+    fontSize: 12 * theme.textScale,
   },
   origin: {
     width: 150,
@@ -164,7 +164,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   chipLabel: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 11.5,
+    fontSize: 11.5 * theme.textScale,
   },
   status: {
     width: 250,

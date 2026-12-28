@@ -1,3 +1,4 @@
+import { useLook } from "@/appearance/look-context";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -8,6 +9,11 @@ import { resolveDesktopAppChromeLayout } from "@/components/desktop-sidebar-layo
 import { GangerLogo } from "@/components/icons/ganger-logo";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary";
+import { isChatAgent } from "@ganger/protocol/agent-labels";
+import { useShellTabsStore } from "@/shell/tabs/store";
+import { useSessionStore } from "@/stores/session-store";
+import { DEFAULT_UI_FONT_STACK } from "@/styles/theme";
+import { shortenPath } from "@/utils/shorten-path";
 import { useKeyboardShortcutsStore } from "@/stores/keyboard-shortcuts-store";
 import { WEIGHT_MEDIUM } from "@/shell/frame-type";
 import { KeyHint } from "@/shell/key-hint";
@@ -52,6 +58,7 @@ function SearchBox() {
   const { t } = useTranslation();
   const setPaletteOpen = useKeyboardShortcutsStore((state) => state.setCommandCenterOpen);
   const openPalette = useCallback(() => setPaletteOpen(true), [setPaletteOpen]);
+  const terminal = useLook() === "terminal";
   const [hovered, setHovered] = useState(false);
   const handleHoverIn = useCallback(() => setHovered(true), []);
   const handleHoverOut = useCallback(() => setHovered(false), []);
@@ -62,33 +69,74 @@ function SearchBox() {
       onPress={openPalette}
       onHoverIn={handleHoverIn}
       onHoverOut={handleHoverOut}
-      style={[styles.search, hovered && styles.searchHovered]}
+      style={[
+        styles.search,
+        terminal && styles.searchTerminal,
+        hovered && (terminal ? styles.searchTerminalHovered : styles.searchHovered),
+      ]}
       testID="app-top-bar-search"
     >
+      {terminal ? <Text style={styles.searchKeys}>{t("shell.keys.ctrlK")}</Text> : null}
+      {terminal ? <Text style={styles.searchKeys}>{t("shell.header.searchShort")}</Text> : null}
+      {terminal ? null : <SearchBoxContent />}
+    </PressHighlight>
+  );
+}
+
+function SearchBoxContent() {
+  const { t } = useTranslation();
+  return (
+    <>
       <ToneIcon name="search" size={15} />
       <Text numberOfLines={1} style={styles.searchPlaceholder}>
         {t("shell.header.search")}
       </Text>
       <KeyHint label={t("shell.keys.ctrlK")} />
-    </PressHighlight>
+    </>
+  );
+}
+
+/** The chat or job on screen, or null on any other page. */
+function useFrontAgent() {
+  const front = useShellTabsStore((state) =>
+    state.showing ? state.layout.tabs.find((tab) => tab.id === state.layout.activeId) : undefined,
+  );
+  return useSessionStore((state) =>
+    front?.target.kind === "agent"
+      ? (state.sessions[front.serverId]?.agents.get(front.target.agentId) ?? null)
+      : null,
+  );
+}
+
+/** Where the chat or job on screen works, beside the name in the Terminal look. */
+function FrontFolder({ cwd }: { cwd: string | null }) {
+  return (
+    <Text numberOfLines={1} style={styles.folder}>
+      {cwd ? shortenPath(cwd) : ""}
+    </Text>
   );
 }
 
 function AppTopBar() {
+  const terminal = useLook() === "terminal";
+  const front = useFrontAgent();
+  // A chat's own status line shows the limit.
+  const showsLimit = !terminal || !isChatAgent(front?.labels);
   return (
     <WindowChromeRegion corners="both">
       <WindowChromeSafeArea
         placement="inline"
         horizontalPadding={18}
-        style={styles.bar}
+        style={[styles.bar, terminal && styles.barTerminal]}
         testID="app-top-bar"
       >
         <TitlebarDragRegion />
-        <GangerLogo size={24} tile />
-        <Text style={styles.title}>Ganger</Text>
-        <SearchBox />
+        <GangerLogo size={terminal ? 20 : 24} tile />
+        <Text style={[styles.title, terminal && styles.titleTerminal]}>Ganger</Text>
+        {terminal ? <FrontFolder cwd={front?.cwd ?? null} /> : <SearchBox />}
         <View style={styles.spacer} />
-        <PlanLimitsTrigger />
+        {showsLimit ? <PlanLimitsTrigger /> : null}
+        {terminal ? <SearchBox /> : null}
         <View style={styles.beforeWindowButtons} />
       </WindowChromeSafeArea>
     </WindowChromeRegion>
@@ -115,9 +163,41 @@ const styles = StyleSheet.create((theme) => ({
     borderBottomColor: theme.colors.border,
     backgroundColor: theme.colors.surface0,
   },
+  barTerminal: {
+    height: 44,
+    backgroundColor: theme.colors.surfaceSidebar,
+  },
+  titleTerminal: {
+    width: "auto",
+    fontSize: 13 * theme.textScale,
+    fontWeight: theme.fontWeight.semibold,
+    // The name keeps the window's own face, as every other window's title does.
+    fontFamily: DEFAULT_UI_FONT_STACK,
+  },
+  folder: {
+    flexShrink: 1,
+    minWidth: 0,
+    marginLeft: 8,
+    fontSize: 12 * theme.textScale,
+    color: theme.colors.foregroundExtraMuted,
+  },
+  searchTerminal: {
+    width: "auto",
+    height: 26,
+    paddingLeft: 8,
+    backgroundColor: "transparent",
+  },
+  searchTerminalHovered: {
+    backgroundColor: theme.colors.surface2,
+  },
+  searchKeys: {
+    fontSize: 12 * theme.textScale,
+    color: theme.colors.foregroundMuted,
+    textTransform: "lowercase",
+  },
   title: {
     width: 190,
-    fontSize: 15,
+    fontSize: 15 * theme.textScale,
     fontWeight: WEIGHT_MEDIUM,
     color: theme.colors.foreground,
   },
@@ -140,7 +220,7 @@ const styles = StyleSheet.create((theme) => ({
   searchPlaceholder: {
     flex: 1,
     minWidth: 0,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   spacer: {

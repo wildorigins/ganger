@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOOKS, type Look } from "@/hooks/use-settings/storage";
 
 const AgentTargetSchema = z.object({ kind: z.literal("agent"), agentId: z.string() });
 const DraftTargetSchema = z.object({
@@ -26,6 +27,8 @@ const ShellTabSchema = z.object({
   serverId: z.string(),
   target: z.discriminatedUnion("kind", [AgentTargetSchema, DraftTargetSchema]),
   pinned: z.boolean(),
+  /** This tab's own look, when it does not follow the app's. */
+  look: z.enum(LOOKS).optional().catch(undefined),
 });
 
 const ShellSplitSchema = z.object({
@@ -119,6 +122,14 @@ export function closeTabs(state: ShellTabs, ids: readonly string[]): ShellTabs {
   }
   if (!activeId || closing.has(activeId)) activeId = right?.id ?? left?.id ?? null;
   return { tabs, activeId, split, closed: [...state.closed, ...closed].slice(-CLOSED_LIMIT) };
+}
+
+/** Gives a tab its own look, or with null lets it follow the app's again. */
+export function setTabLook(state: ShellTabs, id: string, look: Look | null): ShellTabs {
+  return {
+    ...state,
+    tabs: state.tabs.map((tab) => (tab.id === id ? { ...tab, look: look ?? undefined } : tab)),
+  };
 }
 
 /** The tabs "Close other tabs" and "Close tabs to the right" close. Pinned ones stay. */

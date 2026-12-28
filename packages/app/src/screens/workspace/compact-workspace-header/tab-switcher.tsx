@@ -499,7 +499,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   // Android pads text above the ascender by default, which pushes the digit below center.
   tabCountText: {
-    fontSize: 10,
+    fontSize: 10 * theme.textScale,
     lineHeight: 12,
     includeFontPadding: false,
     textAlign: "center",

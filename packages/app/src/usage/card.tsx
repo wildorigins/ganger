@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { RotateCw } from "lucide-react-native";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -88,7 +89,7 @@ export function UsageCard({
         <View style={styles.headerSpacer} />
         {status ? (
           <View style={styles.statusRow}>
-            <View style={dotStyle} />
+            <View dataSet={ROUND_DATASET} style={dotStyle} />
             <Text style={styles.statusLabel}>{status}</Text>
           </View>
         ) : null}

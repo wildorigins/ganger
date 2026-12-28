@@ -246,12 +246,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   sectionTitle: {
     color: theme.colors.foreground,
-    fontSize: 17,
+    fontSize: 17 * theme.textScale,
     fontWeight: WEIGHT_SEMIBOLD,
   },
   sectionSubtitle: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   list: {
     borderRadius: 12,
@@ -261,12 +261,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   empty: {
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     padding: 16,
   },
   error: {
     color: theme.colors.statusDanger,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
   },
   note: {
     flexDirection: "row",
@@ -282,7 +282,7 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     minWidth: 0,
     color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     lineHeight: 18.75,
   },
 }));

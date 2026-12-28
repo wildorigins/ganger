@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import * as Clipboard from "expo-clipboard";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, Text, View, type PressableStateCallbackType } from "react-native";
@@ -245,6 +246,7 @@ export function AppDiagnosticSheet({
                     />
                   ) : (
                     <View
+                      dataSet={ROUND_DATASET}
                       style={row.status === "failed" ? styles.statusDotFailed : styles.statusDot}
                     />
                   )}

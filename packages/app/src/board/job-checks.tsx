@@ -1,3 +1,4 @@
+import { ROUND_DATASET } from "@/styles/round";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
@@ -11,7 +12,7 @@ function CheckMark({ state }: { state: CheckState }) {
   if (state === "passed")
     return <JobIcon name="check" size={14} tone="success" strokeWidth={2.2} />;
   if (state === "failed") return <JobIcon name="cross" size={14} tone="danger" strokeWidth={2.2} />;
-  return <View style={styles.notRun} />;
+  return <View dataSet={ROUND_DATASET} style={styles.notRun} />;
 }
 
 /**
@@ -94,7 +95,7 @@ const styles = StyleSheet.create((theme) => ({
     borderTopColor: theme.colors.border,
   },
   title: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundMuted,
   },
   check: {
@@ -103,7 +104,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: 6,
   },
   label: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   notRun: {
@@ -118,7 +119,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   reviewer: {
     flexShrink: 1,
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
 }));

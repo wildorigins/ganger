@@ -411,12 +411,12 @@ const styles = StyleSheet.create((theme) => ({
     paddingBottom: theme.spacing[3],
   },
   cardTitle: {
-    fontSize: 15,
+    fontSize: 15 * theme.textScale,
     fontWeight: theme.fontWeight.semibold,
     color: theme.colors.foreground,
   },
   cardHint: {
-    fontSize: 12.5,
+    fontSize: 12.5 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   row: {
@@ -440,7 +440,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: 2,
   },
   rowLabel: {
-    fontSize: 13.5,
+    fontSize: 13.5 * theme.textScale,
     color: theme.colors.foreground,
   },
   rowHint: {
@@ -453,7 +453,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing[2],
   },
   to: {
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foregroundSecondary,
   },
   select: {
@@ -471,7 +471,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   selectText: {
     flexShrink: 1,
-    fontSize: 13,
+    fontSize: 13 * theme.textScale,
     color: theme.colors.foreground,
   },
 }));
