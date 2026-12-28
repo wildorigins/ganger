@@ -31,6 +31,7 @@ import { useSessionStore, type Agent } from "@/stores/session-store";
 import type { StreamItem } from "@/types/stream";
 import { WorkingRing } from "@/board/board-card";
 import { JobIcon, type JobIconName } from "@/board/job-icons";
+import { useKeptScroll } from "@/board/kept-scroll";
 import { JobPermissionCard } from "@/board/job-permission-card";
 import { buildJobChatRows, type JobChatRow, type ToolGroup } from "@/board/job-timeline";
 
@@ -325,7 +326,7 @@ export function JobChat({
   const { t } = useTranslation();
   const isCompact = useIsCompactFormFactor();
   const scroll = useRef<ScrollView>(null);
-  const toEnd = useCallback(() => scroll.current?.scrollToEnd({ animated: false }), []);
+  const { toEnd, jumpToEnd, scrollProps } = useKeptScroll(`${serverId}:${agentId}`, scroll);
   const { isPaneFocused } = usePaneFocus();
   const { isArchivingAgent } = useArchiveAgent();
   const archiving = isArchivingAgent({ serverId, agentId });
@@ -346,7 +347,7 @@ export function JobChat({
     <RewindComposerRestoreProvider
       textSource={draft.textSource}
       setText={draft.replaceText}
-      onRewindComplete={toEnd}
+      onRewindComplete={jumpToEnd}
     >
       <AgentCommandsProvider
         serverId={serverId}
@@ -360,7 +361,7 @@ export function JobChat({
               ref={scroll}
               style={styles.scroll}
               contentContainerStyle={contentStyle}
-              onContentSizeChange={toEnd}
+              {...scrollProps}
               testID="job-chat"
             >
               <JobTranscript agent={agent} providerLabel={providerLabel} />
@@ -407,7 +408,7 @@ export function JobChat({
               onAttentionInputFocus={noop}
               onAttentionPromptSend={noop}
               onComposerHeightChange={toEnd}
-              onMessageSent={toEnd}
+              onMessageSent={jumpToEnd}
             />
           ) : null}
           {null}
