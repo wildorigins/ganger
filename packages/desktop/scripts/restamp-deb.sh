@@ -10,7 +10,10 @@
 #   ships it, so the Store can show it before Ganger is installed.
 # - Electron links against ALSA, which electron-builder leaves out of
 #   Depends.
+# - Every file can be read by every user, whatever umask the build ran
+#   with. A private umask otherwise makes an app nobody can open.
 set -euo pipefail
+umask 022
 
 deb=${1:?built .deb}
 revision=${2:?revision}
@@ -19,7 +22,10 @@ out=${3:?output directory}
 version="$(dpkg-deb -f "$deb" Version)+r$revision"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-dpkg-deb -R "$deb" "$work"
+mkdir "$work/DEBIAN"
+dpkg-deb -e "$deb" "$work/DEBIAN"
+dpkg-deb -x "$deb" "$work"
+chmod -R u=rwX,go=rX "$work"
 
 rm -rf "$work/usr/share/icons/WildOS"
 control="$work/DEBIAN/control"
