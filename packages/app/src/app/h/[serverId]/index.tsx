@@ -6,6 +6,7 @@ import {
 } from "@/navigation/host-runtime-bootstrap";
 import { StartupSplashScreen } from "@/screens/startup-splash-screen";
 import { StartupHold } from "@/desktop/startup/startup-gate";
+import { useTabToRestore } from "@/shell/tabs/routes";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useHasHydratedWorkspaces, useWorkspaceExists } from "@/stores/session-store-hooks";
 import {
@@ -23,7 +24,9 @@ export default function HostIndexRoute() {
   const hasHydratedWorkspaces = useHasHydratedWorkspaces(serverId);
   const workspaceSelectionExists = useWorkspaceExists(serverId, workspaceSelectionWorkspaceId);
 
-  if (!serverId || !isWorkspaceSelectionLoaded) {
+  const tabToRestore = useTabToRestore();
+
+  if (!serverId || !isWorkspaceSelectionLoaded || tabToRestore === "loading") {
     return <StartupSplashScreen />;
   }
 
@@ -35,6 +38,7 @@ export default function HostIndexRoute() {
         href={resolveHostIndexRoute({
           serverId,
           opensOnBoard: !isCompact,
+          tabToRestore: isCompact ? null : tabToRestore,
           workspaceSelection,
           workspaceSelectionStatus: resolveWorkspaceSelectionStatus({
             hasHydratedWorkspaces,

@@ -2,6 +2,60 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const es: TranslationResources = {
+  tabs: {
+    open: "Chats abiertos",
+    newChat: "Nuevo chat",
+    untitled: "Sin título",
+    copyName: "{{name}} (copia)",
+    renameLabel: "Nombre del chat",
+    renameTab: "Cambiar nombre de la pestaña",
+    reopen: "Reabrir pestaña cerrada",
+    split: "Vista dividida",
+    endSplit: "Salir de la vista dividida",
+    list: "Todas las pestañas, {{count}} abiertas",
+    filter: "Filtrar pestañas",
+    noMatch: "Ninguna pestaña coincide",
+    status: {
+      working: "Trabajando",
+      needsYou: "Te necesita",
+      review: "Listo para revisar",
+    },
+    keys: {
+      ctrl: "Ctrl",
+    },
+    menu: {
+      rename: "Cambiar nombre",
+      pin: "Fijar pestaña",
+      unpin: "Dejar de fijar",
+      duplicate: "Duplicar como chat nuevo",
+      beside: "Abrir al lado de esta",
+      move: "Mover a un proyecto",
+      moveHint:
+        "Empieza un chat nuevo con el historial de este, en el proyecto que elijas. Este se queda como está.",
+      terminal: "Continuar en un terminal",
+      terminalHint:
+        "Abre el terminal en la carpeta del trabajo con la misma sesión, para seguir en Claude Code y volver. {{command}}",
+      close: "Cerrar",
+      closeOthers: "Cerrar las demás pestañas",
+      closeRight: "Cerrar pestañas a la derecha",
+    },
+  },
+  chats: {
+    subtitle: "Conversaciones que no son trabajos. Convierte una en trabajo cuando haga falta.",
+    search: "Buscar chats",
+    inGanger: "En Ganger",
+    fromTerminal: "Iniciados en un terminal",
+    empty: "Todavía no hay chats.",
+    noSessions: "No hay sesiones de un terminal.",
+    noMatches: "No hay coincidencias.",
+    archive: "Archivar",
+    makeJob: "Convertir en trabajo",
+    madeJob: "Ya está en el tablero",
+    pickProject: "Elegir proyecto",
+    pickProjectHint: "Elige el proyecto de este chat.",
+    noProjects: "Añade un proyecto para iniciar un chat.",
+    folderMissing: "No se pudo abrir la carpeta de la sesión.",
+  },
   chatScreens: {
     terminal: {
       open: "Este chat está abierto en la terminal.",
@@ -558,6 +612,7 @@ export const es: TranslationResources = {
       settingOff: "Desactivado",
     },
     rail: {
+      chats: "Chats",
       board: "Tablero",
       jobs: "Trabajos",
       templates: "Plantillas",

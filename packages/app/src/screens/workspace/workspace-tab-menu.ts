@@ -40,6 +40,8 @@ export const DEFAULT_WORKSPACE_TAB_MENU_LABELS: WorkspaceTabMenuLabels = {
 export type WorkspaceTabMenuEntry =
   | {
       kind: "item";
+      /** Key caps shown on the right, one per key. */
+      keys?: readonly string[];
       key: string;
       label: string;
       icon?:
@@ -49,6 +51,13 @@ export type WorkspaceTabMenuEntry =
         | "arrow-right-to-line"
         | "copy-x"
         | "pencil"
+        | "pin"
+        | "duplicate"
+        | "split"
+        | "folder"
+        | "terminal"
+        /** No picture, lined up with the entries that have one. */
+        | "blank"
         | "x";
       hint?: string;
       tooltip?: string;

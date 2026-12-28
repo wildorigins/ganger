@@ -48,6 +48,7 @@ import { KeyboardShortcutsDialog } from "@/components/keyboard-shortcuts-dialog"
 import { ChangelogHost } from "@/changelog";
 import { OnboardingHost, useIsSetupDecisionPending } from "@/onboarding";
 import { AppDiagnosticHost } from "@/components/app-diagnostic-host";
+import { ShellTabs } from "@/shell/tabs/shell-tabs";
 import { AppearanceStyleBoundary } from "@/components/appearance-style-boundary";
 import { LeftSidebar } from "@/components/left-sidebar";
 import { resolveShellChromeLayout, ShellTopBar } from "@/shell/app-top-bar";
@@ -526,7 +527,7 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
         <WindowChromeRegion
           corners={isCompactLayout && chromeEnabled ? "both" : appChromeLayout.contentCorners}
         >
-          <View style={flexStyle}>{children}</View>
+          <ShellTabs enabled={showTopBar}>{children}</ShellTabs>
         </WindowChromeRegion>
       </WorkspaceExplorerOpenGesture>
     </WindowLayoutSurface>
@@ -873,6 +874,7 @@ function AppWithSidebar({ children }: { children: ReactNode }) {
     (pathname === "/open-project" ||
       pathname === "/board" ||
       pathname === "/jobs" ||
+      pathname === "/chats" ||
       pathname === "/templates" ||
       pathname.startsWith("/project/") ||
       gangerSettingsSectionFromPath(pathname) !== null ||
@@ -914,6 +916,7 @@ function RootStack() {
         <Stack.Screen name="board" />
         <Stack.Screen name="connections" />
         <Stack.Screen name="network" />
+        <Stack.Screen name="chats" />
         <Stack.Screen name="jobs" />
         <Stack.Screen name="templates" />
         <Stack.Screen name="project/[name]/setup" />

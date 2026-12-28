@@ -447,6 +447,11 @@ export function buildHostJobRoute(serverId: string, agentId: string) {
   return `/h/${encodeURIComponent(serverId)}/job/${encodeURIComponent(agentId)}` as const;
 }
 
+/** A chat that has not started yet. */
+export function buildHostDraftRoute(serverId: string, draftId: string) {
+  return `/h/${encodeURIComponent(serverId)}/draft/${encodeURIComponent(draftId)}` as const;
+}
+
 /** A job's changes, to approve and merge, send back with comments or open as a pull request. */
 export function buildHostReviewRoute(serverId: string, agentId: string) {
   return `/h/${encodeURIComponent(serverId)}/review/${encodeURIComponent(agentId)}` as const;

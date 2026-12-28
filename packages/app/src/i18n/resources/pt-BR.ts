@@ -2,6 +2,60 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ptBR: TranslationResources = {
+  tabs: {
+    open: "Chats abertos",
+    newChat: "Novo chat",
+    untitled: "Sem título",
+    copyName: "{{name}} (cópia)",
+    renameLabel: "Nome do chat",
+    renameTab: "Renomear aba",
+    reopen: "Reabrir aba fechada",
+    split: "Tela dividida",
+    endSplit: "Sair da tela dividida",
+    list: "Todas as abas, {{count}} abertas",
+    filter: "Filtrar abas",
+    noMatch: "Nenhuma aba corresponde",
+    status: {
+      working: "Trabalhando",
+      needsYou: "Precisa de você",
+      review: "Pronto para revisar",
+    },
+    keys: {
+      ctrl: "Ctrl",
+    },
+    menu: {
+      rename: "Renomear",
+      pin: "Fixar aba",
+      unpin: "Desafixar aba",
+      duplicate: "Duplicar como novo chat",
+      beside: "Abrir ao lado desta",
+      move: "Mover para um projeto",
+      moveHint:
+        "Começa um novo chat com o histórico deste, no projeto que você escolher. Este fica como está.",
+      terminal: "Continuar em um terminal",
+      terminalHint:
+        "Abre o terminal na pasta do trabalho com a mesma sessão, para continuar no Claude Code e voltar. {{command}}",
+      close: "Fechar",
+      closeOthers: "Fechar outras abas",
+      closeRight: "Fechar abas à direita",
+    },
+  },
+  chats: {
+    subtitle: "Conversas que não são trabalhos. Transforme uma em trabalho quando precisar.",
+    search: "Buscar chats",
+    inGanger: "No Ganger",
+    fromTerminal: "Iniciados em um terminal",
+    empty: "Nenhum chat ainda.",
+    noSessions: "Nenhuma sessão de terminal.",
+    noMatches: "Nada encontrado.",
+    archive: "Arquivar",
+    makeJob: "Transformar em trabalho",
+    madeJob: "Já está no quadro",
+    pickProject: "Escolher projeto",
+    pickProjectHint: "Escolha o projeto deste chat.",
+    noProjects: "Adicione um projeto para iniciar um chat.",
+    folderMissing: "A pasta da sessão não abriu.",
+  },
   chatScreens: {
     terminal: {
       open: "Esta conversa está aberta no terminal.",
@@ -556,6 +610,7 @@ export const ptBR: TranslationResources = {
       settingOff: "Desligado",
     },
     rail: {
+      chats: "Chats",
       board: "Quadro",
       jobs: "Tarefas",
       templates: "Modelos",

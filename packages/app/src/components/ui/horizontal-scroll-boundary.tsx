@@ -65,7 +65,27 @@ export function useHorizontalScrollBoundary() {
   const rightShadeStyle = useAnimatedStyle(() => ({
     opacity: Number(offset.value + viewportWidth.value < contentWidth.value - EDGE_EPSILON),
   }));
-  return { onLayout, onContentSizeChange, onScroll, leftShadeStyle, rightShadeStyle };
+  /** Where to scroll so this stretch of the content can be seen, or null when it already can. */
+  const offsetToReveal = useCallback(
+    (start: number, end: number): number | null => {
+      if (viewportWidth.value <= 0) return null;
+      // Clear of the shade at the edge, not only of the edge itself.
+      if (start - SHADE_WIDTH < offset.value) {
+        return offset.value > 0 ? Math.max(0, start - SHADE_WIDTH) : null;
+      }
+      const overshoot = end + SHADE_WIDTH - viewportWidth.value;
+      return overshoot > offset.value ? overshoot : null;
+    },
+    [offset, viewportWidth],
+  );
+  return {
+    onLayout,
+    onContentSizeChange,
+    onScroll,
+    offsetToReveal,
+    leftShadeStyle,
+    rightShadeStyle,
+  };
 }
 
 export function HorizontalScrollBoundaryShades({

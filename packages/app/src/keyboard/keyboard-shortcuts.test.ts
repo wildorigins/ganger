@@ -280,6 +280,38 @@ describe("keyboard-shortcuts", () => {
       action: "command-center.toggle",
     },
     {
+      name: "matches Ctrl+Backslash to split pane right on Linux and Windows",
+      event: { key: "\\", code: "Backslash", ctrlKey: true },
+      context: { isMac: false },
+      action: "workspace.pane.split.right",
+    },
+    {
+      name: "matches Ctrl+Tab to the next tab in the desktop app",
+      event: { key: "Tab", code: "Tab", ctrlKey: true },
+      context: { isMac: false, usesDesktopBindings: true },
+      action: "workspace.tab.navigate.relative",
+      payload: { delta: 1 },
+    },
+    {
+      name: "matches Ctrl+Shift+Tab to the previous tab in the desktop app",
+      event: { key: "Tab", code: "Tab", ctrlKey: true, shiftKey: true },
+      context: { isMac: false, usesDesktopBindings: true },
+      action: "workspace.tab.navigate.relative",
+      payload: { delta: -1 },
+    },
+    {
+      name: "matches Ctrl+Shift+T to reopen a closed tab",
+      event: { key: "T", code: "KeyT", ctrlKey: true, shiftKey: true },
+      context: { isMac: false },
+      action: "workspace.tab.reopen",
+    },
+    {
+      name: "matches F2 to rename the tab",
+      event: { key: "F2", code: "F2" },
+      context: { isMac: false },
+      action: "workspace.tab.rename.current",
+    },
+    {
       name: "matches Cmd+Backslash to split pane right on macOS",
       event: { key: "\\", code: "Backslash", metaKey: true },
       context: { isMac: true },
@@ -552,14 +584,14 @@ describe("keyboard-shortcuts", () => {
       context: { focusScope: "terminal" },
     },
     {
+      name: "leaves Ctrl+W to a focused terminal",
+      event: { key: "w", code: "KeyW", ctrlKey: true },
+      context: { isMac: false, usesDesktopBindings: true, focusScope: "terminal" },
+    },
+    {
       name: "does not interrupt agent when command center is open",
       event: { key: "Escape", code: "Escape" },
       context: { commandCenterOpen: true },
-    },
-    {
-      name: "does not bind pane shortcuts on non-mac platforms",
-      event: { key: "\\", code: "Backslash", ctrlKey: true },
-      context: { isMac: false },
     },
     {
       name: "keeps Cmd+Shift+ArrowRight available for message input selection",
@@ -1242,7 +1274,7 @@ describe("unassigned shortcuts", () => {
         bindings,
       });
 
-      expect(result.match?.action).toBe("workspace.terminal.new");
+      expect(result.match?.action).toBe("workspace.tab.reopen");
     });
 
     it("restores the default when the override is removed", () => {

@@ -1,4 +1,58 @@
 export const en = {
+  tabs: {
+    open: "Open chats",
+    newChat: "New chat",
+    untitled: "Untitled",
+    copyName: "{{name}} (copy)",
+    renameLabel: "Chat name",
+    renameTab: "Rename tab",
+    reopen: "Reopen closed tab",
+    split: "Split view",
+    endSplit: "End split view",
+    list: "All tabs, {{count}} open",
+    filter: "Filter tabs",
+    noMatch: "No open tab matches",
+    status: {
+      working: "Working",
+      needsYou: "Needs you",
+      review: "Ready to review",
+    },
+    keys: {
+      ctrl: "Ctrl",
+    },
+    menu: {
+      rename: "Rename",
+      pin: "Pin tab",
+      unpin: "Unpin tab",
+      duplicate: "Duplicate as a new chat",
+      beside: "Open beside this one",
+      move: "Move to a project",
+      moveHint:
+        "Starts a new chat with this one’s history, in the project you pick. This one stays as it is.",
+      terminal: "Carry on in a terminal",
+      terminalHint:
+        "Opens Terminal in the job folder with the same session, so you can pick it up in Claude Code and come back. {{command}}",
+      close: "Close",
+      closeOthers: "Close other tabs",
+      closeRight: "Close tabs to the right",
+    },
+  },
+  chats: {
+    subtitle: "Conversations that aren’t jobs. Make one a job when it turns into work.",
+    search: "Search chats",
+    inGanger: "In Ganger",
+    fromTerminal: "Started in a terminal",
+    empty: "No chats yet.",
+    noSessions: "No sessions from a terminal.",
+    noMatches: "Nothing matches.",
+    archive: "Archive",
+    makeJob: "Make it a job",
+    madeJob: "It’s on the board now",
+    pickProject: "Pick a project",
+    pickProjectHint: "Pick the project this chat is about.",
+    noProjects: "Add a project to start a chat in it.",
+    folderMissing: "The session’s folder didn’t open.",
+  },
   chatScreens: {
     terminal: {
       open: "This chat is open in Terminal.",
@@ -546,6 +600,7 @@ export const en = {
       settingOff: "Off",
     },
     rail: {
+      chats: "Chats",
       board: "Board",
       jobs: "Jobs",
       templates: "Templates",

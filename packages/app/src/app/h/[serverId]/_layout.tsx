@@ -44,6 +44,7 @@ function KnownHostRoute() {
       <Stack.Screen name="workspace/[workspaceId]/index" />
       <Stack.Screen name="agent/[agentId]" options={AGENT_SCREEN_OPTIONS} />
       <Stack.Screen name="job/[agentId]" />
+      <Stack.Screen name="draft/[draftId]" />
       <Stack.Screen name="review/[agentId]" />
       <Stack.Screen name="compare/[group]" />
       <Stack.Screen name="sessions" />

@@ -1,5 +1,5 @@
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
-import { PARENT_AGENT_ID_LABEL } from "@ganger/protocol/agent-labels";
+import { isChatAgent, PARENT_AGENT_ID_LABEL } from "@ganger/protocol/agent-labels";
 import { JOB_LABELS } from "@ganger/protocol/jobs";
 import { PLANNER_LABEL } from "@/board/planner";
 import { readAttempt } from "@/board/compare-model";
@@ -356,7 +356,10 @@ export function buildBoardModel(input: {
 
   const liveAgents = input.agents.filter(
     (agent) =>
-      !agent.archivedAt && !agent.labels?.[PLANNER_LABEL] && !agent.labels?.[REVIEWER_LABEL],
+      !agent.archivedAt &&
+      !agent.labels?.[PLANNER_LABEL] &&
+      !agent.labels?.[REVIEWER_LABEL] &&
+      !isChatAgent(agent.labels),
   );
   const reviewing = jobsBeingReviewed(input.agents);
   const jobs = [...foldAttempts(liveAgents), ...input.plannedJobs.map(jobFromPlanned)];

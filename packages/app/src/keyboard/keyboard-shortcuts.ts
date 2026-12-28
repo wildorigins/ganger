@@ -198,6 +198,8 @@ export const SHORTCUT_HELP_ROW_ORDER: Record<ShortcutSectionId, readonly string[
     "workspace-tab-target-changes",
     "workspace-tab-target-files",
     "workspace-tab-close-current",
+    "workspace-tab-reopen",
+    "workspace-tab-rename",
     "workspace-tab-jump-index",
     "workspace-tab-prev",
     "workspace-tab-next",
@@ -243,6 +245,8 @@ const SHORTCUT_HELP_LABEL_KEYS: Record<string, string> = {
   "workspace-tab-target-changes": "workspace.tabs.actions.changes",
   "workspace-tab-target-files": "workspace.tabs.actions.files",
   "workspace-tab-close-current": "settings.shortcuts.help.closeCurrentTab",
+  "workspace-tab-reopen": "tabs.reopen",
+  "workspace-tab-rename": "tabs.renameTab",
   "workspace-jump-index": "settings.shortcuts.help.jumpToWorkspace",
   "workspace-tab-jump-index": "settings.shortcuts.help.jumpToTab",
   "workspace-prev": "settings.shortcuts.help.previousWorkspace",
@@ -946,6 +950,50 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
     },
   },
 
+  // The keys of a browser. A real browser keeps them for its own tabs.
+  {
+    id: "workspace-tab-navigate-relative-ctrl-tab",
+    action: "workspace.tab.navigate.relative",
+    combo: "Ctrl+Tab",
+    when: { desktopBindings: true, commandCenter: false },
+    payload: { type: "delta", delta: 1 },
+  },
+  {
+    id: "workspace-tab-navigate-relative-ctrl-shift-tab",
+    action: "workspace.tab.navigate.relative",
+    combo: "Ctrl+Shift+Tab",
+    when: { desktopBindings: true, commandCenter: false },
+    payload: { type: "delta", delta: -1 },
+  },
+  {
+    id: "workspace-tab-reopen-cmd-shift-t",
+    action: "workspace.tab.reopen",
+    combo: "Cmd+Shift+T",
+    when: { mac: true, commandCenter: false },
+    help: { id: "workspace-tab-reopen", section: "tabs-panes", label: "Reopen closed tab" },
+  },
+  {
+    id: "workspace-tab-reopen-ctrl-shift-t",
+    action: "workspace.tab.reopen",
+    combo: "Ctrl+Shift+T",
+    when: { mac: false, commandCenter: false, terminal: false },
+    help: { id: "workspace-tab-reopen", section: "tabs-panes", label: "Reopen closed tab" },
+  },
+  {
+    id: "workspace-tab-rename-f2",
+    action: "workspace.tab.rename.current",
+    combo: "F2",
+    when: { commandCenter: false, terminal: false },
+    help: { id: "workspace-tab-rename", section: "tabs-panes", label: "Rename tab" },
+  },
+  {
+    id: "workspace-pane-split-right-ctrl-backslash",
+    action: "workspace.pane.split.right",
+    combo: "Ctrl+\\",
+    when: { mac: false, commandCenter: false, terminal: false },
+    help: { id: "workspace-pane-split-right", section: "tabs-panes", label: "Split pane right" },
+  },
+
   // --- Pane management (mac only) ---
   {
     id: "workspace-pane-split-right-cmd-backslash",
@@ -1069,10 +1117,11 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
     },
   },
   // --- New terminal ---
+  // The binding ids keep their old key, so saved overrides survive the move to VS Code's key.
   {
     id: "workspace-terminal-new-cmd-shift-t-mac",
     action: "workspace.terminal.new",
-    combo: "Cmd+Shift+T",
+    combo: "Cmd+Shift+`",
     when: { mac: true, commandCenter: false },
     help: {
       id: "workspace-terminal-new",
@@ -1083,7 +1132,7 @@ const SHORTCUT_BINDINGS: readonly ShortcutBinding[] = [
   {
     id: "workspace-terminal-new-ctrl-shift-t-non-mac",
     action: "workspace.terminal.new",
-    combo: "Ctrl+Shift+T",
+    combo: "Ctrl+Shift+`",
     when: { mac: false, commandCenter: false, terminal: false },
     help: {
       id: "workspace-terminal-new",

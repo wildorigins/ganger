@@ -2,6 +2,60 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ja: TranslationResources = {
+  tabs: {
+    open: "開いているチャット",
+    newChat: "新しいチャット",
+    untitled: "無題",
+    copyName: "{{name}}(コピー)",
+    renameLabel: "チャットの名前",
+    renameTab: "タブの名前を変更",
+    reopen: "閉じたタブを開き直す",
+    split: "並べて表示",
+    endSplit: "並べて表示を終了",
+    list: "すべてのタブ、{{count}}件",
+    filter: "タブを絞り込む",
+    noMatch: "一致するタブはありません",
+    status: {
+      working: "作業中",
+      needsYou: "確認が必要",
+      review: "レビュー待ち",
+    },
+    keys: {
+      ctrl: "Ctrl",
+    },
+    menu: {
+      rename: "名前を変更",
+      pin: "タブをピン留め",
+      unpin: "ピン留めを外す",
+      duplicate: "新しいチャットとして複製",
+      beside: "横に並べて開く",
+      move: "プロジェクトへ移動",
+      moveHint:
+        "選んだプロジェクトで、この履歴を引き継いだ新しいチャットを始めます。このチャットはそのまま残ります。",
+      terminal: "ターミナルで続ける",
+      terminalHint:
+        "ジョブのフォルダーで同じセッションのターミナルを開きます。Claude Code で続けて、また戻れます。{{command}}",
+      close: "閉じる",
+      closeOthers: "他のタブを閉じる",
+      closeRight: "右側のタブを閉じる",
+    },
+  },
+  chats: {
+    subtitle: "ジョブではない会話です。作業になったらジョブにできます。",
+    search: "チャットを検索",
+    inGanger: "Ganger 内",
+    fromTerminal: "ターミナルで開始",
+    empty: "チャットはまだありません。",
+    noSessions: "ターミナルのセッションはありません。",
+    noMatches: "一致するものはありません。",
+    archive: "アーカイブ",
+    makeJob: "ジョブにする",
+    madeJob: "ボードに追加しました",
+    pickProject: "プロジェクトを選択",
+    pickProjectHint: "このチャットのプロジェクトを選んでください。",
+    noProjects: "プロジェクトを追加するとチャットを始められます。",
+    folderMissing: "セッションのフォルダーを開けませんでした。",
+  },
   chatScreens: {
     terminal: {
       open: "このチャットはターミナルで開いています。",
@@ -559,6 +613,7 @@ export const ja: TranslationResources = {
       settingOff: "オフ",
     },
     rail: {
+      chats: "チャット",
       board: "ボード",
       jobs: "ジョブ",
       templates: "テンプレート",

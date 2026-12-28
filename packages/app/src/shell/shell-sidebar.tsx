@@ -29,12 +29,15 @@ import {
   useTrackSettingsReturn,
 } from "@/shell/settings-return";
 import { ToneIcon, type ShellIconName } from "@/shell/shell-icons";
+import { isChatAgent } from "@ganger/protocol/agent-labels";
 import { JOB_LABELS } from "@ganger/protocol/jobs";
+import { parseTabRoute } from "@/shell/tabs/routes";
 
 const NAV_ICON_SIZE = 17;
 
 const SELECTED = { selected: true } as const;
 
+export const CHATS_ROUTE = "/chats" as Href;
 export const JOBS_ROUTE = "/jobs" as Href;
 export const TEMPLATES_ROUTE = "/templates" as Href;
 
@@ -170,6 +173,7 @@ function useSelectedProjectName(agents: ReturnType<typeof useBoard>["agents"]): 
           ? entry.id === job.agentId
           : entry.labels?.[JOB_LABELS.attemptGroup] === job.attemptGroup),
     );
+    if (isChatAgent(agent?.labels)) return null;
     return agent?.projectPlacement?.projectName ?? null;
   }, [agents, params.project, pathname]);
 }
@@ -184,6 +188,15 @@ function MainNav() {
   const openAddProjectFlow = useOpenAddProject();
   const openAddProject = useCallback(() => openAddProjectFlow(), [openAddProjectFlow]);
   const selectedProject = useSelectedProjectName(board.agents);
+  const chatCount = board.agents.filter(
+    (agent) => !agent.archivedAt && isChatAgent(agent.labels),
+  ).length;
+  const openTab = parseTabRoute(pathname);
+  const openAgent = openTab
+    ? board.agents.find((agent) => agent.serverId === openTab.serverId && agent.id === openTab.id)
+    : undefined;
+  const showsChat = openTab?.kind === "draft" || isChatAgent(openAgent?.labels);
+  const showsJob = openAgent !== undefined && !showsChat;
   const scheduleCount = loadState.status === "loaded" ? loadState.data.length : null;
 
   return (
@@ -193,8 +206,16 @@ function MainNav() {
         label={t("shell.rail.board")}
         href={buildBoardRoute()}
         count={board.jobCount}
-        active={pathname === "/board" && !selectedProject}
+        active={(pathname === "/board" && !selectedProject) || showsJob}
         testID="shell-nav-board"
+      />
+      <ShellNavRow
+        icon="chats"
+        label={t("shell.rail.chats")}
+        href={CHATS_ROUTE}
+        count={chatCount}
+        active={pathname.startsWith("/chats") || showsChat}
+        testID="shell-nav-chats"
       />
       <ShellNavRow
         icon="jobs"

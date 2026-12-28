@@ -2,6 +2,59 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ar: TranslationResources = {
+  tabs: {
+    open: "المحادثات المفتوحة",
+    newChat: "محادثة جديدة",
+    untitled: "بلا عنوان",
+    copyName: "{{name}} (نسخة)",
+    renameLabel: "اسم المحادثة",
+    renameTab: "إعادة تسمية التبويب",
+    reopen: "إعادة فتح التبويب المغلق",
+    split: "عرض جنبًا إلى جنب",
+    endSplit: "إنهاء العرض جنبًا إلى جنب",
+    list: "كل التبويبات، المفتوح: {{count}}",
+    filter: "تصفية التبويبات",
+    noMatch: "لا يوجد تبويب مطابق",
+    status: {
+      working: "يعمل",
+      needsYou: "بحاجة إليك",
+      review: "جاهز للمراجعة",
+    },
+    keys: {
+      ctrl: "Ctrl",
+    },
+    menu: {
+      rename: "إعادة تسمية",
+      pin: "تثبيت التبويب",
+      unpin: "إلغاء تثبيت التبويب",
+      duplicate: "تكرار كمحادثة جديدة",
+      beside: "فتح بجانب هذا",
+      move: "نقل إلى مشروع",
+      moveHint: "يبدأ محادثة جديدة بسجل هذه المحادثة في المشروع الذي تختاره. تبقى هذه كما هي.",
+      terminal: "المتابعة في الطرفية",
+      terminalHint:
+        "يفتح الطرفية في مجلد المهمة بالجلسة نفسها، لتتابع في Claude Code ثم تعود. {{command}}",
+      close: "إغلاق",
+      closeOthers: "إغلاق التبويبات الأخرى",
+      closeRight: "إغلاق التبويبات على اليمين",
+    },
+  },
+  chats: {
+    subtitle: "محادثات ليست مهام. حوّل أيًا منها إلى مهمة عند الحاجة.",
+    search: "البحث في المحادثات",
+    inGanger: "في Ganger",
+    fromTerminal: "بدأت في الطرفية",
+    empty: "لا توجد محادثات بعد.",
+    noSessions: "لا توجد جلسات من الطرفية.",
+    noMatches: "لا توجد نتائج مطابقة.",
+    archive: "أرشفة",
+    makeJob: "تحويلها إلى مهمة",
+    madeJob: "أصبحت على اللوحة الآن",
+    pickProject: "اختر مشروعًا",
+    pickProjectHint: "اختر المشروع الذي تخصه هذه المحادثة.",
+    noProjects: "أضف مشروعًا لبدء محادثة فيه.",
+    folderMissing: "تعذّر فتح مجلد الجلسة.",
+  },
   chatScreens: {
     terminal: {
       open: "هذه المحادثة مفتوحة في الطرفية.",
@@ -547,6 +600,7 @@ export const ar: TranslationResources = {
       settingOff: "إيقاف",
     },
     rail: {
+      chats: "المحادثات",
       board: "اللوحة",
       jobs: "المهام",
       templates: "القوالب",

@@ -12,6 +12,7 @@ import {
   selectWorkspaceChrome,
   computeWorkspaceTabLayout,
   retainWorkspaceTabMeasuredWidth,
+  tabSpan,
 } from "@/screens/workspace/workspace-tab-layout";
 
 const metrics = {
@@ -28,6 +29,27 @@ const metrics = {
 };
 
 describe("computeWorkspaceTabLayout", () => {
+  it("keeps pinned tabs at their own width and shrinks the rest to the minimum before scrolling", () => {
+    const strip = { ...metrics, minTabWidth: 120, maxTabWidth: 200, scrollsAtMinimumWidth: true };
+    const row = (viewportWidth: number) =>
+      computeWorkspaceTabLayout({
+        viewportWidth,
+        tabLabelWidths: [150, 150, 150, 150],
+        fixedTabWidths: [38, null, null, null],
+        metrics: strip,
+        compact: false,
+      });
+    const squeezed = row(620);
+    expect(squeezed.requiresHorizontalScrollFallback).toBe(false);
+    expect(squeezed.items[0].width).toBe(38);
+    expect(squeezed.items[1].width).toBeGreaterThanOrEqual(120);
+    const scrolling = row(500);
+    expect(scrolling.requiresHorizontalScrollFallback).toBe(true);
+    expect(scrolling.items.map((item) => item.width)).toEqual([38, 120, 120, 120]);
+    expect(tabSpan(scrolling.items, 2, strip.tabGap)).toEqual({ start: 166, end: 286 });
+    expect(tabSpan(scrolling.items, -1, strip.tabGap)).toBeNull();
+  });
+
   it("keeps each tab at its natural content width when space is available", () => {
     const result = computeWorkspaceTabLayout({
       viewportWidth: 1200,

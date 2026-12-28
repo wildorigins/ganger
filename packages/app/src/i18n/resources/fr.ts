@@ -2,6 +2,61 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const fr: TranslationResources = {
+  tabs: {
+    open: "Chats ouverts",
+    newChat: "Nouveau chat",
+    untitled: "Sans titre",
+    copyName: "{{name}} (copie)",
+    renameLabel: "Nom du chat",
+    renameTab: "Renommer l’onglet",
+    reopen: "Rouvrir l’onglet fermé",
+    split: "Vue côte à côte",
+    endSplit: "Quitter la vue côte à côte",
+    list: "Tous les onglets, {{count}} ouverts",
+    filter: "Filtrer les onglets",
+    noMatch: "Aucun onglet ne correspond",
+    status: {
+      working: "En cours",
+      needsYou: "Vous attend",
+      review: "Prêt à relire",
+    },
+    keys: {
+      ctrl: "Ctrl",
+    },
+    menu: {
+      rename: "Renommer",
+      pin: "Épingler l’onglet",
+      unpin: "Détacher l’onglet",
+      duplicate: "Dupliquer dans un nouveau chat",
+      beside: "Ouvrir à côté de celui-ci",
+      move: "Déplacer vers un projet",
+      moveHint:
+        "Commence un nouveau chat avec l’historique de celui-ci, dans le projet choisi. Celui-ci reste tel quel.",
+      terminal: "Continuer dans un terminal",
+      terminalHint:
+        "Ouvre le terminal dans le dossier de la tâche avec la même session, pour continuer dans Claude Code puis revenir. {{command}}",
+      close: "Fermer",
+      closeOthers: "Fermer les autres onglets",
+      closeRight: "Fermer les onglets à droite",
+    },
+  },
+  chats: {
+    subtitle:
+      "Des conversations qui ne sont pas des tâches. Faites-en une tâche quand il y a du travail.",
+    search: "Rechercher dans les chats",
+    inGanger: "Dans Ganger",
+    fromTerminal: "Commencés dans un terminal",
+    empty: "Aucun chat pour l’instant.",
+    noSessions: "Aucune session de terminal.",
+    noMatches: "Aucun résultat.",
+    archive: "Archiver",
+    makeJob: "En faire une tâche",
+    madeJob: "C’est sur le tableau",
+    pickProject: "Choisir un projet",
+    pickProjectHint: "Choisissez le projet de ce chat.",
+    noProjects: "Ajoutez un projet pour y commencer un chat.",
+    folderMissing: "Le dossier de la session ne s’est pas ouvert.",
+  },
   chatScreens: {
     terminal: {
       open: "Cette discussion est ouverte dans le terminal.",
@@ -560,6 +615,7 @@ export const fr: TranslationResources = {
       settingOff: "Désactivé",
     },
     rail: {
+      chats: "Chats",
       board: "Tableau",
       jobs: "Tâches",
       templates: "Modèles",

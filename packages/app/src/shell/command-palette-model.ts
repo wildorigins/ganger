@@ -1,6 +1,6 @@
 import type { ShellIconName } from "@/shell/shell-icons";
 
-export type PaletteSectionId = "jobs" | "projects" | "actions";
+export type PaletteSectionId = "jobs" | "chats" | "projects" | "actions";
 
 /** A palette key chord the row answers to while the palette is open, such as Ctrl P. */
 export type PaletteChord = "p" | "n" | "j";
@@ -28,9 +28,14 @@ export interface PaletteSection {
   items: PaletteItem[];
 }
 
-const SECTION_ORDER: readonly PaletteSectionId[] = ["jobs", "projects", "actions"];
+const SECTION_ORDER: readonly PaletteSectionId[] = ["jobs", "chats", "projects", "actions"];
 /** Jobs and projects are capped so the actions below them stay in reach. */
-const SECTION_LIMIT: Record<PaletteSectionId, number> = { jobs: 5, projects: 4, actions: 12 };
+const SECTION_LIMIT: Record<PaletteSectionId, number> = {
+  jobs: 5,
+  chats: 5,
+  projects: 4,
+  actions: 12,
+};
 
 const PINNED_SCORE = 10;
 

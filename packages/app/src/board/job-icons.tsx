@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Bot,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -34,6 +35,7 @@ const THEMED = {
   external: withUnistyles(ExternalLink),
   review: withUnistyles(GitCompare),
   eye: withUnistyles(Eye),
+  job: withUnistyles(Bot),
   globe: withUnistyles(Globe),
   lock: withUnistyles(Lock),
   paperclip: withUnistyles(Paperclip),

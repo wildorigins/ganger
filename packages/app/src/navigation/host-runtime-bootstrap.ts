@@ -161,9 +161,11 @@ export function resolveHostIndexRoute(input: {
   workspaceSelectionStatus: WorkspaceSelectionStatus;
   /** The desktop layout opens on the Board, where every job is; phones keep their last workspace. */
   opensOnBoard?: boolean;
+  /** The chat or job that was on screen when Ganger closed. */
+  tabToRestore?: Href | null;
 }): Href {
   if (input.opensOnBoard) {
-    return buildBoardRoute();
+    return input.tabToRestore ?? buildBoardRoute();
   }
   if (
     input.workspaceSelection?.serverId === input.serverId &&

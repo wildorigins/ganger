@@ -2,6 +2,59 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ru: TranslationResources = {
+  tabs: {
+    open: "Открытые чаты",
+    newChat: "Новый чат",
+    untitled: "Без названия",
+    copyName: "{{name}} (копия)",
+    renameLabel: "Название чата",
+    renameTab: "Переименовать вкладку",
+    reopen: "Вернуть закрытую вкладку",
+    split: "Показать рядом",
+    endSplit: "Убрать показ рядом",
+    list: "Все вкладки, открыто: {{count}}",
+    filter: "Найти вкладку",
+    noMatch: "Нет подходящих вкладок",
+    status: {
+      working: "Работает",
+      needsYou: "Ждёт вас",
+      review: "Готово к проверке",
+    },
+    keys: {
+      ctrl: "Ctrl",
+    },
+    menu: {
+      rename: "Переименовать",
+      pin: "Закрепить вкладку",
+      unpin: "Открепить вкладку",
+      duplicate: "Копировать в новый чат",
+      beside: "Открыть рядом с этой",
+      move: "Перенести в проект",
+      moveHint: "Начинает новый чат с историей этого в выбранном проекте. Этот останется как есть.",
+      terminal: "Продолжить в терминале",
+      terminalHint:
+        "Открывает терминал в папке задачи с тем же сеансом: продолжите в Claude Code и вернитесь. {{command}}",
+      close: "Закрыть",
+      closeOthers: "Закрыть другие вкладки",
+      closeRight: "Закрыть вкладки справа",
+    },
+  },
+  chats: {
+    subtitle: "Разговоры, которые не стали задачами. Любой можно превратить в задачу.",
+    search: "Поиск чатов",
+    inGanger: "В Ganger",
+    fromTerminal: "Начатые в терминале",
+    empty: "Чатов пока нет.",
+    noSessions: "Нет сеансов из терминала.",
+    noMatches: "Ничего не найдено.",
+    archive: "В архив",
+    makeJob: "Сделать задачей",
+    madeJob: "Теперь это на доске",
+    pickProject: "Выбрать проект",
+    pickProjectHint: "Выберите проект для этого чата.",
+    noProjects: "Добавьте проект, чтобы начать в нём чат.",
+    folderMissing: "Не удалось открыть папку сеанса.",
+  },
   chatScreens: {
     terminal: {
       open: "Этот чат открыт в терминале.",
@@ -555,6 +608,7 @@ export const ru: TranslationResources = {
       settingOff: "Выкл",
     },
     rail: {
+      chats: "Чаты",
       board: "Доска",
       jobs: "Задачи",
       templates: "Шаблоны",

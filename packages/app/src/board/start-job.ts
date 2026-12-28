@@ -1,3 +1,4 @@
+import { isChatAgent } from "@ganger/protocol/agent-labels";
 import { useEffect, useMemo } from "react";
 import type { TFunction } from "i18next";
 import {
@@ -129,6 +130,7 @@ export function countRunningJobs(agents: readonly AggregatedAgent[]): number {
       !agent.archivedAt &&
       !agent.labels?.[PLANNER_LABEL] &&
       !agent.labels?.[REVIEWER_LABEL] &&
+      !isChatAgent(agent.labels) &&
       boardColumnForAgent(agent).column === "working",
   ).length;
 }

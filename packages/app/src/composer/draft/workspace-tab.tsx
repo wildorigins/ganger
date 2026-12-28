@@ -1,5 +1,5 @@
 import type { ComposerOptionControls } from "@/agent-controls/option-controls";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import type { JsonValue } from "@ganger/protocol/agent-types";
 import { Keyboard, StyleSheet as RNStyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -47,6 +47,9 @@ import {
 } from "@/workspace-tabs/model";
 import { openWorkspaceChanges } from "@/workspace-tabs/open-supporting-view";
 import { useSettings } from "@/hooks/use-settings";
+
+/** Labels the agent starts with, such as the one that makes it a chat rather than a job. */
+export const DraftAgentLabelsContext = createContext<Record<string, string> | undefined>(undefined);
 
 interface AutoSubmitConfig {
   provider: string;
@@ -122,6 +125,7 @@ async function submitDraftCreateRequest(input: {
     providerOptions: Record<string, unknown> | undefined;
     metadata: Record<string, JsonValue>;
   };
+  labels: Record<string, string> | undefined;
   hostDisconnectedMessage: string;
   selectModelMessage: string;
 }): Promise<{ agentId: string | null; result: AgentSnapshotPayload }> {
@@ -170,6 +174,7 @@ async function submitDraftCreateRequest(input: {
     workspaceId,
     initialPrompt: text,
     clientMessageId: attempt.clientMessageId,
+    labels: input.labels,
     ...(Object.keys(composerState.metadata).length > 0 ? { metadata: composerState.metadata } : {}),
     ...(imagesData && imagesData.length > 0 ? { images: imagesData } : {}),
     ...(attachmentsArray && attachmentsArray.length > 0 ? { attachments: attachmentsArray } : {}),
@@ -289,6 +294,7 @@ export function WorkspaceDraftComposer({
   onOpenImportSheet,
 }: WorkspaceDraftComposerProps) {
   const { t } = useTranslation();
+  const agentLabels = useContext(DraftAgentLabelsContext);
   const client = useHostRuntimeClient(serverId);
   const isConnected = useHostRuntimeIsConnected(serverId);
   const workspaceFields = useWorkspaceFields(serverId, workspaceId, (w) => ({
@@ -458,6 +464,7 @@ export function WorkspaceDraftComposer({
           workspaceId: workspaceFields?.id ?? null,
           autoSubmitConfig,
           composerState,
+          labels: agentLabels,
           hostDisconnectedMessage: t("workspace.terminal.hostDisconnected"),
           selectModelMessage: t("workspaceSetup.errors.selectModel"),
         });

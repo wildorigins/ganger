@@ -10,6 +10,7 @@ import React, {
   useRef,
   useState,
   type Dispatch,
+  type RefObject,
   type SetStateAction,
 } from "react";
 import { Pressable, Text, View, type LayoutChangeEvent, type ScrollView } from "react-native";
@@ -19,8 +20,12 @@ import {
   ArrowLeftToLine,
   ArrowRightToLine,
   Copy,
+  CopyPlus,
+  Folder,
   Pencil,
+  Pin,
   RotateCw,
+  SquareTerminal,
   Columns2,
   Rows2,
   Ellipsis,
@@ -48,12 +53,18 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useShortcutKeys } from "@/hooks/use-shortcut-keys";
+import { KeyHint } from "@/shell/key-hint";
 import { WORKSPACE_SECONDARY_HEADER_HEIGHT, useIsCompactFormFactor } from "@/constants/layout";
 import { CONTROL_HEIGHTS } from "@/components/ui/control-geometry";
 import type { ShortcutKey } from "@/utils/format-shortcut";
 import { Shortcut } from "@/components/ui/shortcut";
 import { useWorkspaceTabLayout } from "@/screens/workspace/use-workspace-tab-layout";
-import { retainWorkspaceTabMeasuredWidth } from "@/screens/workspace/workspace-tab-layout";
+import {
+  retainWorkspaceTabMeasuredWidth,
+  tabSpan,
+  type WorkspaceTabLayoutMetrics,
+  type WorkspaceTabLayoutResult,
+} from "@/screens/workspace/workspace-tab-layout";
 import {
   WorkspaceTabPresentationResolver,
   WorkspaceTabIcon,
@@ -97,6 +108,8 @@ import {
 import { useSessionStore } from "@/stores/session-store";
 
 const DROPDOWN_WIDTH = 220;
+// Room for the longest line of the shell menu next to its keys.
+const STRIP_MENU_WIDTH = 270;
 const DEFAULT_INLINE_ADD_BUTTON_RESERVED_WIDTH = 36;
 const PANE_SPLIT_ACTIONS_HORIZONTAL_PADDING = 2;
 const PANE_SPLIT_ACTIONS_OUTER_MARGIN =
@@ -125,6 +138,7 @@ const TAB_MAX_WIDTH = 160;
 const TAB_CLOSE_BUTTON_RESERVED_WIDTH = 0;
 const TAB_LABEL_LAYOUT_ALLOWANCE = 4;
 const AGENT_TOOLTIP_TITLE_MAX_LENGTH = 80;
+const DOUBLE_PRESS_MS = 350;
 
 const ThemedLoadingSpinner = withUnistyles(LoadingSpinner);
 const ThemedX = withUnistyles(X);
@@ -136,6 +150,10 @@ const ThemedArrowRightToLine = withUnistyles(ArrowRightToLine);
 const ThemedCopyX = withUnistyles(CopyX);
 const ThemedPencil = withUnistyles(Pencil);
 const ThemedPlus = withUnistyles(Plus);
+const ThemedPin = withUnistyles(Pin);
+const ThemedCopyPlus = withUnistyles(CopyPlus);
+const ThemedFolder = withUnistyles(Folder);
+const ThemedSquareTerminal = withUnistyles(SquareTerminal);
 const ThemedColumns2 = withUnistyles(Columns2);
 const ThemedRows2 = withUnistyles(Rows2);
 const ThemedEllipsis = withUnistyles(Ellipsis);
@@ -439,16 +457,36 @@ function TabContextMenuItem({
         return <ThemedCopyX size={16} uniProps={mutedColorMapping} />;
       case "pencil":
         return <ThemedPencil size={16} uniProps={mutedColorMapping} />;
+      case "pin":
+        return <ThemedPin size={16} uniProps={mutedColorMapping} />;
+      case "duplicate":
+        return <ThemedCopyPlus size={16} uniProps={mutedColorMapping} />;
+      case "split":
+        return <ThemedColumns2 size={16} uniProps={mutedColorMapping} />;
+      case "folder":
+        return <ThemedFolder size={16} uniProps={mutedColorMapping} />;
+      case "terminal":
+        return <ThemedSquareTerminal size={16} uniProps={mutedColorMapping} />;
       case "x":
         return <ThemedX size={16} uniProps={mutedColorMapping} />;
+      case "blank":
+        return <View style={styles.menuItemBlank} />;
       default:
         return undefined;
     }
   }, [entry.icon]);
-  const trailing = useMemo(
-    () => (entry.hint ? <Text style={styles.menuItemHint}>{entry.hint}</Text> : undefined),
-    [entry.hint],
-  );
+  const trailing = useMemo(() => {
+    if (entry.keys) {
+      return (
+        <View style={styles.menuItemKeys}>
+          {entry.keys.map((key) => (
+            <KeyHint key={key} label={key} />
+          ))}
+        </View>
+      );
+    }
+    return entry.hint ? <Text style={styles.menuItemHint}>{entry.hint}</Text> : undefined;
+  }, [entry.hint, entry.keys]);
   return (
     <ContextMenuItem
       testID={entry.testID}
@@ -473,9 +511,34 @@ export interface WorkspaceDesktopTabRowItem {
   isActive: boolean;
   isCloseHovered: boolean;
   isClosingTab: boolean;
+  /** Set when the row's tabs come from several hosts and projects. */
+  serverId?: string;
+  workspaceId?: string;
+  /** Overrides the row's focus, for one row over two panes. */
+  isFocused?: boolean;
 }
 
-interface ResolvedWorkspaceDesktopTabRowItem extends WorkspaceDesktopTabRowItem {
+/** What a row outside a workspace draws and offers in place of a workspace pane's own parts. */
+export interface WorkspaceTabStrip {
+  metrics: Partial<WorkspaceTabLayoutMetrics>;
+  /** Room kept for the parts after the tabs. */
+  actionsWidth: number;
+  fixedTabWidth: (item: ResolvedWorkspaceDesktopTabRowItem) => number | null;
+  menuEntries: (item: ResolvedWorkspaceDesktopTabRowItem) => WorkspaceTabMenuEntry[];
+  renderTab: (
+    item: ResolvedWorkspaceDesktopTabRowItem,
+    state: { highlighted: boolean; showsClose: boolean },
+  ) => React.ReactNode;
+  /** The tab whose name is being typed. It stays put and takes no presses meanwhile. */
+  editingTabId: string | null;
+  onDoublePress: (tabId: string) => void;
+  tabListLabel: string;
+  tabAccessibilityLabel: (item: ResolvedWorkspaceDesktopTabRowItem) => string;
+  newTabButton: React.ReactNode;
+  trailing: React.ReactNode;
+}
+
+export interface ResolvedWorkspaceDesktopTabRowItem extends WorkspaceDesktopTabRowItem {
   presentation: WorkspaceTabPresentation;
 }
 
@@ -567,6 +630,7 @@ export interface WorkspaceDesktopTabsRowProps {
 }
 
 interface ResolvedWorkspaceDesktopTabsRowProps extends Omit<WorkspaceDesktopTabsRowProps, "tabs"> {
+  strip?: WorkspaceTabStrip;
   tabs: ResolvedWorkspaceDesktopTabRowItem[];
 }
 
@@ -724,9 +788,113 @@ function TabHandleContent({
   );
 }
 
+const CLOSE_BUTTON_DRAG_BLOCKERS = isWeb
+  ? {
+      onPointerDown: (event: { stopPropagation?: () => void }) => {
+        event.stopPropagation?.();
+      },
+      onMouseDown: (event: { stopPropagation?: () => void }) => {
+        event.stopPropagation?.();
+      },
+    }
+  : undefined;
+
+/** What the shell's strip changes about a chip; a workspace row keeps upstream's. */
+function resolveChipParts(
+  strip: WorkspaceTabStrip | undefined,
+  chip: {
+    item: ResolvedWorkspaceDesktopTabRowItem;
+    isActiveFocused: boolean;
+    accessibilityLabel: string;
+    dragHandleProps: DraggableListDragHandleProps | undefined;
+    menuEntries: WorkspaceTabMenuEntry[];
+  },
+) {
+  if (!strip) {
+    return {
+      menuEntries: chip.menuEntries,
+      closeStays: false,
+      isEditing: false,
+      role: "button" as const,
+      spokenLabel: chip.accessibilityLabel,
+      heldDragProps: chip.dragHandleProps,
+      menuWidth: DROPDOWN_WIDTH,
+    };
+  }
+  const isEditing = strip.editingTabId === chip.item.tab.tabId;
+  return {
+    menuEntries: strip.menuEntries(chip.item),
+    closeStays: chip.isActiveFocused,
+    isEditing,
+    role: "tab" as const,
+    spokenLabel: strip.tabAccessibilityLabel(chip.item),
+    // Dragging brings a button role with it, which would hide that this is a tab.
+    heldDragProps:
+      isEditing || !chip.dragHandleProps
+        ? undefined
+        : {
+            ...chip.dragHandleProps,
+            attributes: { ...chip.dragHandleProps.attributes, role: "tab" },
+          },
+    menuWidth: STRIP_MENU_WIDTH,
+  };
+}
+
+/**
+ * Scrolls the strip to the tab in front when another tab, a key, a restart or a smaller window hides
+ * it. Returns the scroll view's layout handler.
+ */
+function useRevealTabInFront(input: {
+  scrollRef: RefObject<ScrollView | null>;
+  offsetToReveal: (start: number, end: number) => number | null;
+  onLayout: (event: LayoutChangeEvent) => void;
+  /** A workspace's own row stays where the user left it. */
+  enabled: boolean;
+  layout: WorkspaceTabLayoutResult;
+  tabs: readonly ResolvedWorkspaceDesktopTabRowItem[];
+  gap: number;
+}) {
+  const { scrollRef, offsetToReveal, layout } = input;
+  const span =
+    input.enabled && layout.requiresHorizontalScrollFallback
+      ? tabSpan(
+          layout.items,
+          // Both halves of a split are active; the one with the focus is followed.
+          input.tabs.findIndex((item) => item.isActive && item.isFocused !== false),
+          input.gap,
+        )
+      : null;
+  const start = span?.start ?? null;
+  const end = span?.end ?? null;
+  const [viewportWidth, setViewportWidth] = useState(0);
+  useEffect(() => {
+    if (start === null || end === null) return;
+    // A frame later, once a tab that was just added has its place in the row.
+    const frame = requestAnimationFrame(() => {
+      const x = offsetToReveal(start, end);
+      if (x !== null) scrollRef.current?.scrollTo({ x, animated: false });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [end, offsetToReveal, scrollRef, start, viewportWidth]);
+  const { onLayout } = input;
+  return useCallback(
+    (event: LayoutChangeEvent) => {
+      onLayout(event);
+      setViewportWidth(event.nativeEvent.layout.width);
+    },
+    [onLayout],
+  );
+}
+
+function CloseScrim({ hidden, backdrop }: { hidden: boolean; backdrop: SurfaceBackdrop }) {
+  return hidden ? null : <TrailingActionScrim backdrop={backdrop} />;
+}
+
 function TabChip({
   serverId,
   workspaceId,
+  strip,
+  item,
   tab,
   isActive,
   isDragging,
@@ -748,6 +916,8 @@ function TabChip({
 }: {
   serverId: string;
   workspaceId: string;
+  strip: WorkspaceTabStrip | undefined;
+  item: ResolvedWorkspaceDesktopTabRowItem;
   tab: WorkspaceTabDescriptor;
   isActive: boolean;
   isDragging: boolean;
@@ -768,7 +938,7 @@ function TabChip({
   onCloseTab: (tabId: string) => Promise<void> | void;
   dragHandleProps: DraggableListDragHandleProps | undefined;
 }) {
-  const { closeButtonTestId, contextMenuTestId, menuEntries } = resolvedTab;
+  const { closeButtonTestId, contextMenuTestId } = resolvedTab;
   const { t } = useTranslation();
   const openWith = useFilePanelOpenWithMenu(
     { serverId, workspaceId, tabId: tab.tabId },
@@ -790,21 +960,22 @@ function TabChip({
     isActiveFocused,
     isFilled,
   });
-  const showCloseControl = showCloseButton && (isHovered || isNative || isCompact || isClosingTab);
-  const closeButtonDragBlockers = isWeb
-    ? ({
-        onPointerDown: (event: { stopPropagation?: () => void }) => {
-          event.stopPropagation?.();
-        },
-        onMouseDown: (event: { stopPropagation?: () => void }) => {
-          event.stopPropagation?.();
-        },
-      } as const)
-    : undefined;
+  const chip = resolveChipParts(strip, {
+    menuEntries: resolvedTab.menuEntries,
+    item,
+    isActiveFocused,
+    accessibilityLabel,
+    dragHandleProps,
+  });
+  const { closeStays, isEditing, role, spokenLabel, heldDragProps, menuEntries, menuWidth } = chip;
+  const showCloseControl =
+    showCloseButton && (isHovered || closeStays || isNative || isCompact || isClosingTab);
 
   const tabChipStyle = useCallback(
     () => [
       styles.tab,
+      strip && styles.tabStrip,
+      closeStays && styles.tabStripActive,
       isFilled && styles.tabFill(chipBackdrop),
       isWeb && isDragging && ({ cursor: "grabbing" } as object),
       {
@@ -813,7 +984,7 @@ function TabChip({
         maxWidth: resolvedTabWidth,
       },
     ],
-    [chipBackdrop, isDragging, isFilled, resolvedTabWidth],
+    [chipBackdrop, closeStays, isDragging, isFilled, resolvedTabWidth, strip],
   );
 
   const handleTabPointerEnter = useCallback(() => {
@@ -824,9 +995,15 @@ function TabChip({
     setHovered(false);
   }, []);
 
+  const lastPressAt = useRef(0);
   const handleNavigateTab = useCallback(() => {
-    onNavigateTab(tab.tabId);
-  }, [onNavigateTab, tab.tabId]);
+    if (isEditing) return;
+    const now = Date.now();
+    const isDoublePress = now - lastPressAt.current < DOUBLE_PRESS_MS;
+    lastPressAt.current = isDoublePress ? 0 : now;
+    if (strip && isDoublePress) strip.onDoublePress(tab.tabId);
+    else onNavigateTab(tab.tabId);
+  }, [isEditing, onNavigateTab, strip, tab.tabId]);
 
   const handleCloseButtonPressIn = useCallback((event: { stopPropagation?: () => void }) => {
     event.stopPropagation?.();
@@ -868,26 +1045,33 @@ function TabChip({
         <Tooltip delayDuration={400} enabledOnDesktop enabledOnMobile={false}>
           <TooltipTrigger asChild triggerRefProp="triggerRef">
             <ContextMenuTrigger
-              {...(dragHandleProps?.attributes as object | undefined)}
-              {...(dragHandleProps?.listeners as object | undefined)}
+              {...(heldDragProps?.attributes as object | undefined)}
+              {...(heldDragProps?.listeners as object | undefined)}
               testID={`workspace-tab-${testIdentity}`}
               triggerRef={dragHandleProps?.setActivatorNodeRef as unknown as undefined}
               style={tabChipStyle}
               onPress={handleNavigateTab}
-              accessibilityRole="button"
-              accessibilityLabel={accessibilityLabel}
+              accessibilityRole={role}
+              accessibilityLabel={spokenLabel}
               accessibilityState={tabAccessibilityState}
               aria-selected={isActive}
             >
-              <TabHandleContent
-                presentation={presentation}
-                isHighlighted={isHighlighted}
-                showLabel={showLabel}
-                backdrop={chipBackdrop}
-                tabLabelSkeletonStyle={tabLabelSkeletonStyle}
-                tabLabelStyle={tabLabelStyle}
-                modifiedTestId={`workspace-tab-modified-${testIdentity}`}
-              />
+              {strip ? (
+                strip.renderTab(item, {
+                  highlighted: isHighlighted,
+                  showsClose: showCloseButton && closeStays,
+                })
+              ) : (
+                <TabHandleContent
+                  presentation={presentation}
+                  isHighlighted={isHighlighted}
+                  showLabel={showLabel}
+                  backdrop={chipBackdrop}
+                  tabLabelSkeletonStyle={tabLabelSkeletonStyle}
+                  tabLabelStyle={tabLabelStyle}
+                  modifiedTestId={`workspace-tab-modified-${testIdentity}`}
+                />
+              )}
             </ContextMenuTrigger>
           </TooltipTrigger>
           <TooltipContent
@@ -917,9 +1101,9 @@ function TabChip({
               showCloseControl ? styles.tabTrailingOverlayShown : styles.tabTrailingOverlayHidden,
             ]}
           >
-            <TrailingActionScrim backdrop={chipBackdrop} />
+            <CloseScrim hidden={closeStays} backdrop={chipBackdrop} />
             <Pressable
-              {...(closeButtonDragBlockers as object | undefined)}
+              {...(CLOSE_BUTTON_DRAG_BLOCKERS as object | undefined)}
               testID={closeButtonTestId}
               accessibilityRole="button"
               accessibilityLabel={t("workspace.tabs.menu.close")}
@@ -953,7 +1137,7 @@ function TabChip({
 
         <ContextMenuContent
           align="start"
-          width={DROPDOWN_WIDTH}
+          width={menuWidth}
           pages={openWith.pages}
           testID={contextMenuTestId}
         >
@@ -1070,7 +1254,67 @@ export function WorkspaceDesktopTabsRow(props: WorkspaceDesktopTabsRowProps) {
   );
 }
 
-function ResolvedWorkspaceDesktopTabsRow({
+function stripMetrics(strip: WorkspaceTabStrip | undefined) {
+  return strip ? { ...strip.metrics, actionsReservedWidth: strip.actionsWidth } : null;
+}
+
+function stripTabWidths(
+  strip: WorkspaceTabStrip | undefined,
+  tabs: readonly ResolvedWorkspaceDesktopTabRowItem[],
+) {
+  return strip ? tabs.map(strip.fixedTabWidth) : undefined;
+}
+
+function stripListProps(strip: WorkspaceTabStrip | undefined) {
+  return strip
+    ? ({ accessibilityRole: "tablist", accessibilityLabel: strip.tabListLabel } as const)
+    : null;
+}
+
+function offersCloseButton(
+  strip: WorkspaceTabStrip | undefined,
+  item: ResolvedWorkspaceDesktopTabRowItem,
+): boolean {
+  if (!item.presentation.showCloseButton) return false;
+  return !strip || (!strip.fixedTabWidth(item) && strip.editingTabId !== item.tab.tabId);
+}
+
+function resolveTabPlace(
+  item: ResolvedWorkspaceDesktopTabRowItem,
+  row: { serverId: string; workspaceId: string; isFocused: boolean },
+) {
+  return {
+    serverId: item.serverId ?? row.serverId,
+    workspaceId: item.workspaceId ?? row.workspaceId,
+    isFocused: item.isFocused ?? row.isFocused,
+  };
+}
+
+function RowNewTabButton({
+  strip,
+  ...props
+}: { strip: WorkspaceTabStrip | undefined } & React.ComponentProps<typeof WorkspaceNewTabButton>) {
+  return strip ? strip.newTabButton : <WorkspaceNewTabButton {...props} />;
+}
+
+function StripActions({
+  strip,
+  showsNewTab,
+}: {
+  strip: WorkspaceTabStrip | undefined;
+  showsNewTab: boolean;
+}) {
+  if (!strip) return null;
+  return (
+    <>
+      {showsNewTab ? strip.newTabButton : null}
+      {strip.trailing}
+    </>
+  );
+}
+
+export function ResolvedWorkspaceDesktopTabsRow({
+  strip,
   host = "main",
   launchPurpose = "primary",
   paneId,
@@ -1147,8 +1391,9 @@ function ResolvedWorkspaceDesktopTabsRow({
       tabContentGap: TAB_CONTENT_GAP,
       tabHorizontalPadding: TAB_CHIP_HORIZONTAL_PADDING,
       closeButtonWidth: TAB_CLOSE_BUTTON_RESERVED_WIDTH,
+      ...stripMetrics(strip),
     }),
-    [exitFocusModeWidth, focusModeEnabled, showPaneMaximizeAction, showPaneSplitActions],
+    [exitFocusModeWidth, focusModeEnabled, showPaneMaximizeAction, showPaneSplitActions, strip],
   );
 
   const panePanelKinds = useMemo(() => tabs.map(({ tab }) => tab.kind), [tabs]);
@@ -1271,7 +1516,12 @@ function ResolvedWorkspaceDesktopTabsRow({
     });
   }, [tabLabels, tabs, trackSnapshot]);
 
+  const fixedTabWidths = useMemo(
+    () => stripTabWidths(strip, displayedTabs),
+    [displayedTabs, strip],
+  );
   const { layout } = useWorkspaceTabLayout({
+    fixedTabWidths,
     tabLabelWidths: trackSnapshot?.labelWidths ?? [],
     viewportWidthOverride: tabsContainerWidth > 0 ? tabsContainerWidth : null,
     metrics: layoutMetrics,
@@ -1284,6 +1534,16 @@ function ResolvedWorkspaceDesktopTabsRow({
       tabsScrollRef.current?.scrollTo({ x: 0, animated: false });
     }
   }, [layout.requiresHorizontalScrollFallback]);
+
+  const handleScrollLayout = useRevealTabInFront({
+    onLayout: tabScrollBoundary.onLayout,
+    scrollRef: tabsScrollRef,
+    offsetToReveal: tabScrollBoundary.offsetToReveal,
+    enabled: strip !== undefined,
+    layout,
+    tabs: displayedTabs,
+    gap: layoutMetrics.tabGap,
+  });
 
   const handleDragEnd = useCallback(
     (nextTabs: ResolvedWorkspaceDesktopTabRowItem[]) => {
@@ -1322,7 +1582,7 @@ function ResolvedWorkspaceDesktopTabsRow({
       isActive,
     }: DraggableRenderItemInfo<ResolvedWorkspaceDesktopTabRowItem>) => {
       const shouldShowCloseButton =
-        layout.closeButtonPolicy === "all" && item.presentation.showCloseButton;
+        layout.closeButtonPolicy === "all" && offersCloseButton(strip, item);
       const layoutItem = layout.items[index] ?? null;
       const resolvedTabWidth = layoutItem?.width ?? 150;
       const showLabel = layoutItem?.showLabel ?? true;
@@ -1335,10 +1595,13 @@ function ResolvedWorkspaceDesktopTabsRow({
       return (
         <ResolvedDesktopTabChip
           key={`${item.tab.key}:${item.tab.kind}`}
-          serverId={normalizedServerId}
-          workspaceId={normalizedWorkspaceId}
+          {...resolveTabPlace(item, {
+            serverId: normalizedServerId,
+            workspaceId: normalizedWorkspaceId,
+            isFocused,
+          })}
+          strip={strip}
           item={item}
-          isFocused={isFocused}
           isDragging={isActive}
           index={index}
           tabCount={displayedTabs.length}
@@ -1388,6 +1651,7 @@ function ResolvedWorkspaceDesktopTabsRow({
       tabMenuLabels,
       tabDropPreviewIndex,
       displayedTabs.length,
+      strip,
     ],
   );
 
@@ -1403,7 +1667,12 @@ function ResolvedWorkspaceDesktopTabsRow({
 
   const row = (
     <View
-      style={[styles.tabsContainer, onSidebar && styles.tabsContainerSidebar]}
+      style={[
+        styles.tabsContainer,
+        onSidebar && styles.tabsContainerSidebar,
+        strip && styles.tabsContainerStrip,
+      ]}
+      {...stripListProps(strip)}
       testID="workspace-tabs-row"
       onLayout={handleTabsContainerLayout}
     >
@@ -1436,7 +1705,7 @@ function ResolvedWorkspaceDesktopTabsRow({
           style={tabsScrollStyle}
           contentContainerStyle={styles.tabsContent}
           showsHorizontalScrollIndicator={false}
-          onLayout={tabScrollBoundary.onLayout}
+          onLayout={handleScrollLayout}
           onContentSizeChange={tabScrollBoundary.onContentSizeChange}
           onScroll={tabScrollBoundary.onScroll}
           scrollEventThrottle={16}
@@ -1452,8 +1721,9 @@ function ResolvedWorkspaceDesktopTabsRow({
             getItemData={getTabDragData}
             renderItem={renderTab}
           />
-          {!layout.requiresHorizontalScrollFallback ? (
-            <WorkspaceNewTabButton
+          {layout.requiresHorizontalScrollFallback ? null : (
+            <RowNewTabButton
+              strip={strip}
               panePanelKinds={panePanelKinds}
               host={host}
               launchPurpose={launchPurpose}
@@ -1462,7 +1732,7 @@ function ResolvedWorkspaceDesktopTabsRow({
               paneId={paneId}
               shortcutKeys={newTabKeys}
             />
-          ) : null}
+          )}
         </Animated.ScrollView>
         <HorizontalScrollBoundaryShades
           visible={layout.requiresHorizontalScrollFallback}
@@ -1472,11 +1742,12 @@ function ResolvedWorkspaceDesktopTabsRow({
           rightStyle={tabScrollBoundary.rightShadeStyle}
         />
       </View>
+      <StripActions strip={strip} showsNewTab={layout.requiresHorizontalScrollFallback} />
       <WorkspacePaneToolbarActions
         panePanelKinds={panePanelKinds}
         host={host}
         launchPurpose={launchPurpose}
-        showNewTabButton={layout.requiresHorizontalScrollFallback}
+        showNewTabButton={!strip && layout.requiresHorizontalScrollFallback}
         showSplitActions={showPaneSplitActions}
         showMaximizeAction={showPaneMaximizeAction}
         paneMaximized={paneMaximized}
@@ -1492,9 +1763,11 @@ function ResolvedWorkspaceDesktopTabsRow({
 
   return <RenderProfile id="WorkspaceDesktopTabsRow">{row}</RenderProfile>;
 }
+
 function ResolvedDesktopTabChip({
   serverId,
   workspaceId,
+  strip,
   item,
   isFocused,
   isDragging,
@@ -1523,6 +1796,7 @@ function ResolvedDesktopTabChip({
 }: {
   serverId: string;
   workspaceId: string;
+  strip: WorkspaceTabStrip | undefined;
   item: ResolvedWorkspaceDesktopTabRowItem;
   isFocused: boolean;
   isDragging: boolean;
@@ -1606,6 +1880,8 @@ function ResolvedDesktopTabChip({
       <TabChip
         serverId={serverId}
         workspaceId={workspaceId}
+        strip={strip}
+        item={item}
         tab={item.tab}
         isActive={item.isActive}
         isDragging={isDragging}
@@ -1645,6 +1921,22 @@ const styles = StyleSheet.create((theme) => ({
   },
   tabsContainerSidebar: {
     backgroundColor: theme.colors.surfaceSidebar,
+  },
+  tabsContainerStrip: {
+    height: 50,
+    paddingHorizontal: 6,
+  },
+  tabStrip: {
+    height: 34,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  menuItemBlank: {
+    width: 16,
+  },
+  tabStripActive: {
+    borderColor: theme.colors.border,
   },
   tabsScroll: {
     minWidth: 0,
@@ -1835,6 +2127,10 @@ const styles = StyleSheet.create((theme) => ({
   tooltipAgentActivity: {
     color: theme.colors.foregroundMuted,
     fontSize: theme.fontSize.sm,
+  },
+  menuItemKeys: {
+    flexDirection: "row",
+    gap: 6,
   },
   menuItemHint: {
     color: theme.colors.foregroundMuted,

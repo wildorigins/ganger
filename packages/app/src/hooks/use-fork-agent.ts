@@ -1,9 +1,6 @@
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import type {
-  AgentForkContextOptions,
-  DaemonClient,
-} from "@ganger/client/internal/daemon-client";
+import type { AgentForkContextOptions, DaemonClient } from "@ganger/client/internal/daemon-client";
 import type { WorkspaceComposerAttachment } from "@/attachments/types";
 import type { AssistantForkTarget } from "@/components/assistant-fork-menu";
 import type { ToastApi } from "@/components/toast-host";
@@ -90,6 +87,33 @@ function buildChatHistoryAttachment(input: {
   };
 }
 
+interface ChatHistoryInput {
+  client: DaemonClient;
+  serverId: string;
+  agentId: string;
+  boundary?: ForkAgentBoundary;
+  missingAttachmentMessage: string;
+}
+
+/** Makes a draft that carries another chat's history, and returns its id. */
+export async function prepareForkDraft(input: ChatHistoryInput): Promise<string> {
+  const draftId = generateDraftId();
+  await attachChatHistory({ ...input, draftId });
+  return draftId;
+}
+
+/** Puts another chat's history in a draft. */
+export async function attachChatHistory(
+  input: ChatHistoryInput & { draftId: string },
+): Promise<void> {
+  const payload = await input.client.buildAgentForkContext(input.agentId, input.boundary);
+  const attachment = buildChatHistoryAttachment({ ...input, payload });
+  useWorkspaceAttachmentsStore.getState().setWorkspaceAttachments({
+    scopeKey: buildDraftWorkspaceAttachmentScopeKey(input.draftId),
+    attachments: [attachment],
+  });
+}
+
 function buildForkDraftSetup(agent: ForkAgentSource): WorkspaceDraftTabSetup | undefined {
   if (!agent.provider) {
     return undefined;
@@ -137,28 +161,20 @@ export function useForkAgent(
         throw new Error(t("workspace.terminal.hostDisconnected"));
       }
       const draftSetup = buildForkDraftSetup(agent);
-      const prepareForkDraft = async () => {
-        const draftId = generateDraftId();
-        const payload = await client.buildAgentForkContext(agentId, boundary);
-        const attachment = buildChatHistoryAttachment({
-          draftId,
+      const prepareDraft = () =>
+        prepareForkDraft({
+          client,
           serverId,
           agentId,
-          payload,
+          boundary,
           missingAttachmentMessage: t("message.actions.forkFailed"),
         });
-        useWorkspaceAttachmentsStore.getState().setWorkspaceAttachments({
-          scopeKey: buildDraftWorkspaceAttachmentScopeKey(draftId),
-          attachments: [attachment],
-        });
-        return draftId;
-      };
 
       if (target === "tab") {
         if (!workspaceId) {
           throw new Error(t("message.actions.forkMissingWorkspace"));
         }
-        const draftId = await prepareForkDraft();
+        const draftId = await prepareDraft();
         navigateToWorkspace({
           serverId,
           workspaceId,
@@ -167,7 +183,7 @@ export function useForkAgent(
         return;
       }
 
-      const draftId = await prepareForkDraft();
+      const draftId = await prepareDraft();
       const sourceDirectory =
         agent.projectPlacement?.checkout?.cwd?.trim() || agent.cwd.trim() || undefined;
       if (draftSetup) {

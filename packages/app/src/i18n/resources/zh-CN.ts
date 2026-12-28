@@ -2,6 +2,59 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const zhCN: TranslationResources = {
+  tabs: {
+    open: "打开的聊天",
+    newChat: "新建聊天",
+    untitled: "无标题",
+    copyName: "{{name}}(副本)",
+    renameLabel: "聊天名称",
+    renameTab: "重命名标签页",
+    reopen: "重新打开关闭的标签页",
+    split: "并排显示",
+    endSplit: "退出并排显示",
+    list: "所有标签页,已打开 {{count}} 个",
+    filter: "筛选标签页",
+    noMatch: "没有匹配的标签页",
+    status: {
+      working: "工作中",
+      needsYou: "需要你处理",
+      review: "可以审查",
+    },
+    keys: {
+      ctrl: "Ctrl",
+    },
+    menu: {
+      rename: "重命名",
+      pin: "固定标签页",
+      unpin: "取消固定标签页",
+      duplicate: "复制为新聊天",
+      beside: "在当前标签页旁打开",
+      move: "移到项目",
+      moveHint: "在你选择的项目中,带着此聊天的历史开始新聊天。此聊天保持不变。",
+      terminal: "在终端中继续",
+      terminalHint:
+        "在作业文件夹中用同一会话打开终端,可在 Claude Code 中继续,然后再回来。{{command}}",
+      close: "关闭",
+      closeOthers: "关闭其他标签页",
+      closeRight: "关闭右侧标签页",
+    },
+  },
+  chats: {
+    subtitle: "不属于作业的对话。需要动手时可把它变成作业。",
+    search: "搜索聊天",
+    inGanger: "在 Ganger 中",
+    fromTerminal: "在终端中开始",
+    empty: "还没有聊天。",
+    noSessions: "没有来自终端的会话。",
+    noMatches: "没有匹配项。",
+    archive: "归档",
+    makeJob: "变成作业",
+    madeJob: "已放到看板上",
+    pickProject: "选择项目",
+    pickProjectHint: "选择此聊天所属的项目。",
+    noProjects: "添加项目后即可在其中开始聊天。",
+    folderMissing: "无法打开会话的文件夹。",
+  },
   chatScreens: {
     terminal: {
       open: "此聊天已在终端中打开。",
@@ -538,6 +591,7 @@ export const zhCN: TranslationResources = {
       settingOff: "关",
     },
     rail: {
+      chats: "聊天",
       board: "看板",
       jobs: "任务",
       templates: "模板",

@@ -87,6 +87,8 @@ interface JobHeaderProps {
   projectName: string | null;
   view: JobView;
   compact: boolean;
+  /** Half of a split window: only what cannot be reached from the tab stays. */
+  narrow: boolean;
   onToggleView: () => void;
   onOpenFolder: (() => void) | null;
   onOpenTerminal: () => void;
@@ -175,6 +177,7 @@ function CompactJobHeader({ agent, projectName }: JobHeaderProps) {
 function JobHeaderActions({
   agent,
   view,
+  narrow,
   onToggleView,
   onOpenFolder,
   onOpenTerminal,
@@ -185,7 +188,7 @@ function JobHeaderActions({
   const { state } = useJobStatus(agent);
   const stop = useStopJob(agent);
   const working = state.column === "working" || state.column === "needs-you";
-  const details = view === "details";
+  const details = view === "details" && !narrow;
   const openReview = useCallback(
     () => router.navigate(buildHostReviewRoute(agent.serverId, agent.id)),
     [agent.id, agent.serverId],
@@ -196,10 +199,10 @@ function JobHeaderActions({
   }, [agent.serverId, attemptGroup]);
   return (
     <View style={styles.actions}>
-      {!details && onOpenFolder ? (
+      {!details && !narrow && onOpenFolder ? (
         <PillButton label={t("board.job.openFolder")} icon="external" onPress={onOpenFolder} />
       ) : null}
-      {details ? null : (
+      {details || narrow ? null : (
         <PillButton label={t("board.job.openTerminal")} icon="terminal" onPress={onOpenTerminal} />
       )}
       {attemptGroup ? (
@@ -226,16 +229,18 @@ function JobHeaderActions({
           testID="job-review"
         />
       ) : null}
-      <PressHighlight
-        accessibilityRole="button"
-        accessibilityLabel={t(details ? "job.header.showWork" : "job.header.showDetails")}
-        accessibilityState={details ? SELECTED : UNSELECTED}
-        onPress={onToggleView}
-        style={[styles.toggle, details && styles.toggleOn]}
-        testID="job-view-toggle"
-      >
-        <JobIcon name="panel" size={16} tone={details ? "foreground" : "secondary"} />
-      </PressHighlight>
+      {narrow ? null : (
+        <PressHighlight
+          accessibilityRole="button"
+          accessibilityLabel={t(details ? "job.header.showWork" : "job.header.showDetails")}
+          accessibilityState={details ? SELECTED : UNSELECTED}
+          onPress={onToggleView}
+          style={[styles.toggle, details && styles.toggleOn]}
+          testID="job-view-toggle"
+        >
+          <JobIcon name="panel" size={16} tone={details ? "foreground" : "secondary"} />
+        </PressHighlight>
+      )}
     </View>
   );
 }

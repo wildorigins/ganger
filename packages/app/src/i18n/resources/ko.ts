@@ -2,6 +2,60 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ko: TranslationResources = {
+  tabs: {
+    open: "열린 채팅",
+    newChat: "새 채팅",
+    untitled: "제목 없음",
+    copyName: "{{name}} (사본)",
+    renameLabel: "채팅 이름",
+    renameTab: "탭 이름 바꾸기",
+    reopen: "닫은 탭 다시 열기",
+    split: "나란히 보기",
+    endSplit: "나란히 보기 끝내기",
+    list: "모든 탭, {{count}}개 열림",
+    filter: "탭 필터",
+    noMatch: "일치하는 탭이 없습니다",
+    status: {
+      working: "작업 중",
+      needsYou: "확인 필요",
+      review: "검토 준비됨",
+    },
+    keys: {
+      ctrl: "Ctrl",
+    },
+    menu: {
+      rename: "이름 바꾸기",
+      pin: "탭 고정",
+      unpin: "탭 고정 해제",
+      duplicate: "새 채팅으로 복제",
+      beside: "이 탭 옆에 열기",
+      move: "프로젝트로 이동",
+      moveHint:
+        "고른 프로젝트에서 이 채팅의 기록으로 새 채팅을 시작합니다. 이 채팅은 그대로 남습니다.",
+      terminal: "터미널에서 계속",
+      terminalHint:
+        "작업 폴더에서 같은 세션으로 터미널을 엽니다. Claude Code에서 이어 가다가 돌아올 수 있습니다. {{command}}",
+      close: "닫기",
+      closeOthers: "다른 탭 닫기",
+      closeRight: "오른쪽 탭 닫기",
+    },
+  },
+  chats: {
+    subtitle: "작업이 아닌 대화입니다. 할 일이 되면 작업으로 만드세요.",
+    search: "채팅 검색",
+    inGanger: "Ganger에 있음",
+    fromTerminal: "터미널에서 시작함",
+    empty: "아직 채팅이 없습니다.",
+    noSessions: "터미널 세션이 없습니다.",
+    noMatches: "일치하는 항목이 없습니다.",
+    archive: "보관",
+    makeJob: "작업으로 만들기",
+    madeJob: "이제 보드에 있습니다",
+    pickProject: "프로젝트 선택",
+    pickProjectHint: "이 채팅의 프로젝트를 고르세요.",
+    noProjects: "프로젝트를 추가하면 채팅을 시작할 수 있습니다.",
+    folderMissing: "세션 폴더를 열지 못했습니다.",
+  },
   chatScreens: {
     terminal: {
       open: "이 채팅은 터미널에서 열려 있습니다.",
@@ -554,6 +608,7 @@ export const ko: TranslationResources = {
       settingOff: "꺼짐",
     },
     rail: {
+      chats: "채팅",
       board: "보드",
       jobs: "작업",
       templates: "템플릿",

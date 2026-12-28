@@ -35,7 +35,11 @@ import {
   GANGER_SETTINGS_LABEL_KEYS,
   GANGER_SETTINGS_SECTIONS,
 } from "@/shell/settings-sections";
-import { JOBS_ROUTE, TEMPLATES_ROUTE } from "@/shell/shell-sidebar";
+import { chatsFrom } from "@/screens/chats-screen";
+import { agentTab } from "@/shell/tabs/model";
+import { openShellTab } from "@/shell/tabs/routes";
+import { useNewChat } from "@/shell/tabs/use-tab-actions";
+import { CHATS_ROUTE, JOBS_ROUTE, TEMPLATES_ROUTE } from "@/shell/shell-sidebar";
 import { buildProjectSetupRoute } from "@/project-setup/routes";
 import { useIssuesDialogStore } from "@/issues/issues-dialog-store";
 import { ShellTextInput } from "@/shell/shell-text-input";
@@ -52,6 +56,7 @@ const CHORD_LABEL_KEYS: Record<PaletteChord, string> = {
 };
 const SECTION_TITLE_KEYS: Record<PaletteSectionId, string> = {
   jobs: "shell.palette.jobs",
+  chats: "shell.rail.chats",
   projects: "shell.palette.projects",
   actions: "shell.palette.actions",
 };
@@ -85,6 +90,7 @@ function usePaletteItems(query: string, onPlan: (goal: string) => void): Palette
   const board = useBoard();
   const { projects } = useProjects();
   const openAddProject = useOpenAddProject();
+  const newChat = useNewChat();
   const contributions = useCommandCenterContributions();
   const { settings, updateSettings } = useAppSettings();
   const systemScheme = useColorScheme();
@@ -142,6 +148,20 @@ function usePaletteItems(query: string, onPlan: (goal: string) => void): Palette
       });
     }
 
+    for (const chat of chatsFrom(board.agents, "")) {
+      const project = chat.projectPlacement?.projectName ?? null;
+      items.push({
+        id: `chat:${chat.serverId}:${chat.id}`,
+        section: "chats",
+        icon: "chats",
+        title: chat.title?.trim() || t("tabs.untitled"),
+        detail: project,
+        keywords: [project ?? ""],
+        always: false,
+        run: () => openShellTab(agentTab(chat.serverId, chat.id)),
+      });
+    }
+
     for (const project of projects) {
       const name = project.projectCustomName || project.projectName;
       items.push({
@@ -193,6 +213,16 @@ function usePaletteItems(query: string, onPlan: (goal: string) => void): Palette
       pinned: true,
       run: () => go(TEMPLATES_ROUTE),
     });
+    items.push({
+      id: "new-chat",
+      section: "actions",
+      icon: "chats",
+      title: t("tabs.newChat"),
+      detail: t("shell.rail.chats"),
+      keywords: ["chat", "new", "tab"],
+      always: false,
+      run: newChat,
+    });
     board.columns["needs-you"].forEach((job, index) => {
       items.push({
         id: `answer:${job.key}`,
@@ -210,6 +240,7 @@ function usePaletteItems(query: string, onPlan: (goal: string) => void): Palette
 
     const screens: { id: string; icon: PaletteItem["icon"]; label: string; href: Href }[] = [
       { id: "board", icon: "board", label: t("shell.rail.board"), href: buildBoardRoute() },
+      { id: "chats", icon: "chats", label: t("shell.rail.chats"), href: CHATS_ROUTE },
       { id: "jobs", icon: "jobs", label: t("shell.rail.jobs"), href: JOBS_ROUTE },
       {
         id: "templates",
@@ -288,7 +319,9 @@ function usePaletteItems(query: string, onPlan: (goal: string) => void): Palette
     }
     return items;
   }, [
+    board.agents,
     board.columns,
+    newChat,
     contributions.contributions,
     isDark,
     onPlan,

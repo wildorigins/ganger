@@ -17,11 +17,15 @@ export interface WorkspaceTabLayoutMetrics {
   tabContentGap: number;
   tabHorizontalPadding: number;
   closeButtonWidth: number;
+  /** Keeps tabs at their smallest once the row scrolls, instead of giving them their width back. */
+  scrollsAtMinimumWidth?: boolean;
 }
 
 export interface WorkspaceTabLayoutInput {
   viewportWidth: number;
   tabLabelWidths: number[];
+  /** Tabs that never shrink or grow, such as pinned ones; null for the rest. */
+  fixedTabWidths?: readonly (number | null)[];
   metrics: WorkspaceTabLayoutMetrics;
   /**
    * Compact layouts are touch-first. Tabs keep their natural width and the row scrolls as soon as
@@ -87,11 +91,16 @@ export function computeWorkspaceTabLayout(
     input.metrics.tabContentGap +
     input.metrics.tabHorizontalPadding * 2 +
     input.metrics.closeButtonWidth;
-  const naturalWidths = input.tabLabelWidths.map((labelWidth) =>
-    clamp(tabChromeWidth + labelWidth, input.metrics.minTabWidth, input.metrics.maxTabWidth),
+  const naturalWidths = input.tabLabelWidths.map(
+    (labelWidth, index) =>
+      input.fixedTabWidths?.[index] ??
+      clamp(tabChromeWidth + labelWidth, input.metrics.minTabWidth, input.metrics.maxTabWidth),
+  );
+  const minimumWidths = naturalWidths.map(
+    (_, index) => input.fixedTabWidths?.[index] ?? input.metrics.minTabWidth,
   );
   const naturalTotalWidth = naturalWidths.reduce((total, width) => total + width, 0);
-  const minimumTotalWidth = input.metrics.minTabWidth * tabCount;
+  const minimumTotalWidth = minimumWidths.reduce((total, width) => total + width, 0);
   // A row that scrolls has no reason to truncate: the tabs keep their natural widths and the
   // viewport pans over them. Pointer layouts first shrink toward the clickable minimum and scroll
   // only once even that does not fit; compact layouts skip the shrink.
@@ -99,7 +108,10 @@ export function computeWorkspaceTabLayout(
     ? naturalTotalWidth > availableTabsWidth
     : availableTabsWidth < minimumTotalWidth;
 
-  let resolvedWidths = naturalWidths;
+  let resolvedWidths =
+    requiresHorizontalScrollFallback && input.metrics.scrollsAtMinimumWidth
+      ? minimumWidths
+      : naturalWidths;
   if (
     !requiresHorizontalScrollFallback &&
     !input.compact &&
@@ -109,13 +121,11 @@ export function computeWorkspaceTabLayout(
     const shrinkCapacity = naturalTotalWidth - minimumTotalWidth;
     const shrinkRatio = widthToRemove / shrinkCapacity;
     resolvedWidths = naturalWidths.map(
-      (width) => width - (width - input.metrics.minTabWidth) * shrinkRatio,
+      (width, index) => width - (width - minimumWidths[index]) * shrinkRatio,
     );
   }
 
-  const roundedWidths = resolvedWidths.map((width) =>
-    Math.round(clamp(width, input.metrics.minTabWidth, input.metrics.maxTabWidth)),
-  );
+  const roundedWidths = resolvedWidths.map((width) => Math.round(width));
 
   return {
     items: roundedWidths.map((width) => ({
@@ -139,3 +149,15 @@ export function selectWorkspaceChrome<Compact, Full>(input: {
 // A count badge is only 16pt wide. Native popovers need a content width floor
 // because their scrolling tab list does not contribute an intrinsic width.
 export const workspaceTabSwitcherPopoverLayout = { desktopMinWidth: 320 } as const;
+
+/** Where one tab sits in the row's content, or null when it has no place in it. */
+export function tabSpan(
+  items: readonly WorkspaceTabLayoutItem[],
+  index: number,
+  gap: number,
+): { start: number; end: number } | null {
+  const item = items[index];
+  if (!item) return null;
+  const start = items.slice(0, index).reduce((left, before) => left + before.width + gap, 0);
+  return { start, end: start + item.width };
+}

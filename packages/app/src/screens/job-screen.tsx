@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import {
   FileText,
   GitCompare,
@@ -8,15 +8,17 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import {
+  createContext,
   memo,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import { Text, View } from "react-native";
+import { Text, View, type LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import type { AgentPermissionRequest } from "@ganger/protocol/agent-types";
@@ -61,7 +63,9 @@ import { PLAN_LABELS } from "@/board/board-model";
 import { JobChat, useJobStreamItems } from "@/board/job-chat";
 import { JobChecksBar } from "@/board/job-checks";
 import { JobDetailsPanel } from "@/board/job-details";
-import { useChatTerminalId } from "@/panels/open-in-terminal";
+import { OpenInTerminalBar, useChatTerminalId } from "@/panels/open-in-terminal";
+import { isChatAgent } from "@ganger/protocol/agent-labels";
+import { ChatHeader } from "@/board/chat-header";
 import { toErrorMessage } from "@/utils/error-messages";
 import { JobHeader, useAttemptGroup, useRequestedJobView, type JobView } from "@/board/job-header";
 import { JobPreview } from "@/board/job-preview";
@@ -108,10 +112,16 @@ const TAB_ICONS = new Map(
   COMPACT_JOB_TABS.map((tab) => [tab.id, withUnistyles(tab.icon)] as const),
 );
 
-const CHAT_PANE_FOCUS = createPaneFocusContextValue({
-  isWorkspaceFocused: true,
-  isPaneFocused: true,
-});
+export interface JobScreenPlace {
+  /** On screen, rather than kept ready behind another tab. */
+  shown: boolean;
+  /** The side of a split that the keyboard goes to. */
+  focused: boolean;
+}
+
+const WHOLE_SCREEN: JobScreenPlace = { shown: true, focused: true };
+const PlaceContext = createContext(WHOLE_SCREEN);
+export const JobScreenPlaceProvider = PlaceContext.Provider;
 
 function useJobAgent(serverId: string, agentId: string): Agent | null {
   return useSessionStore((state) => state.sessions[serverId]?.agents.get(agentId) ?? null);
@@ -121,21 +131,22 @@ function useJobAgent(serverId: string, agentId: string): Agent | null {
  * Tells the host this job's chat is on screen, as the workspace screen does for its tabs, so its
  * timeline catches up and stays live.
  */
-function useViewedJobTimeline(serverId: string, agentId: string): void {
+function useViewedJobTimeline(serverId: string, agentId: string, shown: boolean): void {
   const viewedTimelineSync = useSessionStore(
     (state) => state.sessions[serverId]?.viewedTimelineSync ?? null,
   );
   useEffect(() => {
+    if (!shown) return;
     void getHostRuntimeStore()
       .prepareAgentTimeline(serverId, agentId)
       .catch(() => undefined);
-  }, [agentId, serverId]);
+  }, [agentId, serverId, shown]);
   useLayoutEffect(() => {
-    if (!viewedTimelineSync) return;
+    if (!viewedTimelineSync || !shown) return;
     const key = `job:${agentId}`;
     viewedTimelineSync.replaceVisibleAgentIds(key, [agentId]);
     return () => viewedTimelineSync.replaceVisibleAgentIds(key, []);
-  }, [agentId, viewedTimelineSync]);
+  }, [agentId, shown, viewedTimelineSync]);
 }
 
 /** The local address a workspace service listens on, for the Preview tab to open. */
@@ -150,6 +161,7 @@ function buildJobPaneContent(input: {
   tab: WorkspaceTabDescriptor;
   host: "main" | "sheet";
   onOpenTab: (target: WorkspaceTabTarget) => void;
+  onRetarget?: (target: WorkspaceTabTarget) => void;
   onCloseCurrentTab: () => void;
 }) {
   return buildWorkspacePaneContentModel({
@@ -160,7 +172,7 @@ function buildJobPaneContent(input: {
     onOpenTab: input.onOpenTab,
     onOpenPreferredTarget: input.onOpenTab,
     onCloseCurrentTab: input.onCloseCurrentTab,
-    onRetargetCurrentTab: input.onOpenTab,
+    onRetargetCurrentTab: input.onRetarget ?? input.onOpenTab,
     onSetCurrentTabState: () => undefined,
     onOpenWorkspaceFile: () => input.onOpenTab({ kind: "files" }),
     onOpenImportSheet: () => undefined,
@@ -168,7 +180,7 @@ function buildJobPaneContent(input: {
 }
 
 /** The workspace contexts the panes expect, which the workspace screen gives its own tabs. */
-function JobPaneProviders({
+export function JobPaneProviders({
   serverId,
   workspaceId,
   onOpenTab,
@@ -179,6 +191,7 @@ function JobPaneProviders({
   onOpenTab: (target: WorkspaceTabTarget) => void;
   children: ReactNode;
 }) {
+  const { shown } = useContext(PlaceContext);
   const workspaceKey =
     buildWorkspaceTabPersistenceKey({ serverId, workspaceId }) ?? `${serverId}:${workspaceId}`;
   const sheetPaneHost = useMemo<SheetPaneHost>(
@@ -186,7 +199,7 @@ function JobPaneProviders({
       workspaceKey,
       serverId,
       workspaceId,
-      isWorkspaceFocused: true,
+      isWorkspaceFocused: shown,
       buildContent: (tab, closeCurrentTab) =>
         buildJobPaneContent({
           serverId,
@@ -197,7 +210,7 @@ function JobPaneProviders({
           onCloseCurrentTab: closeCurrentTab,
         }),
     }),
-    [onOpenTab, serverId, workspaceId, workspaceKey],
+    [onOpenTab, serverId, shown, workspaceId, workspaceKey],
   );
   return (
     <WorkspaceFocusProvider workspaceKey={workspaceKey}>
@@ -209,23 +222,27 @@ function JobPaneProviders({
 }
 
 /** Hosts one workspace panel outside the workspace screen, so the job view reuses its panes. */
-const JobPanel = memo(function JobPanel({
+export const JobPanel = memo(function JobPanel({
   serverId,
   workspaceId,
   target,
-  interactive,
+  tabId: ownTabId,
   onOpenTab,
+  onRetarget,
 }: {
   serverId: string;
   workspaceId: string;
   target: WorkspaceTabTarget;
-  interactive: boolean;
+  /** Keeps what the panel saves, such as a draft, under a name of its own. */
+  tabId?: string;
   onOpenTab: (target: WorkspaceTabTarget) => void;
+  onRetarget?: (target: WorkspaceTabTarget) => void;
 }) {
+  const { shown, focused } = useContext(PlaceContext);
   const tab = useMemo<WorkspaceTabDescriptor>(() => {
-    const tabId = `job:${JSON.stringify(target)}`;
+    const tabId = ownTabId ?? `job:${JSON.stringify(target)}`;
     return { key: tabId, tabId, kind: target.kind, target };
-  }, [target]);
+  }, [ownTabId, target]);
   const content = useMemo(
     () =>
       buildJobPaneContent({
@@ -234,11 +251,14 @@ const JobPanel = memo(function JobPanel({
         tab,
         host: "main",
         onOpenTab,
+        onRetarget,
         onCloseCurrentTab: () => undefined,
       }),
-    [onOpenTab, serverId, tab, workspaceId],
+    [onOpenTab, onRetarget, serverId, tab, workspaceId],
   );
-  return <WorkspacePaneContent content={content} isWorkspaceFocused isPaneFocused={interactive} />;
+  return (
+    <WorkspacePaneContent content={content} isWorkspaceFocused={shown} isPaneFocused={focused} />
+  );
 });
 
 /** Gives the job's chat the pane its composer, tracks and editing state expect of a chat tab. */
@@ -256,6 +276,11 @@ function JobChatPane({
   children: ReactNode;
 }) {
   const tabId = `job-chat:${agentId}`;
+  const { shown, focused } = useContext(PlaceContext);
+  const focus = useMemo(
+    () => createPaneFocusContextValue({ isWorkspaceFocused: shown, isPaneFocused: focused }),
+    [focused, shown],
+  );
   const pane = useMemo(() => {
     const target: WorkspaceTabTarget = { kind: "agent", agentId };
     return buildJobPaneContent({
@@ -269,7 +294,7 @@ function JobChatPane({
   }, [agentId, onOpenTab, serverId, tabId, workspaceId]);
   return (
     <PaneProvider value={pane}>
-      <PaneFocusProvider value={CHAT_PANE_FOCUS}>
+      <PaneFocusProvider value={focus}>
         <ComposerEditingScope tabId={tabId} targetKey={agentId}>
           {children}
         </ComposerEditingScope>
@@ -393,6 +418,7 @@ function JobTools({
   projectChecks,
   reviewerLabel,
   showChecks,
+  children,
 }: {
   serverId: string;
   workspaceId: string;
@@ -407,6 +433,8 @@ function JobTools({
   projectChecks: readonly ReviewCheck[] | null;
   reviewerLabel: string | null;
   showChecks: boolean;
+  /** The chat for the chat tab. Without it, a phone gets the whole agent panel. */
+  children?: ReactNode;
 }) {
   const terminalId = useJobTerminal({
     chatTerminalId: useChatTerminalId(serverId, agentId),
@@ -424,13 +452,14 @@ function JobTools({
     },
     [onSelectTab, serverId, workspaceId],
   );
+  const hasOwnChat = Boolean(children);
   const target = useMemo<WorkspaceTabTarget | null>(() => {
-    if (tab === "chat") return { kind: "agent", agentId };
+    if (tab === "chat") return hasOwnChat ? null : { kind: "agent", agentId };
     if (tab === "changes") return { kind: "working_diff" };
     if (tab === "terminal") return terminalId ? { kind: "terminal", terminalId } : null;
     if (tab === "files") return { kind: "files" };
     return null;
-  }, [agentId, tab, terminalId]);
+  }, [agentId, hasOwnChat, tab, terminalId]);
 
   return (
     <View style={styles.tools}>
@@ -447,6 +476,7 @@ function JobTools({
         ))}
       </View>
       <View style={styles.toolBody}>
+        {tab === "chat" ? children : null}
         {tab === "preview" ? <JobPreview initialUrl={previewUrl} /> : null}
         {target ? (
           <JobPanel
@@ -454,7 +484,6 @@ function JobTools({
             serverId={serverId}
             workspaceId={workspaceId}
             target={target}
-            interactive
             onOpenTab={openTab}
           />
         ) : null}
@@ -587,8 +616,7 @@ function useJobActions(agent: Agent | null, workspace: WorkspaceDescriptor | nul
 }
 
 function useJobView(agentId: string) {
-  const params = useLocalSearchParams<{ view?: string }>();
-  const [view, setView] = useState<JobView>(params.view === "details" ? "details" : "work");
+  const [view, setView] = useState<JobView>("work");
   const requestedView = useRequestedJobView((state) => state.views[agentId] ?? null);
   const clearRequestedView = useRequestedJobView((state) => state.clear);
   useEffect(() => {
@@ -603,11 +631,47 @@ function useJobView(agentId: string) {
   return { view, setView, toggleView };
 }
 
+/** Below this the chat and the preview take turns, as they do on a phone. */
+const TWO_COLUMN_WIDTH = 720;
+
+/** Whether this job has too little room for two columns, on a phone or in half a split window. */
+function useStacked() {
+  const isCompact = useIsCompactFormFactor();
+  const [narrow, setNarrow] = useState(false);
+  const measure = useCallback((event: LayoutChangeEvent) => {
+    const { width } = event.nativeEvent.layout;
+    // A tab kept behind another has no size, and keeps the shape it had.
+    if (width > 0) setNarrow(width < TWO_COLUMN_WIDTH);
+  }, []);
+  return { isCompact, stacked: isCompact || narrow, measure };
+}
+
+function usePreviewUrl(
+  agent: Agent,
+  workspace: WorkspaceDescriptor | null,
+  serverPort: JobChecks["serverPort"],
+  wanted: boolean,
+): string | null {
+  // Starts the project's run command on a free port, as Project setup describes.
+  const appUrl = useJobPreviewUrl({
+    serverId: agent.serverId,
+    workspaceId: agent.workspaceId ?? null,
+    scripts: workspace?.scripts,
+    wanted,
+  });
+  return (
+    appUrl ??
+    previewUrlFor(workspace?.scripts) ??
+    (serverPort ? `http://localhost:${serverPort}` : null)
+  );
+}
+
 function JobBody({
   agent,
   workspaceId,
   workspace,
   view,
+  stacked,
   tab,
   onSelectTab,
   onOpenTab,
@@ -616,6 +680,7 @@ function JobBody({
   workspaceId: string;
   workspace: WorkspaceDescriptor | null;
   view: JobView;
+  stacked: boolean;
   tab: JobTab;
   onSelectTab: (tab: JobTab) => void;
   onOpenTab: (target: WorkspaceTabTarget) => void;
@@ -628,40 +693,29 @@ function JobBody({
   const providerLabel = useProviderLabel(agent.serverId);
   const actions = useJobActions(agent, workspace);
   const now = useBoardClock();
-  const details = view === "details" && !isCompact;
-  // Starts the project's run command on a free port, as Project setup describes.
-  const appUrl = useJobPreviewUrl({
-    serverId: agent.serverId,
-    workspaceId: agent.workspaceId ?? null,
-    scripts: workspace?.scripts,
-    wanted: !isCompact,
-  });
-  const previewUrl =
-    appUrl ??
-    previewUrlFor(workspace?.scripts) ??
-    (checks.serverPort ? `http://localhost:${checks.serverPort}` : null);
+  const details = view === "details" && !stacked;
+  const previewUrl = usePreviewUrl(agent, workspace, checks.serverPort, !isCompact);
+  const chat = isCompact ? null : (
+    <JobChatPane
+      serverId={agent.serverId}
+      workspaceId={workspaceId}
+      agentId={agent.id}
+      onOpenTab={onOpenTab}
+    >
+      <JobChat
+        agent={agent}
+        workspaceId={workspaceId}
+        providerLabel={providerLabel(agent.provider) ?? agent.provider}
+        activity={agent.status === "running" ? t(jobActivityKey(items)) : null}
+        wide={details || stacked}
+        permissions={actions.jobState.state?.permissions ?? null}
+        onAlwaysAllow={actions.alwaysAllow}
+      />
+    </JobChatPane>
+  );
   return (
     <View style={styles.body}>
-      {isCompact ? null : (
-        <View style={details ? styles.chatWide : styles.chat}>
-          <JobChatPane
-            serverId={agent.serverId}
-            workspaceId={workspaceId}
-            agentId={agent.id}
-            onOpenTab={onOpenTab}
-          >
-            <JobChat
-              agent={agent}
-              workspaceId={workspaceId}
-              providerLabel={providerLabel(agent.provider) ?? agent.provider}
-              activity={agent.status === "running" ? t(jobActivityKey(items)) : null}
-              wide={details}
-              permissions={actions.jobState.state?.permissions ?? null}
-              onAlwaysAllow={actions.alwaysAllow}
-            />
-          </JobChatPane>
-        </View>
-      )}
+      {stacked ? null : <View style={details ? styles.chatWide : styles.chat}>{chat}</View>}
       {details ? (
         <JobDetailsPanel
           state={actions.jobState.state}
@@ -675,7 +729,7 @@ function JobBody({
           workspaceId={workspaceId}
           directory={workspace?.workspaceDirectory ?? null}
           agentId={agent.id}
-          tabs={isCompact ? COMPACT_JOB_TABS : JOB_TABS}
+          tabs={stacked ? COMPACT_JOB_TABS : JOB_TABS}
           tab={tab}
           onSelectTab={onSelectTab}
           previewUrl={previewUrl}
@@ -683,23 +737,102 @@ function JobBody({
           checks={checks}
           projectChecks={readProjectCheckResults(agent.labels)}
           reviewerLabel={providerLabel(agent.labels[PLAN_LABELS.reviewer])}
-          showChecks={!isCompact}
-        />
+          showChecks={!stacked}
+        >
+          {stacked ? chat : null}
+        </JobTools>
       )}
     </View>
   );
 }
 
-export function JobScreen({ serverId, agentId }: { serverId: string; agentId: string }) {
+// The card only offers "always" for a job's own levels, which a chat does not have.
+async function offersNoAlways() {}
+
+/** A chat fills the screen, or gives it to the terminal while it is open in one. */
+function ChatBody({
+  agent,
+  workspaceId,
+  onOpenTab,
+}: {
+  agent: Agent;
+  workspaceId: string;
+  onOpenTab: (target: WorkspaceTabTarget) => void;
+}) {
+  const { t } = useTranslation();
+  const items = useJobStreamItems(agent.serverId, agent.id);
+  const providerLabel = useProviderLabel(agent.serverId);
+  const terminalId = useChatTerminalId(agent.serverId, agent.id);
+  const terminal = useMemo<WorkspaceTabTarget | null>(
+    () => (terminalId ? { kind: "terminal", terminalId } : null),
+    [terminalId],
+  );
+  if (terminal) {
+    return (
+      <View style={styles.tools}>
+        <View style={styles.toolBody}>
+          <JobPanel
+            key={terminalId}
+            serverId={agent.serverId}
+            workspaceId={workspaceId}
+            target={terminal}
+            onOpenTab={onOpenTab}
+          />
+        </View>
+        <OpenInTerminalBar serverId={agent.serverId} agentId={agent.id} />
+      </View>
+    );
+  }
+  return (
+    <View style={styles.chatWide}>
+      <JobChatPane
+        serverId={agent.serverId}
+        workspaceId={workspaceId}
+        agentId={agent.id}
+        onOpenTab={onOpenTab}
+      >
+        <JobChat
+          agent={agent}
+          workspaceId={workspaceId}
+          providerLabel={providerLabel(agent.provider) ?? agent.provider}
+          activity={agent.status === "running" ? t(jobActivityKey(items)) : null}
+          wide
+          permissions={null}
+          onAlwaysAllow={offersNoAlways}
+        />
+      </JobChatPane>
+    </View>
+  );
+}
+
+/** One chat or job. A tab says where it stands; on its own it has the whole screen. */
+export function JobScreen({
+  serverId,
+  agentId,
+  place = WHOLE_SCREEN,
+}: {
+  serverId: string;
+  agentId: string;
+  place?: JobScreenPlace;
+}) {
+  return (
+    <PlaceContext value={place}>
+      <JobScreenContent serverId={serverId} agentId={agentId} />
+    </PlaceContext>
+  );
+}
+
+function JobScreenContent({ serverId, agentId }: { serverId: string; agentId: string }) {
+  const { shown, focused } = useContext(PlaceContext);
   ensurePanelsRegistered();
   const { t } = useTranslation();
   const agent = useJobAgent(serverId, agentId);
-  useViewedJobTimeline(serverId, agentId);
+  useViewedJobTimeline(serverId, agentId, shown);
   const workspace = useWorkspace(serverId, agent?.workspaceId ?? null);
-  const isCompact = useIsCompactFormFactor();
+  const { isCompact, stacked, measure } = useStacked();
   const [pickedTab, setTab] = useState<JobTab | null>(null);
   const { view, setView, toggleView } = useJobView(agentId);
-  const tab = resolveJobTab(pickedTab, isCompact);
+  const tab = resolveJobTab(pickedTab, stacked);
   const toast = useToast();
   const terminalClient = useHostRuntimeClient(serverId);
   const canMoveToTerminal = agent?.capabilities?.supportsOpenInTerminal === true;
@@ -716,11 +849,18 @@ export function JobScreen({ serverId, agentId }: { serverId: string; agentId: st
       .openAgentInTerminal(agentId)
       .then(show, (error: unknown) => toast.error(toErrorMessage(error)));
   }, [agentId, canMoveToTerminal, setView, terminalClient, toast]);
+  // The tab's menu and a restart open the chat in a terminal too, not only the header's button.
+  const chatTerminalId = useChatTerminalId(serverId, agentId);
+  useEffect(() => {
+    if (!chatTerminalId) return;
+    setView("work");
+    setTab("terminal");
+  }, [chatTerminalId, setView]);
   const openFolder = useOpenFolder(workspace?.workspaceDirectory ?? null);
   const actions = useJobActions(agent, workspace);
   const stopClient = useHostRuntimeClient(serverId);
   const stop = useCallback(() => void stopClient?.cancelAgent(agentId), [agentId, stopClient]);
-  useStopJobShortcut(agentId, agent?.status === "running", stop);
+  useStopJobShortcut(agentId, focused && agent?.status === "running", stop);
   const openChatTab = useCallback(
     (target: WorkspaceTabTarget) => {
       if (agent?.workspaceId)
@@ -739,13 +879,37 @@ export function JobScreen({ serverId, agentId }: { serverId: string; agentId: st
     );
   }
 
+  const projectName = agent.projectPlacement?.projectName ?? workspace?.projectDisplayName ?? null;
+  if (isChatAgent(agent.labels)) {
+    return (
+      <View style={styles.screen} testID="chat-screen">
+        <ChatHeader
+          agent={agent}
+          projectName={projectName}
+          compact={isCompact}
+          onOpenTerminal={canMoveToTerminal ? openTerminal : null}
+        />
+        <JobPaneProviders
+          serverId={serverId}
+          workspaceId={agent.workspaceId}
+          onOpenTab={openChatTab}
+        >
+          <ChatBody agent={agent} workspaceId={agent.workspaceId} onOpenTab={openChatTab} />
+        </JobPaneProviders>
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.screen} testID="job-screen">
+    // The key keeps this from reusing the loading view's element: on the web a view that gets its
+    // onLayout after it was mounted is never measured.
+    <View key="job" style={styles.screen} testID="job-screen" onLayout={measure}>
       <JobHeader
         agent={agent}
-        projectName={agent.projectPlacement?.projectName ?? workspace?.projectDisplayName ?? null}
+        projectName={projectName}
         view={view}
         compact={isCompact}
+        narrow={stacked}
         onToggleView={toggleView}
         onOpenFolder={openFolder}
         onOpenTerminal={openTerminal}
@@ -758,6 +922,7 @@ export function JobScreen({ serverId, agentId }: { serverId: string; agentId: st
           workspaceId={agent.workspaceId}
           workspace={workspace}
           view={view}
+          stacked={stacked}
           tab={tab}
           onSelectTab={setTab}
           onOpenTab={openChatTab}
