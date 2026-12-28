@@ -648,6 +648,7 @@ export const ptBR: TranslationResources = {
       terminal: "Prompt",
     },
     input: {
+      shellHint: "Roda nesta pasta. O agente vê o que aparece.",
       accessibilityLabel: "Enviar mensagem ao agente...",
       terminalAccessibilityLabel: "Terminal prompt",
       fullscreen: "Tela cheia",
@@ -3908,6 +3909,9 @@ export const ptBR: TranslationResources = {
       attemptFailed: "Não foi possível começar uma segunda tentativa",
     },
     chat: {
+      outputMore: "Mostrar mais {{count}} linhas",
+      outputLess: "Mostrar menos",
+      outputExit: "Código de saída {{code}}",
       placeholder: "Diga ao {{agent}} o que mudar",
       context: "{{percent}}% do contexto usado",
       send: "Enviar",

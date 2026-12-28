@@ -1,6 +1,6 @@
 import type { Logger } from "pino";
 import type { GangerJobCheck } from "@ganger/protocol/ganger-config-schema";
-import { spawnProcess } from "../../utils/spawn.js";
+import { runInAgentShell } from "../agent/agent-shell.js";
 
 /** The label the Board reads to place a job while its checks run, pass or fail. */
 export const CHECKS_LABEL = "ganger-checks";
@@ -70,33 +70,14 @@ export function buildFixPrompt(input: { check: GangerJobCheck; result: CheckRunR
 
 /** Runs a check through a login shell, in the agent's network sandbox, keeping its output. */
 export const runCheckInShell: RunCheckCommand = async ({ command, cwd, signal }) => {
-  let output = "";
-  const child = spawnProcess("sh", ["-lc", command], {
+  const { exitCode, output } = await runInAgentShell({
+    command,
     cwd,
     signal,
-    agentNetwork: true,
-    stdio: ["ignore", "pipe", "pipe"],
+    timeoutMs: CHECK_TIMEOUT_MS,
+    keepChars: OUTPUT_TAIL_CHARS * 4,
   });
-  const keep = (chunk: Buffer) => {
-    output = (output + chunk.toString("utf8")).slice(-OUTPUT_TAIL_CHARS * 4);
-  };
-  child.stdout?.on("data", keep);
-  child.stderr?.on("data", keep);
-  const timer = setTimeout(() => child.kill("SIGTERM"), CHECK_TIMEOUT_MS);
-  // A failed spawn reports an error and may or may not close too; the first one decides.
-  const closed = new Promise<CheckRunResult>((resolve) => {
-    child.on("close", (code) => resolve({ exitCode: code, output }));
-  });
-  const failed = new Promise<CheckRunResult>((resolve) => {
-    child.on("error", (error) =>
-      resolve({ exitCode: null, output: `${output}\n${error.message}` }),
-    );
-  });
-  try {
-    return await Promise.race([closed, failed]);
-  } finally {
-    clearTimeout(timer);
-  }
+  return { exitCode, output };
 };
 
 /**

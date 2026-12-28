@@ -629,6 +629,7 @@ export const zhCN: TranslationResources = {
       terminal: "Prompt",
     },
     input: {
+      shellHint: "在此文件夹中运行，代理会看到输出。",
       accessibilityLabel: "给 Agent 发消息...",
       terminalAccessibilityLabel: "Terminal prompt",
       fullscreen: "全屏",
@@ -3806,6 +3807,9 @@ export const zhCN: TranslationResources = {
       attemptFailed: "无法开始第二次尝试",
     },
     chat: {
+      outputMore: "再显示 {{count}} 行",
+      outputLess: "收起",
+      outputExit: "退出代码 {{code}}",
       placeholder: "告诉 {{agent}} 要改什么",
       context: "上下文已用 {{percent}}%",
       send: "发送",

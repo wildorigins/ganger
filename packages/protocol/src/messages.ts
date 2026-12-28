@@ -486,6 +486,7 @@ const AgentCapabilityFlagsSchema: z.ZodType<AgentCapabilityFlags> = z
     supportsRewindFiles: z.boolean().optional().default(false),
     // COMPAT(rewind): added in v0.1.X, drop when floor >= v0.1.X.
     supportsRewindBoth: z.boolean().optional().default(false),
+    supportsShellCommands: z.boolean().optional(),
   })
   .catchall(z.boolean());
 
@@ -1533,6 +1534,8 @@ export const SendAgentMessageRequestSchema = z.object({
   sessionMode: z.string().optional(),
   messageId: z.string().optional(), // Client-provided ID for deduplication
   activeTurnBehavior: ActiveTurnBehaviorSchema.optional(),
+  /** The person typed this command after `!`. Only for agents with `supportsShellCommands`. */
+  shellCommand: z.string().min(1).optional(),
   images: z.array(ImageAttachmentSchema).optional(),
   attachments: AgentAttachmentsSchema,
 });

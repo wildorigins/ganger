@@ -52,6 +52,7 @@ export interface ComposerSendClient {
     options: {
       messageId: string;
       activeTurnBehavior?: ActiveTurnBehavior;
+      shellCommand?: string;
       images: Array<{ data: string; mimeType: string }>;
       attachments: ReturnType<typeof splitComposerAttachmentsForSubmit>["attachments"];
     },
@@ -197,6 +198,8 @@ export interface DispatchComposerAgentMessageInput {
   submission: MessageSubmissionWriter;
   activeTurnBehavior?: ActiveTurnBehavior;
   activeTurnId?: string;
+  /** Set when the message is a command typed after `!`. */
+  shellCommand?: string | null;
 }
 
 export async function dispatchComposerAgentMessage(
@@ -222,6 +225,7 @@ export async function dispatchComposerAgentMessage(
     await input.client.sendAgentMessage(input.agentId, input.text, {
       messageId: clientMessageId,
       ...(input.activeTurnBehavior ? { activeTurnBehavior: input.activeTurnBehavior } : {}),
+      ...(input.shellCommand ? { shellCommand: input.shellCommand } : {}),
       images: imagesData ?? [],
       attachments: wirePayload.attachments,
     });

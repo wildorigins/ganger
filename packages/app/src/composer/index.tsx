@@ -134,6 +134,7 @@ import { resolveActiveSendBehavior } from "./input/state";
 import { useKeyboardActionHandler } from "@/hooks/use-keyboard-action-handler";
 import type { KeyboardActionDefinition } from "@/keyboard/keyboard-action-dispatcher";
 import type { MessageInputKeyboardActionKind } from "@/keyboard/actions";
+import { readShellCommand } from "@/composer/shell-command";
 import { submitAgentInput } from "@/composer/submit";
 import { ComposerRecall } from "@/composer/recall";
 import { createMessageSubmissionWriter } from "@/composer/submission/writer";
@@ -304,6 +305,7 @@ function buildAgentStateSelector(serverId: string, agentId: string) {
       contextWindowUsedTokens: agent?.lastUsage?.contextWindowUsedTokens ?? null,
       totalCostUsd: agent?.lastUsage?.totalCostUsd ?? null,
       model: agent?.model ?? null,
+      supportsShellCommands: agent?.capabilities?.supportsShellCommands === true,
     };
   };
 }
@@ -1334,6 +1336,12 @@ function ComposerContentImpl({
   const { settings: appSettings } = useAppSettings();
 
   const agentState = useSessionStore(useShallow(buildAgentStateSelector(serverId, agentId)));
+  const { supportsShellCommands } = agentState;
+  const readIsShell = useCallback(
+    () => supportsShellCommands && textSource.getSnapshot().startsWith("!"),
+    [supportsShellCommands, textSource],
+  );
+  const isShell = useSyncExternalStore(textSource.subscribe, readIsShell, readIsShell);
 
   const queuedMessagesRaw = useSessionStore((state) =>
     state.sessions[serverId]?.queuedMessages?.get(agentId),
@@ -1703,6 +1711,11 @@ function ComposerContentImpl({
         encodeImages,
         submission: createMessageSubmissionWriter(serverId),
         activeTurnBehavior,
+        shellCommand: readShellCommand({
+          text,
+          hasAttachments: sendAttachments.length > 0,
+          isSupported: supportsShellCommands,
+        }),
         activeTurnId:
           activeTurnBehavior === "steer"
             ? (selectAgentTurnPresentation(
@@ -1713,7 +1726,15 @@ function ComposerContentImpl({
       });
       onAttentionPromptSend?.();
     };
-  }, [appSettings.sendBehavior, client, onAttentionPromptSend, serverId, supportsForgeSearch, t]);
+  }, [
+    appSettings.sendBehavior,
+    client,
+    onAttentionPromptSend,
+    serverId,
+    supportsForgeSearch,
+    supportsShellCommands,
+    t,
+  ]);
 
   useEffect(() => {
     onSubmitMessageRef.current = onSubmitMessage;
@@ -1855,10 +1876,24 @@ function ComposerContentImpl({
       if (blurOnSubmit) {
         messageInputRef.current?.blur();
       }
+      // A command waits for the turn to end: steering has no way to run it, and it shouldn't stop
+      // the agent.
+      const isShellCommand = readShellCommand({
+        text: payload.text,
+        hasAttachments: outgoingAttachments.length > 0,
+        isSupported: supportsShellCommands,
+      });
+      if (isShellCommand && isAgentRunning) {
+        queueMessage(payload.text, outgoingAttachments);
+        return;
+      }
       void sendMessageWithContent(payload.text, outgoingAttachments, payload.forceSend);
     },
     [
       attachments,
+      isAgentRunning,
+      queueMessage,
+      supportsShellCommands,
       blurOnSubmit,
       buildOutgoingAttachments,
       readProviderCommands,
@@ -2586,6 +2621,7 @@ function ComposerContentImpl({
           <View style={inputAreaContentStyle}>
             {isFullscreen ? null : queueList}
             {!isFullscreen && sendErrorNode}
+            {isShell ? <Text style={styles.shellHint}>{t("composer.input.shellHint")}</Text> : null}
 
             <ComposerAutocompleteBinding
               text={textSource}
@@ -2651,6 +2687,7 @@ function ComposerContentImpl({
                   inputWrapperStyle={inputWrapperStyle}
                   attachmentSlot={attachmentTray}
                   inputMode={inputMode}
+                  isShellCommand={isShell}
                   readOnly={readOnly}
                   textReplacement={textReplacement}
                   submitLabel={submitLabel}
@@ -2734,6 +2771,11 @@ const styles = StyleSheet.create((theme: Theme) => ({
     width: "100%",
     maxWidth: theme.contentMaxWidth,
     gap: theme.spacing[3],
+  },
+  shellHint: {
+    color: theme.colors.foregroundMuted,
+    fontSize: theme.fontSize.sm,
+    paddingHorizontal: theme.spacing[2],
   },
   messageInputContainer: {
     flexShrink: 1,

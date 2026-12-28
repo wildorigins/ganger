@@ -99,6 +99,41 @@ describe("ClaudeAgentSession persisted history load", () => {
     rmSync(tempRoot, { recursive: true, force: true });
   });
 
+  test("reads a command typed after ! as the command and what it printed", async () => {
+    mkdirSync(path.dirname(transcriptPath()), { recursive: true });
+    const user = (uuid: string, content: string) =>
+      JSON.stringify({
+        type: "user",
+        uuid,
+        sessionId: SESSION_ID,
+        cwd,
+        message: { role: "user", content },
+      });
+    writeFileSync(
+      transcriptPath(),
+      [
+        user("typed", "<bash-input>git status</bash-input>"),
+        user("printed", "<bash-stdout>clean</bash-stdout><bash-stderr></bash-stderr>"),
+      ].join("\n"),
+    );
+
+    const session = await resume();
+    const items = [];
+    for await (const event of session.streamHistory()) {
+      if (event.type === "timeline") items.push(event.item);
+    }
+    expect(items).toMatchObject([
+      { type: "user_message", text: "!git status", messageId: "typed" },
+      {
+        type: "tool_call",
+        status: "completed",
+        detail: { type: "shell", command: "git status", output: "clean" },
+        metadata: { typedByUser: true },
+      },
+    ]);
+    await session.close();
+  });
+
   test("starts a cleared chat that was reopened before its next message", async () => {
     const started: Array<Record<string, unknown>> = [];
     const reply = replyFactory("Hello");

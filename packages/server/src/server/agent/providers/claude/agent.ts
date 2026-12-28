@@ -76,6 +76,9 @@ import {
   formatProviderDiagnosticError,
 } from "../diagnostic-utils.js";
 import { appendOrReplaceGrowingAssistantMessage, runProviderTurn } from "../provider-runner.js";
+import { runInAgentShell } from "../../agent-shell.js";
+import { readClaudeTerminalSettings } from "./settings.js";
+import { formatShellInput, formatShellOutput, readShellTranscriptText } from "./shell-command.js";
 import { toAgentSlashCommands } from "./slash-commands.js";
 import {
   applyClaudeToolPolicy,
@@ -390,7 +393,29 @@ const CLAUDE_CAPABILITIES: AgentCapabilityFlags = {
   supportsRewindConversation: true,
   supportsRewindFiles: true,
   supportsRewindBoth: true,
+  supportsShellCommands: true,
 };
+
+/** Long enough for a build, short enough that a forgotten server doesn't hold the chat for good. */
+const SHELL_TIMEOUT_MS = 10 * 60_000;
+/** What Claude Code keeps of a command's output. */
+const SHELL_OUTPUT_CHARS = 30_000;
+
+function shellToolCall(
+  callId: string,
+  status: "running" | "completed" | "canceled",
+  shell: { command: string; cwd: string; output?: string; exitCode?: number | null },
+): AgentTimelineItem {
+  return {
+    type: "tool_call",
+    callId,
+    name: "Bash",
+    status,
+    error: null,
+    detail: { type: "shell", ...shell },
+    metadata: { typedByUser: true },
+  };
+}
 
 const DEFAULT_MODES: AgentMode[] = [
   {
@@ -2402,6 +2427,9 @@ class ClaudeAgentSession implements AgentSession {
   private readonly turnNamespace = randomUUID();
   private nextTurnOrdinal = 1;
   private cancelCurrentTurn: (() => void) | null = null;
+  private shellAbort: AbortController | null = null;
+  /** The command a transcript names one message before what it printed. */
+  private replayedShellCommand = "";
   private cachedRuntimeInfo: AgentRuntimeInfo | null = null;
   private lastOptionsModel: string | null = null;
   private lastRuntimeModel: string | null = null;
@@ -2566,10 +2594,6 @@ class ClaudeAgentSession implements AgentSession {
       this.completeAutonomousTurn();
     }
 
-    const sdkMessage = this.toSdkUserMessage(prompt);
-    const sdkUserMessageId =
-      typeof sdkMessage.uuid === "string" && sdkMessage.uuid.length > 0 ? sdkMessage.uuid : null;
-    this.rememberRewindUserAnchor(sdkUserMessageId);
     const turnId = this.createTurnId("foreground");
     this.activeForegroundTurnId = turnId;
     this.foregroundHasVisibleActivity = false;
@@ -2578,6 +2602,108 @@ class ClaudeAgentSession implements AgentSession {
     this.contextUsage.beginTurn();
     this.transitionTurnState("foreground", "foreground turn started");
     this.clearRecentStderr();
+    if (options?.shellCommand) {
+      void this.runShellTurn(turnId, options.shellCommand, options.clientMessageId);
+      return { turnId };
+    }
+
+    const sdkMessage = this.toSdkUserMessage(prompt);
+    await this.deliverTurnMessage(turnId, sdkMessage, () =>
+      this.emitSubmittedUserMessage(sdkMessage, turnId, options?.clientMessageId),
+    );
+    return { turnId };
+  }
+
+  /**
+   * Runs the command, shows it, and hands it to Claude, which then answers unless the user turned
+   * that off. Stopping it still tells Claude what it printed until then.
+   */
+  private async runShellTurn(
+    turnId: string,
+    command: string,
+    clientMessageId: string | undefined,
+  ): Promise<void> {
+    const { cwd } = this.config;
+    const input = this.toShellMessage(formatShellInput(command));
+    const callId = `shell-${turnId}`;
+    const show = (item: AgentTimelineItem) =>
+      this.notifySubscribers({ type: "timeline", provider: "claude", turnId, item });
+    const abort = new AbortController();
+    this.cancelCurrentTurn = () => abort.abort();
+    this.shellAbort = abort;
+    this.rememberRewindUserAnchor(input.uuid);
+    this.notifySubscribers({ type: "turn_started", provider: "claude" });
+    show({
+      type: "user_message",
+      text: `!${command}`,
+      ...(input.uuid ? { messageId: input.uuid } : {}),
+      ...(clientMessageId ? { clientMessageId } : {}),
+    });
+    this.foregroundHasVisibleActivity = true;
+    show(shellToolCall(callId, "running", { command, cwd }));
+    try {
+      const result = await runInAgentShell({
+        command,
+        cwd,
+        shell: "bash",
+        signal: abort.signal,
+        timeoutMs: SHELL_TIMEOUT_MS,
+        keepChars: SHELL_OUTPUT_CHARS,
+      });
+      if (this.closed) return;
+      const { output, exitCode } = result;
+      const stopped = abort.signal.aborted;
+      show(
+        shellToolCall(callId, stopped ? "canceled" : "completed", {
+          command,
+          cwd,
+          output,
+          exitCode,
+        }),
+      );
+      const settings = await readClaudeTerminalSettings({
+        configDir: claudeConfigDir(this.harnessEnvironment),
+        cwd,
+      });
+      const reply = this.toShellMessage(formatShellOutput(result));
+      if (stopped || !settings.respondToBashCommands) {
+        await this.ensureQuery();
+        this.input?.push(input);
+        this.input?.push(reply);
+        this.finishForegroundTurn(
+          stopped
+            ? { type: "turn_canceled", provider: "claude", reason: "Interrupted" }
+            : { type: "turn_completed", provider: "claude" },
+        );
+        return;
+      }
+      delete reply.shouldQuery;
+      await this.deliverTurnMessage(turnId, reply, null, [input]);
+    } catch (error) {
+      if (this.closed) return;
+      this.finishForegroundTurn(
+        this.buildTurnFailedEvent(error instanceof Error ? error.message : "The command failed"),
+      );
+    } finally {
+      if (this.shellAbort === abort) this.shellAbort = null;
+    }
+  }
+
+  /** A message Claude Code writes down without answering it. */
+  private toShellMessage(text: string): SDKUserMessage {
+    return { ...this.toSdkUserMessage(text), shouldQuery: false };
+  }
+
+  /** Sends the message the open foreground turn answers, after any it only has to know about. */
+  private async deliverTurnMessage(
+    turnId: string,
+    sdkMessage: SDKUserMessage,
+    announce: (() => Promise<void>) | null,
+    before: SDKUserMessage[] = [],
+  ): Promise<void> {
+    const sdkUserMessageId =
+      typeof sdkMessage.uuid === "string" && sdkMessage.uuid.length > 0 ? sdkMessage.uuid : null;
+    if (announce) this.rememberRewindUserAnchor(sdkUserMessageId);
     if (sdkUserMessageId) this.unstartedMessageUuids.add(sdkUserMessageId);
 
     let cancelIssued = false;
@@ -2606,14 +2732,14 @@ class ClaudeAgentSession implements AgentSession {
     };
     this.cancelCurrentTurn = requestCancel;
 
-    this.notifySubscribers({ type: "turn_started", provider: "claude" });
+    if (announce) this.notifySubscribers({ type: "turn_started", provider: "claude" });
 
     try {
       await this.ensureQuery();
       if (cancelIssued) {
         // Stopped while Claude was still starting up: withdrawn by never sending it.
         if (sdkUserMessageId) this.unstartedMessageUuids.delete(sdkUserMessageId);
-        return { turnId };
+        return;
       }
       if (!this.input) {
         throw new Error("Claude session input stream not initialized");
@@ -2622,31 +2748,28 @@ class ClaudeAgentSession implements AgentSession {
       this.activeForegroundInput = this.input;
       this.startQueryPump();
       this.runtimeSafety.notePromptSent();
-      this.input.push(sdkMessage);
-      setTimeout(() => {
-        if (this.activeForegroundTurnId === turnId) {
-          void this.emitSubmittedUserMessage(sdkMessage, turnId, options?.clientMessageId).catch(
-            (error: unknown) => {
-              this.logger.warn({ err: error }, "Failed to emit submitted Claude message");
-            },
-          );
-        }
-      }, 0);
+      for (const message of [...before, sdkMessage]) this.input.push(message);
+      if (announce) {
+        setTimeout(() => {
+          if (this.activeForegroundTurnId !== turnId) return;
+          void announce().catch((error: unknown) => {
+            this.logger.warn({ err: error }, "Failed to emit submitted Claude message");
+          });
+        }, 0);
+      }
     } catch (error) {
       if (sdkUserMessageId) this.unstartedMessageUuids.delete(sdkUserMessageId);
       this.finishForegroundTurn(
         this.buildTurnFailedEvent(error instanceof Error ? error.message : "Claude stream failed"),
       );
     }
-
-    return { turnId };
   }
 
   async steerActiveTurn(
     prompt: AgentPromptInput,
     options: SteerActiveTurnOptions,
   ): Promise<SteerResult> {
-    if (this.resolveSlashCommandInvocation(prompt)) {
+    if (options.shellCommand || this.resolveSlashCommandInvocation(prompt)) {
       return { status: "unavailable" };
     }
     const activeTurnId = this.activeForegroundTurnId ?? this.autonomousTurn?.id;
@@ -3102,6 +3225,7 @@ class ClaudeAgentSession implements AgentSession {
       "provider.claude.session_close.start",
     );
     this.closed = true;
+    this.shellAbort?.abort();
     await this.ensureHistoryReady();
     this.rejectAllPendingPermissions(new Error("Claude session closed"));
     // AgentManager settles the run after runtime release. Preserve cleanup records
@@ -5748,7 +5872,35 @@ class ClaudeAgentSession implements AgentSession {
     });
   }
 
+  private convertShellHistoryEntry(entry: ClaudeHistoryEntry): AgentTimelineItem[] | null {
+    if (entry.type !== "user") return null;
+    const shell = readShellTranscriptText(entry.message?.content);
+    if (!shell) return null;
+    const messageId = readTrimmedString(entry.uuid);
+    const items: AgentTimelineItem[] = [];
+    if (shell.command !== undefined) {
+      this.replayedShellCommand = shell.command;
+      items.push({
+        type: "user_message",
+        text: `!${shell.command}`,
+        ...(messageId ? { messageId } : {}),
+      });
+    }
+    if (shell.output !== undefined) {
+      items.push(
+        shellToolCall(`shell-${messageId ?? randomUUID()}`, "completed", {
+          command: this.replayedShellCommand,
+          cwd: this.config.cwd,
+          output: shell.output,
+        }),
+      );
+    }
+    return items;
+  }
+
   private async convertHistoryEntry(entry: ClaudeHistoryEntry): Promise<AgentTimelineItem[]> {
+    const shell = this.convertShellHistoryEntry(entry);
+    if (shell) return shell.map(limitAgentTimelineItemContent);
     return (
       await convertClaudeHistoryEntry(entry, (content) => this.mapBlocksToTimeline(content))
     ).map(limitAgentTimelineItemContent);

@@ -652,6 +652,7 @@ export const fr: TranslationResources = {
       terminal: "Prompt",
     },
     input: {
+      shellHint: "S'exécute dans ce dossier. L'agent voit ce qui s'affiche.",
       accessibilityLabel: "Écrire à l’agent…",
       terminalAccessibilityLabel: "Prompt du terminal",
       fullscreen: "Plein écran",
@@ -3941,6 +3942,9 @@ export const fr: TranslationResources = {
       attemptFailed: "Impossible de lancer un deuxième essai",
     },
     chat: {
+      outputMore: "Afficher {{count}} lignes de plus",
+      outputLess: "Afficher moins",
+      outputExit: "Code de sortie {{code}}",
       placeholder: "Dites à {{agent}} quoi changer",
       context: "Contexte utilisé à {{percent}} %",
       send: "Envoyer",

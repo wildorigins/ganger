@@ -24,6 +24,7 @@ import {
 } from "@/components/user-message/expansion-context";
 import { useHostRuntimeClient } from "@/runtime/host-runtime";
 import { MarkdownRenderer } from "@/components/markdown/renderer";
+import { Button } from "@/components/ui/button";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import { useSessionStore, type Agent } from "@/stores/session-store";
@@ -145,6 +146,36 @@ const ToolGroupRow = memo(function ToolGroupRow({ group }: { group: ToolGroup })
   );
 });
 
+const OUTPUT_LINES = 12;
+
+/** What the user's own command printed. The end matters most, so that is what shows first. */
+function CommandOutput({ text, exitCode }: { text: string; exitCode: number | null }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const toggle = useCallback(() => setOpen((value) => !value), []);
+  const lines = useMemo(() => text.split("\n"), [text]);
+  const hidden = lines.length - OUTPUT_LINES;
+  return (
+    <View style={styles.output} testID="job-command-output">
+      {hidden > 0 ? (
+        <Button variant="ghost" size="sm" onPress={toggle} style={styles.outputToggle}>
+          {open ? t("job.chat.outputLess") : t("job.chat.outputMore", { count: hidden })}
+        </Button>
+      ) : null}
+      {text ? (
+        <Text selectable style={styles.outputText} dataSet={CODE_SURFACE_DATASET}>
+          {open || hidden <= 0 ? text : lines.slice(-OUTPUT_LINES).join("\n")}
+        </Text>
+      ) : null}
+      {exitCode ? (
+        <Text style={[styles.toolCount, styles.removed]}>
+          {t("job.chat.outputExit", { code: exitCode })}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function ProviderBadge({ label }: { label: string }) {
   return (
     <View style={styles.badgeRow}>
@@ -194,6 +225,7 @@ function ChatRow({
   if (row.type === "notice") {
     return <Notification level={row.item.level} message={row.item.message} />;
   }
+  if (row.type === "output") return <CommandOutput text={row.text} exitCode={row.exitCode} />;
   if (row.type === "assistant") {
     return (
       <View style={styles.assistant}>
@@ -448,6 +480,23 @@ const styles = StyleSheet.create((theme) => ({
   },
   removed: {
     color: theme.colors.diffDeletion,
+  },
+  output: {
+    alignItems: "flex-start",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.surface1,
+  },
+  outputToggle: {
+    marginLeft: -8,
+  },
+  outputText: {
+    fontSize: 12,
+    lineHeight: 18,
+    fontFamily: theme.fontFamily.mono,
+    color: theme.colors.foreground,
   },
   toolEntries: {
     paddingLeft: 33,

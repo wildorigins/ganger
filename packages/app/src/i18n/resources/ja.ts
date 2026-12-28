@@ -650,6 +650,7 @@ export const ja: TranslationResources = {
       terminal: "Prompt",
     },
     input: {
+      shellHint: "このフォルダで実行されます。出力はエージェントにも見えます。",
       accessibilityLabel: "エージェントにメッセージ...",
       terminalAccessibilityLabel: "Terminal prompt",
       fullscreen: "全画面表示",
@@ -3899,6 +3900,9 @@ export const ja: TranslationResources = {
       attemptFailed: "2回目の試行を開始できません",
     },
     chat: {
+      outputMore: "さらに{{count}}行を表示",
+      outputLess: "折りたたむ",
+      outputExit: "終了コード {{code}}",
       placeholder: "{{agent}} に変更点を伝える",
       context: "コンテキスト使用率 {{percent}}%",
       send: "送信",

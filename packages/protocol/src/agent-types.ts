@@ -189,6 +189,8 @@ export interface AgentCapabilityFlags {
   supportsRewindConversation?: boolean;
   supportsRewindFiles?: boolean;
   supportsRewindBoth?: boolean;
+  /** Takes a command typed after `!`. */
+  supportsShellCommands?: boolean;
 }
 
 export interface AgentPersistenceHandle {

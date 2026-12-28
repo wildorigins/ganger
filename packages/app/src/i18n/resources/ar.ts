@@ -638,6 +638,7 @@ export const ar: TranslationResources = {
       terminal: "Prompt",
     },
     input: {
+      shellHint: "يُشغَّل في هذا المجلد، ويرى الوكيل ما يطبعه.",
       accessibilityLabel: "وكيل الرسائل...",
       terminalAccessibilityLabel: "Terminal prompt",
       fullscreen: "ملء الشاشة",
@@ -3887,6 +3888,9 @@ export const ar: TranslationResources = {
       attemptFailed: "تعذر بدء محاولة ثانية",
     },
     chat: {
+      outputMore: "إظهار {{count}} أسطر أخرى",
+      outputLess: "إظهار أقل",
+      outputExit: "رمز الخروج {{code}}",
       placeholder: "أخبر {{agent}} بما يجب تغييره",
       context: "استُخدم {{percent}}% من السياق",
       send: "إرسال",

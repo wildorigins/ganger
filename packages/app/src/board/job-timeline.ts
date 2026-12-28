@@ -6,6 +6,7 @@ import type {
   StreamItem,
   UserMessageItem,
 } from "@/types/stream";
+import { stripAnsi } from "@/utils/ansi";
 import { describeJobActivity, isTestCommand } from "@/board/job-activity";
 
 /** One line in the job's chat that stands for a run of the agent's tool calls of one kind. */
@@ -26,6 +27,8 @@ export type JobChatRow =
   | { type: "user"; id: string; message: UserMessageItem }
   | { type: "assistant"; id: string; text: string }
   | { type: "tools"; id: string; group: ToolGroup }
+  /** What a command the user typed after `!` printed. The command is the message above it. */
+  | { type: "output"; id: string; text: string; exitCode: number | null }
   | { type: "compaction"; id: string; item: CompactionItem }
   | { type: "notice"; id: string; item: NotificationItem };
 
@@ -164,6 +167,22 @@ function addToGroup(group: ToolGroup, data: AgentToolCallData): void {
   }
 }
 
+function settleGroups(rows: readonly JobChatRow[]): void {
+  for (const row of rows) if (row.type === "tools") row.group.running = false;
+}
+
+/** What a command the user typed printed, once it is done and there is something to show. */
+function readTypedOutput(
+  data: AgentToolCallData,
+): { text: string; exitCode: number | null } | null {
+  const { detail } = data;
+  if (detail.type !== "shell" || data.metadata?.typedByUser !== true) return null;
+  if (data.status === "running") return null;
+  const text = stripAnsi(detail.output ?? "").trimEnd();
+  const exitCode = detail.exitCode ?? null;
+  return text || exitCode ? { text, exitCode } : null;
+}
+
 /**
  * The chat as the job view shows it: the user's messages, what the agent said, and each run of
  * tool calls of one kind folded into a line such as "Read 6 files" or "Ran the tests". Once the
@@ -178,6 +197,12 @@ export function buildJobChatRows(
   for (const item of items) {
     if (item.kind === "tool_call" && item.payload.source === "agent") {
       const data = item.payload.data;
+      const output = readTypedOutput(data);
+      if (output) {
+        open = null;
+        rows.push({ type: "output", id: item.id, ...output });
+        continue;
+      }
       const kind = groupKind(data.detail);
       if (!open || open.group.kind !== kind) {
         open = { id: item.id, group: emptyGroup(kind) };
@@ -200,9 +225,7 @@ export function buildJobChatRows(
       rows.push({ type: "notice", id: item.id, item });
     }
   }
-  if (!isWorking) {
-    for (const row of rows) if (row.type === "tools") row.group.running = false;
-  }
+  if (!isWorking) settleGroups(rows);
   return rows;
 }
 

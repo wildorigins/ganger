@@ -183,6 +183,8 @@ export interface AgentCapabilityFlags {
   supportsRewindConversation?: boolean;
   supportsRewindFiles?: boolean;
   supportsRewindBoth?: boolean;
+  /** Takes a command typed after `!`. */
+  supportsShellCommands?: boolean;
 }
 
 export interface AgentPersistenceHandle {
@@ -205,6 +207,8 @@ export interface AgentRunOptions {
   resumeFrom?: AgentPersistenceHandle;
   maxThinkingTokens?: number;
   clientMessageId?: string;
+  /** The person typed this command after `!`: run it as they would, then tell the agent. */
+  shellCommand?: string;
 }
 
 export interface AgentSteerOptions extends AgentRunOptions {

@@ -637,6 +637,7 @@ export const en = {
       terminal: "Prompt",
     },
     input: {
+      shellHint: "Runs in this folder. The agent sees what it prints.",
       accessibilityLabel: "Message agent...",
       terminalAccessibilityLabel: "Terminal prompt",
       fullscreen: "Fullscreen",
@@ -3985,6 +3986,9 @@ export const en = {
       attemptFailed: "Unable to start a second attempt",
     },
     chat: {
+      outputMore: "Show {{count}} more lines",
+      outputLess: "Show less",
+      outputExit: "Exit code {{code}}",
       placeholder: "Tell {{agent}} what to change",
       context: "Context {{percent}}% used",
       send: "Send",

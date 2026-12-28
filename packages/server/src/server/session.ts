@@ -8995,6 +8995,9 @@ export class Session {
     try {
       const agentId = resolved.agentId;
 
+      if (msg.shellCommand && msg.sourceAgentId) {
+        throw new Error("Only a person can run a shell command in another agent's chat.");
+      }
       const prompt = buildAgentPrompt(msg.text, msg.images, msg.attachments);
       this.sessionLogger.trace(
         {
@@ -9041,6 +9044,7 @@ export class Session {
           messageId: msg.messageId,
           activeTurnBehavior: msg.activeTurnBehavior ?? "interrupt",
           sessionMode: msg.sessionMode,
+          ...(msg.shellCommand ? { runOptions: { shellCommand: msg.shellCommand } } : {}),
           clearPendingPermissions: true,
           logger: this.sessionLogger,
         });

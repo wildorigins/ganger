@@ -646,6 +646,7 @@ export const ru: TranslationResources = {
       terminal: "Prompt",
     },
     input: {
+      shellHint: "Выполняется в этой папке. Агент увидит вывод.",
       accessibilityLabel: "Написать агенту...",
       terminalAccessibilityLabel: "Terminal prompt",
       fullscreen: "Полный экран",
@@ -3914,6 +3915,9 @@ export const ru: TranslationResources = {
       attemptFailed: "Не удалось запустить вторую попытку",
     },
     chat: {
+      outputMore: "Показать ещё строк ({{count}})",
+      outputLess: "Свернуть",
+      outputExit: "Код выхода {{code}}",
       placeholder: "Скажите {{agent}}, что изменить",
       context: "Контекст использован на {{percent}}%",
       send: "Отправить",

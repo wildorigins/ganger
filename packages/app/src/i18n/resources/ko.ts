@@ -646,6 +646,7 @@ export const ko: TranslationResources = {
       terminal: "Prompt",
     },
     input: {
+      shellHint: "이 폴더에서 실행됩니다. 에이전트가 출력을 봅니다.",
       accessibilityLabel: "에이전트에게 메시지...",
       terminalAccessibilityLabel: "Terminal prompt",
       fullscreen: "전체 화면",
@@ -3878,6 +3879,9 @@ export const ko: TranslationResources = {
       attemptFailed: "두 번째 시도를 시작할 수 없습니다",
     },
     chat: {
+      outputMore: "{{count}}줄 더 보기",
+      outputLess: "간단히 보기",
+      outputExit: "종료 코드 {{code}}",
       placeholder: "{{agent}}에게 바꿀 내용을 알려 주세요",
       context: "컨텍스트 {{percent}}% 사용",
       send: "보내기",

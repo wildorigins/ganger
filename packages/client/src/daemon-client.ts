@@ -507,6 +507,8 @@ export interface SendMessageOptions {
   messageId?: string;
   /** What happens when the agent is mid-turn. The daemon interrupts the turn when omitted. */
   activeTurnBehavior?: ActiveTurnBehavior;
+  /** The person typed this command after `!`. Only for agents with `supportsShellCommands`. */
+  shellCommand?: string;
   images?: Array<{ data: string; mimeType: string }>;
   attachments?: SendAgentMessageRequest["attachments"];
 }
@@ -4262,6 +4264,7 @@ export class DaemonClient {
       sessionMode: options.sessionMode,
       ...(messageId ? { messageId } : {}),
       activeTurnBehavior: options.activeTurnBehavior,
+      shellCommand: options.shellCommand,
       images: options.images,
       attachments: options.attachments,
     });

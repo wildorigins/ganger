@@ -215,6 +215,8 @@ export interface MessageInputProps {
   attachmentSlot?: React.ReactNode;
   /** What this composer is for. See `@/composer/input-mode` for what each mode implies. */
   inputMode?: ComposerInputMode;
+  /** The text is a command typed after `!`, which reads like one. */
+  isShellCommand?: boolean;
   /** Renders `value` as static text on the same surface, for content there is nothing to type into. */
   readOnly?: boolean;
   /** Command issued when application state must replace native-owned text. */
@@ -1340,6 +1342,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     } = resolveMessageInputProps(props);
     const { isPaneFocused } = useComposerKeyboardScope();
     const mode = resolveComposerInputMode(inputMode);
+    const isMonospace = mode.isMonospace || props.isShellCommand === true;
     const dictationOffered = useVoiceOffered(voiceServerId, "dictation");
     const showVoice = mode.showVoice && dictationOffered;
     const { t } = useTranslation();
@@ -2025,11 +2028,11 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     const textInputStyle = useMemo(
       () => [
         styles.textInput,
-        mode.isMonospace && styles.textInputMonospace,
+        isMonospace && styles.textInputMonospace,
         isFullscreen ? styles.fullscreenTextInput : composerHeightStyle,
         isCompact && !isFullscreen && styles.compactTextInput,
       ],
-      [composerHeightStyle, mode.isMonospace, isFullscreen, isCompact],
+      [composerHeightStyle, isMonospace, isFullscreen, isCompact],
     );
     // Static content has no textarea to mirror, so it grows with its own text
     // instead of the measured input height.
