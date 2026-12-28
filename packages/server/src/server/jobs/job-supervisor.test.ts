@@ -251,7 +251,7 @@ describe("JobSupervisor", () => {
     expect(state.permissions).toMatchObject({ run: "allowed", push: "ask" });
   });
 
-  it("starts a job's Claude agent in Always Ask while any level is not Allowed", () => {
+  it("starts a job's Claude agent in Ask first while any level is not Allowed", () => {
     const config = { provider: "claude", cwd: repo, modeId: "auto" } as const;
     expect(manager.createPolicy?.(config, { workspaceId: undefined })).toEqual({
       ...config,
@@ -281,6 +281,24 @@ describe("JobSupervisor", () => {
     Object.assign(manager.agent, { currentModeId: "default" });
     manager.emitState();
     expect(manager.setMode).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the agent in a mode the user picked, until the job's levels change", async () => {
+    supervisor.pickMode("a1", "acceptEdits");
+    Object.assign(manager.agent, { currentModeId: "acceptEdits" });
+    manager.emitState();
+    expect(manager.setMode).not.toHaveBeenCalled();
+    manager.agent.labels = { [JOB_LABELS.permission("edit")]: "ask" };
+    manager.emitState();
+    await vi.waitFor(() => expect(manager.setMode).toHaveBeenCalledWith("a1", "default"));
+  });
+
+  it("refuses a mode that would let through what the job never allows", () => {
+    manager.agent.labels = { [JOB_LABELS.permission("push")]: "never" };
+    expect(() => supervisor.pickMode("a1", "auto")).toThrow(/never push/);
+    expect(() => supervisor.pickMode("a1", "acceptEdits")).not.toThrow();
+    manager.agent.labels = { [JOB_LABELS.permission("push")]: "ask" };
+    expect(() => supervisor.pickMode("a1", "auto")).not.toThrow();
   });
 
   it("answers permission requests from the job's levels", () => {

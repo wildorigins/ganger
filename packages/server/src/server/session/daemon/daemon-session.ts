@@ -48,6 +48,8 @@ export interface DaemonRuntimeConfig {
 export interface JobsService {
   getState(agentId: string): Promise<JobState>;
   restoreCheckpoint(agentId: string, checkpointId: string): Promise<JobState>;
+  /** The user is about to put the agent in this mode. Throws when the job rules it out. */
+  pickMode?(agentId: string, modeId: string): void;
 }
 
 /** The default provider and model for planning, working on and reviewing jobs. */

@@ -22,7 +22,7 @@ import {
   takeFolderSnapshot,
 } from "./job-checkpoints.js";
 import { decideJobPermission } from "./job-permission-policy.js";
-import { askingModeFor, jobNeedsAsking } from "./job-modes.js";
+import { askingModeFor, jobNeedsAsking, neverActionsOpenIn } from "./job-modes.js";
 import { JobReviews } from "./job-reviews.js";
 
 /** The short-lived agent that writes a plan; it is not a job. */
@@ -156,6 +156,8 @@ export class JobSupervisor {
   private readonly switchingMode = new Set<string>();
   /** Switches already tried, so a provider that refuses a mode is not asked again and again. */
   private readonly triedModes = new Set<string>();
+  /** The mode the user picked in the job's chat, and the levels the job had when they did. */
+  private readonly pickedModes = new Map<string, { modeId: string; levels: string }>();
   private unsubscribe: (() => void) | null = null;
   private timer: NodeJS.Timeout | null = null;
 
@@ -176,6 +178,23 @@ export class JobSupervisor {
   readyForReview(agentId: string): void {
     const agent = this.agentManager.getAgent(agentId);
     if (agent) this.reviews?.onReadyForReview(agent);
+  }
+
+  /**
+   * The user picked a mode for a job's agent, so it stays where they put it until the job's levels
+   * change. A mode that would let through what the job never allows is refused.
+   */
+  pickMode(agentId: string, modeId: string): void {
+    const agent = this.agentManager.getAgent(agentId);
+    if (!agent || !isJob(agent)) return;
+    const permissions = readJobPermissions(agent.labels, this.defaultsFor(agentId).permissions);
+    const open = neverActionsOpenIn(agent.provider, modeId, permissions);
+    if (open.length > 0) {
+      throw new Error(
+        `This job is set to never ${open.join(" or ")}, and this mode doesn't ask first. Change that in the job's details, then pick it again.`,
+      );
+    }
+    this.pickedModes.set(agentId, { modeId, levels: JSON.stringify(permissions) });
   }
 
   start(): void {
@@ -286,6 +305,10 @@ export class JobSupervisor {
     if (!jobNeedsAsking(permissions)) return;
     const modeId = askingModeFor(agent.provider, agent.currentModeId);
     if (!modeId) return;
+    const picked = this.pickedModes.get(agent.id);
+    if (picked?.modeId === agent.currentModeId && picked?.levels === JSON.stringify(permissions)) {
+      return;
+    }
     const attempt = `${agent.id}:${agent.currentModeId ?? ""}:${modeId}`;
     if (this.triedModes.has(attempt)) return;
     this.triedModes.add(attempt);

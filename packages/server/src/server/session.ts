@@ -1117,8 +1117,10 @@ export class Session {
             logger: this.sessionLogger,
           });
         },
-        setMode: async (agentId, modeId) =>
-          (await setAgentModeCommand({ agentManager }, { agentId, modeId })).notice,
+        setMode: async (agentId, modeId) => {
+          daemonRuntimeConfig?.jobs?.pickMode?.(agentId, modeId);
+          return (await setAgentModeCommand({ agentManager }, { agentId, modeId })).notice;
+        },
         setModel: (agentId, modelId) => agentManager.setAgentModel(agentId, modelId),
         setOptions: (agentId, patch) => agentManager.setAgentOptions(agentId, patch),
         setThinking: (agentId, thinkingOptionId) =>

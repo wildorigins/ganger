@@ -1,4 +1,4 @@
-import { JOB_ACTIONS, type JobPermissions } from "@ganger/protocol/jobs";
+import { JOB_ACTIONS, type JobAction, type JobPermissions } from "@ganger/protocol/jobs";
 import type { AgentProvider } from "../agent/agent-sdk-types.js";
 
 /**
@@ -7,7 +7,7 @@ import type { AgentProvider } from "../agent/agent-sdk-types.js";
  * (Claude's auto or bypass, Codex's full access or auto-review) never shows Ganger the request.
  */
 const ASKING_MODES: Partial<Record<AgentProvider, { mode: string; asks: readonly string[] }>> = {
-  // "default" is Claude's Always Ask; plan mode changes nothing, so it can stay.
+  // "default" is Claude's Ask first; plan mode changes nothing, so it can stay.
   claude: { mode: "default", asks: ["default", "plan"] },
   // Codex's default approval flow asks before anything outside its sandbox; full access never
   // asks, and auto-review hands the approvals to a reviewer agent instead of the user.
@@ -31,4 +31,20 @@ export function askingModeFor(
   if (!modes) return null;
   if (currentModeId && modes.asks.includes(currentModeId)) return null;
   return modes.mode;
+}
+
+/** Modes that act on their own for some actions only. The rest act on their own for every one. */
+const ACTS_ALONE_ON: Partial<Record<AgentProvider, Record<string, readonly JobAction[]>>> = {
+  claude: { acceptEdits: ["edit"] },
+};
+
+/** The actions a job never allows that its agent could still take in this mode, unseen. */
+export function neverActionsOpenIn(
+  provider: AgentProvider,
+  modeId: string,
+  permissions: JobPermissions,
+): JobAction[] {
+  if (askingModeFor(provider, modeId) === null) return [];
+  const actions = ACTS_ALONE_ON[provider]?.[modeId] ?? JOB_ACTIONS;
+  return actions.filter((action) => permissions[action] === "never");
 }
