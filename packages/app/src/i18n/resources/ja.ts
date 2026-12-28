@@ -3,6 +3,11 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ja: TranslationResources = {
   chatScreens: {
+    rewind: {
+      title: "巻き戻し",
+      hint: "メッセージを選ぶと、送信する直前の状態に戻ります。",
+      empty: "まだメッセージを送信していません。",
+    },
     context: {
       title: "コンテキスト",
       used: "{{max}} トークン中 {{used}} を使用",
@@ -718,6 +723,7 @@ export const ja: TranslationResources = {
       fileTooLarge: "{{fileName}}が大きすぎます（最大{{size}}）",
     },
     clientCommands: {
+      rewind: "以前のメッセージに戻る",
       clearChat: "コンテキストを空にしてチャットをやり直す",
       chooseModel: "モデルと思考レベルを選ぶ",
       mcpServers: "MCP サーバーの状態確認とサインイン",

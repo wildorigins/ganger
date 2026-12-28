@@ -1,5 +1,10 @@
 export const en = {
   chatScreens: {
+    rewind: {
+      title: "Rewind",
+      hint: "Choose a message to go back to just before you sent it.",
+      empty: "You haven't sent a message here yet.",
+    },
     context: {
       title: "Context",
       used: "{{used}} of {{max}} tokens used",
@@ -704,6 +709,7 @@ export const en = {
       fileTooLarge: "{{fileName}} is too large (max {{size}})",
     },
     clientCommands: {
+      rewind: "Go back to an earlier message",
       clearChat: "Start the chat again with empty context",
       chooseModel: "Choose the model and effort",
       mcpServers: "MCP servers and their status, sign in to one",

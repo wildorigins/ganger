@@ -193,6 +193,7 @@ const CLIENT_COMMAND_ICONS = {
   "open-subagents": "screen",
   "open-context": "screen",
   "open-output-styles": "screen",
+  "open-rewind": "screen",
 } as const satisfies Record<ClientSlashCommand["kind"], AutocompleteOption["icon"]>;
 
 const GROUP_KEYS = {

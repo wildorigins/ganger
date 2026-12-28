@@ -33,6 +33,7 @@ const COMMAND_ACTIONS: ReadonlyMap<string, string> = new Map([
   ["agents", "subagents"],
   ["context", "context"],
   ["output-style", "output-style"],
+  ["rewind", "rewind"],
 ]);
 
 // The ones reached for most, so an empty search opens on them. The rest follow by name.

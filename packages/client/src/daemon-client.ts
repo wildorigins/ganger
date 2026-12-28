@@ -142,6 +142,7 @@ import type {
   DiagnosticsResponse,
   AgentRewindResponseMessage,
   AgentSessionDetailsPayload,
+  AgentStatusLinePayload,
   ListTerminalsResponse,
   CreateTerminalResponse,
   SubscribeTerminalResponse,
@@ -4357,6 +4358,19 @@ export class DaemonClient {
     });
     if (error) throw new Error(error);
     return details;
+  }
+
+  /** The user's own status line for this chat. Only for agents with `supportsStatusLine`. */
+  async getAgentStatusLine(agentId: string): Promise<AgentStatusLinePayload | null> {
+    const { statusLine, error } = await this.sendNamespacedCorrelatedSessionRequest<
+      "agent.status_line.get.response",
+      { statusLine: AgentStatusLinePayload | null; error: string | null }
+    >({
+      message: { type: "agent.status_line.get.request", agentId },
+      selectPayload: (payload) => ({ statusLine: payload.statusLine, error: payload.error }),
+    });
+    if (error) throw new Error(error);
+    return statusLine;
   }
 
   async cancelAgent(agentId: string): Promise<void> {

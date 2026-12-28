@@ -40,6 +40,7 @@ import {
 } from "./task-notification-tool-call.js";
 import { isClaudeInterruptPlaceholderText } from "./interrupt-placeholder.js";
 import {
+  findClaudeModel,
   getClaudeContextWindowMaxTokens,
   getClaudeModelsWithSettings,
   normalizeClaudeRuntimeModelId,
@@ -78,6 +79,7 @@ import {
 import { appendOrReplaceGrowingAssistantMessage, runProviderTurn } from "../provider-runner.js";
 import { runInAgentShell } from "../../agent-shell.js";
 import { readClaudeTerminalSettings } from "./settings.js";
+import { runStatusLine } from "./status-line.js";
 import { formatShellInput, formatShellOutput, readShellTranscriptText } from "./shell-command.js";
 import { toAgentSlashCommands } from "./slash-commands.js";
 import {
@@ -131,6 +133,7 @@ import {
   type AgentSession,
   type AgentSessionConfig,
   type AgentSessionDetails,
+  type AgentStatusLine,
   type AgentSlashCommand,
   type SteerActiveTurnOptions,
   type SteerResult,
@@ -394,6 +397,7 @@ const CLAUDE_CAPABILITIES: AgentCapabilityFlags = {
   supportsRewindFiles: true,
   supportsRewindBoth: true,
   supportsShellCommands: true,
+  supportsStatusLine: true,
 };
 
 /** Long enough for a build, short enough that a forgotten server doesn't hold the chat for good. */
@@ -2661,10 +2665,7 @@ class ClaudeAgentSession implements AgentSession {
           exitCode,
         }),
       );
-      const settings = await readClaudeTerminalSettings({
-        configDir: claudeConfigDir(this.harnessEnvironment),
-        cwd,
-      });
+      const settings = await this.readTerminalSettings();
       const reply = this.toShellMessage(formatShellOutput(result));
       if (stopped || !settings.respondToBashCommands) {
         await this.ensureQuery();
@@ -2687,6 +2688,34 @@ class ClaudeAgentSession implements AgentSession {
     } finally {
       if (this.shellAbort === abort) this.shellAbort = null;
     }
+  }
+
+  private readTerminalSettings() {
+    return readClaudeTerminalSettings({
+      configDir: claudeConfigDir(this.harnessEnvironment),
+      cwd: this.config.cwd,
+    });
+  }
+
+  async getStatusLine(usage: AgentUsage | undefined): Promise<AgentStatusLine | null> {
+    const { statusLine } = await this.readTerminalSettings();
+    if (!statusLine) return null;
+    const modelId = this.lastRuntimeModel ?? this.config.model ?? null;
+    const sessionId = this.claudeSessionId;
+    const outputStyle = this.config.providerOptions.output_style;
+    const text = await runStatusLine(statusLine.command, {
+      sessionId,
+      transcriptPath: sessionId ? await this.resolveHistoryPath(sessionId) : null,
+      cwd: this.config.cwd,
+      model: modelId ? { id: modelId, label: findClaudeModel(modelId)?.label ?? modelId } : null,
+      effort: this.config.thinkingOptionId ?? null,
+      outputStyle: typeof outputStyle === "string" ? outputStyle : null,
+      usage,
+    });
+    return {
+      text,
+      ...(statusLine.refreshInterval ? { refreshSeconds: statusLine.refreshInterval } : {}),
+    };
   }
 
   /** A message Claude Code writes down without answering it. */

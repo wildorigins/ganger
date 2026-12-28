@@ -3,6 +3,11 @@ import { pluginSettings } from "./plugin-settings";
 
 export const zhCN: TranslationResources = {
   chatScreens: {
+    rewind: {
+      title: "回退",
+      hint: "选择一条消息，回到发送它之前的状态。",
+      empty: "你还没有在这里发送过消息。",
+    },
     context: {
       title: "上下文",
       used: "已使用 {{used}} / {{max}} 个令牌",
@@ -696,6 +701,7 @@ export const zhCN: TranslationResources = {
       fileTooLarge: "{{fileName}} is too large (max {{size}})",
     },
     clientCommands: {
+      rewind: "返回到之前的消息",
       clearChat: "以空上下文重新开始聊天",
       chooseModel: "选择模型和思考强度",
       mcpServers: "MCP 服务器及其状态，登录服务器",

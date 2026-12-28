@@ -3,6 +3,11 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ar: TranslationResources = {
   chatScreens: {
+    rewind: {
+      title: "الرجوع",
+      hint: "اختر رسالة للعودة إلى ما قبل إرسالها مباشرة.",
+      empty: "لم ترسل أي رسالة هنا بعد.",
+    },
     context: {
       title: "السياق",
       used: "تم استخدام {{used}} من {{max}} رمز",
@@ -705,6 +710,7 @@ export const ar: TranslationResources = {
       fileTooLarge: "{{fileName}} is too large (max {{size}})",
     },
     clientCommands: {
+      rewind: "العودة إلى رسالة سابقة",
       clearChat: "ابدأ المحادثة من جديد بسياق فارغ",
       chooseModel: "اختر النموذج ومستوى الجهد",
       mcpServers: "خوادم MCP وحالتها وتسجيل الدخول إلى أحدها",

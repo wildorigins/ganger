@@ -191,6 +191,8 @@ export interface AgentCapabilityFlags {
   supportsRewindBoth?: boolean;
   /** Takes a command typed after `!`. */
   supportsShellCommands?: boolean;
+  /** Can show the status line the user set for its terminal. */
+  supportsStatusLine?: boolean;
 }
 
 export interface AgentPersistenceHandle {

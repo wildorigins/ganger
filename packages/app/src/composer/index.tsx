@@ -600,7 +600,10 @@ function dispatchComposerKeyboardAction(args: DispatchComposerKeyboardActionArgs
   return true;
 }
 
+const ESCAPE_TWICE_MS = 600;
+
 function ComposerKeyboardRegistration({
+  onEscapeTwice,
   messageInputRef,
   isAgentRunning,
   isCancellingAgent,
@@ -610,13 +613,15 @@ function ComposerKeyboardRegistration({
   isMessageInputFocused,
   handlerId,
 }: Omit<DispatchComposerKeyboardActionArgs, "action" | "isPaneFocused"> & {
+  onEscapeTwice: (() => void) | undefined;
   isMessageInputFocused: boolean;
   handlerId: string;
 }) {
   const { isActiveComposer } = useComposerKeyboardScope();
+  const lastEscapeRef = useRef(Number.NEGATIVE_INFINITY);
   const handleKeyboardAction = useCallback(
-    (action: KeyboardActionDefinition): boolean =>
-      dispatchComposerKeyboardAction({
+    (action: KeyboardActionDefinition): boolean => {
+      const handled = dispatchComposerKeyboardAction({
         action,
         isPaneFocused: isActiveComposer,
         messageInputRef,
@@ -625,8 +630,18 @@ function ComposerKeyboardRegistration({
         isConnected,
         handleCancelAgent,
         focusMessageInputForKeyboardAction,
-      }),
+      });
+      if (handled || action.id !== "agent.interrupt" || !onEscapeTwice || isAgentRunning) {
+        return handled;
+      }
+      const now = performance.now();
+      const isSecond = now - lastEscapeRef.current < ESCAPE_TWICE_MS;
+      lastEscapeRef.current = isSecond ? Number.NEGATIVE_INFINITY : now;
+      if (isSecond) onEscapeTwice();
+      return isSecond;
+    },
     [
+      onEscapeTwice,
       focusMessageInputForKeyboardAction,
       handleCancelAgent,
       isActiveComposer,
@@ -945,6 +960,8 @@ interface ComposerProps {
   isPaneFocused: boolean;
   onSubmitMessage?: (payload: MessagePayload) => Promise<void>;
   onClientSlashCommand?: (command: ClientSlashCommand) => Promise<void>;
+  /** Escape pressed twice in a row with nothing to stop. */
+  onEscapeTwice?: () => void;
   /** When true, the submit button is enabled even without text or images (e.g. external attachment selected). */
   hasExternalContent?: boolean;
   /** When true, the composer can submit even with no text or attachments. */
@@ -1277,6 +1294,7 @@ function ComposerContentImpl({
   workspaceId,
   onSubmitMessage,
   onClientSlashCommand,
+  onEscapeTwice,
   hasExternalContent = false,
   allowEmptySubmit = false,
   submitButtonAccessibilityLabel,
@@ -2601,6 +2619,7 @@ function ComposerContentImpl({
   return (
     <>
       <ComposerKeyboardRegistration
+        onEscapeTwice={onEscapeTwice}
         handlerId={keyboardHandlerIdRef.current}
         messageInputRef={messageInputRef}
         isAgentRunning={isAgentRunning}

@@ -10,7 +10,8 @@ export type ClientSlashCommandKind =
   | "open-mcp-servers"
   | "open-subagents"
   | "open-context"
-  | "open-output-styles";
+  | "open-output-styles"
+  | "open-rewind";
 export type ClientSlashCommandExecution = "immediate" | "insert";
 
 export interface ClientSlashCommand {
@@ -25,7 +26,8 @@ export interface ClientSlashCommand {
     | "mcpServers"
     | "subagents"
     | "context"
-    | "outputStyles"}`;
+    | "outputStyles"
+    | "rewind"}`;
   argumentHint: string;
   kind: ClientSlashCommandKind;
   execution: ClientSlashCommandExecution;
@@ -64,6 +66,7 @@ const ACTION_SCREENS = new Map<string, ActionScreen>([
     "output-style",
     { kind: "open-output-styles", descriptionKey: "composer.clientCommands.outputStyles" },
   ],
+  ["rewind", { kind: "open-rewind", descriptionKey: "composer.clientCommands.rewind" }],
 ]);
 
 /** The Ganger command that stands in for one the provider reports, if this app has its screen. */

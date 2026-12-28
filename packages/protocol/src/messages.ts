@@ -487,6 +487,7 @@ const AgentCapabilityFlagsSchema: z.ZodType<AgentCapabilityFlags> = z
     // COMPAT(rewind): added in v0.1.X, drop when floor >= v0.1.X.
     supportsRewindBoth: z.boolean().optional().default(false),
     supportsShellCommands: z.boolean().optional(),
+    supportsStatusLine: z.boolean().optional(),
   })
   .catchall(z.boolean());
 
@@ -2367,6 +2368,30 @@ export const AgentSessionDetailsGetResponseSchema = z.object({
   }),
 });
 
+/** Only for agents with `supportsStatusLine`. */
+export const AgentStatusLineGetRequestSchema = z.object({
+  type: z.literal("agent.status_line.get.request"),
+  agentId: z.string(),
+  requestId: z.string(),
+});
+
+const AgentStatusLineSchema = z.object({
+  text: z.string(),
+  refreshSeconds: z.number().optional(),
+});
+
+export type AgentStatusLinePayload = z.infer<typeof AgentStatusLineSchema>;
+
+export const AgentStatusLineGetResponseSchema = z.object({
+  type: z.literal("agent.status_line.get.response"),
+  payload: z.object({
+    requestId: z.string(),
+    /** Null when the user set none. */
+    statusLine: AgentStatusLineSchema.nullable(),
+    error: z.string().nullable(),
+  }),
+});
+
 export const UpdateAgentResponseMessageSchema = z.object({
   type: z.literal("update_agent_response"),
   payload: AgentActionResponsePayloadSchema,
@@ -3676,6 +3701,7 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   AgentRewindRequestMessageSchema,
   AgentConversationClearRequestSchema,
   AgentSessionDetailsGetRequestSchema,
+  AgentStatusLineGetRequestSchema,
   AgentPermissionResponseMessageSchema,
   DiffSubscribeRequestSchema,
   DiffUnsubscribeRequestSchema,
@@ -7609,6 +7635,7 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   AgentRewindResponseMessageSchema,
   AgentConversationClearResponseSchema,
   AgentSessionDetailsGetResponseSchema,
+  AgentStatusLineGetResponseSchema,
   UpdateAgentResponseMessageSchema,
   ProjectRenameResponseSchema,
   ProjectIconSetResponseSchema,

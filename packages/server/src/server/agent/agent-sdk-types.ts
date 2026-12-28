@@ -185,6 +185,8 @@ export interface AgentCapabilityFlags {
   supportsRewindBoth?: boolean;
   /** Takes a command typed after `!`. */
   supportsShellCommands?: boolean;
+  /** Can show the status line the user set for its terminal. */
+  supportsStatusLine?: boolean;
 }
 
 export interface AgentPersistenceHandle {
@@ -576,6 +578,12 @@ export interface AgentSlashCommand {
 /** What a session can say about itself outside a turn. */
 export type AgentSessionDetails = AgentSessionDetailsPayload;
 
+export interface AgentStatusLine {
+  /** What the user's command printed, colour codes included. */
+  text: string;
+  refreshSeconds?: number;
+}
+
 export interface ListImportableSessionsOptions {
   providerOptions?: ProviderOptions;
   limit?: number;
@@ -756,6 +764,8 @@ export interface AgentSession {
   close(): Promise<void>;
   listCommands?(): Promise<AgentSlashCommand[]>;
   getSessionDetails?(): Promise<AgentSessionDetails>;
+  /** The line the user has the provider's own terminal show under a chat, if they set one. */
+  getStatusLine?(usage: AgentUsage | undefined): Promise<AgentStatusLine | null>;
   /** Empty the conversation in place; the next turn starts a new provider session. */
   clearConversation?(): Promise<void>;
   /** A returned model is the effective selection committed by this mutation.

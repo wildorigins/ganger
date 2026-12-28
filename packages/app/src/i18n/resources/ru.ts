@@ -3,6 +3,11 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ru: TranslationResources = {
   chatScreens: {
+    rewind: {
+      title: "Откат",
+      hint: "Выберите сообщение, чтобы вернуться к моменту перед его отправкой.",
+      empty: "Здесь вы ещё не отправляли сообщений.",
+    },
     context: {
       title: "Контекст",
       used: "Использовано токенов: {{used}} из {{max}}",
@@ -714,6 +719,7 @@ export const ru: TranslationResources = {
       fileTooLarge: "Файл {{fileName}} слишком большой (максимальный размер: {{size}})",
     },
     clientCommands: {
+      rewind: "Вернуться к одному из прошлых сообщений",
       clearChat: "Начать чат заново с пустым контекстом",
       chooseModel: "Выбрать модель и уровень усилий",
       mcpServers: "Серверы MCP и их состояние, вход на сервер",

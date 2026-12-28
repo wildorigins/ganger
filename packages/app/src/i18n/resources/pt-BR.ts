@@ -3,6 +3,11 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ptBR: TranslationResources = {
   chatScreens: {
+    rewind: {
+      title: "Voltar atrás",
+      hint: "Escolha uma mensagem para voltar ao momento antes de enviá-la.",
+      empty: "Você ainda não enviou nenhuma mensagem aqui.",
+    },
     context: {
       title: "Contexto",
       used: "{{used}} de {{max}} tokens usados",
@@ -715,6 +720,7 @@ export const ptBR: TranslationResources = {
       fileTooLarge: "{{fileName}} é grande demais (máximo {{size}})",
     },
     clientCommands: {
+      rewind: "Voltar a uma mensagem anterior",
       clearChat: "Recomeçar o chat com o contexto vazio",
       chooseModel: "Escolher o modelo e o esforço",
       mcpServers: "Servidores MCP e seu estado, entrar em um deles",

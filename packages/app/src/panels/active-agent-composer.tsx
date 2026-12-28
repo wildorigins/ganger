@@ -21,6 +21,8 @@ import { useArchiveAgent } from "@/hooks/use-archive-agent";
 import { useContainerWidthBelow } from "@/hooks/use-container-width";
 import { useSettings } from "@/hooks/use-settings";
 import { useKeyboardActionDispatcher } from "@/keyboard/keyboard-action-dispatcher-context";
+import { RewindSheet } from "./rewind-sheet";
+import { StatusLine } from "./status-line";
 import { ChatScreenSheet, type ChatScreen } from "@/panels/chat-screens";
 import { usePaneContext } from "@/panels/pane-context";
 import { resolveChatAgentFromSession } from "@/panels/resolve-chat-agent";
@@ -81,6 +83,14 @@ export function ActiveAgentComposer({
   const client = useHostRuntimeClient(serverId);
   const keyboardActions = useKeyboardActionDispatcher();
   const [openScreen, setOpenScreen] = useState<ChatScreen | null>(null);
+  const [isRewindOpen, setIsRewindOpen] = useState(false);
+  const canRewind = useSessionStore(
+    (state) =>
+      state.sessions[serverId]?.agents?.get(agentId)?.capabilities?.supportsRewindConversation ===
+      true,
+  );
+  const openRewind = useCallback(() => setIsRewindOpen(true), []);
+  const closeRewind = useCallback(() => setIsRewindOpen(false), []);
   const closeScreen = useCallback(() => setOpenScreen(null), []);
   const closeWorkspaceTab = useWorkspaceLayoutStore((state) => state.closeTab);
   const hideWorkspaceAgent = useWorkspaceLayoutStore((state) => state.hideAgent);
@@ -115,6 +125,10 @@ export function ActiveAgentComposer({
         throw new Error("Agent not found");
       }
 
+      if (command.kind === "open-rewind") {
+        setIsRewindOpen(true);
+        return;
+      }
       const chatScreen = CHAT_SCREENS[command.kind];
       if (chatScreen) {
         setOpenScreen(chatScreen);
@@ -193,7 +207,15 @@ export function ActiveAgentComposer({
         onComposerHeightChange={onComposerHeightChange}
         onMessageSent={onMessageSent}
         onClientSlashCommand={handleClientSlashCommand}
+        onEscapeTwice={canRewind ? openRewind : undefined}
         isCompactLayout={fitsControlsToWidth ? isCompactFormFactor : isCompactComposerLayout}
+      />
+      <StatusLine serverId={serverId} agentId={agentId} />
+      <RewindSheet
+        serverId={serverId}
+        agentId={agentId}
+        visible={isRewindOpen}
+        onClose={closeRewind}
       />
       <ChatScreenSheet
         serverId={serverId}

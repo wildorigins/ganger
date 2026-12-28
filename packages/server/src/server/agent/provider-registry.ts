@@ -465,6 +465,7 @@ export function wrapSessionProvider(provider: AgentProvider, inner: AgentSession
     canStopRuntime: inner.canStopRuntime?.bind(inner),
     listCommands: inner.listCommands?.bind(inner),
     getSessionDetails: inner.getSessionDetails?.bind(inner),
+    getStatusLine: inner.getStatusLine?.bind(inner),
     clearConversation: inner.clearConversation?.bind(inner),
     setModel: inner.setModel?.bind(inner),
     setThinkingOption: inner.setThinkingOption?.bind(inner),

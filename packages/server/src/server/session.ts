@@ -156,6 +156,7 @@ import {
   type AgentRunOptions,
   type AgentSessionConfig,
   type AgentSessionDetails,
+  type AgentStatusLine,
 } from "./agent/agent-sdk-types.js";
 import type { StoredAgentRecord } from "./agent/agent-storage.js";
 import type { AgentStorage } from "./agent/agent-storage.js";
@@ -3063,6 +3064,8 @@ export class Session {
         return this.handleClearConversationRequest(msg, source);
       case "agent.session_details.get.request":
         return this.handleGetSessionDetailsRequest(msg);
+      case "agent.status_line.get.request":
+        return this.handleGetStatusLineRequest(msg);
       default:
         return undefined;
     }
@@ -5408,6 +5411,24 @@ export class Session {
     this.emit({
       type: "agent.session_details.get.response",
       payload: { requestId, details, error: failure },
+    });
+  }
+
+  private async handleGetStatusLineRequest(
+    msg: Extract<SessionInboundMessage, { type: "agent.status_line.get.request" }>,
+  ): Promise<void> {
+    const { agentId, requestId } = msg;
+    let statusLine: AgentStatusLine | null = null;
+    let failure: string | null = null;
+    try {
+      await this.loadAgent(agentId);
+      statusLine = await this.agentManager.getStatusLine(agentId);
+    } catch (error) {
+      failure = getErrorMessage(error);
+    }
+    this.emit({
+      type: "agent.status_line.get.response",
+      payload: { requestId, statusLine, error: failure },
     });
   }
 

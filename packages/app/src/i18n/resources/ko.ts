@@ -3,6 +3,11 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ko: TranslationResources = {
   chatScreens: {
+    rewind: {
+      title: "되돌리기",
+      hint: "메시지를 선택하면 보내기 직전으로 돌아갑니다.",
+      empty: "아직 보낸 메시지가 없습니다.",
+    },
     context: {
       title: "컨텍스트",
       used: "토큰 {{max}}개 중 {{used}}개 사용",
@@ -713,6 +718,7 @@ export const ko: TranslationResources = {
       fileTooLarge: "{{fileName}}이(가) 너무 큽니다 (최대 {{size}})",
     },
     clientCommands: {
+      rewind: "이전 메시지로 돌아가기",
       clearChat: "빈 컨텍스트로 채팅을 다시 시작",
       chooseModel: "모델과 노력 수준 선택",
       mcpServers: "MCP 서버와 상태, 서버에 로그인",

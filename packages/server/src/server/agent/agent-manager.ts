@@ -41,6 +41,7 @@ import {
   type AgentOptionControl,
   type AgentLaunchContext,
   type AgentSessionDetails,
+  type AgentStatusLine,
   type AgentSlashCommand,
   type AgentMode,
   type AgentPermissionRequest,
@@ -3977,6 +3978,12 @@ export class AgentManager {
   async getSessionDetails(agentId: string): Promise<AgentSessionDetails | null> {
     const agent = await this.ensureInteractiveSession(agentId);
     return (await agent.session.getSessionDetails?.()) ?? null;
+  }
+
+  /** Reads it from the session as it is, so looking at a sleeping agent doesn't wake it. */
+  async getStatusLine(agentId: string): Promise<AgentStatusLine | null> {
+    const agent = this.requireAgent(agentId);
+    return (await agent.session?.getStatusLine?.(agent.lastUsage)) ?? null;
   }
 
   /** Empties the conversation in place. False when the provider has no way to. */
