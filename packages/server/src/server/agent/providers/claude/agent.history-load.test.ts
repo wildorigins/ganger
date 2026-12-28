@@ -99,6 +99,31 @@ describe("ClaudeAgentSession persisted history load", () => {
     rmSync(tempRoot, { recursive: true, force: true });
   });
 
+  test("starts a cleared chat that was reopened before its next message", async () => {
+    const started: Array<Record<string, unknown>> = [];
+    const reply = replyFactory("Hello");
+    const queryFactory: ClaudeQueryFactory = (input) => {
+      started.push({ resume: input.options?.resume, sessionId: input.options?.sessionId });
+      return reply(input);
+    };
+    const cleared = await resume(queryFactory);
+    await cleared.clearConversation?.();
+    const handle = cleared.describePersistence();
+    await cleared.close();
+    if (!handle) throw new Error("A cleared chat has a session to come back to");
+
+    const client = new ClaudeAgentClient({
+      logger: pino({ level: "silent" }),
+      queryFactory,
+      resolveBinary: async () => process.execPath,
+      resolveVersion: async () => "2.1.220",
+    });
+    const reopened = await client.resumeSession(handle, { cwd });
+    await collectSessionTurnEvents(reopened, "Hi");
+    expect(started).toEqual([{ resume: undefined, sessionId: handle.sessionId }]);
+    await reopened.close();
+  });
+
   test("serves unrelated health requests while resuming 32 MiB of ordered history", async () => {
     const startedAt = performance.now();
     mkdirSync(path.dirname(transcriptPath()), { recursive: true });

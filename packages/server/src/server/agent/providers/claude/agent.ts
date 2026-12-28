@@ -3070,7 +3070,7 @@ class ClaudeAgentSession implements AgentSession {
       provider: "claude",
       sessionId: this.claudeSessionId,
       nativeHandle: this.claudeSessionId,
-      metadata: { ...persistedConfig },
+      metadata: { ...persistedConfig, ...(this.pendingFreshSessionId ? { unsaved: true } : {}) },
     };
     return this.persistence;
   }
@@ -5220,6 +5220,7 @@ class ClaudeAgentSession implements AgentSession {
       return { threadStartedSessionId: sessionId, notice: null };
     }
     if (this.claudeSessionId === sessionId) {
+      if (this.pendingFreshSessionId) this.persistence = null;
       this.pendingFreshSessionId = null;
       return { threadStartedSessionId: null, notice: null };
     }
@@ -5589,6 +5590,9 @@ class ClaudeAgentSession implements AgentSession {
           { sessionId, cwd: this.config.cwd, historyPath },
           "No Claude transcript to load history from",
         );
+        // Cleared, then reopened before the next message. Claude Code never wrote this session
+        // down, so it has to be started, not resumed.
+        if (this.persistence?.metadata?.unsaved === true) this.pendingFreshSessionId = sessionId;
         return;
       }
       await withClaudeReplayHistory(historyPath, async (history) => {
