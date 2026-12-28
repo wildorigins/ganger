@@ -171,6 +171,7 @@ import {
 } from "@/components/attachment-pill";
 import { AttachmentLightbox, type ImageLightboxSource } from "@/components/attachment-lightbox";
 import { openExternalUrl } from "@/utils/open-external-url";
+import { useVoiceOffered } from "@/hooks/use-voice-offered";
 import { useIsDictationReady } from "@/hooks/use-is-dictation-ready";
 import { useForgeSearchQuery } from "@/git/use-forge-search-query";
 import { useCheckoutStatusQuery } from "@/git/use-status-query";
@@ -1310,6 +1311,8 @@ function ComposerContentImpl({
   placeholder,
 }: ComposerContentProps) {
   const mode = resolveComposerInputMode(inputMode);
+  const voiceOffered = useVoiceOffered(serverId, "voice");
+  const showVoice = mode.showVoice && voiceOffered;
   const { t } = useTranslation();
   const client = useHostRuntimeClient(serverId);
   const isConnected = useHostRuntimeIsConnected(serverId);
@@ -2167,7 +2170,7 @@ function ComposerContentImpl({
         isVoiceModeForAgent,
         hasAgent,
         isAgentRunning,
-        showVoice: mode.showVoice,
+        showVoice,
       }) ? (
         <View style={styles.rightControls}>
           <ComposerVoiceModeButton
@@ -2189,7 +2192,7 @@ function ComposerContentImpl({
       isConnected,
       isVoiceModeForAgent,
       isVoiceSwitching,
-      mode.showVoice,
+      showVoice,
       realtimeVoiceButtonStyle,
       t,
       voiceToggleKeys,
@@ -2206,6 +2209,7 @@ function ComposerContentImpl({
             maxTokens={agentState.contextWindowMaxTokens}
             usedTokens={agentState.contextWindowUsedTokens}
             totalCostUsd={agentState.totalCostUsd}
+            showPercentage={!isCompactLayout && agentState.contextWindowUsedTokens !== null}
             toolbarRing={TOOLBAR_RINGS[controlSizing]}
           />
         </View>
@@ -2218,6 +2222,7 @@ function ComposerContentImpl({
       agentState.contextWindowUsedTokens,
       agentState.totalCostUsd,
       controlSizing,
+      isCompactLayout,
     ],
   );
 
@@ -2737,7 +2742,8 @@ const styles = StyleSheet.create((theme: Theme) => ({
     gap: TOOLBAR_CONTROL_GAP,
   },
   contextWindowMeterSlot: {
-    ...toolbarSlot(),
+    height: TOOLBAR_DISC_SIZE,
+    minWidth: TOOLBAR_DISC_SIZE,
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",

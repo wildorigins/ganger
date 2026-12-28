@@ -57,6 +57,7 @@ import { DictationOverlay } from "@/components/dictation-controls";
 import { RealtimeVoiceOverlay } from "@/components/realtime-voice-overlay";
 import type { DaemonClient } from "@ganger/client/internal/daemon-client";
 import { useSessionStore } from "@/stores/session-store";
+import { useVoiceOffered } from "@/hooks/use-voice-offered";
 import { useVoiceOptional } from "@/contexts/voice-context";
 import { useToast } from "@/contexts/toast-context";
 import { resolveVoiceUnavailableMessage } from "@/utils/server-info-capabilities";
@@ -1339,6 +1340,8 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
     } = resolveMessageInputProps(props);
     const { isPaneFocused } = useComposerKeyboardScope();
     const mode = resolveComposerInputMode(inputMode);
+    const dictationOffered = useVoiceOffered(voiceServerId, "dictation");
+    const showVoice = mode.showVoice && dictationOffered;
     const { t } = useTranslation();
     const isCompact = useIsCompactFormFactor();
     const { height: windowHeight } = useWindowDimensions();
@@ -2236,7 +2239,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
           <View style={styles.rightButtonGroup}>
             {beforeVoiceContent}
             <VoiceButtonTooltip
-              visible={mode.showVoice}
+              visible={showVoice}
               onVoicePress={handleVoicePress}
               isDictationStartEnabled={isDictationStartEnabled}
               voiceButtonAccessibilityLabel={voiceButtonAccessibilityLabel}
@@ -2262,7 +2265,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         t,
         leftContent,
         beforeVoiceContent,
-        mode.showVoice,
+        showVoice,
         handleVoicePress,
         isDictationStartEnabled,
         voiceButtonAccessibilityLabel,

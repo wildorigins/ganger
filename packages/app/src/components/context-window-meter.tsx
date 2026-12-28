@@ -194,7 +194,8 @@ export function ContextWindowMeter({
     ({ pressed }: PressableStateCallbackType) => [containerStyle, pressed && styles.pressed],
     [containerStyle],
   );
-  const ring = (
+  const showsText = showPercentage && context !== null;
+  const ring = showsText ? null : (
     <ContextWindowRing
       size={geometry.svgSize}
       radius={geometry.radius}
@@ -204,9 +205,11 @@ export function ContextWindowMeter({
     />
   );
   const percentageLabel =
-    showPercentage && context ? (
-      <Text style={styles.percentageLabel}>
-        {formatContextPercentage(context.percentage, i18n.resolvedLanguage)}
+    showsText && context ? (
+      <Text numberOfLines={1} style={styles.percentageLabel}>
+        {t("contextWindow.meter", {
+          percentage: formatContextPercentage(context.percentage, i18n.resolvedLanguage),
+        })}
       </Text>
     ) : null;
   const accessibilityLabel = context

@@ -1,5 +1,11 @@
 import type { AgentTimelineItem, ToolCallDetail } from "@ganger/protocol/agent-types";
-import type { AgentToolCallData, StreamItem } from "@/types/stream";
+import type {
+  AgentToolCallData,
+  CompactionItem,
+  NotificationItem,
+  StreamItem,
+  UserMessageItem,
+} from "@/types/stream";
 import { describeJobActivity, isTestCommand } from "@/board/job-activity";
 
 /** One line in the job's chat that stands for a run of the agent's tool calls of one kind. */
@@ -17,9 +23,11 @@ export interface ToolGroup {
 }
 
 export type JobChatRow =
-  | { type: "user"; id: string; text: string }
+  | { type: "user"; id: string; message: UserMessageItem }
   | { type: "assistant"; id: string; text: string }
-  | { type: "tools"; id: string; group: ToolGroup };
+  | { type: "tools"; id: string; group: ToolGroup }
+  | { type: "compaction"; id: string; item: CompactionItem }
+  | { type: "notice"; id: string; item: NotificationItem };
 
 const DEV_SERVER =
   /(^|[\s;&|])((npm|pnpm|yarn|bun)\s+(run\s+)?(dev|start|serve|preview)|vite(\s|$)|next\s+dev|astro\s+dev|nuxt\s+dev|python3?\s+-m\s+http\.server|flask\s+run|rails\s+s(erver)?|php\s+-S|hugo\s+server)/;
@@ -176,10 +184,16 @@ export function buildJobChatRows(items: readonly StreamItem[]): JobChatRow[] {
     }
     if (item.kind === "user_message") {
       open = null;
-      rows.push({ type: "user", id: item.id, text: item.text });
+      rows.push({ type: "user", id: item.id, message: item });
     } else if (item.kind === "assistant_message" && item.text.trim()) {
       open = null;
       rows.push({ type: "assistant", id: item.id, text: item.text });
+    } else if (item.kind === "compaction") {
+      open = null;
+      rows.push({ type: "compaction", id: item.id, item });
+    } else if (item.kind === "notification") {
+      open = null;
+      rows.push({ type: "notice", id: item.id, item });
     }
   }
   return rows;

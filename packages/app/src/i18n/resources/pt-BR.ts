@@ -2644,6 +2644,7 @@ export const ptBR: TranslationResources = {
     dismiss: "Dispensar",
   },
   contextWindow: {
+    meter: "Contexto {{percentage}}",
     noData: "Sem dados de contexto",
     accessibilityNoData: "Janela de contexto: sem dados de contexto",
     title: "Janela de contexto",

@@ -2633,6 +2633,7 @@ export const en = {
     dismiss: "Dismiss",
   },
   contextWindow: {
+    meter: "Context {{percentage}}",
     noData: "No context data",
     accessibilityNoData: "Context window: No context data",
     title: "Context window",

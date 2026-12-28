@@ -9,12 +9,19 @@ import {
 
 /**
  * How much of the toolbar shows, widest first. Each step drops something before the next:
- * carets and labels, then the mode label, then the thinking, mode and feature controls fold into
+ * the modes side by side, then carets and labels, then the mode label, then the thinking, mode and feature controls fold into
  * the model control's sheet (`compact`, the phone toolbar), then the model's own label.
  */
-export type ComposerControlDensity = "full" | "condensed" | "tight" | "compact" | "iconOnly";
+export type ComposerControlDensity =
+  | "wide"
+  | "full"
+  | "condensed"
+  | "tight"
+  | "compact"
+  | "iconOnly";
 
 const DENSITY_LADDER: readonly ComposerControlDensity[] = [
+  "wide",
   "full",
   "condensed",
   "tight",
@@ -26,6 +33,8 @@ export interface ComposerControlPresence {
   hasModel: boolean;
   hasThinking: boolean;
   hasMode: boolean;
+  /** The modes the wide toolbar draws side by side. Without them it never goes wide. */
+  modeLabels?: readonly string[];
   features: readonly ComposerFeatureControlPresence[];
   /** The plugin items' measured width in the toolbar row; 0 when none of them renders anything. */
   pluginItemsWidth: number;
@@ -38,6 +47,8 @@ export type ComposerFeatureControlPresence =
   | { type: "select"; label: string | null };
 
 export interface ComposerControlPresentation {
+  /** Every mode is a segment, ahead of the model, instead of one menu after it. */
+  showModeSegments: boolean;
   showCarets: boolean;
   showThinkingLabel: boolean;
   showModeLabel: boolean;
@@ -143,6 +154,28 @@ function resolveFullFloor(
   return sumControlWidths(widths, geometry);
 }
 
+/** The key that moves through the modes, drawn after the segments. */
+const MODE_SHORTCUT_WIDTH = 80;
+const MODE_SEGMENT_PADDING = 24;
+
+function resolveWideFloor(
+  controls: ComposerControlPresence,
+  geometry: ComposerToolbarGeometry,
+): number {
+  if (!controls.hasMode || !controls.modeLabels?.length) return Number.POSITIVE_INFINITY;
+  const fontScale = normalizedFontScale(controls.fontScale);
+  const segments = controls.modeLabels.reduce(
+    (total, label) => total + MODE_SEGMENT_PADDING + estimateLabelWidth(label, fontScale),
+    0,
+  );
+  return (
+    resolveFullFloor({ ...controls, hasMode: false }, geometry) +
+    segments +
+    MODE_SHORTCUT_WIDTH * fontScale +
+    geometry.controlGap * 2
+  );
+}
+
 /** Model at its family label, with thinking, mode and features as icon-only squares. */
 function resolveTightFloor(
   controls: ComposerControlPresence,
@@ -179,6 +212,8 @@ function resolveDensityFloor(
   geometry: ComposerToolbarGeometry,
 ): number {
   switch (density) {
+    case "wide":
+      return resolveWideFloor(controls, geometry);
     case "full":
       return resolveFullFloor(controls, geometry);
     case "condensed":
@@ -205,7 +240,7 @@ export function resolveComposerControlDensity(input: {
   minimumDensity?: ComposerControlDensity;
 }): ComposerControlDensity {
   const current = DENSITY_LADDER.indexOf(input.currentDensity);
-  const first = DENSITY_LADDER.indexOf(input.minimumDensity ?? "full");
+  const first = DENSITY_LADDER.indexOf(input.minimumDensity ?? "wide");
   for (let step = first; step < DENSITY_LADDER.length; step += 1) {
     const density = DENSITY_LADDER[step];
     const floor = resolveDensityFloor(density, input.controls, input.geometry);
@@ -218,7 +253,17 @@ export function resolveComposerControlDensity(input: {
 }
 
 const PRESENTATIONS: Record<ComposerControlDensity, ComposerControlPresentation> = {
+  wide: {
+    showModeSegments: true,
+    showCarets: false,
+    showThinkingLabel: true,
+    showModeLabel: true,
+    aggregateFeatures: false,
+    foldControls: false,
+    showModelLabel: true,
+  },
   full: {
+    showModeSegments: false,
     showCarets: true,
     showThinkingLabel: true,
     showModeLabel: true,
@@ -227,6 +272,7 @@ const PRESENTATIONS: Record<ComposerControlDensity, ComposerControlPresentation>
     showModelLabel: true,
   },
   condensed: {
+    showModeSegments: false,
     showCarets: false,
     showThinkingLabel: false,
     showModeLabel: true,
@@ -235,6 +281,7 @@ const PRESENTATIONS: Record<ComposerControlDensity, ComposerControlPresentation>
     showModelLabel: true,
   },
   tight: {
+    showModeSegments: false,
     showCarets: false,
     showThinkingLabel: false,
     showModeLabel: false,
@@ -243,6 +290,7 @@ const PRESENTATIONS: Record<ComposerControlDensity, ComposerControlPresentation>
     showModelLabel: true,
   },
   compact: {
+    showModeSegments: false,
     showCarets: false,
     showThinkingLabel: true,
     showModeLabel: false,
@@ -251,6 +299,7 @@ const PRESENTATIONS: Record<ComposerControlDensity, ComposerControlPresentation>
     showModelLabel: true,
   },
   iconOnly: {
+    showModeSegments: false,
     showCarets: false,
     showThinkingLabel: false,
     showModeLabel: false,

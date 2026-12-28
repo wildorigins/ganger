@@ -2660,6 +2660,7 @@ export const es: TranslationResources = {
     dismiss: "Despedir",
   },
   contextWindow: {
+    meter: "Contexto {{percentage}}",
     noData: "No hay datos de contexto",
     accessibilityNoData: "Ventana de contexto: No hay datos de contexto",
     title: "ventana contextual",

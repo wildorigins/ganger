@@ -5,6 +5,7 @@ import {
   type SheetTab,
 } from "@/stores/workspace-layout-store";
 import type { WorkspaceTabTarget } from "@/workspace-tabs/model";
+import { buildDeterministicWorkspaceTabId } from "@/workspace-tabs/identity";
 import type { SubagentRow } from "./select";
 
 /** The workspace target a subagent row opens. */
@@ -14,13 +15,22 @@ export function subagentRowTarget(row: SubagentRow): WorkspaceTabTarget {
     : { kind: "agent", agentId: row.id };
 }
 
+function placeInSheet(target: WorkspaceTabTarget, parentTabId: string): SheetTab {
+  return {
+    tab: { tabId: buildDeterministicWorkspaceTabId(target), target, createdAt: Date.now() },
+    policy: { openAsTab: false },
+    parentTabId,
+  };
+}
+
 /**
  * Answers, per subagent row, the sheet that shows it in place of the list, or null when choosing
- * it reveals a tab instead. `parentTabId` is the tab of the pane the list belongs to.
+ * it reveals a tab instead. `always` is for screens without tabs. `parentTabId` is the tab of the pane the list belongs to.
  */
 export function useSubagentSheetTab(
   workspaceKey: string | null,
   parentTabId: string,
+  always = false,
 ): (row: SubagentRow) => SheetTab | null {
   // The rows render the answer, so this subscribes to everything the answer reads. A subagent
   // already open as a tab reveals that tab instead, and a row rendered while that tab existed
@@ -46,13 +56,12 @@ export function useSubagentSheetTab(
       const key = `${row.kind}:${row.id}`;
       const known = answers.get(key);
       if (known !== undefined) return known;
-      const sheet = selectSheetTab(state, {
-        workspaceKey,
-        target: subagentRowTarget(row),
-        parentTabId,
-      });
+      const target = subagentRowTarget(row);
+      const sheet = always
+        ? placeInSheet(target, parentTabId)
+        : selectSheetTab(state, { workspaceKey, target, parentTabId });
       answers.set(key, sheet);
       return sheet;
     };
-  }, [layout, layoutMode, parentTabId, sheets, workspaceKey]);
+  }, [always, layout, layoutMode, parentTabId, sheets, workspaceKey]);
 }

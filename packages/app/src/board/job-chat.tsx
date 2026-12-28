@@ -5,14 +5,26 @@ import type { TFunction } from "i18next";
 import { StyleSheet } from "react-native-unistyles";
 import type { AgentPermissionRequest } from "@ganger/protocol/agent-types";
 import type { JobPermissions } from "@ganger/protocol/jobs";
+import { AgentCommandsProvider } from "@/agent-commands";
+import { RewindComposerRestoreProvider } from "@/components/rewind/composer-restore";
+import { useAgentInputDraft } from "@/composer/draft/input-draft";
+import { useComposerEditingSession, useComposerFullscreen } from "@/composer/editing-session";
+import { resolveComposerTrackTailClearance } from "@/composer/pill-styles";
+import { useIsCompactFormFactor } from "@/constants/layout";
+import { useArchiveAgent } from "@/hooks/use-archive-agent";
+import { ActiveAgentComposer, ChatSurface } from "@/panels/active-agent-composer";
+import { AgentTracks } from "@/panels/agent-tracks";
+import { usePaneFocus } from "@/panels/pane-context";
+import { buildDraftStoreKey } from "@/stores/draft-keys";
+import { useParentAgentId } from "@/subagents/parent";
+import { CompactionMarker, Notification, UserMessage } from "@/components/message";
+import {
+  UserMessageExpansionContext,
+  useAgentUserMessageExpansion,
+} from "@/components/user-message/expansion-context";
+import { useHostRuntimeClient } from "@/runtime/host-runtime";
 import { MarkdownRenderer } from "@/components/markdown/renderer";
 import { PressHighlight } from "@/components/ui/press-highlight";
-import type { EditingTextInputHandle } from "@/components/ui/text-input";
-import { useToast } from "@/contexts/toast-api-context";
-import { useImageAttachmentPicker } from "@/hooks/use-image-attachment-picker";
-import type { PickedImageAttachmentInput } from "@/hooks/image-attachment-picker";
-import { useHostRuntimeClient } from "@/runtime/host-runtime";
-import { ShellTextInput } from "@/shell/shell-text-input";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import { useSessionStore, type Agent } from "@/stores/session-store";
 import type { StreamItem } from "@/types/stream";
@@ -34,6 +46,8 @@ export function useJobStreamItems(serverId: string, agentId: string): StreamItem
   );
   return useMemo(() => (head.length > 0 ? [...tail, ...head] : tail), [head, tail]);
 }
+
+function noop() {}
 
 const GROUP_ICONS: Record<ToolGroup["kind"], JobIconName> = {
   read: "eye",
@@ -143,20 +157,42 @@ function ProviderBadge({ label }: { label: string }) {
 }
 
 function ChatRow({
+  agent,
   row,
   previous,
   providerLabel,
 }: {
+  agent: Agent;
   row: JobChatRow;
   previous: JobChatRow | undefined;
   providerLabel: string;
 }) {
+  const client = useHostRuntimeClient(agent.serverId);
   if (row.type === "user") {
+    const { message } = row;
     return (
-      <View style={styles.userBubble}>
-        <Text style={styles.userText}>{row.text}</Text>
-      </View>
+      <UserMessage
+        itemId={message.id}
+        serverId={agent.serverId}
+        agentId={agent.id}
+        messageId={message.messageId}
+        message={message.text}
+        sender={message.sender}
+        images={message.images}
+        attachments={message.attachments}
+        timestamp={message.timestamp.getTime()}
+        capabilities={agent.capabilities}
+        client={client}
+        disableOuterSpacing
+      />
     );
+  }
+  if (row.type === "compaction") {
+    const { status, trigger, preTokens } = row.item;
+    return <CompactionMarker status={status} trigger={trigger} preTokens={preTokens} />;
+  }
+  if (row.type === "notice") {
+    return <Notification level={row.item.level} message={row.item.message} />;
   }
   if (row.type === "assistant") {
     return (
@@ -180,127 +216,41 @@ function groupRows(rows: JobChatRow[]): (JobChatRow | JobChatRow[])[] {
   return blocks;
 }
 
-function readFileAsDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener("load", () => resolve(String(reader.result)));
-    reader.addEventListener("error", () => reject(reader.error ?? new Error("read failed")));
-    reader.readAsDataURL(blob);
-  });
-}
-
-async function toImagePayload(
-  picked: PickedImageAttachmentInput,
-): Promise<{ data: string; mimeType: string } | null> {
-  let dataUrl: string | null = null;
-  if (picked.source.kind === "data_url") dataUrl = picked.source.dataUrl;
-  else if (picked.source.kind === "blob") dataUrl = await readFileAsDataUrl(picked.source.blob);
-  if (!dataUrl) return null;
-  const comma = dataUrl.indexOf(",");
-  return { data: dataUrl.slice(comma + 1), mimeType: picked.mimeType };
-}
-
-function JobComposer({ agent, providerLabel }: { agent: Agent; providerLabel: string }) {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const client = useHostRuntimeClient(agent.serverId);
-  const input = useRef<EditingTextInputHandle>(null);
-  const [text, setText] = useState("");
-  const [images, setImages] = useState<{ id: string; picked: PickedImageAttachmentInput }[]>([]);
-  const [sending, setSending] = useState(false);
-  const { pickImages } = useImageAttachmentPicker();
-  const usage = agent.lastUsage;
-  const contextPercent =
-    usage?.contextWindowUsedTokens && usage.contextWindowMaxTokens
-      ? Math.min(
-          100,
-          Math.round((usage.contextWindowUsedTokens / usage.contextWindowMaxTokens) * 100),
-        )
-      : null;
-  const attach = useCallback(() => {
-    void pickImages().then((picked) => {
-      if (!picked?.length) return null;
-      const added = picked.map((image) => ({
-        id: `${Date.now()}-${Math.random()}`,
-        picked: image,
-      }));
-      setImages((current) => [...current, ...added]);
-      return null;
-    });
-  }, [pickImages]);
-  const send = useCallback(async () => {
-    const message = text.trim();
-    if (!client || (!message && images.length === 0) || sending) return;
-    setSending(true);
-    try {
-      const payloads = (
-        await Promise.all(images.map((image) => toImagePayload(image.picked)))
-      ).filter((image): image is { data: string; mimeType: string } => image !== null);
-      await client.sendAgentMessage(
-        agent.id,
-        message,
-        payloads.length > 0 ? { images: payloads } : {},
-      );
-      input.current?.reset();
-      setText("");
-      setImages([]);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("job.chat.sendFailed"));
-    } finally {
-      setSending(false);
-    }
-  }, [agent.id, client, images, sending, t, text, toast]);
-  const submit = useCallback(() => void send(), [send]);
-  const canSend = Boolean(text.trim() || images.length > 0) && !sending;
+/** What was asked, said and done, oldest first. */
+function JobTranscript({ agent, providerLabel }: { agent: Agent; providerLabel: string }) {
+  const items = useJobStreamItems(agent.serverId, agent.id);
+  const blocks = useMemo(() => groupRows(buildJobChatRows(items)), [items]);
+  const expansion = useAgentUserMessageExpansion(agent.id);
   return (
-    <View style={styles.composerWrap}>
-      <View style={styles.composer}>
-        <ShellTextInput
-          ref={input}
-          initialValue=""
-          multiline
-          onChangeText={setText}
-          onSubmitEditing={submit}
-          placeholder={t("job.chat.placeholder", { agent: providerLabel })}
-          accessibilityLabel={t("job.chat.placeholder", { agent: providerLabel })}
-          style={styles.composerInput}
-          testID="job-composer-input"
-        />
-        {images.length > 0 ? (
-          <View style={styles.attachments}>
-            {images.map((image) => (
-              <Text key={image.id} style={styles.attachment}>
-                {image.picked.fileName ?? "image"}
-              </Text>
-            ))}
-          </View>
-        ) : null}
-        <View style={styles.composerBar}>
-          <PressHighlight
-            accessibilityRole="button"
-            accessibilityLabel={t("job.chat.attach")}
-            onPress={attach}
-            style={styles.composerIcon}
-          >
-            <JobIcon name="paperclip" size={16} />
-          </PressHighlight>
-          {contextPercent !== null ? (
-            <Text style={styles.context}>{t("job.chat.context", { percent: contextPercent })}</Text>
-          ) : null}
-          <View style={styles.spacer} />
-          <PressHighlight
-            accessibilityRole="button"
-            accessibilityLabel={t("job.chat.send")}
-            onPress={submit}
-            disabled={!canSend}
-            style={[styles.send, !canSend && styles.sendDisabled]}
-            testID="job-composer-send"
-          >
-            <JobIcon name="arrowRight" size={16} tone="onAccent" strokeWidth={2.2} />
-          </PressHighlight>
-        </View>
-      </View>
-    </View>
+    <UserMessageExpansionContext.Provider value={expansion}>
+      {blocks.map((block, index) => {
+        if (Array.isArray(block)) {
+          return (
+            <View key={block[0]?.id ?? index} style={styles.toolBlock}>
+              {block.map((row) => (
+                <ChatRow
+                  key={row.id}
+                  agent={agent}
+                  row={row}
+                  previous={undefined}
+                  providerLabel=""
+                />
+              ))}
+            </View>
+          );
+        }
+        const previous = blocks[index - 1];
+        return (
+          <ChatRow
+            key={block.id}
+            agent={agent}
+            row={block}
+            previous={Array.isArray(previous) ? undefined : previous}
+            providerLabel={providerLabel}
+          />
+        );
+      })}
+    </UserMessageExpansionContext.Provider>
   );
 }
 
@@ -310,6 +260,7 @@ function JobComposer({ agent, providerLabel }: { agent: Agent; providerLabel: st
  */
 export function JobChat({
   agent,
+  workspaceId,
   providerLabel,
   activity,
   wide,
@@ -317,6 +268,7 @@ export function JobChat({
   onAlwaysAllow,
 }: {
   agent: Agent;
+  workspaceId: string;
   providerLabel: string;
   /** What the agent is doing now, when it is working. */
   activity: string | null;
@@ -324,61 +276,99 @@ export function JobChat({
   permissions: JobPermissions | null;
   onAlwaysAllow: (request: AgentPermissionRequest) => Promise<void>;
 }) {
-  const items = useJobStreamItems(agent.serverId, agent.id);
-  const rows = useMemo(() => buildJobChatRows(items), [items]);
-  const blocks = useMemo(() => groupRows(rows), [rows]);
+  const { serverId, id: agentId } = agent;
+  const { t } = useTranslation();
+  const isCompact = useIsCompactFormFactor();
   const scroll = useRef<ScrollView>(null);
   const toEnd = useCallback(() => scroll.current?.scrollToEnd({ animated: false }), []);
+  const { isPaneFocused } = usePaneFocus();
+  const { isArchivingAgent } = useArchiveAgent();
+  const archiving = isArchivingAgent({ serverId, agentId });
+  const editingSession = useComposerEditingSession("chat");
+  const fullscreen = useComposerFullscreen(editingSession);
+  const parentAgentId = useParentAgentId(serverId, agentId);
+  const draft = useAgentInputDraft({ draftKey: buildDraftStoreKey({ serverId, agentId }) });
+  const canType = !agent.archivedAt && !archiving;
+  const contentStyle = useMemo(
+    () => [
+      styles.content,
+      wide && styles.contentWide,
+      canType && { paddingBottom: resolveComposerTrackTailClearance(isCompact) },
+    ],
+    [canType, isCompact, wide],
+  );
   return (
-    <View style={styles.root}>
-      <ScrollView
-        ref={scroll}
-        style={styles.scroll}
-        contentContainerStyle={[styles.content, wide && styles.contentWide]}
-        onContentSizeChange={toEnd}
-        testID="job-chat"
+    <RewindComposerRestoreProvider
+      textSource={draft.textSource}
+      setText={draft.replaceText}
+      onRewindComplete={toEnd}
+    >
+      <AgentCommandsProvider
+        serverId={serverId}
+        agentId={agentId}
+        editingSession={editingSession}
+        enabled={canType}
       >
-        {blocks.map((block, index) => {
-          if (Array.isArray(block)) {
-            return (
-              <View key={block[0]?.id ?? index} style={styles.toolBlock}>
-                {block.map((row) => (
-                  <ChatRow key={row.id} row={row} previous={undefined} providerLabel="" />
-                ))}
-              </View>
-            );
-          }
-          const previous = blocks[index - 1];
-          return (
-            <ChatRow
-              key={block.id}
-              row={block}
-              previous={Array.isArray(previous) ? undefined : previous}
-              providerLabel={providerLabel}
-            />
-          );
-        })}
-        {agent.pendingPermissions.map((request) => (
-          <JobPermissionCard
-            key={request.id}
-            agent={agent}
-            request={request}
-            providerLabel={providerLabel}
-            permissions={permissions}
-            onAlwaysAllow={onAlwaysAllow}
-          />
-        ))}
-        {activity && agent.pendingPermissions.length === 0 ? (
-          <View style={styles.activity}>
-            <WorkingRing />
-            <Text numberOfLines={1} style={styles.activityText}>
-              {activity}
-            </Text>
+        <ChatSurface disabled={!canType} fullscreen={fullscreen}>
+          <View style={styles.root}>
+            <ScrollView
+              ref={scroll}
+              style={styles.scroll}
+              contentContainerStyle={contentStyle}
+              onContentSizeChange={toEnd}
+              testID="job-chat"
+            >
+              <JobTranscript agent={agent} providerLabel={providerLabel} />
+              {agent.pendingPermissions.map((request) => (
+                <JobPermissionCard
+                  key={request.id}
+                  agent={agent}
+                  request={request}
+                  providerLabel={providerLabel}
+                  permissions={permissions}
+                  onAlwaysAllow={onAlwaysAllow}
+                />
+              ))}
+              {activity && agent.pendingPermissions.length === 0 ? (
+                <View style={styles.activity}>
+                  <WorkingRing />
+                  <Text numberOfLines={1} style={styles.activityText}>
+                    {activity}
+                  </Text>
+                </View>
+              ) : null}
+            </ScrollView>
+            {canType ? (
+              <AgentTracks
+                serverId={serverId}
+                workspaceId={workspaceId}
+                agentId={agentId}
+                parentAgentId={parentAgentId}
+                opensInSheet
+              />
+            ) : null}
           </View>
-        ) : null}
-      </ScrollView>
-      <JobComposer agent={agent} providerLabel={providerLabel} />
-    </View>
+          {canType ? (
+            <ActiveAgentComposer
+              agentId={agentId}
+              serverId={serverId}
+              isPaneFocused={isPaneFocused}
+              cwd={agent.cwd}
+              isSubmitLoading={false}
+              agentInputDraft={draft}
+              editingSession={editingSession}
+              placeholder={t("job.chat.placeholder", { agent: providerLabel })}
+              fitsControlsToWidth
+              onAttentionInputFocus={noop}
+              onAttentionPromptSend={noop}
+              onComposerHeightChange={toEnd}
+              onMessageSent={toEnd}
+            />
+          ) : null}
+          {null}
+        </ChatSurface>
+      </AgentCommandsProvider>
+    </RewindComposerRestoreProvider>
   );
 }
 
@@ -398,22 +388,6 @@ const styles = StyleSheet.create((theme) => ({
   contentWide: {
     paddingHorizontal: 24,
     gap: 16,
-  },
-  userBubble: {
-    alignSelf: "flex-end",
-    maxWidth: 360,
-    paddingVertical: 10,
-    paddingHorizontal: 13,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    borderBottomRightRadius: 4,
-    borderBottomLeftRadius: 12,
-    backgroundColor: theme.colors.surfaceCardHover,
-  },
-  userText: {
-    fontSize: 13.5,
-    lineHeight: 20,
-    color: theme.colors.foreground,
   },
   assistant: {
     gap: 6,
@@ -491,70 +465,5 @@ const styles = StyleSheet.create((theme) => ({
     flexShrink: 1,
     fontSize: 12.5,
     color: theme.colors.foregroundSecondary,
-  },
-  composerWrap: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-  },
-  composer: {
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surfaceCard,
-  },
-  composerInput: {
-    minHeight: 40,
-    maxHeight: 160,
-    fontSize: 13.5,
-    lineHeight: 20,
-    color: theme.colors.foreground,
-    fontFamily: theme.fontFamily.ui,
-  },
-  attachments: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  attachment: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    fontSize: 12,
-    color: theme.colors.foregroundSecondary,
-    backgroundColor: theme.colors.surfaceCardHover,
-  },
-  composerBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  composerIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  context: {
-    marginLeft: 4,
-    fontSize: 12,
-    color: theme.colors.foregroundMuted,
-  },
-  spacer: {
-    flex: 1,
-  },
-  send: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.colors.accent,
-  },
-  sendDisabled: {
-    opacity: 0.5,
   },
 }));

@@ -7,13 +7,14 @@ import { useStoreWithEqualityFn } from "zustand/traditional";
 import { type SheetHeader } from "@/components/adaptive-modal-sheet";
 import { Combobox, ComboboxItem, type ComboboxOption } from "@/components/ui/combobox";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Shortcut } from "@/components/ui/shortcut";
 import { formatAgentModeLabel } from "@/agent-controls/labels";
 import { getAgentControlHintKey } from "@/composer/agent-controls/utils";
 import { useShortcutKeys } from "@/hooks/use-shortcut-keys";
 import { useKeyboardActionHandler } from "@/hooks/use-keyboard-action-handler";
 import type { KeyboardActionDefinition } from "@/keyboard/keyboard-action-dispatcher";
-import { resolveNextAgentModeId } from "@/composer/agent-controls/mode";
+import { everydayAgentModes, resolveNextAgentModeId } from "@/composer/agent-controls/mode";
 import { useComposerKeyboardScope } from "@/composer/keyboard-scope";
 import { useComposerControlLayout } from "@/composer/agent-controls/layout-context";
 import { AgentControlTrigger } from "@/composer/agent-controls/control";
@@ -68,6 +69,7 @@ export interface AgentModeControlValue {
   modeOptions: AgentMode[];
   selectedModeId: string | null | undefined;
   onSelectMode: (modeId: string) => void;
+  refusedModeIds?: ReadonlySet<string>;
   disabled?: boolean;
 }
 
@@ -81,6 +83,7 @@ export function AgentModeControl({
   modeOptions,
   selectedModeId,
   onSelectMode,
+  refusedModeIds,
   disabled = false,
   surface = "toolbar",
   onClose,
@@ -139,12 +142,16 @@ export function AgentModeControl({
     (action: KeyboardActionDefinition): boolean => {
       if (action.id !== "message-input.mode-cycle") return false;
       if (disabled || !isActiveComposer) return false;
-      const nextModeId = resolveNextAgentModeId({ modeOptions, selectedMode: selectedModeId });
+      const nextModeId = resolveNextAgentModeId({
+        modeOptions,
+        selectedMode: selectedModeId,
+        refusedModeIds,
+      });
       if (!nextModeId) return false;
       onSelectMode(nextModeId);
       return true;
     },
-    [disabled, isActiveComposer, modeOptions, onSelectMode, selectedModeId],
+    [disabled, isActiveComposer, modeOptions, onSelectMode, refusedModeIds, selectedModeId],
   );
 
   useKeyboardActionHandler({
@@ -186,7 +193,33 @@ export function AgentModeControl({
     [t],
   );
 
+  const segments = useMemo(
+    () =>
+      everydayAgentModes(modeOptions, selectedModeId).map((mode) => ({
+        value: mode.id,
+        label: formatAgentModeLabel(mode),
+        disabled,
+        testID: `mode-segment-${mode.id}`,
+      })),
+    [disabled, modeOptions, selectedModeId],
+  );
+
   if (!selectedMode) return null;
+
+  if (surface === "toolbar" && presentation.showModeSegments) {
+    return (
+      <View style={styles.segments} testID="mode-segments">
+        <SegmentedControl
+          options={segments}
+          value={selectedMode.id}
+          onValueChange={onSelectMode}
+          size="sm"
+          fill
+        />
+        {cycleShortcutKeys ? <Shortcut chord={cycleShortcutKeys} /> : null}
+      </View>
+    );
+  }
 
   return (
     <>
@@ -233,6 +266,7 @@ export function AgentModeControl({
 }
 
 const EMPTY_MODES: AgentMode[] = [];
+const NO_MODE_IDS: ReadonlySet<string> = new Set();
 
 function compareAvailableModes(a: AgentMode[], b: AgentMode[]): boolean {
   return a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -260,6 +294,8 @@ export function useLiveAgentModeControl(
   );
   const client = useSessionStore((state) => state.sessions[serverId]?.client ?? null);
   const { updatePreferences } = useFormPreferences();
+  const [refusedModeIds, setRefusedModeIds] = useState<ReadonlySet<string>>(NO_MODE_IDS);
+  const [picked, setPicked] = useState<{ modeId: string } | null>(null);
   const toast = useToast();
   const { entries: snapshotEntries } = useProvidersSnapshot(serverId, { cwd: slice?.cwd });
 
@@ -281,31 +317,62 @@ export function useLiveAgentModeControl(
       ).catch((error) => {
         console.warn("[AgentModeControl] persist mode preference failed", error);
       });
+      // A stopped agent starts again before it can switch, which is long enough to press the
+      // shortcut twice more, so the control moves at once and the next press counts from there.
+      const pick = { modeId };
+      setPicked(pick);
       void client
         .setAgentMode(agentId, modeId)
         .then((notice) => showProviderNoticeToast(toast, notice))
         .catch((error) => {
           console.warn("[AgentModeControl] setAgentMode failed", error);
+          setRefusedModeIds((current) => new Set([...current, modeId]));
           toast.error(toErrorMessage(error));
-        });
+        })
+        .finally(() => setPicked((current) => (current === pick ? null : current)));
     },
     [agentId, client, slice?.provider, toast, updatePreferences],
   );
 
   return useMemo(() => {
-    if (!slice || availableModes.length === 0) return null;
+    if (!slice) return null;
+    // An agent whose process isn't running reports no modes; choosing one starts it again.
+    const known: readonly AgentMode[] = providerDefinitions[0]?.modes ?? EMPTY_MODES;
+    const modeOptions =
+      availableModes.length > 0
+        ? availableModes.map((mode) => ({
+            ...mode,
+            colorTier: mode.colorTier ?? known.find((entry) => entry.id === mode.id)?.colorTier,
+          }))
+        : [...known];
+    if (modeOptions.length === 0) return null;
     return {
       provider: slice.provider,
       providerDefinitions,
-      modeOptions: availableModes,
-      selectedModeId: slice.currentModeId,
+      modeOptions,
+      selectedModeId: picked?.modeId ?? slice.currentModeId,
       onSelectMode: handleSelectMode,
+      refusedModeIds,
       disabled: !client,
     };
-  }, [availableModes, client, handleSelectMode, providerDefinitions, slice]);
+  }, [
+    availableModes,
+    client,
+    handleSelectMode,
+    picked,
+    providerDefinitions,
+    refusedModeIds,
+    slice,
+  ]);
 }
 
 const styles = StyleSheet.create((theme) => ({
+  segments: {
+    flexShrink: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+  },
   tooltipRow: {
     flexDirection: "row",
     alignItems: "center",

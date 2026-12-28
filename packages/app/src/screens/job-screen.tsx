@@ -32,6 +32,12 @@ import { PressHighlight } from "@/components/ui/press-highlight";
 import { getIsElectron } from "@/constants/platform";
 import { useToast } from "@/contexts/toast-api-context";
 import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
+import { ComposerEditingScope } from "@/composer/editing-session";
+import {
+  createPaneFocusContextValue,
+  PaneFocusProvider,
+  PaneProvider,
+} from "@/panels/pane-context";
 import { ensurePanelsRegistered } from "@/panels/register-panels";
 import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtime";
 import {
@@ -48,7 +54,7 @@ import { navigateToWorkspace } from "@/stores/navigation-active-workspace-store"
 import { openDesktopTarget, useDesktopOpenTargets } from "@/workspace/desktop-open-targets";
 import { buildWorkspaceTabPersistenceKey, type WorkspaceTabTarget } from "@/workspace-tabs/model";
 import { confirmDialog } from "@/utils/confirm-dialog";
-import { buildHostCompareRoute } from "@/utils/host-routes";
+import { buildBoardRoute, buildHostCompareRoute } from "@/utils/host-routes";
 import type { Theme } from "@/styles/theme";
 import { pickSecondAttemptProvider, startSecondAttempt } from "@/board/attempts";
 import { PLAN_LABELS } from "@/board/board-model";
@@ -99,6 +105,11 @@ const foregroundIconMapping = (theme: Theme) => ({ color: theme.colors.foregroun
 const TAB_ICONS = new Map(
   COMPACT_JOB_TABS.map((tab) => [tab.id, withUnistyles(tab.icon)] as const),
 );
+
+const CHAT_PANE_FOCUS = createPaneFocusContextValue({
+  isWorkspaceFocused: true,
+  isPaneFocused: true,
+});
 
 function useJobAgent(serverId: string, agentId: string): Agent | null {
   return useSessionStore((state) => state.sessions[serverId]?.agents.get(agentId) ?? null);
@@ -227,6 +238,43 @@ const JobPanel = memo(function JobPanel({
   );
   return <WorkspacePaneContent content={content} isWorkspaceFocused isPaneFocused={interactive} />;
 });
+
+/** Gives the job's chat the pane its composer, tracks and editing state expect of a chat tab. */
+function JobChatPane({
+  serverId,
+  workspaceId,
+  agentId,
+  onOpenTab,
+  children,
+}: {
+  serverId: string;
+  workspaceId: string;
+  agentId: string;
+  onOpenTab: (target: WorkspaceTabTarget) => void;
+  children: ReactNode;
+}) {
+  const tabId = `job-chat:${agentId}`;
+  const pane = useMemo(() => {
+    const target: WorkspaceTabTarget = { kind: "agent", agentId };
+    return buildJobPaneContent({
+      serverId,
+      workspaceId,
+      tab: { key: tabId, tabId, kind: target.kind, target },
+      host: "main",
+      onOpenTab,
+      onCloseCurrentTab: () => router.navigate(buildBoardRoute()),
+    }).paneContextValue;
+  }, [agentId, onOpenTab, serverId, tabId, workspaceId]);
+  return (
+    <PaneProvider value={pane}>
+      <PaneFocusProvider value={CHAT_PANE_FOCUS}>
+        <ComposerEditingScope tabId={tabId} targetKey={agentId}>
+          {children}
+        </ComposerEditingScope>
+      </PaneFocusProvider>
+    </PaneProvider>
+  );
+}
 
 function JobTabButton({
   tab,
@@ -546,6 +594,7 @@ function JobBody({
   view,
   tab,
   onSelectTab,
+  onOpenTab,
 }: {
   agent: Agent;
   workspaceId: string;
@@ -553,6 +602,7 @@ function JobBody({
   view: JobView;
   tab: JobTab;
   onSelectTab: (tab: JobTab) => void;
+  onOpenTab: (target: WorkspaceTabTarget) => void;
 }) {
   const { t } = useTranslation();
   const isCompact = useIsCompactFormFactor();
@@ -578,14 +628,22 @@ function JobBody({
     <View style={styles.body}>
       {isCompact ? null : (
         <View style={details ? styles.chatWide : styles.chat}>
-          <JobChat
-            agent={agent}
-            providerLabel={providerLabel(agent.provider) ?? agent.provider}
-            activity={agent.status === "running" ? t(jobActivityKey(items)) : null}
-            wide={details}
-            permissions={actions.jobState.state?.permissions ?? null}
-            onAlwaysAllow={actions.alwaysAllow}
-          />
+          <JobChatPane
+            serverId={agent.serverId}
+            workspaceId={workspaceId}
+            agentId={agent.id}
+            onOpenTab={onOpenTab}
+          >
+            <JobChat
+              agent={agent}
+              workspaceId={workspaceId}
+              providerLabel={providerLabel(agent.provider) ?? agent.provider}
+              activity={agent.status === "running" ? t(jobActivityKey(items)) : null}
+              wide={details}
+              permissions={actions.jobState.state?.permissions ?? null}
+              onAlwaysAllow={actions.alwaysAllow}
+            />
+          </JobChatPane>
         </View>
       )}
       {details ? (
@@ -674,6 +732,7 @@ export function JobScreen({ serverId, agentId }: { serverId: string; agentId: st
           view={view}
           tab={tab}
           onSelectTab={setTab}
+          onOpenTab={openChatTab}
         />
       </JobPaneProviders>
     </View>

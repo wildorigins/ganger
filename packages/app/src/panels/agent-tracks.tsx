@@ -36,11 +36,14 @@ export const AgentTracks = memo(function AgentTracks({
   workspaceId,
   agentId,
   parentAgentId,
+  opensInSheet = false,
 }: {
   serverId: string;
   workspaceId: string;
   agentId: string;
   parentAgentId: string | null;
+  /** The screen has no workspace tabs, so a subagent always opens in place of the list. */
+  opensInSheet?: boolean;
 }): ReactElement {
   const subagentRows = useSubagentsForParent({ serverId, parentAgentId: agentId });
   const tasks = useSessionStore((state): TodoEntry[] | undefined =>
@@ -107,7 +110,7 @@ export const AgentTracks = memo(function AgentTracks({
     },
     [openSubagentTarget],
   );
-  const sheetTabFor = useSubagentSheetTab(workspaceKey, tabId);
+  const sheetTabFor = useSubagentSheetTab(workspaceKey, tabId, opensInSheet);
   const handleOpenChanges = useCallback(() => {
     if (!workspaceKey) {
       return;

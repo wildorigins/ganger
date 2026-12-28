@@ -2604,6 +2604,7 @@ export const ar: TranslationResources = {
     dismiss: "رفض",
   },
   contextWindow: {
+    meter: "السياق {{percentage}}",
     noData: "لا توجد بيانات للسياق",
     accessibilityNoData: "نافذة السياق: لا توجد بيانات للسياق",
     title: "نافذة السياق",

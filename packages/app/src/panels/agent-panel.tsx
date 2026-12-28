@@ -23,11 +23,8 @@ import { useStoreWithEqualityFn } from "zustand/traditional";
 import { useAgentStreamTail } from "@/agent-stream/use-agent-stream-tail";
 import { AgentStreamView, type AgentStreamViewHandle } from "@/agent-stream/view";
 import { ArchivedAgentCallout } from "@/components/archived-agent-callout";
-import { ComposerDock } from "@/composer/dock";
-import { FileDropZone } from "@/components/file-drop/file-drop-zone";
 import { useRetainedPanelActive } from "@/components/retained-panel";
 import { RetainedChatContent } from "./retained-chat-content";
-import { Composer } from "@/composer";
 import { AgentCommandsProvider } from "@/agent-commands";
 import {
   useComposerEditingSession,
@@ -42,10 +39,8 @@ import { getActiveMessageSubmissions } from "@/composer/submission/model";
 import { RewindComposerRestoreProvider } from "@/components/rewind/composer-restore";
 import { useAgentDescriptor } from "@/agent-presentation";
 import { useToastHost, type ToastApi, type ToastState } from "@/components/toast-host";
-import type { WorkspaceComposerAttachment } from "@/attachments/types";
-import { useWorkspaceAttachmentScopeKey } from "@/attachments/workspace-attachments-store";
-import { COMPACT_CONTENT_WIDTH, useIsCompactFormFactor } from "@/constants/layout";
-import { isNative, isWeb } from "@/constants/platform";
+import { useIsCompactFormFactor } from "@/constants/layout";
+import { isWeb } from "@/constants/platform";
 import { useAgentAttentionClear } from "@/hooks/use-agent-attention-clear";
 import { useAgentInputDraft, type AgentInputDraft } from "@/composer/draft/input-draft";
 import {
@@ -57,7 +52,6 @@ import {
   type AgentScreenReadySyncState,
 } from "@/hooks/use-agent-screen-state-machine";
 import { useArchiveAgent } from "@/hooks/use-archive-agent";
-import { useContainerWidthBelow } from "@/hooks/use-container-width";
 import { reconcileMissingAgentStateWithPresentAgent } from "@/panels/agent-panel-load-state";
 import { TimelineSyncStatus } from "@/timeline/sync-status";
 import { usePaneContext, usePaneFocus } from "@/panels/pane-context";
@@ -80,11 +74,12 @@ import {
 } from "@/screens/agent/agent-ready-screen-bottom-anchor";
 import { WorkspaceDraftComposer } from "@/composer/draft/workspace-tab";
 import { type DraftConversation, useDraftTimeline } from "@/composer/draft/timeline";
+import { ActiveAgentComposer, ChatSurface } from "@/panels/active-agent-composer";
 import { AgentTracks } from "@/panels/agent-tracks";
-import { OverlayDismissalScope } from "@/components/ui/overlay-dismissal";
+import { resolveChatAgentFromSession } from "@/panels/resolve-chat-agent";
 import { ParentAgentCallout, useParentAgentId } from "@/subagents/parent";
 import { useCreateFlowStore } from "@/stores/create-flow-store";
-import { buildDraftStoreKey, generateDraftId } from "@/stores/draft-keys";
+import { buildDraftStoreKey } from "@/stores/draft-keys";
 import {
   selectAgentTimelineState,
   selectAgentTimelineTurnPresentation,
@@ -92,9 +87,7 @@ import {
   useSessionStore,
 } from "@/stores/session-store";
 import { useWorkspaceLayoutStore } from "@/stores/workspace-layout-store";
-import { buildWorkspaceTabPersistenceKey, type WorkspaceTabTarget } from "@/workspace-tabs/model";
-import { openWorkspaceChanges } from "@/workspace-tabs/open-supporting-view";
-import { useSettings } from "@/hooks/use-settings";
+import { type WorkspaceTabTarget } from "@/workspace-tabs/model";
 import type { Theme } from "@/styles/theme";
 import type { PendingPermission } from "@/types/shared";
 import type { StreamItem } from "@/types/stream";
@@ -103,7 +96,6 @@ import { getInitDeferred, getInitKey } from "@/utils/agent-initialization";
 import { derivePendingPermissionKey, normalizeAgentSnapshot } from "@/utils/agent-snapshots";
 import { applyLegacyDaemonWorkspaceOwnership } from "@/workspace/legacy-daemon-workspaces";
 import type { WorkspaceFileOpenRequest } from "@/workspace/file-open";
-import { buildDraftAgentSetup, type ClientSlashCommand } from "@/client-slash-commands";
 
 interface ChatAgentStateShape {
   serverId: string | null;
@@ -126,16 +118,6 @@ interface ChatAgentSelectedState extends ChatAgentStateShape {
   archivedAt: Date | null;
   requiresAttention: boolean;
   attentionReason: Agent["attentionReason"] | null;
-}
-
-function resolveChatAgentFromSession(
-  state: ReturnType<typeof useSessionStore.getState>,
-  serverId: string,
-  agentId: string | undefined,
-): Agent | null {
-  if (!agentId) return null;
-  const session = state.sessions[serverId];
-  return session?.agents?.get(agentId) ?? session?.agentDetails?.get(agentId) ?? null;
 }
 
 function readViewedTimelineError(input: {
@@ -1309,26 +1291,6 @@ function wrapAgentCommandProvider({
   );
 }
 
-function ChatSurface({
-  children,
-  disabled,
-  fullscreen,
-}: {
-  children: [ReactNode, ReactNode, ReactNode];
-  disabled: boolean;
-  fullscreen: boolean;
-}) {
-  // The tracks above the composer open their pages from outside it, so focusing the composer
-  // closes everything the chat opened.
-  return (
-    <OverlayDismissalScope>
-      <FileDropZone style={styles.container} disabled={disabled}>
-        <ComposerDock fullscreen={fullscreen}>{children}</ComposerDock>
-      </FileDropZone>
-    </OverlayDismissalScope>
-  );
-}
-
 function TimelineSyncErrorCallout({
   isRetrying,
   onRetry,
@@ -1585,136 +1547,6 @@ const AgentComposerSection = memo(function AgentComposerSection({
     />
   );
 });
-
-function ActiveAgentComposer({
-  agentId,
-  serverId,
-  isPaneFocused,
-  cwd,
-  isSubmitLoading,
-  agentInputDraft,
-  editingSession,
-  onAttentionInputFocus,
-  onAttentionPromptSend,
-  onComposerHeightChange,
-  onMessageSent,
-}: {
-  agentId: string;
-  serverId: string;
-  isPaneFocused: boolean;
-  cwd: string;
-  isSubmitLoading: boolean;
-  agentInputDraft: AgentInputDraft;
-  editingSession: ComposerEditingSession;
-  onAttentionInputFocus: () => void;
-  onAttentionPromptSend: () => void;
-  onComposerHeightChange: (height: number) => void;
-  onMessageSent: () => void;
-}) {
-  const isCompactFormFactor = useIsCompactFormFactor();
-  const { onLayout: onInputAreaLayout, isBelow: isCompactComposerLayout } = useContainerWidthBelow(
-    COMPACT_CONTENT_WIDTH,
-    { initialIsBelow: isCompactFormFactor },
-  );
-  const paneContext = usePaneContext();
-  const openInSidePane = useSettings((settings) => settings.openInSidePane);
-  const { workspaceId, tabId, retargetCurrentTab } = paneContext;
-  const { archiveAgent } = useArchiveAgent();
-  const closeWorkspaceTab = useWorkspaceLayoutStore((state) => state.closeTab);
-  const hideWorkspaceAgent = useWorkspaceLayoutStore((state) => state.hideAgent);
-  const unpinWorkspaceAgent = useWorkspaceLayoutStore((state) => state.unpinAgent);
-  const workspaceAttachmentScopeKey = useWorkspaceAttachmentScopeKey({
-    serverId,
-    cwd,
-    workspaceId,
-  });
-  const attachmentScopeKeys = useMemo(
-    () => [workspaceAttachmentScopeKey],
-    [workspaceAttachmentScopeKey],
-  );
-  const handleOpenWorkspaceAttachment = useCallback(
-    (attachment: WorkspaceComposerAttachment) => {
-      if (attachment.kind !== "review") {
-        return;
-      }
-      openWorkspaceChanges({
-        isCompact: isCompactFormFactor,
-        workspaceKey: buildWorkspaceTabPersistenceKey({ serverId, workspaceId }),
-        preferences: openInSidePane,
-      });
-    },
-    [isCompactFormFactor, openInSidePane, serverId, workspaceId],
-  );
-
-  const handleClientSlashCommand = useCallback(
-    async (command: ClientSlashCommand) => {
-      const agent = resolveChatAgentFromSession(useSessionStore.getState(), serverId, agentId);
-      if (!agent) {
-        throw new Error("Agent not found");
-      }
-
-      const workspaceKey = buildWorkspaceTabPersistenceKey({ serverId, workspaceId });
-      if (workspaceKey) {
-        unpinWorkspaceAgent(workspaceKey, agentId);
-        hideWorkspaceAgent(workspaceKey, agentId);
-      }
-
-      if (command.kind === "replace-agent-with-draft") {
-        retargetCurrentTab({
-          kind: "draft",
-          draftId: generateDraftId(),
-          setup: buildDraftAgentSetup(agent),
-        });
-      } else if (workspaceKey) {
-        closeWorkspaceTab(workspaceKey, tabId);
-      }
-
-      await archiveAgent({ serverId, agentId });
-    },
-    [
-      agentId,
-      archiveAgent,
-      closeWorkspaceTab,
-      hideWorkspaceAgent,
-      retargetCurrentTab,
-      serverId,
-      tabId,
-      unpinWorkspaceAgent,
-      workspaceId,
-    ],
-  );
-
-  return (
-    <View style={animatedStaticStyles.inputAreaWrapper} onLayout={onInputAreaLayout}>
-      <Composer
-        agentId={agentId}
-        serverId={serverId}
-        workspaceId={workspaceId}
-        blurOnSubmit={isNative}
-        isPaneFocused={isPaneFocused}
-        textSource={agentInputDraft.textSource}
-        onChangeText={agentInputDraft.editText}
-        textReplacement={agentInputDraft.textReplacement}
-        attachments={agentInputDraft.attachments}
-        attachmentScopeKeys={attachmentScopeKeys}
-        onOpenWorkspaceAttachment={handleOpenWorkspaceAttachment}
-        onChangeAttachments={agentInputDraft.setAttachments}
-        cwd={cwd}
-        clearDraft={agentInputDraft.clear}
-        editingSession={editingSession}
-        autoFocus
-        autoFocusKey={String(agentInputDraft.attachmentFocusRequestId)}
-        isSubmitLoading={isSubmitLoading}
-        onAttentionInputFocus={onAttentionInputFocus}
-        onAttentionPromptSend={onAttentionPromptSend}
-        onComposerHeightChange={onComposerHeightChange}
-        onMessageSent={onMessageSent}
-        onClientSlashCommand={handleClientSlashCommand}
-        isCompactLayout={isCompactComposerLayout}
-      />
-    </View>
-  );
-}
 
 function AgentSessionUnavailableState({
   serverLabel,

@@ -13,7 +13,7 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { useShallow } from "zustand/shallow";
 import { Settings2 } from "lucide-react-native";
 import { readSelectOption, type ComposerOptionControls } from "@/agent-controls/option-controls";
-import { formatThinkingOptionLabel } from "@/agent-controls/labels";
+import { formatAgentModeLabel, formatThinkingOptionLabel } from "@/agent-controls/labels";
 import { CombinedModelSelector } from "@/components/combined-model-selector";
 import {
   buildProviderSelectorProviders,
@@ -46,6 +46,7 @@ import {
   resolveAgentModelSelection,
   resolveProviderSnapshotEntry,
 } from "@/composer/agent-controls/utils";
+import { everydayAgentModes } from "@/composer/agent-controls/mode";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import {
   controlSizingForLayout,
@@ -457,7 +458,7 @@ function ControlledAgentControls({
   const [openSelector, setOpenSelector] = useState<string | null>(null);
   // A compact composer always folds its controls into the model sheet; the width budget only
   // decides whether the model keeps its label.
-  const minimumDensity: ComposerControlDensity = isCompact ? "compact" : "full";
+  const minimumDensity: ComposerControlDensity = isCompact ? "compact" : "wide";
   const initialDensity = minimumDensity;
   const [density, setDensity] = useState<ComposerControlDensity>(initialDensity);
   const densityRef = useRef<ComposerControlDensity>(initialDensity);
@@ -506,6 +507,11 @@ function ControlledAgentControls({
       hasModel: canSelectModel,
       hasThinking: canSelectThinking,
       hasMode: modeControl !== null && modeControl !== undefined,
+      modeLabels: modeControl
+        ? everydayAgentModes(modeControl.modeOptions, modeControl.selectedModeId).map(
+            formatAgentModeLabel,
+          )
+        : [],
       features: featureControls,
       pluginItemsWidth,
       fontScale,
@@ -795,8 +801,17 @@ function DesktopAgentControlsContent(props: DesktopAgentControlsContentProps) {
   );
   const handleOpenFeatures = useCallback(() => handleOpenSheet("features"), [handleOpenSheet]);
   const hasFeatures = featureItems.length > 0 || hasPluginItems;
+  const modes = modeControl ? (
+    <AgentModeControl {...modeControl} onClose={onDropdownClose} />
+  ) : null;
   return (
     <>
+      {presentation.showModeSegments ? (
+        <>
+          {modes}
+          <View style={styles.spacer} />
+        </>
+      ) : null}
       {canSelectModel ? (
         <Tooltip delayDuration={0} enabledOnDesktop enabledOnMobile={false}>
           <TooltipTrigger asChild triggerRefProp="ref">
@@ -838,7 +853,7 @@ function DesktopAgentControlsContent(props: DesktopAgentControlsContentProps) {
         onOpenIdChange={handleToolbarOpenChange}
       />
 
-      {modeControl ? <AgentModeControl {...modeControl} onClose={onDropdownClose} /> : null}
+      {presentation.showModeSegments ? null : modes}
 
       {presentation.aggregateFeatures && hasFeatures ? (
         <>
@@ -1465,6 +1480,9 @@ const styles = StyleSheet.create((theme) => ({
     gap: TOOLBAR_CONTROL_GAP,
     // Clips pickers that run out of room.
     overflow: "hidden",
+  },
+  spacer: {
+    flex: 1,
   },
   modelControl: {
     minWidth: 0,

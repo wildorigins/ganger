@@ -66,6 +66,24 @@ describe("resolveNextAgentModeId", () => {
     );
   });
 
+  it("never moves into a mode that skips every question, but can leave one", () => {
+    const modes = [...MODES, { id: "bypass", label: "Bypass", colorTier: "dangerous" }];
+    expect(resolveNextAgentModeId({ modeOptions: modes, selectedMode: "full-access" })).toBe(
+      "plan",
+    );
+    expect(resolveNextAgentModeId({ modeOptions: modes, selectedMode: "bypass" })).toBe("plan");
+  });
+
+  it("steps over a mode the host turned down", () => {
+    expect(
+      resolveNextAgentModeId({
+        modeOptions: MODES,
+        selectedMode: "build",
+        refusedModeIds: new Set(["full-access"]),
+      }),
+    ).toBe("plan");
+  });
+
   it("returns null when there are fewer than two modes", () => {
     expect(resolveNextAgentModeId({ modeOptions: [], selectedMode: "" })).toBeNull();
     expect(resolveNextAgentModeId({ modeOptions: [PLAN_MODE], selectedMode: "plan" })).toBeNull();

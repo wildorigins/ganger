@@ -2619,6 +2619,7 @@ export const ko: TranslationResources = {
     dismiss: "닫기",
   },
   contextWindow: {
+    meter: "컨텍스트 {{percentage}}",
     noData: "컨텍스트 데이터 없음",
     accessibilityNoData: "컨텍스트 창: 컨텍스트 데이터 없음",
     title: "컨텍스트 윈도우",

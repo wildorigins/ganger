@@ -11,7 +11,13 @@ const TOUCH = composerToolbarGeometry("touch");
 
 describe("composer control layout", () => {
   it("removes labels, then folds controls, then drops the model label as the toolbar narrows", () => {
+    expect(resolveComposerControlPresentation("wide")).toMatchObject({
+      showModeSegments: true,
+      showThinkingLabel: true,
+      foldControls: false,
+    });
     expect(resolveComposerControlPresentation("full")).toEqual({
+      showModeSegments: false,
       showCarets: true,
       showThinkingLabel: true,
       showModeLabel: true,
@@ -39,6 +45,28 @@ describe("composer control layout", () => {
       foldControls: true,
       showModelLabel: false,
     });
+  });
+
+  it("draws the modes side by side only where every one of them fits", () => {
+    const controls = {
+      hasModel: true,
+      hasThinking: true,
+      hasMode: true,
+      modeLabels: ["Ask first", "Accept edits", "Plan", "Auto"],
+      features: [],
+      pluginItemsWidth: 0,
+      fontScale: 1,
+    };
+    const densityAt = (availableWidth: number, modeLabels = controls.modeLabels) =>
+      resolveComposerControlDensity({
+        availableWidth,
+        currentDensity: "wide",
+        geometry: POINTER,
+        controls: { ...controls, modeLabels },
+      });
+    expect(densityAt(900)).toBe("wide");
+    expect(densityAt(480)).toBe("full");
+    expect(densityAt(900, [])).toBe("full");
   });
 
   it("uses local available width and hysteresis to avoid density churn", () => {

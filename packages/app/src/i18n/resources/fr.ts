@@ -2661,6 +2661,7 @@ export const fr: TranslationResources = {
     dismiss: "Ignorer",
   },
   contextWindow: {
+    meter: "Contexte {{percentage}}",
     noData: "Aucune donnée de contexte",
     accessibilityNoData: "Fenêtre de contexte : aucune donnée de contexte",
     title: "Fenêtre de contexte",
