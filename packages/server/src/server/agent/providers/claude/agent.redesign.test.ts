@@ -186,7 +186,7 @@ test("exposes and applies auto permission mode", async () => {
       expect.arrayContaining([
         {
           id: "auto",
-          label: "Auto mode",
+          label: "Auto",
           description: "Uses a model classifier to review permission prompts automatically",
         },
       ]),

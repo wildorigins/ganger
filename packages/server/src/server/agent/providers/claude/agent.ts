@@ -392,23 +392,23 @@ const CLAUDE_CAPABILITIES: AgentCapabilityFlags = {
 
 const DEFAULT_MODES: AgentMode[] = [
   {
-    id: "plan",
-    label: "Plan Mode",
-    description: "Analyze the codebase without executing tools or edits",
-  },
-  {
     id: "default",
-    label: "Always Ask",
+    label: "Ask first",
     description: "Prompts for permission the first time a tool is used",
   },
   {
     id: "acceptEdits",
-    label: "Accept File Edits",
+    label: "Accept edits",
     description: "Automatically approves edit-focused tools without prompting",
   },
   {
+    id: "plan",
+    label: "Plan",
+    description: "Analyze the codebase without executing tools or edits",
+  },
+  {
     id: "auto",
-    label: "Auto mode",
+    label: "Auto",
     description: "Uses a model classifier to review permission prompts automatically",
   },
   {

@@ -37,29 +37,29 @@ export interface AgentProviderDefinition {
 
 const CLAUDE_MODES: AgentProviderModeDefinition[] = [
   {
-    id: "plan",
-    label: "Plan Mode",
-    description: "Analyze the codebase without executing tools or edits",
-    icon: "ShieldEllipsis",
-    colorTier: "planning",
-  },
-  {
     id: "default",
-    label: "Always Ask",
+    label: "Ask first",
     description: "Prompts for permission the first time a tool is used",
     icon: "Shield",
     colorTier: "safe",
   },
   {
     id: "acceptEdits",
-    label: "Accept File Edits",
+    label: "Accept edits",
     description: "Automatically approves edit-focused tools without prompting",
     icon: "ShieldPlus",
     colorTier: "moderate",
   },
   {
+    id: "plan",
+    label: "Plan",
+    description: "Analyze the codebase without executing tools or edits",
+    icon: "ShieldEllipsis",
+    colorTier: "planning",
+  },
+  {
     id: "auto",
-    label: "Auto mode",
+    label: "Auto",
     description: "Uses a model classifier to review permission prompts automatically",
     icon: "ShieldCheck",
     colorTier: "moderate",

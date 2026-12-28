@@ -46,7 +46,7 @@ async function createPlanApproval(mode: PermissionMode) {
 }
 
 test.each([
-  ["auto", "Implement with Auto mode"],
+  ["auto", "Implement with Auto"],
   ["bypassPermissions", "Implement with Bypass"],
 ] as const)("plan approval offers an explicit return to %s", async (mode, label) => {
   const plan = await createPlanApproval(mode);
