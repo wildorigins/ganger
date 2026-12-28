@@ -95,7 +95,13 @@ Press **Ctrl K** to find any job, plan a goal, start from a template, answer a w
 
 The header shows how much of your plan's limit you've used for the agents installed on your PC, with a breakdown in a popover. The figures come from each agent's own service, at addresses on your network list. An expired sign-in renews itself, and Ganger asks you to sign in only if that fails.
 
-### Light and dark
+### Three looks, light and dark
+
+**Wild** is the look in most of these pictures. **Terminal** is monospaced with square corners, one line per tool and a status line, like Claude Code in a terminal, except that links, images, approvals and diffs still work. It comes in Wild night, Phosphor and Paper. **Chat** is one calm column for long conversations.
+
+Press **Ctrl Shift L** to move to the next look. You keep your place and anything you were typing. You can also give a single tab its own look.
+
+<img src="docs/assets/terminal.webp" alt="A chat in the Terminal look" width="100%">
 
 Ganger follows the Wild OS theme, in light or dark, or you can pick one under Appearance and keys.
 
@@ -112,7 +118,7 @@ Settings has its own navigation and covers seven areas.
 | **MCP servers**            | Ganger's own MCP server (how the planner hands out work) and the servers you add. Online servers are added to the network list automatically.                                                                                                                        |
 | **Permissions and limits** | The defaults new jobs start with: permission levels, time and token limits, agents running at once, the pause level and the fallback agent.                                                                                                                          |
 | **Notifications**          | What jobs tell you about, and quiet hours.                                                                                                                                                                                                                           |
-| **Appearance and keys**    | Theme, board density, code font size and Ganger's own shortcuts.                                                                                                                                                                                                     |
+| **Appearance and keys**    | The look, Terminal colours and font, theme, text size and shortcuts.                                                                                                                                                                                                 |
 | **Storage**                | What Ganger keeps on disk, and clean-up. Clean-up only ever deletes Ganger's own job folders.                                                                                                                                                                        |
 
 <table>
