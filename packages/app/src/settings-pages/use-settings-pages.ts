@@ -101,6 +101,10 @@ export function applyPatch(
         }
       : current.jobDefaults,
     mcpServers: patch.mcpServers ?? current.mcpServers,
+    claudeMcp:
+      patch.claudeMcp && current.claudeMcp
+        ? { ...current.claudeMcp, ...patch.claudeMcp }
+        : current.claudeMcp,
     cleanup: patch.cleanup ? { ...current.cleanup, ...patch.cleanup } : current.cleanup,
   };
 }

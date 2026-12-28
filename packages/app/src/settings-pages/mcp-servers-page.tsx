@@ -2,27 +2,26 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
-import { Cpu, Globe, Plus, Shield } from "lucide-react-native";
-import type { McpServerRole, UserMcpServer } from "@ganger/protocol/settings-pages";
+import { Plus, Shield } from "lucide-react-native";
+import type { ClaudeMcpSettings } from "@ganger/protocol/claude-mcp";
+import type { UserMcpServer } from "@ganger/protocol/settings-pages";
 import { Switch } from "@/components/ui/switch";
-import { PressHighlight } from "@/components/ui/press-highlight";
-import { LetterTile, PageHeading } from "@/connections/page-parts";
+import { PageHeading, SettingRow } from "@/connections/page-parts";
 import { useEgress } from "@/network/use-egress";
-import { useIsCompactFormFactor } from "@/constants/layout";
-import { WEIGHT_MEDIUM, WEIGHT_SEMIBOLD } from "@/shell/frame-type";
+import { WEIGHT_SEMIBOLD } from "@/shell/frame-type";
+import { ClaudeMcpSection } from "./claude-mcp-section";
 import { McpServerDialog } from "./mcp-server-dialog";
 import { ROLE_LABELS } from "./mcp-server-draft";
+import { McpServerRow } from "./mcp-server-row";
 import { useSettingsPages, type SettingsPagesControls } from "./use-settings-pages";
 
-const ThemedCpu = withUnistyles(Cpu, (theme) => ({ color: theme.colors.foregroundSecondary }));
-const ThemedGlobe = withUnistyles(Globe, (theme) => ({ color: theme.colors.foregroundSecondary }));
 const ThemedShield = withUnistyles(Shield, (theme) => ({
   color: theme.colors.foregroundSecondary,
 }));
 
 type DialogTarget = { mode: "add" } | { mode: "edit"; name: string };
 
-/** Settings > MCP servers, board 19.18. */
+/** Settings > MCP servers, board 19.31. */
 export function McpServersPage({ serverId }: { serverId: string }) {
   const { t } = useTranslation();
   const controls = useSettingsPages(serverId);
@@ -35,12 +34,14 @@ export function McpServersPage({ serverId }: { serverId: string }) {
       icon: Plus,
       onPress: () => setDialog({ mode: "add" }),
       disabled: !controls.settings,
+      quiet: true,
       testID: "mcp-add",
     }),
     [controls.settings, t],
   );
   const closeDialog = useCallback(() => setDialog(null), []);
   const servers = controls.settings?.mcpServers ?? null;
+  const claudeMcp = controls.settings?.claudeMcp;
   const editing =
     dialog?.mode === "edit"
       ? (servers?.find((server) => server.name === dialog.name) ?? null)
@@ -53,40 +54,22 @@ export function McpServersPage({ serverId }: { serverId: string }) {
         subtitle={t("shell.pages.mcpServersSubtitle")}
         action={addAction}
       />
-      <SectionHeading
-        title={t("settingsPages.mcp.builtIn")}
-        subtitle={t("settingsPages.mcp.builtInHint")}
-      />
-      <View style={styles.list}>
-        <ServerRowFrame
-          first
-          letter="G"
-          title={t("settingsPages.mcp.ganger")}
-          subtitle={t("settingsPages.mcp.gangerHint")}
-          online={false}
-          roles={BUILT_IN_ROLES}
-          testID="mcp-builtin-ganger"
-        >
-          <Switch
-            value
-            disabled
-            accessibilityLabel={t("settingsPages.mcp.ganger")}
-            style={styles.alwaysOn}
-          />
-        </ServerRowFrame>
-      </View>
-      <SectionHeading
-        title={t("settingsPages.mcp.yours")}
-        subtitle={t("settingsPages.mcp.yoursHint")}
-      />
       {servers === null ? (
         <Text style={styles.empty}>{controls.loadError ?? t("settingsPages.loading")}</Text>
-      ) : (
-        <View style={styles.list}>
-          {servers.length === 0 ? (
-            <Text style={styles.empty}>{t("settingsPages.mcp.none")}</Text>
-          ) : (
-            servers.map((server, index) => (
+      ) : null}
+      {claudeMcp ? <ClaudeMcpSettingsCard settings={claudeMcp} controls={controls} /> : null}
+      {controls.saveError ? <Text style={styles.error}>{controls.saveError}</Text> : null}
+      {claudeMcp?.useClaudeServers ? <ClaudeMcpSection serverId={serverId} /> : null}
+      {servers && servers.length > 0 ? (
+        <>
+          <View style={styles.sectionHeading}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              {t("settingsPages.mcp.yours")}
+            </Text>
+            <Text style={styles.sectionSubtitle}>{t("settingsPages.mcp.yoursHint")}</Text>
+          </View>
+          <View style={styles.list}>
+            {servers.map((server, index) => (
               <UserServerRow
                 key={server.name}
                 server={server}
@@ -95,16 +78,33 @@ export function McpServersPage({ serverId }: { serverId: string }) {
                 controls={controls}
                 onEdit={setDialog}
               />
-            ))
-          )}
-        </View>
-      )}
-      {controls.saveError ? <Text style={styles.error}>{controls.saveError}</Text> : null}
-      <View style={styles.note}>
-        <ThemedShield size={17} strokeWidth={2} />
-        <Text style={styles.noteText}>
-          {sandboxed ? t("settingsPages.mcp.note") : t("settingsPages.mcp.noteUnsandboxed")}
-        </Text>
+            ))}
+          </View>
+          <View style={styles.note}>
+            <ThemedShield size={17} strokeWidth={2} />
+            <Text style={styles.noteText}>
+              {sandboxed ? t("settingsPages.mcp.note") : t("settingsPages.mcp.noteUnsandboxed")}
+            </Text>
+          </View>
+        </>
+      ) : null}
+      <View style={styles.list}>
+        <McpServerRow
+          first
+          title={t("settingsPages.mcp.ganger")}
+          subtitle={t("settingsPages.mcp.gangerHint")}
+          origin={t("settingsPages.mcp.builtIn")}
+          tone="success"
+          status={t("settingsPages.mcp.plannerOnly")}
+          testID="mcp-builtin-ganger"
+        >
+          <Switch
+            value
+            disabled
+            accessibilityLabel={t("settingsPages.mcp.ganger")}
+            style={styles.alwaysOn}
+          />
+        </McpServerRow>
       </View>
       {dialog && servers ? (
         <McpServerDialog
@@ -118,15 +118,51 @@ export function McpServersPage({ serverId }: { serverId: string }) {
   );
 }
 
-const BUILT_IN_ROLES: McpServerRole[] = ["planner"];
-
-function SectionHeading({ title, subtitle }: { title: string; subtitle: string }) {
+function ClaudeMcpSettingsCard({
+  settings,
+  controls,
+}: {
+  settings: ClaudeMcpSettings;
+  controls: SettingsPagesControls;
+}) {
+  const { t } = useTranslation();
+  const { save, saving } = controls;
+  const setUse = useCallback(
+    (useClaudeServers: boolean) => void save({ claudeMcp: { useClaudeServers } }),
+    [save],
+  );
+  const setShare = useCallback(
+    (shareOwnServers: boolean) => void save({ claudeMcp: { shareOwnServers } }),
+    [save],
+  );
   return (
-    <View style={styles.sectionHeading}>
-      <Text style={styles.sectionTitle} accessibilityRole="header">
-        {title}
-      </Text>
-      <Text style={styles.sectionSubtitle}>{subtitle}</Text>
+    <View style={styles.list}>
+      <SettingRow
+        first
+        label={t("settingsPages.mcp.claude.use")}
+        hint={t("settingsPages.mcp.claude.useHint")}
+      >
+        <Switch
+          value={settings.useClaudeServers}
+          onValueChange={setUse}
+          disabled={saving}
+          accessibilityLabel={t("settingsPages.mcp.claude.use")}
+          testID="claude-mcp-use"
+        />
+      </SettingRow>
+      <SettingRow
+        first={false}
+        label={t("settingsPages.mcp.claude.share")}
+        hint={t("settingsPages.mcp.claude.shareHint")}
+      >
+        <Switch
+          value={settings.shareOwnServers}
+          onValueChange={setShare}
+          disabled={saving}
+          accessibilityLabel={t("settingsPages.mcp.claude.share")}
+          testID="claude-mcp-share"
+        />
+      </SettingRow>
     </View>
   );
 }
@@ -172,15 +208,17 @@ function UserServerRow({
     () => onEdit({ mode: "edit", name: server.name }),
     [onEdit, server.name],
   );
+  const online = server.transport.type !== "stdio";
   return (
-    <ServerRowFrame
+    <McpServerRow
       first={first}
-      letter={server.name.charAt(0).toUpperCase()}
       title={server.name}
       subtitle={serverSubtitle(server)}
-      online={server.transport.type !== "stdio"}
-      roles={server.roles}
+      origin={t(online ? "settingsPages.mcp.online" : "settingsPages.mcp.onThisPc")}
+      tone={server.enabled ? "success" : "muted"}
+      status={server.roles.map((role) => t(ROLE_LABELS[role])).join(", ")}
       onPress={handleEdit}
+      pressLabel={t("settingsPages.mcp.edit", { name: server.name })}
       testID={`mcp-server-${server.name}`}
     >
       <Switch
@@ -190,82 +228,7 @@ function UserServerRow({
         accessibilityLabel={t("settingsPages.mcp.toggle", { name: server.name })}
         testID={`mcp-server-${server.name}-switch`}
       />
-    </ServerRowFrame>
-  );
-}
-
-function ServerRowFrame({
-  first,
-  letter,
-  title,
-  subtitle,
-  online,
-  roles,
-  onPress,
-  children,
-  testID,
-}: {
-  first: boolean;
-  letter: string;
-  title: string;
-  subtitle: string;
-  online: boolean;
-  roles: McpServerRole[];
-  onPress?: () => void;
-  children: React.ReactNode;
-  testID?: string;
-}) {
-  const { t } = useTranslation();
-  const rowStyle = useCallback(
-    ({ hovered }: { hovered?: boolean }) => [
-      styles.row,
-      first ? null : styles.rowDivider,
-      hovered && onPress ? styles.rowHovered : null,
-    ],
-    [first, onPress],
-  );
-  const Where = online ? ThemedGlobe : ThemedCpu;
-  // A phone has no room for where the server runs and who gets it; the dialog shows both.
-  const isCompact = useIsCompactFormFactor();
-  return (
-    <PressHighlight
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={onPress ? t("settingsPages.mcp.edit", { name: title }) : undefined}
-      style={rowStyle}
-      testID={testID}
-    >
-      <LetterTile letter={letter} />
-      <View style={styles.rowText}>
-        <Text style={styles.rowTitle} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text style={styles.rowSubtitle} numberOfLines={1}>
-          {subtitle}
-        </Text>
-      </View>
-      {isCompact ? null : (
-        <>
-          <View style={styles.where}>
-            <Where size={14} strokeWidth={2} />
-            <Text style={styles.whereLabel} numberOfLines={1}>
-              {online ? t("settingsPages.mcp.online") : t("settingsPages.mcp.onThisPc")}
-            </Text>
-          </View>
-          <View style={styles.roles}>
-            {roles.map((role) => (
-              <View key={role} style={styles.chip}>
-                <Text style={styles.chipLabel} numberOfLines={1}>
-                  {t(ROLE_LABELS[role])}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </>
-      )}
-      {children}
-    </PressHighlight>
+    </McpServerRow>
   );
 }
 
@@ -295,60 +258,6 @@ const styles = StyleSheet.create((theme) => ({
     borderWidth: 1,
     borderColor: theme.colors.border,
     overflow: "hidden",
-  },
-  row: {
-    height: 60,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-  },
-  rowDivider: {
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-  },
-  rowHovered: {
-    backgroundColor: theme.colors.surfaceCardHover,
-  },
-  rowText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 3,
-  },
-  rowTitle: {
-    color: theme.colors.foreground,
-    fontSize: 14,
-    fontWeight: WEIGHT_MEDIUM,
-  },
-  rowSubtitle: {
-    color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
-  },
-  where: {
-    width: 120,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  whereLabel: {
-    color: theme.colors.foregroundSecondary,
-    fontSize: 12.5,
-  },
-  roles: {
-    width: 230,
-    flexDirection: "row",
-    gap: 6,
-  },
-  chip: {
-    height: 22,
-    paddingHorizontal: 8,
-    borderRadius: 6,
-    backgroundColor: theme.colors.border,
-    justifyContent: "center",
-  },
-  chipLabel: {
-    color: theme.colors.foregroundSecondary,
-    fontSize: 11.5,
   },
   empty: {
     color: theme.colors.foregroundSecondary,

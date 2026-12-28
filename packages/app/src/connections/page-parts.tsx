@@ -28,7 +28,11 @@ export interface RowAction {
   disabled?: boolean;
 }
 
-export type HeadingAction = RowAction & { icon?: IconComponent };
+export type HeadingAction = RowAction & {
+  icon?: IconComponent;
+  /** Outlined instead of filled, for a page whose main thing is not its button. */
+  quiet?: boolean;
+};
 
 /** The title block at the top of a Ganger page such as Connections or Network. */
 export function PageHeading({
@@ -52,7 +56,8 @@ export function PageHeading({
         )}
         <Text style={styles.pageSubtitle}>{subtitle}</Text>
       </View>
-      {action ? <AccentButton {...action} /> : null}
+      {action?.quiet ? <PillButton {...action} /> : null}
+      {action && !action.quiet ? <AccentButton {...action} /> : null}
     </View>
   );
 }

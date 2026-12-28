@@ -257,13 +257,11 @@ export const fr: TranslationResources = {
     mcp: {
       add: "Ajouter un serveur",
       builtIn: "Intégré",
-      builtInHint: "Seul le planificateur peut lancer d'autres tâches.",
       ganger: "Ganger",
       gangerHint:
         "Lancer, écrire et arrêter d'autres tâches. C'est ainsi que le planificateur répartit le travail.",
-      yours: "Les vôtres",
+      yours: "Ajoutés dans Ganger",
       yoursHint: "Activez chaque serveur et choisissez quels rôles le voient.",
-      none: "Aucun serveur pour l'instant. Ajoutez-en un pour les outils dont vos agents ont besoin.",
       onThisPc: "Sur ce PC",
       online: "En ligne",
       toggle: "Activer ou désactiver {{name}}",
@@ -275,6 +273,53 @@ export const fr: TranslationResources = {
         planner: "Planificateur",
         workers: "Exécutants",
         reviewer: "Relecteur",
+      },
+      plannerOnly: "Planificateur seulement",
+      claude: {
+        use: "Utiliser les serveurs MCP que Claude Code a déjà",
+        useHint:
+          "Vos connecteurs claude.ai, vos propres serveurs et plugins, lus directement dans Claude Code. Modifiez-les là-bas, ou avec /mcp dans un terminal.",
+        share: "Donner aussi vos propres serveurs aux autres agents",
+        shareHint:
+          "Codex, OpenCode et les autres reçoivent les serveurs que vous avez ajoutés à Claude Code. Les connecteurs claude.ai restent dans Claude Code.",
+        title: "De Claude Code",
+        count_one: "{{count}} serveur.",
+        count_other: "{{count}} serveurs.",
+        hint: "Les vôtres s'ajoutent d'eux-mêmes à la liste Réseau. Ceux d'un projet vous demandent d'abord.",
+        project: "Projet",
+        refresh: "Actualiser",
+        refreshing: "Actualisation...",
+        asking: "Interrogation de Claude Code...",
+        none: "Claude Code n'a pas encore de serveur MCP ici.",
+        signedOut:
+          "Claude Code n'est pas connecté à votre compte, donc vos connecteurs claude.ai ne se chargent pas. Connectez-vous depuis Connexions.",
+        connectorsOff:
+          "Vos connecteurs claude.ai ne se chargent pas, car Claude Code utilise {{name}} au lieu de votre abonnement claude.ai. Retirez-le pour les retrouver.",
+        connector: "connecteur claude.ai",
+        fromPlugin: "plugin {{name}}",
+        fromProject: "de .mcp.json dans {{name}}",
+        tools_one: "{{count}} outil",
+        tools_other: "{{count}} outils",
+        allow: "Autoriser",
+        open: "Ouvrir",
+        signIn: "Se connecter",
+        origin: {
+          claudeAi: "claude.ai",
+          own: "Votre Claude Code",
+          project: "Ce projet",
+        },
+        status: {
+          connected: "Connecté",
+          running: "Tourne dans le dossier de la tâche",
+          connecting: "Démarrage",
+          failed: "N'a pas démarré",
+          signInClaude: "Connectez-vous sur claude.ai",
+          signIn: "Demande votre connexion",
+          waiting: "En attente de votre navigateur",
+          newAddress: "Nouvelle adresse, votre accord est requis",
+          addressOff: "Adresse désactivée dans Réseau",
+          off: "Désactivé",
+        },
       },
       dialog: {
         title: "Ajouter un serveur",
@@ -516,7 +561,8 @@ export const fr: TranslationResources = {
     pages: {
       jobs: "Tâches",
       templates: "Modèles",
-      mcpServersSubtitle: "Des outils en plus pour les agents, et les rôles qui y ont droit.",
+      mcpServersSubtitle:
+        "Les outils que les agents peuvent utiliser. Ceux de Claude Code arrivent tels quels.",
       permissionsSubtitle: "Des garde-fous pour laisser tourner les agents.",
       notificationsSubtitle: "Ce que Ganger vous signale, et quand il se tait.",
       appearanceSubtitle: "L'apparence de Ganger et la façon de le piloter.",

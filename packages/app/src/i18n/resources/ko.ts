@@ -254,13 +254,11 @@ export const ko: TranslationResources = {
     mcp: {
       add: "서버 추가",
       builtIn: "기본 제공",
-      builtInHint: "다른 작업은 플래너만 시작할 수 있습니다.",
       ganger: "Ganger",
       gangerHint:
         "다른 작업을 시작하고, 메시지를 보내고, 멈춥니다. 플래너는 이것으로 일을 나눠 줍니다.",
-      yours: "내 서버",
+      yours: "Ganger에서 추가함",
       yoursHint: "서버마다 켜고, 어떤 역할이 볼지 고르세요.",
-      none: "아직 서버가 없습니다. 에이전트에 필요한 도구를 위해 하나 추가하세요.",
       onThisPc: "이 PC",
       online: "온라인",
       toggle: "{{name}} 켜기 또는 끄기",
@@ -272,6 +270,53 @@ export const ko: TranslationResources = {
         planner: "플래너",
         workers: "작업자",
         reviewer: "검토자",
+      },
+      plannerOnly: "플래너만",
+      claude: {
+        use: "Claude Code에 이미 있는 MCP 서버 사용",
+        useHint:
+          "claude.ai 커넥터, 내 서버와 플러그인을 Claude Code에서 바로 읽어 옵니다. 변경은 Claude Code나 터미널의 /mcp에서 하세요.",
+        share: "내 서버를 다른 에이전트에도 제공",
+        shareHint:
+          "Codex, OpenCode 등도 내가 Claude Code에 직접 추가한 서버를 받습니다. claude.ai 커넥터는 Claude Code에만 남습니다.",
+        title: "Claude Code에서",
+        count_one: "서버 {{count}}개.",
+        count_other: "서버 {{count}}개.",
+        hint: "내 서버는 네트워크 목록에 자동으로 들어갑니다. 프로젝트의 서버는 먼저 물어봅니다.",
+        project: "프로젝트",
+        refresh: "새로 고침",
+        refreshing: "새로 고치는 중...",
+        asking: "Claude Code에 확인하는 중...",
+        none: "여기에는 아직 Claude Code의 MCP 서버가 없습니다.",
+        signedOut:
+          "Claude Code에 로그인되어 있지 않아 claude.ai 커넥터가 로드되지 않습니다. 연결에서 로그인하세요.",
+        connectorsOff:
+          "Claude Code가 claude.ai 요금제 대신 {{name}}(으)로 로그인해서 claude.ai 커넥터가 로드되지 않습니다. 제거하면 다시 나타납니다.",
+        connector: "claude.ai 커넥터",
+        fromPlugin: "{{name}} 플러그인",
+        fromProject: "{{name}}의 .mcp.json에서",
+        tools_one: "도구 {{count}}개",
+        tools_other: "도구 {{count}}개",
+        allow: "허용",
+        open: "열기",
+        signIn: "로그인",
+        origin: {
+          claudeAi: "claude.ai",
+          own: "내 Claude Code",
+          project: "이 프로젝트",
+        },
+        status: {
+          connected: "연결됨",
+          running: "작업 폴더에서 실행 중",
+          connecting: "시작하는 중",
+          failed: "시작하지 못함",
+          signInClaude: "claude.ai에서 로그인하세요",
+          signIn: "로그인이 필요합니다",
+          waiting: "브라우저를 기다리는 중",
+          newAddress: "새 주소, 승인이 필요합니다",
+          addressOff: "네트워크에서 주소가 꺼져 있음",
+          off: "꺼짐",
+        },
       },
       dialog: {
         title: "서버 추가",
@@ -510,7 +555,8 @@ export const ko: TranslationResources = {
     pages: {
       jobs: "작업",
       templates: "템플릿",
-      mcpServersSubtitle: "에이전트가 쓸 수 있는 추가 도구와, 그 도구를 받는 역할.",
+      mcpServersSubtitle:
+        "에이전트가 쓸 수 있는 도구입니다. Claude Code의 도구는 그대로 들어옵니다.",
       permissionsSubtitle: "에이전트를 계속 돌려 둘 때의 안전장치.",
       notificationsSubtitle: "Ganger가 알려 주는 것과 조용히 있는 때.",
       appearanceSubtitle: "Ganger의 모양과 다루는 방법.",
