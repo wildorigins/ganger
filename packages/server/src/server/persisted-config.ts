@@ -28,6 +28,7 @@ import {
   JobDefaultsPatchSchema,
   UserMcpServerSchema,
 } from "@ganger/protocol/settings-pages";
+import { ClaudeMcpSettingsSchema } from "@ganger/protocol/claude-mcp";
 
 export const LogLevelSchema = z.enum(["trace", "debug", "info", "warn", "error", "fatal"]);
 export const LogFormatSchema = z.enum(["pretty", "json"]);
@@ -281,6 +282,11 @@ export const PersistedConfigSchema = z
           .array(UserMcpServerSchema)
           .optional()
           .describe("MCP servers added in Ganger, and which job roles get each one."),
+        claudeMcp: ClaudeMcpSettingsSchema.partial()
+          .optional()
+          .describe(
+            "How agents use the MCP servers Claude Code already has: useClaudeServers for Claude jobs and chats, shareOwnServers to give the user's own ones to other agents.",
+          ),
         cleanup: CleanupSettingsSchema.partial()
           .optional()
           .describe("How long job folders and chats are kept, and the space Ganger aims to use."),

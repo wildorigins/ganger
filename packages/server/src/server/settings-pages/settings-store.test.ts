@@ -34,6 +34,7 @@ describe("settings pages store", () => {
       jobDefaults: DEFAULT_JOB_DEFAULTS_SETTINGS,
       mcpServers: [],
       cleanup: DEFAULT_CLEANUP_SETTINGS,
+      claudeMcp: { useClaudeServers: true, shareOwnServers: false },
     });
   });
 

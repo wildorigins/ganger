@@ -1,4 +1,5 @@
 import type { SignInRenewal, SignInRenewalReason } from "./sign-in-renewal.js";
+import type { ClaudeMcpLauncher } from "../claude-mcp/service.js";
 import type {
   AgentOptionControl,
   AgentOptionSelectControl,
@@ -642,6 +643,8 @@ export interface AgentLaunchContext {
   /** Launch-only plugin MCP servers and their owners; never persisted. */
   mcpServers?: Record<string, McpServerConfig>;
   mcpServerOwners?: Record<string, string>;
+  /** Keeps the agent program from loading the MCP servers in its own settings. */
+  withoutOwnMcpServers?: boolean;
   agentId?: string;
   env?: Record<string, string>;
   /**
@@ -876,6 +879,8 @@ export interface AgentClient {
    * so Ganger never writes the file itself and the agent's sign-in stays valid.
    */
   renewSignIn?(reason: SignInRenewalReason): Promise<SignInRenewal>;
+  /** Claude Code only: starts it to read and change its MCP servers, the way a job starts. */
+  mcpLauncher?(): Promise<ClaudeMcpLauncher>;
   /**
    * Archive a durable native session (best-effort). Runtime release belongs to AgentSession.close().
    * Called when Ganger archives an agent so the provider's own UI reflects the same state.

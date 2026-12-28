@@ -9,6 +9,8 @@ import type { AgentNetworkController } from "../../egress/controller.js";
 import type { JobRoles } from "@ganger/protocol/messages";
 import type { JobState } from "@ganger/protocol/jobs";
 import { startLocalModelRuntime } from "../../api-connections.js";
+import type { ClaudeMcpState } from "@ganger/protocol/claude-mcp";
+import type { ClaudeMcpService } from "../../claude-mcp/service.js";
 import type { SettingsPagesStore } from "../../settings-pages/settings-store.js";
 import type { StorageService } from "../../settings-pages/storage.js";
 import type { JobsService as JobHistoryService } from "../../jobs/jobs-service.js";
@@ -36,6 +38,7 @@ export interface DaemonRuntimeConfig {
   jobRoles?: JobRolesStore;
   jobs?: JobsService;
   settingsPages?: SettingsPagesStore;
+  claudeMcp?: ClaudeMcpService;
   storage?: StorageService;
   /** Job history, templates and the checks that run before Review. */
   jobHistory?: JobHistoryService;
@@ -400,6 +403,77 @@ export class DaemonSession {
       type: "job.restore_checkpoint.response",
       payload: { requestId: msg.requestId, agentId: msg.agentId, state, error },
     });
+  }
+
+  async handleGetClaudeMcpStateRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.claude_mcp.get_state.request" }>,
+  ): Promise<void> {
+    await this.answerClaudeMcpState(
+      msg,
+      "daemon.claude_mcp.get_state.response",
+      async (service) => {
+        if (msg.refresh) await this.daemonRuntimeConfig?.agentNetwork?.reload();
+        return service.getState(expandTilde(msg.cwd), msg.refresh);
+      },
+    );
+  }
+
+  async handleSetClaudeMcpServerEnabledRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.claude_mcp.set_server_enabled.request" }>,
+  ): Promise<void> {
+    await this.answerClaudeMcpState(
+      msg,
+      "daemon.claude_mcp.set_server_enabled.response",
+      (service) => service.setEnabled(expandTilde(msg.cwd), msg.name, msg.enabled),
+    );
+  }
+
+  async handleStartClaudeMcpSignInRequest(
+    msg: Extract<SessionInboundMessage, { type: "daemon.claude_mcp.start_sign_in.request" }>,
+  ): Promise<void> {
+    const service = this.daemonRuntimeConfig?.claudeMcp;
+    if (!service) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    let url: string | null = null;
+    let error: string | null = null;
+    try {
+      url = await service.startSignIn(expandTilde(msg.cwd), msg.name);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    }
+    this.host.emit({
+      type: "daemon.claude_mcp.start_sign_in.response",
+      payload: { requestId: msg.requestId, url, error },
+    });
+  }
+
+  private async answerClaudeMcpState(
+    msg: Extract<
+      SessionInboundMessage,
+      {
+        type:
+          | "daemon.claude_mcp.get_state.request"
+          | "daemon.claude_mcp.set_server_enabled.request";
+      }
+    >,
+    type: "daemon.claude_mcp.get_state.response" | "daemon.claude_mcp.set_server_enabled.response",
+    answer: (service: ClaudeMcpService) => Promise<ClaudeMcpState>,
+  ): Promise<void> {
+    const service = this.daemonRuntimeConfig?.claudeMcp;
+    if (!service) {
+      this.emitUnsupported(msg.requestId, msg.type);
+      return;
+    }
+    let state: ClaudeMcpState | null = null;
+    let error: string | null = null;
+    try {
+      state = await answer(service);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    }
+    this.host.emit({ type, payload: { requestId: msg.requestId, state, error } });
   }
 
   async handleGetSettingsPagesRequest(

@@ -43,6 +43,7 @@ import { JobSupervisor } from "./jobs/job-supervisor.js";
 import { startAgentRun } from "./agent/agent-prompt.js";
 import {
   createSettingsPagesStore,
+  resolveClaudeMcp,
   type SettingsPagesStore,
 } from "./settings-pages/settings-store.js";
 import {
@@ -50,6 +51,7 @@ import {
   mcpServersForRole,
   onlineMcpServerAddresses,
 } from "./settings-pages/mcp-servers.js";
+import { ClaudeMcpService } from "./claude-mcp/service.js";
 import { createStorageService } from "./settings-pages/wiring.js";
 import { jobDefaultsFromSettings } from "@ganger/protocol/settings-pages";
 import { migrateConfigSecrets, removeRetiredSettings } from "./persisted-config.js";
@@ -69,6 +71,8 @@ async function startAgentNetwork(input: {
   daemonPort: number | null;
   logger: Logger;
   listUsageHosts: () => Array<{ host: string; reason: string }>;
+  claudeMcp: ClaudeMcpService;
+  agentStorage: AgentStorage;
 }): Promise<AgentNetworkController | null> {
   const { daemonConfigStore, agentManager, settingsPages } = input;
   const controller = new AgentNetworkController({
@@ -84,6 +88,10 @@ async function startAgentNetwork(input: {
       ...onlineMcpServerAddresses(settingsPages.get().mcpServers),
     ],
     listUsageHosts: input.listUsageHosts,
+    listOwnMcpHosts: () => input.claudeMcp.ownHosts(),
+    agentsWorkedSince: async (time) =>
+      agentManager.hasWorkedSince(time) ||
+      (await input.agentStorage.listAll()).some((agent) => Date.parse(agent.updatedAt) >= time),
     agentTitle: (agentId) => agentManager.getAgent(agentId)?.config.title ?? null,
     logger: input.logger.child({ module: "agent-network" }),
   });
@@ -1048,6 +1056,8 @@ export async function createGangerDaemon(
     if (git) configureGitProcessPolicy(git);
   });
   const initialAgentManagerState = providerSnapshotManager.getAgentManagerProviderState();
+  const sandboxMcpServer = (server: { command: string; args: string[] }) =>
+    agentNetwork ? agentNetwork.mcpServerLaunch(server) : server;
   const agentManager = new AgentManager({
     pluginLifecycle: pluginRuntime,
     pluginAgentTools: pluginRuntime,
@@ -1061,12 +1071,23 @@ export async function createGangerDaemon(
     mcpAuthToken: agentMcpAuthToken,
     resolveGangerToolPolicy: (provider) =>
       resolveGangerToolPolicy(provider, daemonConfigStore.get().providers),
-    userMcpServers: ({ labels }) =>
-      mcpServersForRole(settingsPages.get().mcpServers, agentRole(labels), (server) =>
-        agentNetwork ? agentNetwork.mcpServerLaunch(server) : server,
-      ),
+    userMcpServers: async ({ labels, cwd, adapter }) => ({
+      ...(adapter === "claude" ? {} : await claudeMcp.sharedServers(cwd)),
+      ...mcpServersForRole(settingsPages.get().mcpServers, agentRole(labels), sandboxMcpServer),
+    }),
+    useOwnMcpServers: () => resolveClaudeMcp(settingsPages.get().claudeMcp).useClaudeServers,
     logger,
   });
+  const claudeMcp = new ClaudeMcpService({
+    settings: () => resolveClaudeMcp(settingsPages.get().claudeMcp),
+    launcher: () => agentManager.claudeMcpLauncher(),
+    // Without the network list nothing is held back.
+    hostState: (host) => agentNetwork?.hostState(host) ?? "allowed",
+    reloadNetwork: async () => agentNetwork?.reload(),
+    sandbox: sandboxMcpServer,
+    logger: logger.child({ module: "claude-mcp" }),
+  });
+  daemonRuntimeConfig.claudeMcp = claudeMcp;
   const jobSupervisor = new JobSupervisor({
     agentManager,
     gangerHome: config.gangerHome,
@@ -1769,6 +1790,8 @@ export async function createGangerDaemon(
               daemonPort: boundListenTarget.type === "tcp" ? boundListenTarget.port : null,
               logger,
               listUsageHosts: () => pluginRuntime.usageHosts(),
+              claudeMcp,
+              agentStorage,
             });
             if (agentNetwork) daemonRuntimeConfig.agentNetwork = agentNetwork;
             // A server turned on or off changes the network list now, not at the next refresh.
@@ -1916,6 +1939,7 @@ export async function createGangerDaemon(
       await serviceProxy.stopStandalone().catch(() => undefined);
       await agentProviderRuntime.shutdown().catch(() => undefined);
       if (mainStarted) {
+        await claudeMcp.stop();
         await agentNetwork?.stop();
         await daemonListener.close();
         httpServer.closeAllConnections();
@@ -1986,6 +2010,7 @@ export async function createGangerDaemon(
     // sockets in CLOSE_WAIT). closeIdleConnections() does not catch
     // upgraded sockets, so we use closeAllConnections() here.
     storageService.stop();
+    await claudeMcp.stop();
     await agentNetwork?.stop();
     await daemonListener.close();
     httpServer.closeAllConnections();

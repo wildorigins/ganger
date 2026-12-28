@@ -1,4 +1,9 @@
 import {
+  ClaudeMcpSettingsSchema,
+  DEFAULT_CLAUDE_MCP_SETTINGS,
+  type ClaudeMcpSettings,
+} from "@ganger/protocol/claude-mcp";
+import {
   CleanupSettingsSchema,
   DEFAULT_CLEANUP_SETTINGS,
   DEFAULT_JOB_DEFAULTS_SETTINGS,
@@ -16,6 +21,7 @@ interface StoredSettings {
   jobDefaults?: JobDefaultsPatch;
   mcpServers?: UserMcpServer[];
   cleanup?: Partial<CleanupSettings>;
+  claudeMcp?: Partial<ClaudeMcpSettings>;
 }
 
 export interface SettingsOwner {
@@ -53,6 +59,13 @@ export function resolveCleanup(stored: Partial<CleanupSettings> | undefined): Cl
   return parsed.success ? parsed.data : DEFAULT_CLEANUP_SETTINGS;
 }
 
+export function resolveClaudeMcp(
+  stored: Partial<ClaudeMcpSettings> | undefined,
+): ClaudeMcpSettings {
+  const parsed = ClaudeMcpSettingsSchema.safeParse({ ...DEFAULT_CLAUDE_MCP_SETTINGS, ...stored });
+  return parsed.success ? parsed.data : DEFAULT_CLAUDE_MCP_SETTINGS;
+}
+
 /**
  * The list as the user will see it: names are unique (the agent sees them as tool prefixes),
  * and a server given to no role is kept but reaches no agent.
@@ -79,12 +92,13 @@ export function readSettingsPages(stored: StoredSettings): SettingsPagesState {
       return parsed.success ? [parsed.data] : [];
     }),
     cleanup: resolveCleanup(stored.cleanup),
+    claudeMcp: resolveClaudeMcp(stored.claudeMcp),
   };
 }
 
 /**
  * The Settings pages' daemon side, kept in config.json under `daemon.jobDefaults`,
- * `daemon.mcpServers` and `daemon.cleanup`.
+ * `daemon.mcpServers`, `daemon.claudeMcp` and `daemon.cleanup`.
  */
 export function createSettingsPagesStore(owner: SettingsOwner): SettingsPagesStore {
   const listeners = new Set<(state: SettingsPagesState) => void>();
@@ -105,6 +119,9 @@ export function createSettingsPagesStore(owner: SettingsOwner): SettingsPagesSto
       if (patch.mcpServers) next.mcpServers = normalizeMcpServers(patch.mcpServers);
       if (patch.cleanup) {
         next.cleanup = CleanupSettingsSchema.parse({ ...current.cleanup, ...patch.cleanup });
+      }
+      if (patch.claudeMcp) {
+        next.claudeMcp = resolveClaudeMcp({ ...current.claudeMcp, ...patch.claudeMcp });
       }
       if (Object.keys(next).length === 0) return current;
       await owner.persistAppliedDaemonSettings(next);

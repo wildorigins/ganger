@@ -3230,6 +3230,12 @@ export class Session {
         return this.handleListLocalModelRuntimes(msg);
       case "providers.local.start_runtime.request":
         return this.daemonSession.handleStartLocalRuntimeRequest(msg);
+      case "daemon.claude_mcp.get_state.request":
+        return this.daemonSession.handleGetClaudeMcpStateRequest(msg);
+      case "daemon.claude_mcp.set_server_enabled.request":
+        return this.daemonSession.handleSetClaudeMcpServerEnabledRequest(msg);
+      case "daemon.claude_mcp.start_sign_in.request":
+        return this.daemonSession.handleStartClaudeMcpSignInRequest(msg);
       case "daemon.settings_pages.get.request":
         return this.daemonSession.handleGetSettingsPagesRequest(msg);
       case "daemon.settings_pages.set.request":

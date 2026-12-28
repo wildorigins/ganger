@@ -1,4 +1,5 @@
 import type { SignInRenewal, SignInRenewalReason } from "./sign-in-renewal.js";
+import type { ClaudeMcpLauncher } from "../claude-mcp/service.js";
 import type { AttachedAgentTool, PluginAgentToolsRuntime } from "../plugins/agent-tools.js";
 import { ProviderOptionsValidationError } from "./provider-options.js";
 import type { AgentToolResult } from "@ganger/plugin/server";
@@ -393,8 +394,15 @@ export interface AgentManagerOptions {
   gangerToolsEnabled?: boolean;
   gangerToolCatalogFactory?: GangerToolCatalogFactory;
   resolveGangerToolPolicy?: (provider: AgentProvider) => ProviderGangerToolsPolicy | undefined;
-  /** MCP servers the user added in Ganger for an agent with these labels. */
-  userMcpServers?: (input: { labels: Record<string, string> }) => Record<string, McpServerConfig>;
+  /** MCP servers the user gives an agent with these labels, working in this folder. */
+  userMcpServers?: (input: {
+    labels: Record<string, string>;
+    cwd: string;
+    /** The agent program it runs on, also for a custom provider. */
+    adapter: AgentProvider;
+  }) => Promise<Record<string, McpServerConfig>> | Record<string, McpServerConfig>;
+  /** Whether agents load the MCP servers in their program's own settings. On when left out. */
+  useOwnMcpServers?: () => boolean;
   appendSystemPrompt?: string;
   agentStreamCoalesceWindowMs?: number;
   rescueTimeouts?: AgentManagerRescueTimeouts;
@@ -884,6 +892,7 @@ export class AgentManager {
     provider: AgentProvider,
   ) => ProviderGangerToolsPolicy | undefined;
   private readonly userMcpServers: AgentManagerOptions["userMcpServers"];
+  private readonly useOwnMcpServers: AgentManagerOptions["useOwnMcpServers"];
   private appendSystemPrompt: string;
   private permissionPolicy: PermissionPolicy | null = null;
   private createConfigPolicy: CreateConfigPolicy | null = null;
@@ -909,6 +918,7 @@ export class AgentManager {
     this.configureGangerTools(options);
     this.resolveGangerToolPolicy = options.resolveGangerToolPolicy ?? (() => undefined);
     this.userMcpServers = options.userMcpServers;
+    this.useOwnMcpServers = options.useOwnMcpServers;
     this.appendSystemPrompt = options.appendSystemPrompt ?? "";
     this.logger = options.logger.child({ module: "agent", component: "agent-manager" });
     this.rescueTimeouts = {
@@ -6075,6 +6085,24 @@ export class AgentManager {
     }
   }
 
+  /** How Claude Code starts for a job, to read its MCP servers; null when it is not available. */
+  async claudeMcpLauncher(): Promise<ClaudeMcpLauncher | null> {
+    const client = this.clients.get("claude");
+    if (!client?.mcpLauncher || !(await client.isAvailable())) return null;
+    return client.mcpLauncher();
+  }
+
+  /** Whether an agent works now or has since `time`. */
+  hasWorkedSince(time: number): boolean {
+    return this.listAgents().some(
+      (agent) =>
+        agent.lifecycle === "initializing" ||
+        agent.lifecycle === "running" ||
+        agent.updatedAt.getTime() >= time ||
+        this.backgroundWork.list(agent.id).length > 0,
+    );
+  }
+
   /** The adapter a provider id runs on: a custom provider is named by the one it extends. */
   private adapterOf(provider: AgentProvider): AgentProvider {
     return resolveAdapter({
@@ -6185,7 +6213,8 @@ export class AgentManager {
     }
     const context: AgentLaunchContext = {
       agentId,
-      ...this.withUserMcpServers(client, opening, { mcpServers, mcpServerOwners }),
+      ...(await this.withUserMcpServers(client, cwd, opening, { mcpServers, mcpServerOwners })),
+      ...this.ownMcpServersContext(),
       env: {
         ...env,
         ...agentIdentityEnv({ agentId, cwd, opening }),
@@ -6214,19 +6243,28 @@ export class AgentManager {
     return context;
   }
 
+  private ownMcpServersContext(): Pick<AgentLaunchContext, "withoutOwnMcpServers"> {
+    return this.useOwnMcpServers?.() === false ? { withoutOwnMcpServers: true } : {};
+  }
+
   /** Adds the MCP servers the user gave this agent's role under Settings. */
-  private withUserMcpServers(
+  private async withUserMcpServers(
     client: AgentClient,
+    cwd: string,
     opening:
       | { purpose?: PluginSessionOpenRequest["purpose"]; labels?: Record<string, string> }
       | undefined,
     current: Pick<AgentLaunchContext, "mcpServers" | "mcpServerOwners">,
-  ): Pick<AgentLaunchContext, "mcpServers" | "mcpServerOwners"> {
+  ): Promise<Pick<AgentLaunchContext, "mcpServers" | "mcpServerOwners">> {
     const interactive = (opening?.purpose ?? "interactive") === "interactive";
     if (!interactive || !client.capabilities.supportsMcpServers || !this.userMcpServers) {
       return current;
     }
-    const userServers = this.userMcpServers({ labels: opening?.labels ?? {} });
+    const userServers = await this.userMcpServers({
+      labels: opening?.labels ?? {},
+      cwd,
+      adapter: this.adapterOf(client.provider),
+    });
     const names = Object.keys(userServers);
     if (names.length === 0) return current;
     // A plugin's server of the same name wins: the plugin was installed for it on purpose.

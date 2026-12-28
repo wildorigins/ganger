@@ -13,7 +13,9 @@ import {
   setHostEnabled,
   type AllowListSettings,
   type AllowedHostEntry,
+  type DefaultHost,
 } from "./allow-list.js";
+import { TrustedMcpHosts, type OwnMcpHosts } from "../claude-mcp/trusted-hosts.js";
 import { startEgressProxy, type EgressProxy } from "./proxy.js";
 import {
   buildAgentLaunch,
@@ -62,6 +64,10 @@ export interface AgentNetworkControllerOptions {
   listConnections: () => AgentConnectionAddress[];
   /** Plan limit addresses for tools Ganger does not run itself, while they are signed in. */
   listUsageHosts?: () => Array<{ host: string; reason: string }>;
+  /** The user's own Claude Code servers' addresses; null when they can't be read right now, `unused` when no agent loads them. */
+  listOwnMcpHosts?: () => Promise<OwnMcpHosts | "unused" | null>;
+  /** Whether an agent works now or has since `time`. */
+  agentsWorkedSince?: (time: number) => boolean | Promise<boolean>;
   agentTitle?: (agentId: string) => string | null;
   logger?: LoggerLike;
   detect?: () => Promise<SandboxStatus>;
@@ -102,9 +108,13 @@ export class AgentNetworkController {
   private status: SandboxStatus = { enforced: false, reason: "Starting." };
   private refreshTimer: NodeJS.Timeout | null = null;
   private runtime: AgentNetworkRuntime | null = null;
+  private readonly trustedMcpHosts: TrustedMcpHosts;
+  private ownMcpHosts: DefaultHost[] = [];
+  private ownMcpLook: Promise<void> | null = null;
 
   constructor(private readonly options: AgentNetworkControllerOptions) {
     this.activity = new EgressActivity(path.join(options.gangerHome, "network", "activity.json"));
+    this.trustedMcpHosts = new TrustedMcpHosts(options.gangerHome);
   }
 
   async start(input: { listener: DaemonListener; daemonPort: number | null }): Promise<void> {
@@ -147,6 +157,8 @@ export class AgentNetworkController {
       const wrapped = buildAgentLaunch(this.currentRuntime() ?? runtime, launch);
       return { command: wrapped.command, args: wrapped.args, env: wrapped.env };
     });
+    // Reading the user's plugins runs Claude Code, which had to wait for the proxy.
+    void this.refresh();
     this.refreshTimer = setInterval(() => void this.refresh(), REFRESH_MS);
     this.refreshTimer.unref();
     this.options.logger?.info(
@@ -229,6 +241,12 @@ export class AgentNetworkController {
     return planSandboxFilesystem({ home, gangerHome: this.options.gangerHome });
   }
 
+  /** Whether agents may reach a host, and if not, whether that is the user's own choice. */
+  hostState(host: string): "allowed" | "off" | "unknown" {
+    if (isHostAllowed(this.entries, host)) return "allowed";
+    return this.entries.some((entry) => hostMatches(entry.host, host)) ? "off" : "unknown";
+  }
+
   /** Reads the list again now, after something it depends on changed. */
   async reload(): Promise<void> {
     await this.refresh();
@@ -248,11 +266,32 @@ export class AgentNetworkController {
     return defaultAllowedHosts({
       providers,
       connections: this.options.listConnections(),
-      usage: this.options.listUsageHosts?.() ?? [],
+      usage: [...(this.options.listUsageHosts?.() ?? []), ...this.ownMcpHosts],
     });
   }
 
+  private lookAtOwnMcpHosts(): Promise<void> {
+    const { listOwnMcpHosts, agentsWorkedSince } = this.options;
+    if (!listOwnMcpHosts || !this.runtime) return Promise.resolve();
+    this.ownMcpLook ??= (async () => {
+      const hosts = await listOwnMcpHosts();
+      if (hosts === null) return;
+      this.ownMcpHosts =
+        hosts === "unused"
+          ? []
+          : await this.trustedMcpHosts.update(hosts, agentsWorkedSince ?? (() => false));
+    })()
+      .catch((error) =>
+        this.options.logger?.warn({ err: error }, "Could not read Claude Code's MCP addresses"),
+      )
+      .finally(() => {
+        this.ownMcpLook = null;
+      });
+    return this.ownMcpLook;
+  }
+
   private async refresh(): Promise<void> {
+    await this.lookAtOwnMcpHosts();
     this.entries = resolveAllowList(await this.defaults(), this.options.readSettings());
     // A folder made since the last look (an agent installed, say) gets its rule now.
     if (this.runtime?.filesystem) this.runtime.filesystem = await this.planFilesystem();

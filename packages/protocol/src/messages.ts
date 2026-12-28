@@ -60,6 +60,14 @@ import {
   ProvidersLocalStartRuntimeRequestSchema,
   ProvidersLocalStartRuntimeResponseSchema,
 } from "./settings-pages.js";
+import {
+  DaemonClaudeMcpGetStateRequestSchema,
+  DaemonClaudeMcpGetStateResponseSchema,
+  DaemonClaudeMcpSetServerEnabledRequestSchema,
+  DaemonClaudeMcpSetServerEnabledResponseSchema,
+  DaemonClaudeMcpStartSignInRequestSchema,
+  DaemonClaudeMcpStartSignInResponseSchema,
+} from "./claude-mcp.js";
 export { TerminalProfileSchema, type TerminalProfile } from "./terminal-profile.js";
 import { NotificationSettingsWireSchema } from "./notification-settings.js";
 import { z } from "zod";
@@ -3544,6 +3552,9 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   DaemonStorageGetUsageRequestSchema,
   DaemonStorageCleanUpRequestSchema,
   ProvidersLocalStartRuntimeRequestSchema,
+  DaemonClaudeMcpGetStateRequestSchema,
+  DaemonClaudeMcpSetServerEnabledRequestSchema,
+  DaemonClaudeMcpStartSignInRequestSchema,
   JobsListRequestSchema,
   TemplatesListRequestSchema,
   TemplatesSaveRequestSchema,
@@ -3959,6 +3970,8 @@ export const ServerInfoStatusPayloadSchema = z
         jobs: z.boolean().optional(),
         // COMPAT(settingsPages): added in v0.16.0, remove gate after 2027-11-14.
         settingsPages: z.boolean().optional(),
+        // COMPAT(claudeMcp): added in v0.16.0, remove gate after 2027-12-28.
+        claudeMcp: z.boolean().optional(),
         // COMPAT(jobHistory): added in v0.16.0, remove gate after 2027-11-14.
         jobHistory: z.boolean().optional(),
         // COMPAT(jobTemplates): added in v0.16.0, remove gate after 2027-11-14.
@@ -7517,6 +7530,9 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   DaemonStorageGetUsageResponseSchema,
   DaemonStorageCleanUpResponseSchema,
   ProvidersLocalStartRuntimeResponseSchema,
+  DaemonClaudeMcpGetStateResponseSchema,
+  DaemonClaudeMcpSetServerEnabledResponseSchema,
+  DaemonClaudeMcpStartSignInResponseSchema,
   JobsListResponseSchema,
   TemplatesListResponseSchema,
   TemplatesSaveResponseSchema,

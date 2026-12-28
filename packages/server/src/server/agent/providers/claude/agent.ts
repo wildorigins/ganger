@@ -91,6 +91,8 @@ import {
   revertClaudeFiles,
   type ClaudeRewindSdk,
 } from "./rewind.js";
+import { openClaudeMcpControl } from "./mcp-control.js";
+import type { ClaudeMcpLauncher } from "../../../claude-mcp/service.js";
 import { normalizeProviderReplayTimestamp } from "../../provider-history-timestamps.js";
 import { claudeConfigDir, claudeProjectDirSync, claudeTranscriptPath } from "./project-dir.js";
 import { THINKING_APPLIES_NEXT_TURN_NOTICE } from "../../provider-notices.js";
@@ -493,6 +495,7 @@ interface ClaudeAgentSessionOptions {
   agentId?: string;
   launchEnv?: Record<string, string>;
   persistSession?: boolean;
+  strictMcpConfig?: boolean;
   logger: Logger;
   queryFactory?: ClaudeQueryFactory;
   resolveBinary: () => Promise<string>;
@@ -1657,6 +1660,7 @@ export class ClaudeAgentClient implements AgentClient {
       runtimeSettings: this.runtimeSettings,
       agentId: launchContext?.agentId,
       launchEnv: launchContext?.env,
+      strictMcpConfig: launchContext?.withoutOwnMcpServers,
       persistSession: options?.persistSession,
       logger: this.logger,
       queryFactory: this.queryFactory,
@@ -1687,6 +1691,7 @@ export class ClaudeAgentClient implements AgentClient {
       handle,
       agentId: launchContext?.agentId,
       launchEnv: launchContext?.env,
+      strictMcpConfig: launchContext?.withoutOwnMcpServers,
       logger: this.logger,
       queryFactory: this.queryFactory,
       resolveBinary: this.resolveBinary,
@@ -1870,6 +1875,17 @@ export class ClaudeAgentClient implements AgentClient {
   }
 
   /** Renews the stored sign-in exactly as Claude Code does; see oauth-refresh.ts. */
+  async mcpLauncher(): Promise<ClaudeMcpLauncher> {
+    const env = this.buildProviderEnv();
+    const binary = await this.resolveBinary();
+    return {
+      binary,
+      env,
+      open: (cwd) =>
+        openClaudeMcpControl({ binary, cwd, env, runtimeSettings: this.runtimeSettings }),
+    };
+  }
+
   async renewSignIn(): Promise<SignInRenewal> {
     const env = { ...process.env, ...this.runtimeSettings?.env };
     const configDir =
@@ -2308,6 +2324,7 @@ class ClaudeAgentSession implements AgentSession {
   private readonly defaults?: { agents?: Record<string, AgentDefinition> };
   private readonly runtimeSettings?: ProviderRuntimeSettings;
   private readonly persistSession?: boolean;
+  private readonly strictMcpConfig: boolean;
   private readonly logger: Logger;
   private readonly queryFactory?: ClaudeQueryFactory;
   private readonly resolveBinary: () => Promise<string>;
@@ -2437,6 +2454,7 @@ class ClaudeAgentSession implements AgentSession {
     this.runtimeSettings = options.runtimeSettings;
     this.harnessEnvironment = this.buildSdkEnv();
     this.persistSession = options.persistSession;
+    this.strictMcpConfig = options.strictMcpConfig === true;
     this.logger = options.logger.child({ agentId: this.agentId });
     this.queryFactory = options.queryFactory;
     this.resolveBinary = options.resolveBinary;
@@ -3817,6 +3835,8 @@ class ClaudeAgentSession implements AgentSession {
       hooks: this.buildSubagentEffortHooks(),
       ...(this.persistSession === undefined ? {} : { persistSession: this.persistSession }),
       env: sdkEnv,
+      // The user turned off "Use the MCP servers Claude Code already has".
+      ...(this.strictMcpConfig ? { strictMcpConfig: true } : {}),
     };
 
     if (this.config.mcpServers) {

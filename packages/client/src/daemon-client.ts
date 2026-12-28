@@ -33,6 +33,7 @@ import type {
   SettingsPagesState,
   StorageUsage,
 } from "@ganger/protocol/settings-pages";
+import type { ClaudeMcpState } from "@ganger/protocol/claude-mcp";
 import type { JsonValue } from "@ganger/protocol/agent-types";
 import type { z } from "zod";
 import type { SessionEventSubscription } from "@ganger/protocol/messages";
@@ -223,6 +224,11 @@ import type {
   BrowserAutomationExecuteRequest,
   BrowserAutomationExecuteResponse,
 } from "@ganger/protocol/browser-automation/rpc-schemas";
+
+export interface ClaudeMcpResult {
+  state: ClaudeMcpState | null;
+  error: string | null;
+}
 
 export interface Logger {
   debug(obj: object, msg?: string): void;
@@ -6258,6 +6264,52 @@ export class DaemonClient {
     });
   }
 
+  /** The MCP servers Claude Code has for a project, with their live status. */
+  async getClaudeMcpState(input: { cwd: string; refresh?: boolean }): Promise<ClaudeMcpResult> {
+    this.requireFeature("claudeMcp", "Update the host to see Claude Code's MCP servers.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.claude_mcp.get_state.response",
+      ClaudeMcpResult
+    >({
+      message: { type: "daemon.claude_mcp.get_state.request", ...input },
+      timeout: 60_000,
+      selectPayload: ({ state, error }) => ({ state, error }),
+    });
+  }
+
+  /** Writes Claude Code's own switch for the project, the one /mcp shows in a terminal. */
+  async setClaudeMcpServerEnabled(input: {
+    cwd: string;
+    name: string;
+    enabled: boolean;
+  }): Promise<ClaudeMcpResult> {
+    this.requireFeature("claudeMcp", "Update the host to change Claude Code's MCP servers.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.claude_mcp.set_server_enabled.response",
+      ClaudeMcpResult
+    >({
+      message: { type: "daemon.claude_mcp.set_server_enabled.request", ...input },
+      timeout: 60_000,
+      selectPayload: ({ state, error }) => ({ state, error }),
+    });
+  }
+
+  /** The page where the user signs in to a server; the host waits for the browser to come back. */
+  async startClaudeMcpSignIn(input: {
+    cwd: string;
+    name: string;
+  }): Promise<{ url: string | null; error: string | null }> {
+    this.requireFeature("claudeMcp", "Update the host to sign in to MCP servers.");
+    return this.sendNamespacedCorrelatedSessionRequest<
+      "daemon.claude_mcp.start_sign_in.response",
+      { url: string | null; error: string | null }
+    >({
+      message: { type: "daemon.claude_mcp.start_sign_in.request", ...input },
+      timeout: 60_000,
+      selectPayload: ({ url, error }) => ({ url, error }),
+    });
+  }
+
   /** Job defaults, MCP servers and clean-up rules from the Settings pages. */
   async getSettingsPages(): Promise<SettingsPagesState> {
     this.requireFeature("settingsPages", "Update the host to change these settings.");
@@ -7500,6 +7552,7 @@ export class DaemonClient {
       | "jobReview"
       | "jobs"
       | "settingsPages"
+      | "claudeMcp"
       | "jobHistory"
       | "jobTemplates",
     message: string,
