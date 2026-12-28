@@ -51,6 +51,14 @@
       <caption>Every job, finished or not</caption>
       <image type="source" width="2079" height="1206">https://deb.wildos.io/screenshots/io.wildos.ganger/5-d5423fd3.png</image>
     </screenshot>
+    <screenshot>
+      <caption>A chat in the Terminal look</caption>
+      <image type="source" width="2079" height="1203">https://deb.wildos.io/screenshots/io.wildos.ganger/6-cd14763f.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The same chat in the Chat look</caption>
+      <image type="source" width="2079" height="1203">https://deb.wildos.io/screenshots/io.wildos.ganger/7-b6c51f3d.png</image>
+    </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
