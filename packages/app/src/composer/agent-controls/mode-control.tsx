@@ -214,7 +214,7 @@ export function AgentModeControl({
           value={selectedMode.id}
           onValueChange={onSelectMode}
           size="sm"
-          fill
+          track
         />
         {cycleShortcutKeys ? <Shortcut chord={cycleShortcutKeys} /> : null}
       </View>

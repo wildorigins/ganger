@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  getAutocompleteFallbackIndex,
-  orderAutocompleteOptions,
-} from "@/components/ui/autocomplete-utils";
-import {
   applySlashCommandReplacement,
   filterAndRankCommandAutocompleteEntries,
   filterInlineSkillCommandEntries,
+  groupCommandEntries,
+  needsArgument,
   findActiveSlashCommand,
 } from "./agent-command-autocomplete";
 
@@ -37,50 +35,34 @@ describe("filterAndRankCommandAutocompleteEntries", () => {
   });
 });
 
-describe("filterAndRankCommandAutocompleteEntries on an empty query", () => {
-  const rootEntries = [
-    { source: "client" as const, command: { name: "exit", aliases: ["quit", "q"] } },
-    { source: "client" as const, command: { name: "clear", aliases: ["new"] } },
-    { source: "plugin" as const, command: { name: "handoff" } },
-    { source: "provider" as const, command: { name: "compact" } },
-    { source: "provider" as const, command: { name: "review" } },
+describe("groupCommandEntries", () => {
+  const entries = [
+    { name: "exit", group: "ganger" as const },
+    { name: "runpod:flash", group: "plugin" as const },
+    { name: "compact", group: "builtin" as const },
+    { name: "release", group: "skill" as const },
+    { name: "clear", group: "builtin" as const },
   ];
+  const names = (list: typeof entries) =>
+    groupCommandEntries(list, (entry) => entry.group).map((entry) => entry.name);
 
-  function selectedOnEnter(query: string) {
-    const listed = orderAutocompleteOptions(
-      filterAndRankCommandAutocompleteEntries(rootEntries, query),
-    );
-    return listed[getAutocompleteFallbackIndex(listed.length)]?.command.name;
-  }
-
-  it("selects a provider command, never an immediate Ganger action", () => {
-    expect(selectedOnEnter("")).toBe("compact");
-  });
-
-  it("lists Ganger actions farthest from the input", () => {
-    const listed = orderAutocompleteOptions(
-      filterAndRankCommandAutocompleteEntries(rootEntries, ""),
-    );
-    expect(listed.map((entry) => entry.command.name)).toEqual([
-      "clear",
-      "exit",
-      "handoff",
-      "review",
-      "compact",
-    ]);
-  });
-
-  it("still selects a typed Ganger action", () => {
-    expect(selectedOnEnter("exit")).toBe("exit");
+  it("lists built in commands, skills, plugins, then Ganger's own actions", () => {
+    expect(names(entries)).toEqual(["compact", "clear", "release", "runpod:flash", "exit"]);
   });
 
   it("waits for a search when Ganger actions are all there is", () => {
-    const clientOnly = rootEntries.filter((entry) => entry.source === "client");
+    expect(names(entries.filter((entry) => entry.group === "ganger"))).toEqual([]);
+  });
+});
 
-    expect(filterAndRankCommandAutocompleteEntries(clientOnly, "")).toEqual([]);
-    expect(
-      filterAndRankCommandAutocompleteEntries(clientOnly, "ex").map((entry) => entry.command.name),
-    ).toEqual(["exit"]);
+describe("needsArgument", () => {
+  it("tells a hint that has to be filled in from one that can be left out", () => {
+    expect(["<instruction>", "<optional text>", "[target]", ""].map(needsArgument)).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 });
 

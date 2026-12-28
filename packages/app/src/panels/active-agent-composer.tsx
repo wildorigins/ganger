@@ -1,9 +1,14 @@
-import { type ReactNode, useCallback, useMemo } from "react";
+import { router } from "expo-router";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { StyleSheet as RNStyleSheet, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import type { WorkspaceComposerAttachment } from "@/attachments/types";
 import { useWorkspaceAttachmentScopeKey } from "@/attachments/workspace-attachments-store";
-import { buildDraftAgentSetup, type ClientSlashCommand } from "@/client-slash-commands";
+import {
+  buildDraftAgentSetup,
+  type ClientSlashCommand,
+  type ClientSlashCommandKind,
+} from "@/client-slash-commands";
 import { FileDropZone } from "@/components/file-drop/file-drop-zone";
 import { OverlayDismissalScope } from "@/components/ui/overlay-dismissal";
 import { Composer } from "@/composer";
@@ -15,13 +20,23 @@ import { isNative } from "@/constants/platform";
 import { useArchiveAgent } from "@/hooks/use-archive-agent";
 import { useContainerWidthBelow } from "@/hooks/use-container-width";
 import { useSettings } from "@/hooks/use-settings";
+import { useKeyboardActionDispatcher } from "@/keyboard/keyboard-action-dispatcher-context";
+import { ChatScreenSheet, type ChatScreen } from "@/panels/chat-screens";
 import { usePaneContext } from "@/panels/pane-context";
 import { resolveChatAgentFromSession } from "@/panels/resolve-chat-agent";
+import { useHostRuntimeClient } from "@/runtime/host-runtime";
+import { buildGangerSettingsRoute } from "@/shell/settings-sections";
 import { generateDraftId } from "@/stores/draft-keys";
 import { useSessionStore } from "@/stores/session-store";
 import { useWorkspaceLayoutStore } from "@/stores/workspace-layout-store";
 import { buildWorkspaceTabPersistenceKey } from "@/workspace-tabs/model";
 import { openWorkspaceChanges } from "@/workspace-tabs/open-supporting-view";
+
+const CHAT_SCREENS: Partial<Record<ClientSlashCommandKind, ChatScreen>> = {
+  "open-context": "context",
+  "open-subagents": "subagents",
+  "open-output-styles": "output-styles",
+};
 
 /** The composer of an agent that exists, wherever its chat is shown. */
 export function ActiveAgentComposer({
@@ -63,6 +78,10 @@ export function ActiveAgentComposer({
   const openInSidePane = useSettings((settings) => settings.openInSidePane);
   const { workspaceId, tabId, retargetCurrentTab } = paneContext;
   const { archiveAgent } = useArchiveAgent();
+  const client = useHostRuntimeClient(serverId);
+  const keyboardActions = useKeyboardActionDispatcher();
+  const [openScreen, setOpenScreen] = useState<ChatScreen | null>(null);
+  const closeScreen = useCallback(() => setOpenScreen(null), []);
   const closeWorkspaceTab = useWorkspaceLayoutStore((state) => state.closeTab);
   const hideWorkspaceAgent = useWorkspaceLayoutStore((state) => state.hideAgent);
   const unpinWorkspaceAgent = useWorkspaceLayoutStore((state) => state.unpinAgent);
@@ -96,6 +115,24 @@ export function ActiveAgentComposer({
         throw new Error("Agent not found");
       }
 
+      const chatScreen = CHAT_SCREENS[command.kind];
+      if (chatScreen) {
+        setOpenScreen(chatScreen);
+        return;
+      }
+      if (command.kind === "choose-model") {
+        keyboardActions.dispatch({ id: "message-input.model.open", scope: "message-input" });
+        return;
+      }
+      if (command.kind === "open-mcp-servers") {
+        router.push(buildGangerSettingsRoute("mcp-servers"));
+        return;
+      }
+      if (command.kind === "clear-chat") {
+        await client?.clearAgentConversation(agentId);
+        return;
+      }
+
       const workspaceKey = buildWorkspaceTabPersistenceKey({ serverId, workspaceId });
       if (workspaceKey) {
         unpinWorkspaceAgent(workspaceKey, agentId);
@@ -117,8 +154,10 @@ export function ActiveAgentComposer({
     [
       agentId,
       archiveAgent,
+      client,
       closeWorkspaceTab,
       hideWorkspaceAgent,
+      keyboardActions,
       retargetCurrentTab,
       serverId,
       tabId,
@@ -155,6 +194,12 @@ export function ActiveAgentComposer({
         onMessageSent={onMessageSent}
         onClientSlashCommand={handleClientSlashCommand}
         isCompactLayout={fitsControlsToWidth ? isCompactFormFactor : isCompactComposerLayout}
+      />
+      <ChatScreenSheet
+        serverId={serverId}
+        agentId={agentId}
+        screen={openScreen}
+        onClose={closeScreen}
       />
     </View>
   );

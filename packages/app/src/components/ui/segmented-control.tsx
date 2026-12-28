@@ -28,6 +28,8 @@ interface SegmentedControlProps<T extends string> {
   hideLabels?: boolean;
   /** Stretch across the available width on a filled track, segments sharing it evenly. */
   fill?: boolean;
+  /** The filled track alone, each segment as wide as its label. */
+  track?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -54,6 +56,7 @@ export function SegmentedControl<T extends string>({
   size: sizeProp,
   hideLabels = false,
   fill = false,
+  track = false,
   style,
   testID,
 }: SegmentedControlProps<T>) {
@@ -69,8 +72,8 @@ export function SegmentedControl<T extends string>({
   const iconSize = controlIconSize[size];
 
   const containerStyle = useMemo(
-    () => [styles.container, containerSizeStyle, fill && styles.containerFill, style],
-    [containerSizeStyle, fill, style],
+    () => [styles.container, containerSizeStyle, (fill || track) && styles.containerFill, style],
+    [containerSizeStyle, fill, style, track],
   );
 
   return (

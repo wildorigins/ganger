@@ -109,6 +109,7 @@ import { Shortcut } from "@/components/ui/shortcut";
 import { useShortcutKeys } from "@/hooks/use-shortcut-keys";
 import { AutocompletePopover } from "@/components/ui/autocomplete-popover";
 import type { AutocompleteOption } from "@/components/ui/autocomplete";
+import { useReadAgentCommands } from "@/agent-commands";
 import { useAgentAutocomplete } from "@/hooks/use-agent-autocomplete";
 import { usePluginClientSlashCommands } from "@/plugins/client-slash-commands";
 import {
@@ -1067,6 +1068,7 @@ function ComposerAutocompleteBinding({
       selectedIndex={autocomplete.selectedIndex}
       onSelect={onSelect}
       status={autocomplete.status}
+      startsAtTop={autocomplete.startsAtTop}
     >
       {children}
     </ComposerAutocomplete>
@@ -1538,6 +1540,7 @@ function ComposerContentImpl({
     ],
   );
 
+  const readProviderCommands = useReadAgentCommands({ serverId, agentId });
   const runClientSlashCommand = useCallback(
     (command: ClientSlashCommand): boolean => {
       if (command.execution !== "immediate" || !onClientSlashCommand) {
@@ -1837,6 +1840,7 @@ function ComposerContentImpl({
       const clientSlashCommand = resolveClientSlashCommand({
         text: payload.text,
         hasAttachments: outgoingAttachments.length > 0,
+        providerCommands: readProviderCommands(),
       });
       if (clientSlashCommand && runClientSlashCommand(clientSlashCommand)) {
         return;
@@ -1857,6 +1861,7 @@ function ComposerContentImpl({
       attachments,
       blurOnSubmit,
       buildOutgoingAttachments,
+      readProviderCommands,
       runClientSlashCommand,
       pluginClientSlashCommands,
       runPluginClientSlashCommand,
@@ -2090,6 +2095,7 @@ function ComposerContentImpl({
       const clientSlashCommand = resolveClientSlashCommand({
         text: payload.text,
         hasAttachments: outgoingAttachments.length > 0,
+        providerCommands: readProviderCommands(),
       });
       if (clientSlashCommand && runClientSlashCommand(clientSlashCommand)) {
         return;
@@ -2107,9 +2113,19 @@ function ComposerContentImpl({
       buildOutgoingAttachments,
       pluginClientSlashCommands,
       queueMessage,
+      readProviderCommands,
       runClientSlashCommand,
       runPluginClientSlashCommand,
     ],
+  );
+
+  const runCommand = useCallback(
+    (text: string) => {
+      const payload = { text, attachments: selectedAttachments, cwd };
+      if (isAgentRunning && activeSendBehavior === "queue") handleQueue(payload);
+      else handleSubmit(payload);
+    },
+    [activeSendBehavior, cwd, handleQueue, handleSubmit, isAgentRunning, selectedAttachments],
   );
 
   // An open autocomplete owns the arrows; otherwise they may recall sent messages.
@@ -2498,6 +2514,7 @@ function ComposerContentImpl({
       draft: commandDraft,
       canExecuteClientSlashCommand: buildOutgoingAttachments(attachments).length === 0,
       onClientSlashCommand: runClientSlashCommand,
+      onRunCommand: runCommand,
       pluginClientSlashCommands,
     }),
     [
@@ -2508,6 +2525,7 @@ function ComposerContentImpl({
       buildOutgoingAttachments,
       attachments,
       runClientSlashCommand,
+      runCommand,
       pluginClientSlashCommands,
     ],
   );

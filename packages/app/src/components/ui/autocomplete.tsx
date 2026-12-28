@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef } from "react";
 import {
   ScrollView,
   Text,
@@ -12,6 +12,7 @@ import {
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
 import {
+  AppWindow,
   Archive,
   CircleAlert,
   File,
@@ -30,6 +31,7 @@ import { HighlightedText } from "./highlighted-text";
 import { mutedIconColorMapping } from "./icon-color";
 import { LoadingSpinner } from "./loading-spinner";
 import { getScrollOffsetToRevealItem } from "./scroll-reveal";
+import { Shortcut } from "./shortcut";
 import { StatusBadge } from "./status-badge";
 
 export type AutocompleteOptionIcon =
@@ -39,7 +41,8 @@ export type AutocompleteOptionIcon =
   | "archive"
   | "new-draft"
   | "file"
-  | "directory";
+  | "directory"
+  | "screen";
 
 export interface AutocompleteOption {
   id: string;
@@ -51,6 +54,8 @@ export interface AutocompleteOption {
   description?: string;
   /** Where the option comes from, when that is not the provider itself: `Skill`, `Ganger`, a plugin. */
   tag?: string;
+  /** The heading above the first option of a run that shares it. */
+  group?: string;
 }
 
 /** What the list shows in place of options. */
@@ -65,6 +70,8 @@ interface AutocompleteProps {
   onSelect: (option: AutocompleteOption) => void;
   status?: AutocompleteStatus | null;
   maxHeight?: number;
+  /** Lists the first option at the top, selected, with the keys that work in the list below. */
+  startsAtTop?: boolean;
 }
 
 const ROW_ICONS = {
@@ -73,6 +80,7 @@ const ROW_ICONS = {
   plugin: withUnistyles(Puzzle, mutedIconColorMapping),
   archive: withUnistyles(Archive, mutedIconColorMapping),
   "new-draft": withUnistyles(SquarePen, mutedIconColorMapping),
+  screen: withUnistyles(AppWindow, mutedIconColorMapping),
   file: withUnistyles(File, mutedIconColorMapping),
   directory: withUnistyles(Folder, mutedIconColorMapping),
 } satisfies Record<AutocompleteOptionIcon, unknown>;
@@ -80,6 +88,8 @@ const ErrorIcon = withUnistyles(CircleAlert, mutedIconColorMapping);
 const ThemedLoadingSpinner = withUnistyles(LoadingSpinner, mutedIconColorMapping);
 
 const ROW_ICON_SIZE = 14;
+const LIST_HEIGHT = 220;
+const GROUPED_LIST_HEIGHT = 412;
 
 const BOLT_GLYPH_PATTERN = /⚡|️/gu;
 
@@ -96,8 +106,36 @@ interface AutocompleteRowProps {
   option: AutocompleteOption;
   isSelected: boolean;
   showArgumentHint: boolean;
+  /** Names in one column and descriptions in the next, without icons. */
+  inColumns: boolean;
   onSelect: (option: AutocompleteOption) => void;
   onRowLayout: (index: number, event: LayoutChangeEvent) => void;
+}
+
+const MOVE_KEYS = ["Up"];
+const MOVE_DOWN_KEYS = ["Down"];
+const COMPLETE_KEYS = ["Tab"];
+const RUN_KEYS = ["Enter"];
+
+function KeyHints() {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.hints}>
+      <View style={styles.hint}>
+        <Shortcut keys={MOVE_KEYS} />
+        <Shortcut keys={MOVE_DOWN_KEYS} />
+        <Text style={styles.hintText}>{t("agentAutocomplete.keys.move")}</Text>
+      </View>
+      <View style={styles.hint}>
+        <Shortcut keys={COMPLETE_KEYS} />
+        <Text style={styles.hintText}>{t("agentAutocomplete.keys.complete")}</Text>
+      </View>
+      <View style={styles.hint}>
+        <Shortcut keys={RUN_KEYS} />
+        <Text style={styles.hintText}>{t("agentAutocomplete.keys.run")}</Text>
+      </View>
+    </View>
+  );
 }
 
 function AutocompleteRow({
@@ -105,6 +143,7 @@ function AutocompleteRow({
   option,
   isSelected,
   showArgumentHint,
+  inColumns,
   onSelect,
   onRowLayout,
 }: AutocompleteRowProps) {
@@ -127,6 +166,12 @@ function AutocompleteRow({
     [isSelected],
   );
 
+  const hint = argumentHint ? (
+    <Text style={styles.itemArgumentHint} numberOfLines={1}>
+      {argumentHint}
+    </Text>
+  ) : null;
+
   return (
     <Pressable
       onLayout={handleLayout}
@@ -135,23 +180,22 @@ function AutocompleteRow({
       // Name and description only; the hint and tag repeat what the name implies.
       accessibilityLabel={description ? `${label}, ${description}` : label}
     >
-      <View style={styles.itemIcon}>
-        <Icon size={ROW_ICON_SIZE} />
-      </View>
+      {inColumns ? null : (
+        <View style={styles.itemIcon}>
+          <Icon size={ROW_ICON_SIZE} />
+        </View>
+      )}
       <HighlightedText
         text={label}
         ranges={labelMatches}
-        style={styles.itemLabel}
+        style={inColumns ? styles.itemName : styles.itemLabel}
         numberOfLines={1}
       />
-      {argumentHint ? (
-        <Text style={styles.itemArgumentHint} numberOfLines={1}>
-          {argumentHint}
-        </Text>
-      ) : null}
+      {inColumns ? null : hint}
       <Text style={styles.itemDescription} numberOfLines={1}>
         {description ?? ""}
       </Text>
+      {inColumns ? hint : null}
       {option.tag ? <StatusBadge label={option.tag} size="xs" /> : null}
     </Pressable>
   );
@@ -207,7 +251,8 @@ export function Autocomplete({
   selectedIndex,
   onSelect,
   status,
-  maxHeight = 220,
+  maxHeight,
+  startsAtTop = false,
 }: AutocompleteProps) {
   const { t } = useTranslation();
   const isCompact = useIsCompactFormFactor();
@@ -241,12 +286,13 @@ export function Autocomplete({
     scrollRef.current?.scrollTo({ y: nextOffset, animated: false });
   }, [selectedIndex]);
 
-  const pinToBottom = useCallback(() => {
+  const pinToStart = useCallback(() => {
+    if (startsAtTop) return;
     scrollRef.current?.scrollToEnd({ animated: false });
     requestAnimationFrame(() => {
       scrollRef.current?.scrollToEnd({ animated: false });
     });
-  }, []);
+  }, [startsAtTop]);
 
   useEffect(() => {
     rowLayoutsRef.current.clear();
@@ -257,8 +303,8 @@ export function Autocomplete({
     if (options.length === 0) {
       return;
     }
-    pinToBottom();
-  }, [options, pinToBottom]);
+    pinToStart();
+  }, [options, pinToStart]);
 
   useEffect(() => {
     const raf = requestAnimationFrame(ensureActiveItemVisible);
@@ -290,7 +336,8 @@ export function Autocomplete({
     [ensureActiveItemVisible],
   );
 
-  const containerStyle = useMemo(() => [styles.container, { maxHeight }], [maxHeight]);
+  const listHeight = maxHeight ?? (startsAtTop ? GROUPED_LIST_HEIGHT : LIST_HEIGHT);
+  const containerStyle = useMemo(() => [styles.container, { maxHeight: listHeight }], [listHeight]);
 
   const noResultsMessage = t("common.empty.noResults");
   const shownStatus = useMemo<AutocompleteStatus | null>(
@@ -311,7 +358,7 @@ export function Autocomplete({
       <ScrollView
         ref={scrollRef}
         onLayout={handleScrollViewLayout}
-        onContentSizeChange={pinToBottom}
+        onContentSizeChange={pinToStart}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         style={styles.scrollView}
@@ -319,17 +366,25 @@ export function Autocomplete({
         keyboardShouldPersistTaps="always"
       >
         {options.map((option, index) => (
-          <AutocompleteRow
-            key={option.id}
-            index={index}
-            option={option}
-            isSelected={index === selectedIndex}
-            showArgumentHint={!isCompact}
-            onSelect={onSelect}
-            onRowLayout={handleRowLayout}
-          />
+          <Fragment key={option.id}>
+            {option.group && option.group !== options[index - 1]?.group ? (
+              <Text style={styles.group} accessibilityRole="header">
+                {option.group}
+              </Text>
+            ) : null}
+            <AutocompleteRow
+              index={index}
+              option={option}
+              isSelected={index === selectedIndex}
+              showArgumentHint={!isCompact && (!startsAtTop || index === selectedIndex)}
+              inColumns={startsAtTop && !isCompact}
+              onSelect={onSelect}
+              onRowLayout={handleRowLayout}
+            />
+          </Fragment>
         ))}
       </ScrollView>
+      {startsAtTop && !isCompact ? <KeyHints /> : null}
     </View>
   );
 }
@@ -361,6 +416,29 @@ const styles = StyleSheet.create((theme: Theme) => ({
     paddingHorizontal: theme.spacing[3],
     paddingVertical: theme.spacing[2],
   },
+  group: {
+    paddingHorizontal: theme.spacing[3],
+    paddingTop: theme.spacing[2],
+    paddingBottom: theme.spacing[1],
+    color: theme.colors.foregroundMuted,
+    fontSize: theme.fontSize.sm,
+    fontWeight: theme.fontWeight.medium,
+  },
+  hints: {
+    flexDirection: "row",
+    gap: theme.spacing[3],
+    paddingHorizontal: theme.spacing[3],
+    paddingVertical: theme.spacing[2],
+  },
+  hint: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[1],
+  },
+  hintText: {
+    color: theme.colors.foregroundMuted,
+    fontSize: theme.fontSize.sm,
+  },
   itemActive: {
     backgroundColor: theme.colors.surface2,
   },
@@ -375,6 +453,14 @@ const styles = StyleSheet.create((theme: Theme) => ({
     color: theme.colors.foreground,
     fontSize: theme.fontSize.base,
     fontWeight: theme.fontWeight.normal,
+  },
+  itemName: {
+    flexShrink: 0,
+    minWidth: 140,
+    maxWidth: "60%",
+    color: theme.colors.foreground,
+    fontFamily: theme.fontFamily.mono,
+    fontSize: theme.fontSize.sm,
   },
   itemArgumentHint: {
     flexShrink: 0,

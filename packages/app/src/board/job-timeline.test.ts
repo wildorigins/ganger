@@ -79,6 +79,20 @@ describe("buildJobChatRows", () => {
     expect(groups[2]).toMatchObject({ kind: "tests", passed: 41, failedRun: false });
     expect(groups[3]).toMatchObject({ kind: "server", port: 5173, running: true });
   });
+
+  it("shows nothing as still going once the agent has stopped", () => {
+    const items: StreamItem[] = [
+      tool({ type: "search", query: "Settings" }, "running"),
+      { kind: "compaction", id: "p1", status: "loading", timestamp: new Date() },
+    ];
+    expect(buildJobChatRows(items, { isWorking: true }).map((row) => row.type)).toEqual([
+      "tools",
+      "compaction",
+    ]);
+    const [row, ...rest] = buildJobChatRows(items, { isWorking: false });
+    expect(row).toMatchObject({ type: "tools", group: { running: false } });
+    expect(rest).toEqual([]);
+  });
 });
 
 describe("readJobChecks", () => {

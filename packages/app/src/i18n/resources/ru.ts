@@ -2,6 +2,21 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ru: TranslationResources = {
+  chatScreens: {
+    context: {
+      title: "Контекст",
+      used: "Использовано токенов: {{used}} из {{max}}",
+      memoryFiles: "Файлы памяти",
+    },
+    subagents: {
+      title: "Субагенты",
+      hint: "Агент передаёт им работу сам или когда вы назовёте одного из них. Добавьте своих в .claude/agents.",
+    },
+    outputStyles: {
+      title: "Стиль ответов",
+      hint: "Только для этого чата. Настройка Claude Code не изменится.",
+    },
+  },
   connections: {
     title: "Подключения",
     subtitle: "Агенты и модели, которым Ganger может поручать задачи.",
@@ -698,6 +713,12 @@ export const ru: TranslationResources = {
       fileTooLarge: "Файл {{fileName}} слишком большой (максимальный размер: {{size}})",
     },
     clientCommands: {
+      clearChat: "Начать чат заново с пустым контекстом",
+      chooseModel: "Выбрать модель и уровень усилий",
+      mcpServers: "Серверы MCP и их состояние, вход на сервер",
+      subagents: "Субагенты этого проекта",
+      context: "Чем занят контекст",
+      outputStyles: "Выбрать стиль ответов",
       archiveAgent: "Архивировать текущего агента",
       freshDraft: "Архивировать этого агента и создать новый черновик",
     },
@@ -2137,6 +2158,21 @@ export const ru: TranslationResources = {
     stashRestored: "Изменения из stash восстановлены.",
   },
   agentAutocomplete: {
+    groups: {
+      builtIn: "Встроенные",
+      skills: "Навыки",
+      plugins: "Плагины",
+      ganger: "Ganger",
+    },
+    origin: {
+      user: "Ваш",
+      project: "Этот проект",
+    },
+    keys: {
+      move: "выбор",
+      complete: "дополнить",
+      run: "запустить",
+    },
     searchingWorkspace: "Поиск в рабочем пространстве...",
     loadingCommands: "Загрузка команд...",
     noFiles: "Файлы и каталоги не найдены",

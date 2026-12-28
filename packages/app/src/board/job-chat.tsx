@@ -219,7 +219,11 @@ function groupRows(rows: JobChatRow[]): (JobChatRow | JobChatRow[])[] {
 /** What was asked, said and done, oldest first. */
 function JobTranscript({ agent, providerLabel }: { agent: Agent; providerLabel: string }) {
   const items = useJobStreamItems(agent.serverId, agent.id);
-  const blocks = useMemo(() => groupRows(buildJobChatRows(items)), [items]);
+  const isWorking = agent.status === "running" || (agent.backgroundWork?.count ?? 0) > 0;
+  const blocks = useMemo(
+    () => groupRows(buildJobChatRows(items, { isWorking })),
+    [items, isWorking],
+  );
   const expansion = useAgentUserMessageExpansion(agent.id);
   return (
     <UserMessageExpansionContext.Provider value={expansion}>

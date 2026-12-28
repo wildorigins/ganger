@@ -2,6 +2,21 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const zhCN: TranslationResources = {
+  chatScreens: {
+    context: {
+      title: "上下文",
+      used: "已使用 {{used}} / {{max}} 个令牌",
+      memoryFiles: "记忆文件",
+    },
+    subagents: {
+      title: "子代理",
+      hint: "代理会自行或在你点名时把工作交给它们。可在 .claude/agents 中添加你自己的子代理。",
+    },
+    outputStyles: {
+      title: "输出风格",
+      hint: "仅用于此聊天，不会更改你的 Claude Code 设置。",
+    },
+  },
   connections: {
     title: "连接",
     subtitle: "Ganger 可以把任务交给的智能体和模型。",
@@ -680,6 +695,12 @@ export const zhCN: TranslationResources = {
       fileTooLarge: "{{fileName}} is too large (max {{size}})",
     },
     clientCommands: {
+      clearChat: "以空上下文重新开始聊天",
+      chooseModel: "选择模型和思考强度",
+      mcpServers: "MCP 服务器及其状态，登录服务器",
+      subagents: "此项目的子代理",
+      context: "上下文的占用情况",
+      outputStyles: "选择回答的写作风格",
       archiveAgent: "归档当前 Agent",
       freshDraft: "归档此 Agent 并开始新的草稿",
     },
@@ -2080,6 +2101,21 @@ export const zhCN: TranslationResources = {
     stashRestored: "Stashed 变更已恢复",
   },
   agentAutocomplete: {
+    groups: {
+      builtIn: "内置",
+      skills: "技能",
+      plugins: "插件",
+      ganger: "Ganger",
+    },
+    origin: {
+      user: "你的",
+      project: "此项目",
+    },
+    keys: {
+      move: "移动",
+      complete: "补全",
+      run: "运行",
+    },
     searchingWorkspace: "正在搜索 workspace...",
     loadingCommands: "正在加载 commands...",
     noFiles: "没有找到文件或目录",

@@ -42,6 +42,7 @@ interface AutocompletePopoverProps {
   selectedIndex: number;
   onSelect: (option: AutocompleteOption) => void;
   status?: AutocompleteStatus | null;
+  startsAtTop?: boolean;
 }
 
 export function AutocompletePopover({
@@ -52,6 +53,7 @@ export function AutocompletePopover({
   selectedIndex,
   onSelect,
   status,
+  startsAtTop,
 }: AutocompletePopoverProps): ReactElement | null {
   "use no memo";
   // React Compiler memoizes effect captures by reading SharedValue.value during render.
@@ -153,6 +155,7 @@ export function AutocompletePopover({
                 selectedIndex={selectedIndex}
                 onSelect={onSelect}
                 status={status}
+                startsAtTop={startsAtTop}
               />
             </Animated.View>
           </KeyboardTranslateView>

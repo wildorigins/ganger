@@ -1,3 +1,4 @@
+import { useOpenModelAction } from "@/composer/agent-controls/use-open-model-action";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -211,6 +212,8 @@ export function CompactModelSheet({
     setIsOpen(true);
     onOpen?.();
   }, [onOpen, rootBrowser]);
+
+  useOpenModelAction(open, { disabled, toolbar: true });
 
   const close = useCallback(() => {
     setIsModelBrowserOpen(false);

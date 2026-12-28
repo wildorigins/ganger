@@ -2,6 +2,21 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const es: TranslationResources = {
+  chatScreens: {
+    context: {
+      title: "Contexto",
+      used: "{{used}} de {{max}} tokens usados",
+      memoryFiles: "Archivos de memoria",
+    },
+    subagents: {
+      title: "Subagentes",
+      hint: "El agente les pasa trabajo por su cuenta o cuando nombras uno. Añade los tuyos en .claude/agents.",
+    },
+    outputStyles: {
+      title: "Estilo de respuesta",
+      hint: "Solo para este chat. Tu ajuste de Claude Code no cambia.",
+    },
+  },
   connections: {
     title: "Conexiones",
     subtitle: "Los agentes y modelos a los que Ganger puede encargar trabajos.",
@@ -702,6 +717,12 @@ export const es: TranslationResources = {
       fileTooLarge: "{{fileName}} is too large (max {{size}})",
     },
     clientCommands: {
+      clearChat: "Empezar el chat de nuevo con el contexto vacío",
+      chooseModel: "Elegir el modelo y el esfuerzo",
+      mcpServers: "Servidores MCP y su estado, iniciar sesión en uno",
+      subagents: "Subagentes de este proyecto",
+      context: "Qué ocupa el contexto",
+      outputStyles: "Elegir cómo escribe sus respuestas",
       archiveAgent: "Archivar el agente actual",
       freshDraft: "Archive este agente y comience un nuevo borrador",
     },
@@ -2159,6 +2180,21 @@ export const es: TranslationResources = {
     stashRestored: "Se restauraron los cambios ocultos",
   },
   agentAutocomplete: {
+    groups: {
+      builtIn: "Integrados",
+      skills: "Habilidades",
+      plugins: "Complementos",
+      ganger: "Ganger",
+    },
+    origin: {
+      user: "Tuya",
+      project: "Este proyecto",
+    },
+    keys: {
+      move: "mover",
+      complete: "completar",
+      run: "ejecutar",
+    },
     searchingWorkspace: "Buscando espacio de trabajo...",
     loadingCommands: "Cargando comandos...",
     noFiles: "No se encontraron archivos ni directorios",

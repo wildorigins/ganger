@@ -42,6 +42,15 @@ export function useAutocompleteCommands(input: {
   });
   return live ?? fallback;
 }
+/** Reads the commands an agent last reported without subscribing to them. */
+export function useReadAgentCommands({ serverId, agentId }: { serverId: string; agentId: string }) {
+  const queryClient = useQueryClient();
+  return useCallback(
+    () =>
+      queryClient.getQueryData<AgentSlashCommand[]>(agentCommandsQueryKey({ serverId, agentId })),
+    [agentId, queryClient, serverId],
+  );
+}
 export function useAgentCommandHints() {
   return useContext(HintsContext);
 }

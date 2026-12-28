@@ -2,6 +2,21 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ja: TranslationResources = {
+  chatScreens: {
+    context: {
+      title: "コンテキスト",
+      used: "{{max}} トークン中 {{used}} を使用",
+      memoryFiles: "メモリファイル",
+    },
+    subagents: {
+      title: "サブエージェント",
+      hint: "エージェントが自分で、または名前を指定したときに作業を任せます。独自のものは .claude/agents に追加します。",
+    },
+    outputStyles: {
+      title: "出力スタイル",
+      hint: "このチャットのみに適用されます。Claude Code の設定は変わりません。",
+    },
+  },
   connections: {
     title: "接続",
     subtitle: "Ganger がジョブを任せられるエージェントとモデル。",
@@ -702,6 +717,12 @@ export const ja: TranslationResources = {
       fileTooLarge: "{{fileName}}が大きすぎます（最大{{size}}）",
     },
     clientCommands: {
+      clearChat: "コンテキストを空にしてチャットをやり直す",
+      chooseModel: "モデルと思考レベルを選ぶ",
+      mcpServers: "MCP サーバーの状態確認とサインイン",
+      subagents: "このプロジェクトのサブエージェント",
+      context: "コンテキストの内訳",
+      outputStyles: "回答の書き方を選ぶ",
       archiveAgent: "現在のエージェントをアーカイブ",
       freshDraft: "このエージェントをアーカイブして新しい下書きを開始",
     },
@@ -2132,6 +2153,21 @@ export const ja: TranslationResources = {
     stashRestored: "スタッシュした変更を復元しました",
   },
   agentAutocomplete: {
+    groups: {
+      builtIn: "組み込み",
+      skills: "スキル",
+      plugins: "プラグイン",
+      ganger: "Ganger",
+    },
+    origin: {
+      user: "自分用",
+      project: "このプロジェクト",
+    },
+    keys: {
+      move: "移動",
+      complete: "補完",
+      run: "実行",
+    },
     searchingWorkspace: "ワークスペースを検索中...",
     loadingCommands: "コマンドを読み込み中...",
     noFiles: "ファイルまたはディレクトリが見つかりません",

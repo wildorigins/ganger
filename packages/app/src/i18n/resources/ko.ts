@@ -2,6 +2,21 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ko: TranslationResources = {
+  chatScreens: {
+    context: {
+      title: "컨텍스트",
+      used: "토큰 {{max}}개 중 {{used}}개 사용",
+      memoryFiles: "메모리 파일",
+    },
+    subagents: {
+      title: "하위 에이전트",
+      hint: "에이전트가 스스로 또는 이름을 지정하면 작업을 맡깁니다. 직접 만든 것은 .claude/agents에 추가하세요.",
+    },
+    outputStyles: {
+      title: "출력 스타일",
+      hint: "이 채팅에만 적용됩니다. Claude Code 설정은 그대로입니다.",
+    },
+  },
   connections: {
     title: "연결",
     subtitle: "Ganger가 작업을 맡길 수 있는 에이전트와 모델입니다.",
@@ -697,6 +712,12 @@ export const ko: TranslationResources = {
       fileTooLarge: "{{fileName}}이(가) 너무 큽니다 (최대 {{size}})",
     },
     clientCommands: {
+      clearChat: "빈 컨텍스트로 채팅을 다시 시작",
+      chooseModel: "모델과 노력 수준 선택",
+      mcpServers: "MCP 서버와 상태, 서버에 로그인",
+      subagents: "이 프로젝트의 하위 에이전트",
+      context: "컨텍스트를 차지하는 항목",
+      outputStyles: "답변 작성 방식 선택",
       archiveAgent: "현재 에이전트 보관",
       freshDraft: "이 에이전트를 보관하고 새 초안을 시작합니다",
     },
@@ -2121,6 +2142,21 @@ export const ko: TranslationResources = {
     stashRestored: "스태시된 변경 사항이 복원되었습니다",
   },
   agentAutocomplete: {
+    groups: {
+      builtIn: "기본 제공",
+      skills: "스킬",
+      plugins: "플러그인",
+      ganger: "Ganger",
+    },
+    origin: {
+      user: "내 스킬",
+      project: "이 프로젝트",
+    },
+    keys: {
+      move: "이동",
+      complete: "완성",
+      run: "실행",
+    },
     searchingWorkspace: "워크스페이스 검색 중...",
     loadingCommands: "명령 불러오는 중...",
     noFiles: "파일 또는 디렉터리를 찾을 수 없습니다",

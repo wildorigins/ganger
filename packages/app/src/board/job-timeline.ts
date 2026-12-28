@@ -166,9 +166,13 @@ function addToGroup(group: ToolGroup, data: AgentToolCallData): void {
 
 /**
  * The chat as the job view shows it: the user's messages, what the agent said, and each run of
- * tool calls of one kind folded into a line such as "Read 6 files" or "Ran the tests".
+ * tool calls of one kind folded into a line such as "Read 6 files" or "Ran the tests". Once the
+ * agent stops, whatever it was cut off from finishing no longer counts as running.
  */
-export function buildJobChatRows(items: readonly StreamItem[]): JobChatRow[] {
+export function buildJobChatRows(
+  items: readonly StreamItem[],
+  { isWorking = true }: { isWorking?: boolean } = {},
+): JobChatRow[] {
   const rows: JobChatRow[] = [];
   let open: { id: string; group: ToolGroup } | null = null;
   for (const item of items) {
@@ -188,13 +192,16 @@ export function buildJobChatRows(items: readonly StreamItem[]): JobChatRow[] {
     } else if (item.kind === "assistant_message" && item.text.trim()) {
       open = null;
       rows.push({ type: "assistant", id: item.id, text: item.text });
-    } else if (item.kind === "compaction") {
+    } else if (item.kind === "compaction" && (isWorking || item.status === "completed")) {
       open = null;
       rows.push({ type: "compaction", id: item.id, item });
     } else if (item.kind === "notification") {
       open = null;
       rows.push({ type: "notice", id: item.id, item });
     }
+  }
+  if (!isWorking) {
+    for (const row of rows) if (row.type === "tools") row.group.running = false;
   }
   return rows;
 }

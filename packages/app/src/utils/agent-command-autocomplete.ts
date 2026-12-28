@@ -15,14 +15,26 @@ interface CommandAutocompleteEntry {
   };
 }
 
-// The list renders reversed above the input with the first entry selected. Ganger's own actions
-// run at once (`/exit` archives), so an empty query never selects one: they sort farthest from
-// the input, and with nothing else to list the menu waits for a search.
-const EMPTY_QUERY_SOURCE_ORDER: Record<CommandAutocompleteSource, number> = {
-  provider: 0,
-  plugin: 1,
-  client: 2,
-};
+export type CommandGroup = "builtin" | "skill" | "plugin" | "ganger";
+
+const GROUP_ORDER: readonly CommandGroup[] = ["builtin", "skill", "plugin", "ganger"];
+
+/**
+ * Everything, by group, each in the order its source gives. Ganger's own actions run at once
+ * (`/exit` archives), so with nothing else to list the menu waits for a search.
+ */
+export function groupCommandEntries<TEntry>(
+  entries: readonly TEntry[],
+  groupOf: (entry: TEntry) => CommandGroup,
+): TEntry[] {
+  if (entries.every((entry) => groupOf(entry) === "ganger")) return [];
+  return GROUP_ORDER.flatMap((group) => entries.filter((entry) => groupOf(entry) === group));
+}
+
+/** `<instruction>` has to be there. `[target]` and `<optional ...>` can be left out. */
+export function needsArgument(hint: string): boolean {
+  return hint.startsWith("<") && !hint.startsWith("<optional");
+}
 
 export type SlashCommandPosition = "start" | "inline";
 
@@ -61,14 +73,6 @@ export function filterAndRankCommandAutocompleteEntries<TEntry extends CommandAu
   query: string,
 ): TEntry[] {
   const normalizedQuery = query.trim().toLowerCase();
-  if (normalizedQuery.length === 0) {
-    if (entries.every((entry) => entry.source === "client")) return [];
-    // Hermes has no `toSorted`.
-    return [...entries].sort(
-      (a, b) => EMPTY_QUERY_SOURCE_ORDER[a.source] - EMPTY_QUERY_SOURCE_ORDER[b.source],
-    );
-  }
-
   const scoredEntries: ScoredCommandAutocompleteEntry<TEntry>[] = [];
   for (const entry of entries) {
     const score = scoreCommandAutocompleteEntry(entry, normalizedQuery);

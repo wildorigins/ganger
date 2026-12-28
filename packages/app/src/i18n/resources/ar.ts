@@ -2,6 +2,21 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const ar: TranslationResources = {
+  chatScreens: {
+    context: {
+      title: "السياق",
+      used: "تم استخدام {{used}} من {{max}} رمز",
+      memoryFiles: "ملفات الذاكرة",
+    },
+    subagents: {
+      title: "الوكلاء الفرعيون",
+      hint: "يسلّمهم الوكيل العمل من تلقاء نفسه أو عندما تذكر أحدهم بالاسم. أضف وكلاءك في .claude/agents.",
+    },
+    outputStyles: {
+      title: "أسلوب الإجابة",
+      hint: "لهذه المحادثة فقط. يبقى إعداد Claude Code كما هو.",
+    },
+  },
   connections: {
     title: "الاتصالات",
     subtitle: "الوكلاء والنماذج التي يمكن لـ Ganger إسناد المهام إليها.",
@@ -689,6 +704,12 @@ export const ar: TranslationResources = {
       fileTooLarge: "{{fileName}} is too large (max {{size}})",
     },
     clientCommands: {
+      clearChat: "ابدأ المحادثة من جديد بسياق فارغ",
+      chooseModel: "اختر النموذج ومستوى الجهد",
+      mcpServers: "خوادم MCP وحالتها وتسجيل الدخول إلى أحدها",
+      subagents: "الوكلاء الفرعيون لهذا المشروع",
+      context: "ما الذي يملأ السياق",
+      outputStyles: "اختر طريقة كتابة الإجابات",
       archiveAgent: "أرشفة الوكيل الحالي",
       freshDraft: "أرشفة هذا الوكيل وابدأ مسودة جديدة",
     },
@@ -2105,6 +2126,21 @@ export const ar: TranslationResources = {
     stashRestored: "تمت استعادة التغييرات المخفية",
   },
   agentAutocomplete: {
+    groups: {
+      builtIn: "مدمجة",
+      skills: "المهارات",
+      plugins: "الإضافات",
+      ganger: "Ganger",
+    },
+    origin: {
+      user: "لك",
+      project: "هذا المشروع",
+    },
+    keys: {
+      move: "تنقل",
+      complete: "إكمال",
+      run: "تشغيل",
+    },
     searchingWorkspace: "جارٍ البحث في مساحة العمل...",
     loadingCommands: "جارٍ تحميل الأوامر...",
     noFiles: "لم يتم العثور على ملفات أو أدلة",

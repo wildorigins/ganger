@@ -2,6 +2,21 @@ import { en, type TranslationResources } from "./en";
 import { pluginSettings } from "./plugin-settings";
 
 export const fr: TranslationResources = {
+  chatScreens: {
+    context: {
+      title: "Contexte",
+      used: "{{used}} tokens utilisés sur {{max}}",
+      memoryFiles: "Fichiers de mémoire",
+    },
+    subagents: {
+      title: "Sous-agents",
+      hint: "L'agent leur confie du travail de lui-même, ou quand vous en nommez un. Ajoutez les vôtres dans .claude/agents.",
+    },
+    outputStyles: {
+      title: "Style de réponse",
+      hint: "Pour cette discussion seulement. Votre réglage Claude Code ne change pas.",
+    },
+  },
   connections: {
     title: "Connexions",
     subtitle: "Les agents et modèles auxquels Ganger peut confier des tâches.",
@@ -704,6 +719,12 @@ export const fr: TranslationResources = {
       fileTooLarge: "{{fileName}} est trop volumineux (maximum {{size}})",
     },
     clientCommands: {
+      clearChat: "Recommencer la discussion avec un contexte vide",
+      chooseModel: "Choisir le modèle et l'effort",
+      mcpServers: "Serveurs MCP et leur état, se connecter à l'un d'eux",
+      subagents: "Sous-agents de ce projet",
+      context: "Ce qui remplit le contexte",
+      outputStyles: "Choisir sa façon de rédiger les réponses",
       archiveAgent: "Archiver l’agent actuel",
       freshDraft: "Archiver cet agent et démarrer un nouveau brouillon",
     },
@@ -2157,6 +2178,21 @@ export const fr: TranslationResources = {
     stashRestored: "Modifications remisées restaurées",
   },
   agentAutocomplete: {
+    groups: {
+      builtIn: "Intégrées",
+      skills: "Compétences",
+      plugins: "Extensions",
+      ganger: "Ganger",
+    },
+    origin: {
+      user: "À vous",
+      project: "Ce projet",
+    },
+    keys: {
+      move: "déplacer",
+      complete: "compléter",
+      run: "exécuter",
+    },
     searchingWorkspace: "Recherche dans l’espace de travail…",
     loadingCommands: "Chargement des commandes…",
     noFiles: "Aucun fichier ou répertoire trouvé",

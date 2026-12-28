@@ -1,4 +1,19 @@
 export const en = {
+  chatScreens: {
+    context: {
+      title: "Context",
+      used: "{{used}} of {{max}} tokens used",
+      memoryFiles: "Memory files",
+    },
+    subagents: {
+      title: "Subagents",
+      hint: "The agent hands work to these by itself, or when you name one. Add your own in .claude/agents.",
+    },
+    outputStyles: {
+      title: "Output style",
+      hint: "For this chat only. Your Claude Code setting stays as it is.",
+    },
+  },
   connections: {
     title: "Connections",
     subtitle: "The agents and models Ganger can hand jobs to.",
@@ -688,6 +703,12 @@ export const en = {
       fileTooLarge: "{{fileName}} is too large (max {{size}})",
     },
     clientCommands: {
+      clearChat: "Start the chat again with empty context",
+      chooseModel: "Choose the model and effort",
+      mcpServers: "MCP servers and their status, sign in to one",
+      subagents: "Subagents for this project",
+      context: "What fills the context",
+      outputStyles: "Choose how it writes its answers",
       archiveAgent: "Archive the current agent",
       freshDraft: "Archive this agent and start a fresh draft",
     },
@@ -2134,6 +2155,21 @@ export const en = {
     stashRestored: "Stashed changes restored",
   },
   agentAutocomplete: {
+    groups: {
+      builtIn: "Built in",
+      skills: "Skills",
+      plugins: "Plugins",
+      ganger: "Ganger",
+    },
+    origin: {
+      user: "Yours",
+      project: "This project",
+    },
+    keys: {
+      move: "move",
+      complete: "complete",
+      run: "run",
+    },
     searchingWorkspace: "Searching workspace...",
     loadingCommands: "Loading commands...",
     noFiles: "No files or directories found",

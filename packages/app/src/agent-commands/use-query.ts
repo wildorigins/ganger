@@ -18,6 +18,13 @@ export interface AgentSlashCommand {
   description: string;
   argumentHint: string;
   kind?: string;
+  /** `builtin`, `skill` or `plugin`: the heading it is listed under. */
+  group?: string;
+  /** `user`, `project`, `claude.ai` or a plugin's name. */
+  origin?: string;
+  aliases?: string[];
+  /** The screen Ganger opens in place of sending it; see `resolveActionCommand`. */
+  action?: string;
 }
 
 export type DraftCommandConfig = AgentCommandsDraftConfig;

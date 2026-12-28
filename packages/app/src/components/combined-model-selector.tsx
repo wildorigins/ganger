@@ -1,3 +1,4 @@
+import { useOpenModelAction } from "@/composer/agent-controls/use-open-model-action";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Text, View, type PressableStateCallbackType } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -146,6 +147,9 @@ export function CombinedModelSelector({
   const handleTriggerPress = useCallback(() => {
     handleOpenChange(!isOpen);
   }, [handleOpenChange, isOpen]);
+
+  const openFromCommand = useCallback(() => handleOpenChange(true), [handleOpenChange]);
+  useOpenModelAction(openFromCommand, { disabled, toolbar });
 
   const triggerStyle = useCallback(
     ({ pressed, hovered }: PressableStateCallbackType & { hovered?: boolean }) => {
