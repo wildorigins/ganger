@@ -257,6 +257,8 @@ export class ClaudeMcpService {
       const probe = await this.probe(project);
       await probe.control.finishSignIn(name, callbackUrl);
       await this.options.reloadNetwork();
+      // Signed in already; a server that does not come back shows that on its own row.
+      await probe.control.reconnect(name).catch(() => undefined);
       return null;
     } catch (error) {
       return error instanceof Error ? error.message : String(error);

@@ -13,6 +13,7 @@ class FakeClaude implements ClaudeMcpControl {
   off: string | null = null;
   redirectUri: string | null = null;
   finished: string[] = [];
+  signedIn = new Set<string>();
   closed = 0;
   async status() {
     return this.servers;
@@ -25,7 +26,13 @@ class FakeClaude implements ClaudeMcpControl {
       server.name === name ? { ...server, status: enabled ? "connected" : "disabled" } : server,
     );
   }
-  async reconnect() {}
+  // Claude Code keeps the old status until the server is connected again.
+  async reconnect(name: string) {
+    if (!this.signedIn.has(name)) return;
+    this.servers = this.servers.map((server) =>
+      server.name === name ? { ...server, status: "connected", tools: [] } : server,
+    );
+  }
   async startSignIn(_name: string, redirectUri: string) {
     this.redirectUri = redirectUri;
     return "https://auth.example.com/authorize";
@@ -33,9 +40,7 @@ class FakeClaude implements ClaudeMcpControl {
   async finishSignIn(name: string, callbackUrl: string) {
     if (callbackUrl.includes("error=")) throw new Error("access denied");
     this.finished.push(callbackUrl);
-    this.servers = this.servers.map((server) =>
-      server.name === name ? { ...server, status: "connected", tools: [] } : server,
-    );
+    this.signedIn.add(name);
   }
   onExit() {}
   async close() {
