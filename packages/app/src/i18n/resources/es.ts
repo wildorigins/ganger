@@ -3,6 +3,10 @@ import { pluginSettings } from "./plugin-settings";
 
 export const es: TranslationResources = {
   chatScreens: {
+    terminal: {
+      open: "Este chat está abierto en la terminal.",
+      bringBack: "Traerlo de vuelta",
+    },
     rewind: {
       title: "Retroceder",
       hint: "Elige un mensaje para volver al momento justo antes de enviarlo.",

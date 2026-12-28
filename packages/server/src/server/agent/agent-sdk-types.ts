@@ -185,6 +185,8 @@ export interface AgentCapabilityFlags {
   supportsRewindBoth?: boolean;
   /** Takes a command typed after `!`. */
   supportsShellCommands?: boolean;
+  /** Its chats can move into its own terminal and back. */
+  supportsOpenInTerminal?: boolean;
   /** Can show the status line the user set for its terminal. */
   supportsStatusLine?: boolean;
 }
@@ -578,6 +580,13 @@ export interface AgentSlashCommand {
 /** What a session can say about itself outside a turn. */
 export type AgentSessionDetails = AgentSessionDetailsPayload;
 
+export interface AgentTerminalLaunch {
+  name: string;
+  command: string;
+  args: string[];
+  env: Record<string, string>;
+}
+
 export interface AgentStatusLine {
   /** What the user's command printed, colour codes included. */
   text: string;
@@ -764,6 +773,14 @@ export interface AgentSession {
   close(): Promise<void>;
   listCommands?(): Promise<AgentSlashCommand[]>;
   getSessionDetails?(): Promise<AgentSessionDetails>;
+  /**
+   * Lets go of the conversation and says how the provider's own terminal opens it. The session
+   * refuses to write to it until `returnFromTerminal`, which reads what was added.
+   */
+  handToTerminal?(): Promise<AgentTerminalLaunch>;
+  returnFromTerminal?(): Promise<void>;
+  /** Opened again while that terminal still has the conversation. */
+  leaveToTerminal?(): void;
   /** The line the user has the provider's own terminal show under a chat, if they set one. */
   getStatusLine?(usage: AgentUsage | undefined): Promise<AgentStatusLine | null>;
   /** Empty the conversation in place; the next turn starts a new provider session. */

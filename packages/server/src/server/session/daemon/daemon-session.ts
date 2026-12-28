@@ -1,3 +1,4 @@
+import type { TerminalHandover } from "../../agent/terminal-handover.js";
 import type pino from "pino";
 import type { ProviderAvailability } from "../../agent/agent-manager.js";
 import type { SessionInboundMessage, SessionOutboundMessage } from "../../messages.js";
@@ -37,6 +38,7 @@ export interface DaemonRuntimeConfig {
   agentNetwork?: AgentNetworkController;
   jobRoles?: JobRolesStore;
   jobs?: JobsService;
+  terminalHandover?: Pick<TerminalHandover, "open" | "close">;
   settingsPages?: SettingsPagesStore;
   claudeMcp?: ClaudeMcpService;
   storage?: StorageService;

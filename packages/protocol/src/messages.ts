@@ -488,6 +488,7 @@ const AgentCapabilityFlagsSchema: z.ZodType<AgentCapabilityFlags> = z
     supportsRewindBoth: z.boolean().optional().default(false),
     supportsShellCommands: z.boolean().optional(),
     supportsStatusLine: z.boolean().optional(),
+    supportsOpenInTerminal: z.boolean().optional(),
   })
   .catchall(z.boolean());
 
@@ -2368,6 +2369,34 @@ export const AgentSessionDetailsGetResponseSchema = z.object({
   }),
 });
 
+/** Only for agents with `supportsOpenInTerminal`. */
+export const AgentTerminalOpenRequestSchema = z.object({
+  type: z.literal("agent.terminal.open.request"),
+  agentId: z.string(),
+  requestId: z.string(),
+});
+
+export const AgentTerminalOpenResponseSchema = z.object({
+  type: z.literal("agent.terminal.open.response"),
+  payload: z.object({
+    requestId: z.string(),
+    terminalId: z.string().nullable(),
+    error: z.string().nullable(),
+  }),
+});
+
+/** Closes the terminal and brings the chat back with what was said in it. */
+export const AgentTerminalCloseRequestSchema = z.object({
+  type: z.literal("agent.terminal.close.request"),
+  agentId: z.string(),
+  requestId: z.string(),
+});
+
+export const AgentTerminalCloseResponseSchema = z.object({
+  type: z.literal("agent.terminal.close.response"),
+  payload: z.object({ requestId: z.string(), error: z.string().nullable() }),
+});
+
 /** Only for agents with `supportsStatusLine`. */
 export const AgentStatusLineGetRequestSchema = z.object({
   type: z.literal("agent.status_line.get.request"),
@@ -3702,6 +3731,8 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   AgentConversationClearRequestSchema,
   AgentSessionDetailsGetRequestSchema,
   AgentStatusLineGetRequestSchema,
+  AgentTerminalOpenRequestSchema,
+  AgentTerminalCloseRequestSchema,
   AgentPermissionResponseMessageSchema,
   DiffSubscribeRequestSchema,
   DiffUnsubscribeRequestSchema,
@@ -7636,6 +7667,8 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   AgentConversationClearResponseSchema,
   AgentSessionDetailsGetResponseSchema,
   AgentStatusLineGetResponseSchema,
+  AgentTerminalOpenResponseSchema,
+  AgentTerminalCloseResponseSchema,
   UpdateAgentResponseMessageSchema,
   ProjectRenameResponseSchema,
   ProjectIconSetResponseSchema,

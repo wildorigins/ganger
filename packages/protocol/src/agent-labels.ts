@@ -1,6 +1,8 @@
 import type { AgentAddress } from "./addresses.js";
 export const PARENT_SERVER_ID_LABEL = "ganger.parent-server-id";
 export const PARENT_AGENT_ID_LABEL = "ganger.parent-agent-id";
+/** Holds the id of the terminal a chat is open in. Until it goes, only that terminal writes to it. */
+export const OPEN_IN_TERMINAL_LABEL = "ganger.open-in-terminal";
 const OPEN_AGENT_TAB_LABEL_PREFIX = "ganger.open-agent-tab.";
 
 export function getOpenAgentTabLabel(clientId: string): string {

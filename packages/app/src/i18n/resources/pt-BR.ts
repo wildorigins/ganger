@@ -3,6 +3,10 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ptBR: TranslationResources = {
   chatScreens: {
+    terminal: {
+      open: "Esta conversa está aberta no terminal.",
+      bringBack: "Trazer de volta",
+    },
     rewind: {
       title: "Voltar atrás",
       hint: "Escolha uma mensagem para voltar ao momento antes de enviá-la.",

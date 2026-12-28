@@ -3,6 +3,10 @@ import { pluginSettings } from "./plugin-settings";
 
 export const zhCN: TranslationResources = {
   chatScreens: {
+    terminal: {
+      open: "此聊天已在终端中打开。",
+      bringBack: "移回此处",
+    },
     rewind: {
       title: "回退",
       hint: "选择一条消息，回到发送它之前的状态。",

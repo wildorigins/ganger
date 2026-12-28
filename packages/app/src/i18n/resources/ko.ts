@@ -3,6 +3,10 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ko: TranslationResources = {
   chatScreens: {
+    terminal: {
+      open: "이 채팅은 터미널에서 열려 있습니다.",
+      bringBack: "여기로 가져오기",
+    },
     rewind: {
       title: "되돌리기",
       hint: "메시지를 선택하면 보내기 직전으로 돌아갑니다.",

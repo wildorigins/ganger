@@ -56,6 +56,8 @@ import { createStorageService } from "./settings-pages/wiring.js";
 import { jobDefaultsFromSettings } from "@ganger/protocol/settings-pages";
 import { migrateConfigSecrets, removeRetiredSettings } from "./persisted-config.js";
 import { setTerminalNetworkHome } from "../terminal/terminal-network.js";
+import { ensureAgentLoaded } from "./agent/agent-loading.js";
+import { TerminalHandover } from "./agent/terminal-handover.js";
 import type { DaemonRuntimeConfig } from "./session/daemon/daemon-session.js";
 
 /**
@@ -1099,6 +1101,14 @@ export async function createGangerDaemon(
   });
   jobSupervisor.start();
   daemonRuntimeConfig.jobs = jobSupervisor;
+  const terminalHandover = new TerminalHandover({
+    agentManager,
+    loadAgent: (agentId) => ensureAgentLoaded(agentId, { agentManager, agentStorage, logger }),
+    listAgents: () => agentStorage.listActive(),
+    terminalManager,
+    logger,
+  });
+  daemonRuntimeConfig.terminalHandover = terminalHandover;
   const syncPluginProviders = () => {
     agentManager.updateProviderRegistry(
       providerSnapshotManager.replacePluginProviders(pluginRuntime.getProviderRegistrations()),
@@ -1469,6 +1479,7 @@ export async function createGangerDaemon(
     onReadyForReview: (agentId) => jobSupervisor.readyForReview(agentId),
   });
   await jobs.start();
+  await terminalHandover.start();
   daemonRuntimeConfig.jobHistory = jobs;
 
   agentManager.setAgentArchivedCallback(async (agentId) => {
@@ -1963,6 +1974,7 @@ export async function createGangerDaemon(
     workspaceReconciliation.dispose();
     scriptHealthMonitor.stop();
     jobSupervisor.stop();
+    terminalHandover.stop();
     unsubscribeIdleRuntimeCleanup();
     await idleRuntimeCleanup.close();
     // Freeze both ingress and registration before taking the agent closure snapshot.

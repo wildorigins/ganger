@@ -4360,6 +4360,33 @@ export class DaemonClient {
     return details;
   }
 
+  /** Moves a chat into its provider's own terminal. Only for `supportsOpenInTerminal`. */
+  async openAgentInTerminal(agentId: string): Promise<string> {
+    const { terminalId, error } = await this.sendNamespacedCorrelatedSessionRequest<
+      "agent.terminal.open.response",
+      { terminalId: string | null; error: string | null }
+    >({
+      message: { type: "agent.terminal.open.request", agentId },
+      timeout: 60_000,
+      selectPayload: (payload) => ({ terminalId: payload.terminalId, error: payload.error }),
+    });
+    if (error || !terminalId) throw new Error(error ?? "The terminal did not open");
+    return terminalId;
+  }
+
+  /** Closes that terminal and brings the chat back, with what was said in it. */
+  async closeAgentTerminal(agentId: string): Promise<void> {
+    const { error } = await this.sendNamespacedCorrelatedSessionRequest<
+      "agent.terminal.close.response",
+      { error: string | null }
+    >({
+      message: { type: "agent.terminal.close.request", agentId },
+      timeout: 60_000,
+      selectPayload: (payload) => ({ error: payload.error }),
+    });
+    if (error) throw new Error(error);
+  }
+
   /** The user's own status line for this chat. Only for agents with `supportsStatusLine`. */
   async getAgentStatusLine(agentId: string): Promise<AgentStatusLinePayload | null> {
     const { statusLine, error } = await this.sendNamespacedCorrelatedSessionRequest<

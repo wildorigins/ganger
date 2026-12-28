@@ -3,6 +3,10 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ja: TranslationResources = {
   chatScreens: {
+    terminal: {
+      open: "このチャットはターミナルで開いています。",
+      bringBack: "こちらに戻す",
+    },
     rewind: {
       title: "巻き戻し",
       hint: "メッセージを選ぶと、送信する直前の状態に戻ります。",

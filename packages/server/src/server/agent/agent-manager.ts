@@ -23,6 +23,7 @@ import {
   isDelegatedAgent,
   isOpenAgentTabLabel,
   PARENT_AGENT_ID_LABEL,
+  OPEN_IN_TERMINAL_LABEL,
 } from "@ganger/protocol/agent-labels";
 import type { Logger } from "pino";
 import type { McpServerConfig, ToolPolicy } from "@ganger/protocol/agent-types";
@@ -42,6 +43,7 @@ import {
   type AgentLaunchContext,
   type AgentSessionDetails,
   type AgentStatusLine,
+  type AgentTerminalLaunch,
   type AgentSlashCommand,
   type AgentMode,
   type AgentPermissionRequest,
@@ -2684,7 +2686,7 @@ export class AgentManager {
     this.emitState(agent, { persist: false });
   }
 
-  async setLabels(agentId: string, labels: Record<string, string>): Promise<void> {
+  async setLabels(agentId: string, labels: AgentLabelPatch): Promise<void> {
     await this.runLifecycleMutation(agentId, async () => {
       const agent = this.requireAgent(agentId);
       await this.writeLabels(agent.id, labels);
@@ -4003,11 +4005,33 @@ export class AgentManager {
     return true;
   }
 
+  /** The agent has to be idle: a turn can't move from one process to another. */
+  async handToTerminal(agentId: string): Promise<AgentTerminalLaunch> {
+    const agent = await this.ensureInteractiveSession(agentId);
+    if (!agent.session.handToTerminal) {
+      throw new Error("This agent has no terminal of its own to open.");
+    }
+    if (this.hasInFlightRun(agentId)) {
+      throw new Error("The agent is still working. Stop it or let it finish first.");
+    }
+    return agent.session.handToTerminal();
+  }
+
+  async returnFromTerminal(agentId: string): Promise<void> {
+    const agent = await this.ensureInteractiveSession(agentId);
+    await this.changeConversation(agent, {
+      event: "agent.terminal_return",
+      detail: {},
+      replacesTimeline: true,
+      run: async () => agent.session.returnFromTerminal?.(),
+    });
+  }
+
   /** Stops the agent and changes its conversation while nothing else can start a turn. */
   private async changeConversation(
     agent: ActiveManagedAgent,
     change: {
-      event: "agent.rewind" | "agent.clear";
+      event: "agent.rewind" | "agent.clear" | "agent.terminal_return";
       detail: Record<string, unknown>;
       replacesTimeline: boolean;
       run: () => Promise<void>;
@@ -4298,6 +4322,12 @@ export class AgentManager {
     });
   }
 
+  private installAgent(agent: ActiveManagedAgent): void {
+    // Reopened while its chat is still in a terminal, which keeps it.
+    if (agent.labels[OPEN_IN_TERMINAL_LABEL]) agent.session.leaveToTerminal?.();
+    this.agents.set(agent.id, agent);
+  }
+
   private async registerSession(
     session: AgentSession,
     openedConfig: AgentSessionConfig,
@@ -4380,7 +4410,7 @@ export class AgentManager {
       }
 
       this.assertAcceptingAgentRegistrations();
-      this.agents.set(resolvedAgentId, managed);
+      this.installAgent(managed);
       registered = true;
       // Initialize previousStatus to track transitions
       this.previousStatuses.set(resolvedAgentId, managed.lifecycle);

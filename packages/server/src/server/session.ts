@@ -866,6 +866,7 @@ export class Session {
   private readonly workspaceScripts: WorkspaceScriptsService;
   private readonly messageReceipts: Pick<MessageReceipts, "send">;
   private readonly agentMessages: AgentMessageDelivery;
+  private readonly terminalHandover: DaemonRuntimeConfig["terminalHandover"];
   private readonly createAgentLifecycleDispatch: CreateAgentLifecycleDispatch;
   private readonly creationService: Pick<CreationService, "create" | "subscribe">;
 
@@ -1064,6 +1065,7 @@ export class Session {
       logger: this.sessionLogger,
     });
     this.jobsSession = this.createJobsSession(daemonRuntimeConfig);
+    this.terminalHandover = daemonRuntimeConfig?.terminalHandover;
     this.providerCatalogSession = new ProviderCatalogSession({
       host: {
         emit: (msg) => this.emit(msg),
@@ -3066,6 +3068,10 @@ export class Session {
         return this.handleGetSessionDetailsRequest(msg);
       case "agent.status_line.get.request":
         return this.handleGetStatusLineRequest(msg);
+      case "agent.terminal.open.request":
+        return this.handleOpenAgentTerminalRequest(msg);
+      case "agent.terminal.close.request":
+        return this.handleCloseAgentTerminalRequest(msg);
       default:
         return undefined;
     }
@@ -5411,6 +5417,37 @@ export class Session {
     this.emit({
       type: "agent.session_details.get.response",
       payload: { requestId, details, error: failure },
+    });
+  }
+
+  private async handleOpenAgentTerminalRequest(
+    msg: Extract<SessionInboundMessage, { type: "agent.terminal.open.request" }>,
+  ): Promise<void> {
+    let terminalId: string | null = null;
+    let failure: string | null = null;
+    try {
+      terminalId = (await this.terminalHandover?.open(msg.agentId)) ?? null;
+    } catch (error) {
+      failure = getErrorMessage(error);
+    }
+    this.emit({
+      type: "agent.terminal.open.response",
+      payload: { requestId: msg.requestId, terminalId, error: failure },
+    });
+  }
+
+  private async handleCloseAgentTerminalRequest(
+    msg: Extract<SessionInboundMessage, { type: "agent.terminal.close.request" }>,
+  ): Promise<void> {
+    let failure: string | null = null;
+    try {
+      await this.terminalHandover?.close(msg.agentId);
+    } catch (error) {
+      failure = getErrorMessage(error);
+    }
+    this.emit({
+      type: "agent.terminal.close.response",
+      payload: { requestId: msg.requestId, error: failure },
     });
   }
 

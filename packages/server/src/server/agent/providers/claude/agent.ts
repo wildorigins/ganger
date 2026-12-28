@@ -78,6 +78,7 @@ import {
 } from "../diagnostic-utils.js";
 import { appendOrReplaceGrowingAssistantMessage, runProviderTurn } from "../provider-runner.js";
 import { runInAgentShell } from "../../agent-shell.js";
+import { findTerminalWithSession } from "./live-sessions.js";
 import { readHookBlock } from "./hook-blocks.js";
 import { readClaudeTerminalSettings } from "./settings.js";
 import { runStatusLine } from "./status-line.js";
@@ -135,6 +136,7 @@ import {
   type AgentSessionConfig,
   type AgentSessionDetails,
   type AgentStatusLine,
+  type AgentTerminalLaunch,
   type AgentSlashCommand,
   type SteerActiveTurnOptions,
   type SteerResult,
@@ -399,7 +401,11 @@ const CLAUDE_CAPABILITIES: AgentCapabilityFlags = {
   supportsRewindBoth: true,
   supportsShellCommands: true,
   supportsStatusLine: true,
+  supportsOpenInTerminal: true,
 };
+
+/** The thinking options its `--effort` takes. The rest are settings of Ganger's own. */
+const CLAUDE_EFFORTS = new Set(["low", "medium", "high", "xhigh", "max"]);
 
 /** Long enough for a build, short enough that a forgotten server doesn't hold the chat for good. */
 const SHELL_TIMEOUT_MS = 10 * 60_000;
@@ -2433,6 +2439,7 @@ class ClaudeAgentSession implements AgentSession {
   private nextTurnOrdinal = 1;
   private cancelCurrentTurn: (() => void) | null = null;
   private shellAbort: AbortController | null = null;
+  private inTerminal = false;
   /** The command a transcript names one message before what it printed. */
   private replayedShellCommand = "";
   private cachedRuntimeInfo: AgentRuntimeInfo | null = null;
@@ -2582,6 +2589,7 @@ class ClaudeAgentSession implements AgentSession {
     if (this.closed) {
       throw new Error("Claude session is closed");
     }
+    await this.assertOnlyWriter();
     if (this.activeForegroundTurnId) {
       throw new Error("A foreground turn is already active");
     }
@@ -3348,9 +3356,86 @@ class ClaudeAgentSession implements AgentSession {
     };
   }
 
+  async handToTerminal(): Promise<AgentTerminalLaunch> {
+    await this.ensureHistoryReady();
+    await this.assertOnlyWriter();
+    const command = await this.resolveBinary();
+    // Before the last look for running work, so nothing can start behind it.
+    this.inTerminal = true;
+    if (!(await this.canStopRuntime())) {
+      this.inTerminal = false;
+      throw new Error("Claude is still working. Stop it or let it finish first.");
+    }
+    await this.retireQuery();
+    this.claudeSessionId ??= this.pendingFreshSessionId = randomUUID();
+    const { model, thinkingOptionId, providerOptions } = this.config;
+    const outputStyle = providerOptions.output_style;
+    return {
+      name: "Claude Code",
+      command,
+      args: [
+        this.pendingFreshSessionId ? "--session-id" : "--resume",
+        this.claudeSessionId,
+        "--permission-mode",
+        this.currentMode,
+        ...(model ? ["--model", model] : []),
+        ...(thinkingOptionId && CLAUDE_EFFORTS.has(thinkingOptionId)
+          ? ["--effort", thinkingOptionId]
+          : []),
+        ...(outputStyle ? ["--settings", JSON.stringify({ outputStyle })] : []),
+      ],
+      env: this.ownEnvironment(),
+    };
+  }
+
+  leaveToTerminal(): void {
+    this.inTerminal = true;
+  }
+
+  async returnFromTerminal(): Promise<void> {
+    const sessionId = this.claudeSessionId;
+    const wasFresh = this.pendingFreshSessionId !== null;
+    this.inTerminal = false;
+    if (!sessionId) return;
+    await this.rebindConversationSession(sessionId);
+    // Opened and closed again without a word, so there is still nothing to resume.
+    if (wasFresh && this.persistedHistory.length === 0) this.pendingFreshSessionId = sessionId;
+  }
+
+  /** What this agent's environment adds to the daemon's, such as an account's own config folder. */
+  private ownEnvironment(): Record<string, string> {
+    const own: Record<string, string> = {};
+    for (const [name, value] of Object.entries(this.harnessEnvironment)) {
+      if (value !== process.env[name]) own[name] = value;
+    }
+    return own;
+  }
+
+  private assertNotInTerminal(): void {
+    if (this.inTerminal) {
+      throw new Error("This chat is open in Terminal. Bring it back to carry on here.");
+    }
+  }
+
+  /** Two processes adding to one transcript lose each other's turns. */
+  private async assertOnlyWriter(): Promise<void> {
+    this.assertNotInTerminal();
+    if (!this.claudeSessionId) return;
+    const pid = await findTerminalWithSession({
+      configDir: claudeConfigDir(this.harnessEnvironment),
+      sessionId: this.claudeSessionId,
+    });
+    if (pid !== null) {
+      throw new Error(`This chat is open in a terminal (process ${pid}). Close it there first.`);
+    }
+    // It may have moved while the files were being read.
+    this.assertNotInTerminal();
+  }
+
   /** Starts over with empty context. The conversation so far stays in Claude Code's own list. */
   async clearConversation(): Promise<void> {
     await this.ensureHistoryReady();
+    await this.assertOnlyWriter();
     await this.retireQuery();
     if (this.closed) return;
     this.startFreshConversationSession();
@@ -3358,6 +3443,7 @@ class ClaudeAgentSession implements AgentSession {
 
   async revertConversation(input: { messageId: string }): Promise<void> {
     await this.ensureHistoryReady();
+    await this.assertOnlyWriter();
     const target = await this.resolveConversationRewindTarget(input.messageId);
     if (target.kind === "fresh-session") {
       this.startFreshConversationSession();
@@ -3766,6 +3852,7 @@ class ClaudeAgentSession implements AgentSession {
 
   private async ensureQuery(launchMode: PermissionMode = this.currentMode): Promise<Query> {
     await this.ensureHistoryReady();
+    this.assertNotInTerminal();
     // Controls use the running turn's query. Pending launch settings take effect
     // after that turn finishes, when its active query handle has been cleared.
     if (this.query && (!this.queryRestartNeeded || this.activeForegroundQuery === this.query)) {

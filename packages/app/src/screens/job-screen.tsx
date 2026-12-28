@@ -61,6 +61,8 @@ import { PLAN_LABELS } from "@/board/board-model";
 import { JobChat, useJobStreamItems } from "@/board/job-chat";
 import { JobChecksBar } from "@/board/job-checks";
 import { JobDetailsPanel } from "@/board/job-details";
+import { useChatTerminalId } from "@/panels/open-in-terminal";
+import { toErrorMessage } from "@/utils/error-messages";
 import { JobHeader, useAttemptGroup, useRequestedJobView, type JobView } from "@/board/job-header";
 import { JobPreview } from "@/board/job-preview";
 import { useJobPreviewUrl } from "@/project-setup/use-job-preview";
@@ -334,8 +336,12 @@ function useOpenFolder(path: string | null) {
   return isElectron && fileManager && path ? open : null;
 }
 
-/** Opens the job's first terminal, making one when the workspace has none. */
+/**
+ * The terminal the job's chat is in, or else the job's first terminal, made when the workspace has
+ * none.
+ */
 function useJobTerminal(input: {
+  chatTerminalId: string | null;
   serverId: string;
   workspaceId: string | null;
   directory: string | null;
@@ -343,8 +349,17 @@ function useJobTerminal(input: {
 }): string | null {
   const client = useHostRuntimeClient(input.serverId);
   const [terminalId, setTerminalId] = useState<string | null>(null);
+  const { chatTerminalId } = input;
   useEffect(() => {
-    if (!input.wanted || terminalId || !client || !input.directory || !input.workspaceId) return;
+    if (
+      !input.wanted ||
+      chatTerminalId ||
+      terminalId ||
+      !client ||
+      !input.directory ||
+      !input.workspaceId
+    )
+      return;
     let cancelled = false;
     const workspaceId = input.workspaceId;
     const directory = input.directory;
@@ -360,8 +375,8 @@ function useJobTerminal(input: {
     return () => {
       cancelled = true;
     };
-  }, [client, input.directory, input.wanted, input.workspaceId, terminalId]);
-  return terminalId;
+  }, [chatTerminalId, client, input.directory, input.wanted, input.workspaceId, terminalId]);
+  return chatTerminalId ?? terminalId;
 }
 
 function JobTools({
@@ -394,6 +409,7 @@ function JobTools({
   showChecks: boolean;
 }) {
   const terminalId = useJobTerminal({
+    chatTerminalId: useChatTerminalId(serverId, agentId),
     serverId,
     workspaceId,
     directory,
@@ -684,10 +700,22 @@ export function JobScreen({ serverId, agentId }: { serverId: string; agentId: st
   const [pickedTab, setTab] = useState<JobTab | null>(null);
   const { view, setView, toggleView } = useJobView(agentId);
   const tab = resolveJobTab(pickedTab, isCompact);
+  const toast = useToast();
+  const terminalClient = useHostRuntimeClient(serverId);
+  const canMoveToTerminal = agent?.capabilities?.supportsOpenInTerminal === true;
   const openTerminal = useCallback(() => {
-    setView("work");
-    setTab("terminal");
-  }, [setView]);
+    const show = () => {
+      setView("work");
+      setTab("terminal");
+    };
+    if (!canMoveToTerminal || !terminalClient) {
+      show();
+      return;
+    }
+    void terminalClient
+      .openAgentInTerminal(agentId)
+      .then(show, (error: unknown) => toast.error(toErrorMessage(error)));
+  }, [agentId, canMoveToTerminal, setView, terminalClient, toast]);
   const openFolder = useOpenFolder(workspace?.workspaceDirectory ?? null);
   const actions = useJobActions(agent, workspace);
   const stopClient = useHostRuntimeClient(serverId);

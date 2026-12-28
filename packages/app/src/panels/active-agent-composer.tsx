@@ -21,6 +21,7 @@ import { useArchiveAgent } from "@/hooks/use-archive-agent";
 import { useContainerWidthBelow } from "@/hooks/use-container-width";
 import { useSettings } from "@/hooks/use-settings";
 import { useKeyboardActionDispatcher } from "@/keyboard/keyboard-action-dispatcher-context";
+import { OpenInTerminalBar, useChatTerminalId } from "./open-in-terminal";
 import { RewindSheet } from "./rewind-sheet";
 import { StatusLine } from "./status-line";
 import { ChatScreenSheet, type ChatScreen } from "@/panels/chat-screens";
@@ -179,6 +180,9 @@ export function ActiveAgentComposer({
       workspaceId,
     ],
   );
+
+  const isInTerminal = useChatTerminalId(serverId, agentId) !== null;
+  if (isInTerminal) return <OpenInTerminalBar serverId={serverId} agentId={agentId} />;
 
   return (
     <View style={staticStyles.inputAreaWrapper} onLayout={onInputAreaLayout}>

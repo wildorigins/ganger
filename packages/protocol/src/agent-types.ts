@@ -191,6 +191,8 @@ export interface AgentCapabilityFlags {
   supportsRewindBoth?: boolean;
   /** Takes a command typed after `!`. */
   supportsShellCommands?: boolean;
+  /** Its chats can move into its own terminal and back. */
+  supportsOpenInTerminal?: boolean;
   /** Can show the status line the user set for its terminal. */
   supportsStatusLine?: boolean;
 }

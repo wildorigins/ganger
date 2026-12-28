@@ -1,5 +1,9 @@
 export const en = {
   chatScreens: {
+    terminal: {
+      open: "This chat is open in Terminal.",
+      bringBack: "Bring it back",
+    },
     rewind: {
       title: "Rewind",
       hint: "Choose a message to go back to just before you sent it.",
