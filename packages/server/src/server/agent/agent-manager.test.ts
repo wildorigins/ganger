@@ -4977,6 +4977,56 @@ test("importProviderSession preserves the native model instead of applying the n
   await manager.getAgent(imported.id)?.session?.close();
 });
 
+test("duplicateAgent copies the native session into a new agent in the same workspace", async () => {
+  const workdir = mkdtempSync(join(tmpdir(), "agent-manager-duplicate-"));
+  const storage = new AgentStorage(join(workdir, "agents"), logger);
+  const copies: { from: string; cwd: string; name: string }[] = [];
+
+  class CopyClient extends TestAgentClient {
+    async duplicateNativeSession(
+      handle: { sessionId: string },
+      cwd: string,
+      name: string,
+    ): Promise<string> {
+      copies.push({ from: handle.sessionId, cwd, name });
+      return "copied-session";
+    }
+
+    async importSession(input: ImportProviderSessionInput) {
+      return {
+        session: new TestAgentSession({ provider: "codex", cwd: workdir }),
+        config: { provider: "codex" as const, cwd: workdir },
+        persistence: { provider: "codex" as const, sessionId: input.providerHandleId },
+        timeline: [{ item: { type: "user_message" as const, text: "Hello" } }],
+      };
+    }
+  }
+
+  const manager = new AgentManager({
+    clients: { codex: new CopyClient() },
+    registry: storage,
+    logger,
+  });
+  const original = await manager.importProviderSession({
+    provider: "codex",
+    providerHandleId: "original-session",
+    cwd: workdir,
+    workspaceId: "ws-copy",
+  });
+  const copy = await manager.duplicateAgent(original.id, {
+    name: "Hello (copy)",
+    labels: { "ganger.chat": "1" },
+  });
+
+  expect(copies).toEqual([{ from: "original-session", cwd: workdir, name: "Hello (copy)" }]);
+  expect(copy.id).not.toBe(original.id);
+  expect(copy.persistence?.sessionId).toBe("copied-session");
+  expect(copy.workspaceId).toBe("ws-copy");
+  expect(copy.labels["ganger.chat"]).toBe("1");
+  expect(manager.getAgent(original.id)?.persistence?.sessionId).toBe("original-session");
+  await expect(manager.duplicateAgent("missing", { name: "x" })).rejects.toThrow("not found");
+});
+
 test("importProviderSession imports the selected session without listing and publishes ready state", async () => {
   const workdir = mkdtempSync(join(tmpdir(), "agent-manager-import-session-"));
   const storagePath = join(workdir, "agents");
