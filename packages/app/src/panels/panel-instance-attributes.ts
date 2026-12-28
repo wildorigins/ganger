@@ -65,27 +65,28 @@ export function useModifiedPanelTabIds(input: {
   workspaceId: string;
   tabIds: string[];
 }): Set<string> {
-  const revision = useSyncExternalStore(
-    useCallback((listener: () => void) => {
-      allListeners.add(listener);
-      return () => allListeners.delete(listener);
-    }, []),
-    () => attributesRevision,
-    () => attributesRevision,
-  );
-  return useMemo(() => {
-    void revision;
-    return new Set(
-      input.tabIds.filter(
+  // The snapshot is the ids themselves: the React Compiler drops a revision that a memo only
+  // mentions, and the set would never update.
+  const getModifiedIds = () =>
+    input.tabIds
+      .filter(
         (tabId) =>
           getPanelInstanceAttributes({
             serverId: input.serverId,
             workspaceId: input.workspaceId,
             tabId,
           }).modified,
-      ),
-    );
-  }, [input.serverId, input.tabIds, input.workspaceId, revision]);
+      )
+      .join("\n");
+  const modifiedIds = useSyncExternalStore(
+    useCallback((listener: () => void) => {
+      allListeners.add(listener);
+      return () => allListeners.delete(listener);
+    }, []),
+    getModifiedIds,
+    getModifiedIds,
+  );
+  return useMemo(() => new Set(modifiedIds ? modifiedIds.split("\n") : []), [modifiedIds]);
 }
 
 export function subscribePanelInstanceAttributes(

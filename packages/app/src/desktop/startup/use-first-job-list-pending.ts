@@ -1,18 +1,17 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { getHostRuntimeStore, useHosts } from "@/runtime/host-runtime";
 import { isFirstJobListPending } from "./startup-state";
 
 export function useFirstJobListPending(): boolean {
   const hosts = useHosts();
   const runtime = getHostRuntimeStore();
-  const runtimeVersion = useSyncExternalStore(
+  // The answer itself is the snapshot. Read in a memo keyed on the runtime's version, the React
+  // Compiler drops the version as unused and the first answer sticks, which kept the window hidden.
+  const getPending = () =>
+    isFirstJobListPending(hosts.map((host) => runtime.getSnapshot(host.serverId)));
+  return useSyncExternalStore(
     (onStoreChange) => runtime.subscribeAll(onStoreChange),
-    () => runtime.getVersion(),
-    () => runtime.getVersion(),
+    getPending,
+    getPending,
   );
-  return useMemo(() => {
-    // runtimeVersion is referenced so the answer is recomputed when any host changes.
-    void runtimeVersion;
-    return isFirstJobListPending(hosts.map((host) => runtime.getSnapshot(host.serverId)));
-  }, [hosts, runtime, runtimeVersion]);
 }

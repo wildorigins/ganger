@@ -68,27 +68,23 @@ function SchedulesScreenContent(): ReactElement {
   const { projects } = useProjects();
   const hosts = useHosts();
   const runtime = getHostRuntimeStore();
-  const runtimeVersion = useSyncExternalStore(
-    (onStoreChange) => runtime.subscribeAll(onStoreChange),
-    () => runtime.getVersion(),
-    () => runtime.getVersion(),
-  );
-
   // Per-host agent-directory readiness from the runtime, not the aggregate agent
   // flag: the aggregate `isInitialLoad` flips false as soon as *any* host has
   // agents, so a still-loading host would falsely mark its agent-target
   // schedules "gone". `hasEverLoadedAgentDirectory` is true only once that
-  // host's directory has loaded at least once.
-  const agentDirReadyHosts = useMemo(() => {
-    void runtimeVersion;
-    const ready = new Set<string>();
-    for (const host of hosts) {
-      if (runtime.getSnapshot(host.serverId)?.hasEverLoadedAgentDirectory) {
-        ready.add(host.serverId);
-      }
-    }
-    return ready;
-  }, [hosts, runtime, runtimeVersion]);
+  // host's directory has loaded at least once. The snapshot is the ids themselves: the React
+  // Compiler drops a version that a memo only mentions, and the set would never update.
+  const getReadyIds = () =>
+    hosts
+      .map((host) => host.serverId)
+      .filter((serverId) => runtime.getSnapshot(serverId)?.hasEverLoadedAgentDirectory)
+      .join("\n");
+  const readyIds = useSyncExternalStore(
+    (onStoreChange) => runtime.subscribeAll(onStoreChange),
+    getReadyIds,
+    getReadyIds,
+  );
+  const agentDirReadyHosts = useMemo(() => new Set(readyIds.split("\n")), [readyIds]);
 
   const [form, setForm] = useState<FormState>({ mode: "closed" });
   const [selectedHost, setSelectedHost] = useState(ALL_HOSTS_OPTION_ID);
