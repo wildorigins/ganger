@@ -322,6 +322,12 @@ export function buildAgentLaunch(
     env.GIT_SSH_COMMAND = gitSshCommand(runtime, authorization);
   }
   if (!runtime.bwrapPath || !runtime.proxySocket) return { ...launch, env };
+  // uvx locks a folder beside the user's own uv tools, which is read-only here, even to run a
+  // tool once. It gets one of its own: writable access there would let an agent change tools the
+  // user runs outside the sandbox.
+  if (runtime.filesystem && launch.env.HOME && !launch.env.UV_TOOL_DIR) {
+    env.UV_TOOL_DIR = path.join(launch.env.HOME, ".cache", "ganger", "uv-tools");
+  }
 
   const forwards: SandboxForward[] = [{ port: runtime.proxyPort, socket: runtime.proxySocket }];
   if (runtime.daemonPort && runtime.daemonSocket) {

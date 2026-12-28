@@ -176,6 +176,28 @@ describe.skipIf(!status.enforced)("sandboxed filesystem", () => {
     );
   });
 
+  test("gives uvx a tools folder it can write, never the user's own", () => {
+    const launch = (env: Record<string, string>) =>
+      buildAgentLaunch(
+        {
+          bwrapPath: bwrap,
+          nodePath: process.execPath,
+          entryPath: "/entry.mjs",
+          launcherPath: launcher,
+          filesystem,
+          sshHelperPath: "",
+          proxyPort: 1,
+          proxySocket: "/proxy.sock",
+          daemonPort: null,
+          daemonSocket: null,
+          localPorts: [],
+        },
+        { command: "claude", args: [], env },
+      ).env.UV_TOOL_DIR;
+    expect(launch({ HOME: home })).toBe(path.join(home, ".cache", "ganger", "uv-tools"));
+    expect(launch({ HOME: home, UV_TOOL_DIR: "/mine" })).toBe("/mine");
+  });
+
   test("starts an MCP server on this PC with only the job folder writable", async () => {
     const launch = buildMcpServerLaunch(
       { bwrapPath: bwrap, filesystem },
