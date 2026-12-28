@@ -2050,6 +2050,8 @@ export class VoiceAssistantWebSocketServer {
         settingsPages: this.daemonRuntimeConfig?.settingsPages !== undefined,
         // COMPAT(claudeMcp): added in v0.16.0, remove gate after 2027-12-28.
         claudeMcp: this.daemonRuntimeConfig?.claudeMcp !== undefined,
+        // COMPAT(sessionDetails): added in v0.16.0, remove gate after 2027-12-28.
+        sessionDetails: true,
         // COMPAT(jobHistory, jobTemplates): added in v0.16.0, remove gate after 2027-11-14.
         jobHistory: this.daemonRuntimeConfig?.jobHistory !== undefined,
         jobTemplates: this.daemonRuntimeConfig?.jobHistory !== undefined,

@@ -155,6 +155,7 @@ import {
   type AgentPermissionResponse,
   type AgentRunOptions,
   type AgentSessionConfig,
+  type AgentSessionDetails,
 } from "./agent/agent-sdk-types.js";
 import type { StoredAgentRecord } from "./agent/agent-storage.js";
 import type { AgentStorage } from "./agent/agent-storage.js";
@@ -3058,6 +3059,10 @@ export class Session {
     switch (msg.type) {
       case "agent.rewind.request":
         return this.handleAgentRewindRequest(msg, source);
+      case "agent.conversation.clear.request":
+        return this.handleClearConversationRequest(msg, source);
+      case "agent.session_details.get.request":
+        return this.handleGetSessionDetailsRequest(msg);
       default:
         return undefined;
     }
@@ -5353,6 +5358,57 @@ export class Session {
     } finally {
       this.rewindInitiators.delete(msg.agentId);
     }
+  }
+
+  private async loadAgent(agentId: string): Promise<void> {
+    await ensureAgentLoaded(agentId, {
+      agentManager: this.agentManager,
+      agentStorage: this.agentStorage,
+      logger: this.sessionLogger,
+    });
+  }
+
+  private async handleClearConversationRequest(
+    msg: Extract<SessionInboundMessage, { type: "agent.conversation.clear.request" }>,
+    source?: object,
+  ): Promise<void> {
+    const { agentId, requestId } = msg;
+    let cleared = false;
+    let failure: string | null = null;
+    try {
+      await this.loadAgent(agentId);
+      this.rewindInitiators.set(agentId, source);
+      cleared = await this.agentManager.clearConversation(agentId);
+    } catch (error) {
+      failure = getErrorMessage(error);
+    } finally {
+      this.rewindInitiators.delete(agentId);
+    }
+    this.emitForSource(
+      {
+        type: "agent.conversation.clear.response",
+        payload: { requestId, cleared, error: failure },
+      },
+      source,
+    );
+  }
+
+  private async handleGetSessionDetailsRequest(
+    msg: Extract<SessionInboundMessage, { type: "agent.session_details.get.request" }>,
+  ): Promise<void> {
+    const { agentId, requestId } = msg;
+    let details: AgentSessionDetails | null = null;
+    let failure: string | null = null;
+    try {
+      await this.loadAgent(agentId);
+      details = await this.agentManager.getSessionDetails(agentId);
+    } catch (error) {
+      failure = getErrorMessage(error);
+    }
+    this.emit({
+      type: "agent.session_details.get.response",
+      payload: { requestId, details, error: failure },
+    });
   }
 
   private deliverTimelineReplacement(agentId: string, initiatingSource?: object): void {

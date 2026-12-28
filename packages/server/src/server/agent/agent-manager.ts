@@ -40,6 +40,7 @@ import {
   type AgentDraftControls,
   type AgentOptionControl,
   type AgentLaunchContext,
+  type AgentSessionDetails,
   type AgentSlashCommand,
   type AgentMode,
   type AgentPermissionRequest,
@@ -3965,18 +3966,57 @@ export class AgentManager {
     }
     const providerMessageId = submittedRow?.providerMessageId ?? messageId;
 
+    await this.changeConversation(agent, {
+      event: "agent.rewind",
+      detail: { messageId, mode },
+      replacesTimeline: mode !== "files",
+      run: () => invokeRewindCapability(agent.session, { messageId: providerMessageId, mode }),
+    });
+  }
+
+  async getSessionDetails(agentId: string): Promise<AgentSessionDetails | null> {
+    const agent = await this.ensureInteractiveSession(agentId);
+    return (await agent.session.getSessionDetails?.()) ?? null;
+  }
+
+  /** Empties the conversation in place. False when the provider has no way to. */
+  async clearConversation(agentId: string): Promise<boolean> {
+    let agent = this.requireSessionAgent(agentId);
+    if (this.historySessions.has(agent.session)) {
+      agent = await this.ensureInteractiveSession(agentId);
+    }
+    const { session } = agent;
+    if (!session.clearConversation) return false;
+    await this.changeConversation(agent, {
+      event: "agent.clear",
+      detail: {},
+      replacesTimeline: true,
+      run: async () => session.clearConversation?.(),
+    });
+    return true;
+  }
+
+  /** Stops the agent and changes its conversation while nothing else can start a turn. */
+  private async changeConversation(
+    agent: ActiveManagedAgent,
+    change: {
+      event: "agent.rewind" | "agent.clear";
+      detail: Record<string, unknown>;
+      replacesTimeline: boolean;
+      run: () => Promise<void>;
+    },
+  ): Promise<void> {
+    const agentId = agent.id;
+    const detail = { agentId, provider: agent.provider, ...change.detail };
     if (this.hasInFlightRun(agentId)) {
       await this.cancelAgentRunBefore(agentId, "rewind");
     }
 
     const lock = this.runs.createPendingRun(agentId);
     try {
-      this.logger.info(
-        { agentId, provider: agent.provider, messageId, mode },
-        "agent.rewind.start",
-      );
-      await invokeRewindCapability(agent.session, { messageId: providerMessageId, mode });
-      if (mode !== "files") {
+      this.logger.info(detail, `${change.event}.start`);
+      await change.run();
+      if (change.replacesTimeline) {
         await this.hydrateTimelineFromProvider(agentId, {
           force: true,
           broadcast: true,
@@ -3988,24 +4028,18 @@ export class AgentManager {
           epoch: this.timelineStore.getEpoch(agentId),
         });
       }
-      // Rewind stages provider events under the run lock; publish its final state directly.
+      // The change stages provider events under the run lock; publish its final state directly.
       this.refreshSessionPersistence(agent);
       await this.refreshSessionState(agent, { emit: false });
       await this.persistSnapshot(agent);
       this.emitState(agent, { persist: false });
-      this.logger.info(
-        { agentId, provider: agent.provider, messageId, mode },
-        "agent.rewind.complete",
-      );
+      this.logger.info(detail, `${change.event}.complete`);
     } catch (error) {
-      // Native rewind can commit a fork before history refresh fails. Recovery
+      // A native rewind can commit a fork before history refresh fails. Recovery
       // must resume that latest handle rather than the abandoned conversation.
       this.refreshSessionPersistence(agent);
       await this.persistSnapshot(agent);
-      this.logger.warn(
-        { err: error, agentId, provider: agent.provider, messageId, mode },
-        "agent.rewind.failed",
-      );
+      this.logger.warn({ err: error, ...detail }, `${change.event}.failed`);
       throw error;
     } finally {
       this.runs.settleForegroundRun(agentId, lock.token);

@@ -2317,6 +2317,53 @@ export const AgentRewindResponseMessageSchema = z.object({
   }),
 });
 
+export const AgentConversationClearRequestSchema = z.object({
+  type: z.literal("agent.conversation.clear.request"),
+  agentId: z.string(),
+  requestId: z.string(),
+});
+
+export const AgentConversationClearResponseSchema = z.object({
+  type: z.literal("agent.conversation.clear.response"),
+  payload: z.object({
+    requestId: z.string(),
+    /** False when the agent's provider cannot empty a conversation in place. */
+    cleared: z.boolean(),
+    error: z.string().nullable(),
+  }),
+});
+
+const AgentSessionDetailsSchema = z.object({
+  context: z.object({
+    usedTokens: z.number(),
+    maxTokens: z.number(),
+    parts: z.array(z.object({ name: z.string(), tokens: z.number() })),
+    memoryFiles: z.array(z.object({ path: z.string(), tokens: z.number() })),
+  }),
+  subagents: z.array(
+    z.object({ name: z.string(), description: z.string(), model: z.string().optional() }),
+  ),
+  outputStyle: z.string(),
+  outputStyles: z.array(z.string()),
+});
+
+export type AgentSessionDetailsPayload = z.infer<typeof AgentSessionDetailsSchema>;
+
+export const AgentSessionDetailsGetRequestSchema = z.object({
+  type: z.literal("agent.session_details.get.request"),
+  agentId: z.string(),
+  requestId: z.string(),
+});
+
+export const AgentSessionDetailsGetResponseSchema = z.object({
+  type: z.literal("agent.session_details.get.response"),
+  payload: z.object({
+    requestId: z.string(),
+    details: AgentSessionDetailsSchema.nullable(),
+    error: z.string().nullable(),
+  }),
+});
+
 export const UpdateAgentResponseMessageSchema = z.object({
   type: z.literal("update_agent_response"),
   payload: AgentActionResponsePayloadSchema,
@@ -3624,6 +3671,8 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   AgentConfigApplyRequestMessageSchema,
   AgentDetachRequestMessageSchema,
   AgentRewindRequestMessageSchema,
+  AgentConversationClearRequestSchema,
+  AgentSessionDetailsGetRequestSchema,
   AgentPermissionResponseMessageSchema,
   DiffSubscribeRequestSchema,
   DiffUnsubscribeRequestSchema,
@@ -3972,6 +4021,8 @@ export const ServerInfoStatusPayloadSchema = z
         settingsPages: z.boolean().optional(),
         // COMPAT(claudeMcp): added in v0.16.0, remove gate after 2027-12-28.
         claudeMcp: z.boolean().optional(),
+        // COMPAT(sessionDetails): added in v0.16.0, remove gate after 2027-12-28.
+        sessionDetails: z.boolean().optional(),
         // COMPAT(jobHistory): added in v0.16.0, remove gate after 2027-11-14.
         jobHistory: z.boolean().optional(),
         // COMPAT(jobTemplates): added in v0.16.0, remove gate after 2027-11-14.
@@ -6988,6 +7039,10 @@ const AgentSlashCommandSchema = z.object({
   description: z.string(),
   argumentHint: z.string(),
   kind: z.enum(["command", "skill"]).optional().catch("command"),
+  group: z.string().optional(),
+  origin: z.string().optional(),
+  aliases: z.array(z.string()).optional(),
+  action: z.string().optional(),
 });
 
 export const ListCommandsResponseSchema = z.object({
@@ -7549,6 +7604,8 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   AgentConfigApplyResponseMessageSchema,
   AgentDetachResponseMessageSchema,
   AgentRewindResponseMessageSchema,
+  AgentConversationClearResponseSchema,
+  AgentSessionDetailsGetResponseSchema,
   UpdateAgentResponseMessageSchema,
   ProjectRenameResponseSchema,
   ProjectIconSetResponseSchema,

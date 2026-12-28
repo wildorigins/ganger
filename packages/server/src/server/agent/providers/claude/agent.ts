@@ -76,6 +76,7 @@ import {
   formatProviderDiagnosticError,
 } from "../diagnostic-utils.js";
 import { appendOrReplaceGrowingAssistantMessage, runProviderTurn } from "../provider-runner.js";
+import { toAgentSlashCommands } from "./slash-commands.js";
 import {
   applyClaudeToolPolicy,
   ClaudeProviderOptionsSchema,
@@ -126,6 +127,7 @@ import {
   type AgentRunResult,
   type AgentSession,
   type AgentSessionConfig,
+  type AgentSessionDetails,
   type AgentSlashCommand,
   type SteerActiveTurnOptions,
   type SteerResult,
@@ -425,6 +427,8 @@ const REWIND_COMMAND: AgentSlashCommand = {
   name: REWIND_COMMAND_NAME,
   description: "Rewind tracked files to a previous user message",
   argumentHint: "[user_message_uuid]",
+  kind: "command",
+  group: "builtin",
 };
 const CLAUDE_ROOT_ONLY_COMMANDS = new Set([
   "clear",
@@ -448,19 +452,6 @@ interface SlashCommandInvocation {
   commandName: string;
   args?: string;
   rawInput: string;
-}
-
-// Claude Code reserves `__`-prefixed commands for its own server-launched sessions
-// (for example `/__remote-workflow`); a user cannot run them from a Ganger agent.
-function isClaudeInternalSlashCommand(commandName: string): boolean {
-  return commandName.startsWith("__");
-}
-
-function classifyClaudeSlashCommand(commandName: string): AgentSlashCommand["kind"] {
-  // Claude exposes commands and skills as one flat SDK list, without structured source
-  // metadata. Keep obvious root-only/session controls out of inline autocomplete and
-  // treat the rest as skills; the worst failure mode is an inert inline suggestion.
-  return CLAUDE_ROOT_ONLY_COMMANDS.has(commandName) ? "command" : "skill";
 }
 
 type ClaudeAgentConfig = Omit<AgentSessionConfig, "providerOptions"> & {
@@ -2896,14 +2887,14 @@ class ClaudeAgentSession implements AgentSession {
   }
 
   async applyOptions(options: ProviderOptions): Promise<void> {
-    // Every option but Fast is read when the query is built, and replacing a started query would
-    // end its background work, so once it exists only Fast can change.
+    // Every other option is read when the query is built, and replacing a started query would
+    // end its background work, so once it exists only these can change.
     if (this.query || this.queryStarting) {
       assertChangesAreLive({
         provider: "claude",
         patch: options,
         current: this.config.providerOptions,
-        live: ["fast_mode"],
+        live: ["fast_mode", "output_style"],
       });
     }
     const providerOptions =
@@ -2922,6 +2913,9 @@ class ClaudeAgentSession implements AgentSession {
     if (fastModeChanged) {
       await this.query?.applyFlagSettings({ fastMode: providerOptions.fast_mode === true });
       this.cachedRuntimeInfo = null;
+    }
+    if (providerOptions.output_style !== this.config.providerOptions.output_style) {
+      await this.query?.applyFlagSettings({ outputStyle: providerOptions.output_style ?? null });
     }
     // Held until the runtime accepts, so a rejected change is retried instead of skipped.
     this.config.providerOptions = providerOptions;
@@ -3177,22 +3171,35 @@ class ClaudeAgentSession implements AgentSession {
   async listCommands(): Promise<AgentSlashCommand[]> {
     const q = await this.ensureQuery();
     const commands = await q.supportedCommands();
-    const commandMap = new Map<string, AgentSlashCommand>();
-    for (const cmd of commands) {
-      if (isClaudeInternalSlashCommand(cmd.name)) continue;
-      if (!commandMap.has(cmd.name)) {
-        commandMap.set(cmd.name, {
-          name: cmd.name,
-          description: cmd.description,
-          argumentHint: cmd.argumentHint,
-          kind: classifyClaudeSlashCommand(cmd.name),
-        });
-      }
-    }
-    if (!commandMap.has(REWIND_COMMAND_NAME)) {
-      commandMap.set(REWIND_COMMAND_NAME, REWIND_COMMAND);
-    }
-    return Array.from(commandMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+    return toAgentSlashCommands(commands, [REWIND_COMMAND]);
+  }
+
+  async getSessionDetails(): Promise<AgentSessionDetails> {
+    const q = await this.ensureQuery();
+    const [usage, session] = await Promise.all([q.getContextUsage(), q.initializationResult()]);
+    return {
+      context: {
+        usedTokens: usage.totalTokens,
+        maxTokens: usage.maxTokens,
+        parts: usage.categories.map(({ name, tokens }) => ({ name, tokens })),
+        memoryFiles: usage.memoryFiles.map(({ path: file, tokens }) => ({ path: file, tokens })),
+      },
+      subagents: session.agents.map(({ name, description, model }) => ({
+        name,
+        description,
+        ...(model && model !== "inherit" ? { model } : {}),
+      })),
+      outputStyle: this.config.providerOptions.output_style ?? session.output_style,
+      outputStyles: session.available_output_styles,
+    };
+  }
+
+  /** Starts over with empty context. The conversation so far stays in Claude Code's own list. */
+  async clearConversation(): Promise<void> {
+    await this.ensureHistoryReady();
+    await this.retireQuery();
+    if (this.closed) return;
+    this.startFreshConversationSession();
   }
 
   async revertConversation(input: { messageId: string }): Promise<void> {
@@ -3769,8 +3776,12 @@ class ClaudeAgentSession implements AgentSession {
   private async buildOptions(permissionMode: PermissionMode): Promise<ClaudeOptions> {
     const { thinking, effort, ultracode } = this.resolveThinkingConfig();
     const appendedSystemPrompt = this.buildAppendedSystemPrompt();
-    // `fast_mode` is a composer control the provider applies through flag settings.
-    const { fast_mode: _fastMode, ...sdkProviderOptions } = this.config.providerOptions;
+    // These two are Ganger's own, applied through flag settings.
+    const {
+      fast_mode: _fastMode,
+      output_style: _outputStyle,
+      ...sdkProviderOptions
+    } = this.config.providerOptions;
     const providerOptions = applyClaudeToolPolicy(sdkProviderOptions, this.config.toolPolicy);
     const settingsOptions = await this.buildSettingsOptions(providerOptions, { ultracode });
     const sdkEnv = this.harnessEnvironment;
@@ -3867,13 +3878,15 @@ class ClaudeAgentSession implements AgentSession {
     // Internal agents do daemon work such as naming a branch, so the user's and
     // project's hooks must not run for them.
     const disableAllHooks = this.config.internal === true;
-    if (fastMode === null && !input.ultracode && !disableAllHooks) {
+    const outputStyle = this.config.providerOptions.output_style;
+    if (fastMode === null && !input.ultracode && !disableAllHooks && !outputStyle) {
       return {};
     }
     const updates = {
       ...(fastMode === null ? {} : { fastMode }),
       ...(input.ultracode ? { ultracode: true } : {}),
       ...(disableAllHooks ? { disableAllHooks: true } : {}),
+      ...(outputStyle ? { outputStyle } : {}),
     };
     // The SDK replaces extraArgs.settings with Options.settings, so a user's
     // `--settings` would be dropped whenever Ganger sets flag settings. Fold it in.

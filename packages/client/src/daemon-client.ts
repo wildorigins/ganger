@@ -141,6 +141,7 @@ import type {
   JobTemplateInput,
   DiagnosticsResponse,
   AgentRewindResponseMessage,
+  AgentSessionDetailsPayload,
   ListTerminalsResponse,
   CreateTerminalResponse,
   SubscribeTerminalResponse,
@@ -4325,6 +4326,36 @@ export class DaemonClient {
     return payload;
   }
 
+  /** Empties the conversation in place. False when the agent's provider cannot. */
+  async clearAgentConversation(agentId: string): Promise<boolean> {
+    this.requireFeature("sessionDetails", "Update the host to clear a chat.");
+    const { cleared, error } = await this.sendNamespacedCorrelatedSessionRequest<
+      "agent.conversation.clear.response",
+      { cleared: boolean; error: string | null }
+    >({
+      message: { type: "agent.conversation.clear.request", agentId },
+      timeout: 60_000,
+      selectPayload: (payload) => ({ cleared: payload.cleared, error: payload.error }),
+    });
+    if (error) throw new Error(error);
+    return cleared;
+  }
+
+  /** What fills the agent's context, and the subagents and output styles it has. */
+  async getAgentSessionDetails(agentId: string): Promise<AgentSessionDetailsPayload | null> {
+    this.requireFeature("sessionDetails", "Update the host to see this.");
+    const { details, error } = await this.sendNamespacedCorrelatedSessionRequest<
+      "agent.session_details.get.response",
+      { details: AgentSessionDetailsPayload | null; error: string | null }
+    >({
+      message: { type: "agent.session_details.get.request", agentId },
+      timeout: 60_000,
+      selectPayload: (payload) => ({ details: payload.details, error: payload.error }),
+    });
+    if (error) throw new Error(error);
+    return details;
+  }
+
   async cancelAgent(agentId: string): Promise<void> {
     const requestId = this.createRequestId();
     const message = SessionInboundMessageSchema.parse({
@@ -7553,6 +7584,7 @@ export class DaemonClient {
       | "jobs"
       | "settingsPages"
       | "claudeMcp"
+      | "sessionDetails"
       | "jobHistory"
       | "jobTemplates",
     message: string,

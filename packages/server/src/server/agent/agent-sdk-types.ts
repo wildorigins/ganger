@@ -11,7 +11,7 @@ import type {
   ToolPolicy,
 } from "@ganger/protocol/agent-types";
 import type { AgentMessage } from "@ganger/protocol/agent-message";
-import type { AgentAttachment } from "@ganger/protocol/messages";
+import type { AgentAttachment, AgentSessionDetailsPayload } from "@ganger/protocol/messages";
 import type { GangerToolCatalog } from "./tools/types.js";
 
 export type {
@@ -560,7 +560,17 @@ export interface AgentSlashCommand {
   description: string;
   argumentHint: string;
   kind?: AgentSlashCommandKind;
+  /** The heading it is listed under. */
+  group?: "builtin" | "skill" | "plugin";
+  /** Whose it is: `user`, `project`, `claude.ai` or the name of a plugin. */
+  origin?: string;
+  aliases?: string[];
+  /** The Ganger screen that opens in place of sending the command. */
+  action?: string;
 }
+
+/** What a session can say about itself outside a turn. */
+export type AgentSessionDetails = AgentSessionDetailsPayload;
 
 export interface ListImportableSessionsOptions {
   providerOptions?: ProviderOptions;
@@ -741,6 +751,9 @@ export interface AgentSession {
   /** Release live runtime resources without archiving or deleting the durable native session. */
   close(): Promise<void>;
   listCommands?(): Promise<AgentSlashCommand[]>;
+  getSessionDetails?(): Promise<AgentSessionDetails>;
+  /** Empty the conversation in place; the next turn starts a new provider session. */
+  clearConversation?(): Promise<void>;
   /** A returned model is the effective selection committed by this mutation.
    * Returning void means the requested selection was accepted. No status read is required. */
   setModel?(modelId: string | null): Promise<void | { model: string | null }>;

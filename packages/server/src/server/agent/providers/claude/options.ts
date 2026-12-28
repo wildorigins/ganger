@@ -47,6 +47,8 @@ export const ClaudeProviderOptionsSchema = z
   .object({
     /** Composer control, not a Claude SDK option: the provider reads it and keeps it out of the SDK options. */
     fast_mode: z.boolean().optional(),
+    /** One of Claude Code's output styles for this chat only, over the one in the user's settings. */
+    output_style: z.string().optional(),
     allowedTools: z.array(z.string()).optional(),
     disallowedTools: z.array(z.string()).optional(),
     additionalDirectories: z.array(z.string()).optional(),

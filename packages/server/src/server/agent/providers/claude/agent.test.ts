@@ -3340,33 +3340,40 @@ describe("ClaudeAgentSession context window usage", () => {
 
     expect(commands).toEqual([
       {
-        name: "claude-api",
-        description: "Build, debug, and optimize Claude API apps with this skill.",
-        argumentHint: "",
-        kind: "skill",
-      },
-      {
         name: "clear",
         description: "Start a new session with empty context",
         argumentHint: "",
         kind: "command",
+        group: "builtin",
+        action: "clear",
       },
       {
         name: "rewind",
         description: "Rewind tracked files to a previous user message",
         argumentHint: "[user_message_uuid]",
-      },
-      {
-        name: "taste",
-        description: "Use when another skill needs the shared standard. (user)",
-        argumentHint: "",
-        kind: "skill",
+        kind: "command",
+        group: "builtin",
       },
       {
         name: "usage",
         description: "Show the total cost and duration of the current session",
         argumentHint: "",
         kind: "command",
+        group: "builtin",
+      },
+      {
+        name: "claude-api",
+        description: "Build, debug, and optimize Claude API apps with this skill.",
+        argumentHint: "",
+        kind: "skill",
+        group: "skill",
+      },
+      {
+        name: "taste",
+        description: "Use when another skill needs the shared standard. (user)",
+        argumentHint: "",
+        kind: "skill",
+        group: "skill",
       },
     ]);
   });
