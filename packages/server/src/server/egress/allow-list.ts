@@ -38,6 +38,8 @@ const PROVIDER_HOSTS: Record<string, DefaultHost[]> = {
     { host: "claude.ai", reason: "Claude Code" },
     // Claude Code renews its sign-in here; without it the sign-in runs out after a few hours.
     { host: "platform.claude.com", reason: "Claude Code sign-in" },
+    // Connectors added on claude.ai are not called directly: Claude Code sends them all here.
+    { host: "mcp-proxy.anthropic.com", reason: "Your claude.ai connectors" },
   ],
   codex: [
     { host: "api.openai.com", reason: "Codex" },

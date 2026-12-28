@@ -77,6 +77,14 @@ describe("the allow list", () => {
     );
   });
 
+  test("Claude Code may reach the connectors added on claude.ai", () => {
+    expect(defaults.find((entry) => entry.host === "mcp-proxy.anthropic.com")?.reason).toBe(
+      "Your claude.ai connectors",
+    );
+    const withoutClaude = defaultAllowedHosts({ providers: ["codex"], connections: [] });
+    expect(withoutClaude.map((entry) => entry.host)).not.toContain("mcp-proxy.anthropic.com");
+  });
+
   test("Grok and OpenCode get the hosts their sign-in and plan limits use", () => {
     const hosts = defaultAllowedHosts({ providers: ["grok", "opencode"], connections: [] }).map(
       (entry) => entry.host,
