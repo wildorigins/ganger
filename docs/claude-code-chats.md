@@ -13,6 +13,10 @@ Claude Code appends to one transcript file per session. Two processes on the sam
 
 A terminal outside Ganger can open the same session. `live-sessions.ts` looks for it in `~/.claude/sessions` before a turn, and the turn is refused. A killed Claude Code leaves its file there, so the process start time is compared as well as the id.
 
+## Names and copies
+
+A name typed in Ganger is written to the transcript as Claude Code's own custom title, so `claude --resume` lists it. The automatic title is kept in the `ganger.automatic-title` label from that moment, both to keep later automatic titles away from the typed one and to put it back when the name is emptied. Duplicating a chat has Claude Code fork the transcript, and the copy is then imported like a session from a terminal.
+
 ## `!` commands
 
 A leading `!` runs the rest as a shell command in the agent's network sandbox. The command and its output go into the transcript in the tags Claude Code's own `!` uses, so either side can read what the other ran. Claude answers afterwards unless `respondToBashCommands` is false in the user's settings. An agent can't send one to another agent.

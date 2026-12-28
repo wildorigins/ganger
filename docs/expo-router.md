@@ -17,7 +17,7 @@ Each layout owns only the routes directly inside its directory.
   `h/[serverId]/index`.
 - `packages/app/src/app/h/[serverId]/_layout.tsx` owns the host leaves with
   relative screen names: `index`, `workspace/[workspaceId]/index`,
-  `agent/[agentId]`, `job/[agentId]`, `sessions`, `open-project`, `settings`,
+  `agent/[agentId]`, `job/[agentId]`, `draft/[draftId]`, `sessions`, `open-project`, `settings`,
   `plugin/[pluginId]/[surfaceId]`, and
   `plugin/[pluginId]/[contributionKind]/[contributionId]`.
 
@@ -35,7 +35,9 @@ leaf.
 - Bad: `/` -> `/h/[serverId]/workspace/[workspaceId]`
 
 `/h/[serverId]` is the host home route. On the desktop layout the host index
-goes to the global `/board`, the home of the Wild OS interface. On compact
+goes to the chat or job that was in front when Ganger closed, or else to the global
+`/board`, the home of the Wild OS interface. On wide layouts the `job` and `draft`
+routes draw nothing themselves, see [tabs and chats](tabs-and-chats.md). On compact
 layouts it restores the last remembered workspace for that host after the
 remembered selection has hydrated and the workspace has not been proven
 missing. If there is no restorable workspace, it goes to global `/open-project`.
