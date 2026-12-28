@@ -1060,7 +1060,7 @@ export async function createGangerDaemon(
   const initialAgentManagerState = providerSnapshotManager.getAgentManagerProviderState();
   const sandboxMcpServer = (server: { command: string; args: string[] }) =>
     agentNetwork ? agentNetwork.mcpServerLaunch(server) : server;
-  const agentManager = new AgentManager({
+  const agentManager: AgentManager = new AgentManager({
     pluginLifecycle: pluginRuntime,
     pluginAgentTools: pluginRuntime,
     clients: initialAgentManagerState.clients,
@@ -1080,7 +1080,7 @@ export async function createGangerDaemon(
     useOwnMcpServers: () => resolveClaudeMcp(settingsPages.get().claudeMcp).useClaudeServers,
     logger,
   });
-  const claudeMcp = new ClaudeMcpService({
+  const claudeMcp: ClaudeMcpService = new ClaudeMcpService({
     settings: () => resolveClaudeMcp(settingsPages.get().claudeMcp),
     launcher: () => agentManager.claudeMcpLauncher(),
     // Without the network list nothing is held back.
