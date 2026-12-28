@@ -198,9 +198,15 @@ export async function moveClaudeConfigIntoClaudeFolder(home: string): Promise<bo
   return true;
 }
 
+/**
+ * Where the launcher mounts a job folder that has hidden paths inside it, such as the home
+ * folder. Mounted last, like any other, it would cover them and show the agent the user's keys.
+ */
+const WIDE_FOLDER_MARK = "--ganger-wide-folder";
+
 /** Bubblewrap arguments for the filesystem, before the job folder is added. */
 export function filesystemArgs(filesystem: SandboxFilesystem): string[] {
-  const args = [...SANDBOX_FILESYSTEM_BASE, "--bind", "/tmp", "/tmp"];
+  const args = [...SANDBOX_FILESYSTEM_BASE, "--bind", "/tmp", "/tmp", WIDE_FOLDER_MARK];
   for (const entry of filesystem.hidden) {
     if (entry.directory) args.push("--tmpfs", entry.path);
     else args.push("--ro-bind", "/dev/null", entry.path);
@@ -565,6 +571,21 @@ if [ -n "$folder" ] && [ -d "$folder" ]; then
   [ -n "$top" ] || top=$folder
   common=$(git -C "$folder" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || common=
 fi
+wide=0
+if [ -n "$top" ]; then
+  real_top=$(cd "$top" 2>/dev/null && pwd -P) || real_top=$top
+  before=
+  for arg in "$@"; do
+    [ "$arg" != "--" ] || break
+    case "$before" in
+      --tmpfs | /dev/null)
+        real=$(cd "$arg" 2>/dev/null && pwd -P) || real=$arg
+        case "$real/" in "\${real_top%/}/"*) wide=1; break ;; esac
+        ;;
+    esac
+    before=$arg
+  done
+fi
 count=$#
 index=0
 placed=0
@@ -572,9 +593,13 @@ while [ "$index" -lt "$count" ]; do
   arg=$1
   shift
   index=$((index + 1))
+  if [ "$placed" = 0 ] && [ "$arg" = "${WIDE_FOLDER_MARK}" ]; then
+    if [ "$wide" = 1 ]; then set -- "$@" --bind "$top" "$top"; fi
+    continue
+  fi
   if [ "$placed" = 0 ] && [ "$arg" = "--" ]; then
     placed=1
-    if [ -n "$top" ]; then set -- "$@" --bind "$top" "$top"; fi
+    if [ -n "$top" ] && [ "$wide" = 0 ]; then set -- "$@" --bind "$top" "$top"; fi
     if [ -n "$common" ]; then
       set -- "$@" --bind "$common" "$common"
       for locked in "$common/hooks" "$common/config"; do

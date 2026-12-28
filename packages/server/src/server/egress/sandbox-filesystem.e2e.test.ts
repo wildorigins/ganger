@@ -163,6 +163,19 @@ describe.skipIf(!status.enforced)("sandboxed filesystem", () => {
     expect(await inSandbox(worktree, read(launcher))).toBe("seen");
   });
 
+  test("still hides keys when the folder an agent works in is the home folder or holds them", async () => {
+    const read = (target: string) =>
+      `if cat '${target}' >/dev/null 2>&1; then echo seen; else echo hidden; fi`;
+    expect(await inSandbox(home, read(path.join(home, ".ssh", "id_ed25519")))).toBe("hidden");
+    expect(await inSandbox(home, read(path.join(home, ".ssh", "known_hosts")))).toBe("seen");
+    expect(await inSandbox(home, read(path.join(gangerHome, "config.json")))).toBe("hidden");
+    expect(await inSandbox(home, tryWrite(path.join(home, "notes.txt")))).toBe("yes");
+    const share = path.join(home, ".local", "share");
+    expect(await inSandbox(share, read(path.join(share, "keyrings", "login.keyring")))).toBe(
+      "hidden",
+    );
+  });
+
   test("starts an MCP server on this PC with only the job folder writable", async () => {
     const launch = buildMcpServerLaunch(
       { bwrapPath: bwrap, filesystem },
