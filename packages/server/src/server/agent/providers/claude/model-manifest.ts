@@ -1,3 +1,4 @@
+import type { ModelInfo } from "@anthropic-ai/claude-agent-sdk";
 import type { AgentModelDefinition, AgentSelectOption } from "../../agent-sdk-types.js";
 
 type ClaudeEffortLevel = "low" | "medium" | "high" | "xhigh" | "max";
@@ -37,9 +38,19 @@ export const CLAUDE_ULTRACODE_THINKING_OPTION_ID = "ultracode";
 
 export const CLAUDE_MODEL_MANIFEST = [
   {
+    id: "claude-opus-5-6",
+    label: "Opus 5.6",
+    description: "Opus 5.6 · Latest release",
+    defaultPriority: 4,
+    minimumClaudeCodeVersion: "2.1.356",
+    defaultThinkingOptionId: "medium",
+    contextWindowMaxTokens: 1_000_000,
+    effortLevels: CLAUDE_EFFORT_LEVELS.xhigh,
+  },
+  {
     id: "claude-opus-5-5",
     label: "Opus 5.5",
-    description: "Opus 5.5 · Latest release",
+    description: "Opus 5.5 · Previous release",
     defaultPriority: 3,
     minimumClaudeCodeVersion: "2.1.280",
     defaultThinkingOptionId: "medium",
@@ -124,9 +135,18 @@ export const CLAUDE_MODEL_MANIFEST = [
     supportsFastMode: true,
   },
   {
+    id: "claude-sonnet-5-6",
+    label: "Sonnet 5.6",
+    description: "Sonnet 5.6 · Best for everyday tasks",
+    minimumClaudeCodeVersion: "2.1.356",
+    defaultThinkingOptionId: "medium",
+    contextWindowMaxTokens: 1_000_000,
+    effortLevels: CLAUDE_EFFORT_LEVELS.xhigh,
+  },
+  {
     id: "claude-sonnet-5-5",
     label: "Sonnet 5.5",
-    description: "Sonnet 5.5 · Best for everyday tasks",
+    description: "Sonnet 5.5 · Previous release",
     minimumClaudeCodeVersion: "2.1.284",
     defaultThinkingOptionId: "medium",
     contextWindowMaxTokens: 1_000_000,
@@ -245,6 +265,46 @@ function buildThinkingOptions(
   }
 
   return options;
+}
+
+function isEffortLevel(value: string): value is ClaudeEffortLevel {
+  return value in CLAUDE_EFFORT_LABELS;
+}
+
+/**
+ * Models Claude Code offers that the manifest has never heard of, so a release shows up as soon as
+ * Claude Code has it. Only first-party ids: gateways name theirs in settings.json.
+ */
+export function getUnlistedClaudeModels(advertised: readonly ModelInfo[]): AgentModelDefinition[] {
+  const unlisted = new Map<string, AgentModelDefinition>();
+  let defaultId: string | undefined;
+  for (const model of advertised) {
+    const id = model.resolvedModel ?? model.value;
+    if (model.value === "default") {
+      // Its name is "Default"; the same model follows under its own name.
+      defaultId = id;
+      continue;
+    }
+    if (!id.startsWith("claude-") || unlisted.has(id) || normalizeClaudeRuntimeModelId(id)) {
+      continue;
+    }
+    const effortLevels = model.supportedEffortLevels?.filter(isEffortLevel);
+    const thinkingOptions = effortLevels?.length
+      ? buildThinkingOptions(effortLevels, false, CLAUDE_DEFAULT_THINKING_OPTION_ID)
+      : undefined;
+    unlisted.set(id, {
+      provider: "claude",
+      id,
+      label: model.displayName,
+      description: model.description,
+      ...(thinkingOptions
+        ? { thinkingOptions, defaultThinkingOptionId: CLAUDE_DEFAULT_THINKING_OPTION_ID }
+        : {}),
+    });
+  }
+  const defaultModel = defaultId ? unlisted.get(defaultId) : undefined;
+  if (defaultModel) defaultModel.isDefault = true;
+  return [...unlisted.values()];
 }
 
 export function getClaudeManifestModels(
@@ -455,7 +515,8 @@ export function normalizeClaudeRuntimeModelId(value: string | null | undefined):
   }
 
   const singleSegmentMatch = trimmed.match(
-    /claude[-_ ](mythos|fable|opus|sonnet|haiku)[-_ ]+(\d+)(\[1m\])?/i,
+    // Not followed by a minor version: a release newer than this list is not its major's first one.
+    /claude[-_ ](mythos|fable|opus|sonnet|haiku)[-_ ]+(\d+)(?!\d|[-.]\d{1,2}(?!\d))(\[1m\])?/i,
   );
   if (!singleSegmentMatch) {
     return null;

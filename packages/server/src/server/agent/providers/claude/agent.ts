@@ -1749,20 +1749,15 @@ export class ClaudeAgentClient implements AgentClient {
       this.logger.warn({ err: error }, "Failed to resolve Claude Code version for model catalog");
     }
     const env = this.buildProviderEnv();
-    let discoveredModelIds = new Set<string>();
+    let advertisedModels: Awaited<ReturnType<typeof discoverClaudeModels>> = [];
     try {
-      const advertisedModels = await runProviderRefreshActivity(context, "models", () =>
+      advertisedModels = await runProviderRefreshActivity(context, "models", () =>
         this.discoverModels({
           resolveBinary: this.resolveBinary,
           runtimeSettings: this.runtimeSettings,
           env,
           signal: context?.signal,
         }),
-      );
-      discoveredModelIds = new Set(
-        advertisedModels
-          .map((model) => normalizeClaudeRuntimeModelId(model.resolvedModel ?? model.value))
-          .filter((id): id is string => id !== null),
       );
     } catch (error) {
       context?.signal.throwIfAborted();
@@ -1776,7 +1771,7 @@ export class ClaudeAgentClient implements AgentClient {
         this.logger,
         claudeConfigDir(env),
         claudeCodeVersion,
-        discoveredModelIds,
+        advertisedModels,
       ),
     );
     const modeCatalog = claudeModeCatalog(env);

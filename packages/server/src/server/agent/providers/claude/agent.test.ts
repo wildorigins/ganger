@@ -510,8 +510,46 @@ describe("ClaudeAgentClient.fetchCatalog", () => {
         force: false,
       });
 
-      expect(models.find((model) => model.isDefault)?.id).toBe("claude-opus-5-5");
+      expect(models.find((model) => model.isDefault)?.id).toBe("claude-opus-5-6");
       expect(models.map((model) => model.id)).toContain("claude-fable-5");
+    } finally {
+      await fs.rm(emptyConfigDir, { recursive: true, force: true });
+    }
+  });
+
+  test("offers a model Claude Code has and this list does not", async () => {
+    const emptyConfigDir = await fs.mkdtemp(path.join(os.tmpdir(), "ganger-claude-models-empty-"));
+    const future = {
+      resolvedModel: "claude-opus-9-1",
+      supportsEffort: true,
+      supportedEffortLevels: ["low", "medium", "high"] as ("low" | "medium" | "high")[],
+    };
+    try {
+      const client = new ClaudeAgentClient({
+        logger,
+        discoverModels: async () => [
+          { ...future, value: "default", displayName: "Default (recommended)", description: "" },
+          { ...future, value: "opus", displayName: "Opus 9.1", description: "For complex work" },
+        ],
+        resolveBinary: async () => "/test/claude/bin",
+        resolveVersion: async () => "9.0.0",
+        runtimeSettings: { env: { CLAUDE_CONFIG_DIR: emptyConfigDir } },
+      });
+      const { models } = await client.fetchCatalog({
+        scope: "workspace",
+        cwd: "/tmp/claude-models",
+        force: false,
+      });
+
+      expect(models[0]).toMatchObject({ id: "claude-opus-9-1", label: "Opus 9.1" });
+      expect(models[0]?.thinkingOptions?.map((option) => option.id)).toEqual([
+        "low",
+        "medium",
+        "high",
+      ]);
+      expect(models.filter((model) => model.isDefault).map((model) => model.id)).toEqual([
+        "claude-opus-9-1",
+      ]);
     } finally {
       await fs.rm(emptyConfigDir, { recursive: true, force: true });
     }
