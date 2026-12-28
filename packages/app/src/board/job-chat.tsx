@@ -198,6 +198,7 @@ function ChatRow({
   previous: JobChatRow | undefined;
   providerLabel: string;
 }) {
+  const { t } = useTranslation();
   const client = useHostRuntimeClient(agent.serverId);
   if (row.type === "user") {
     const { message } = row;
@@ -224,6 +225,14 @@ function ChatRow({
   }
   if (row.type === "notice") {
     return <Notification level={row.item.level} message={row.item.message} />;
+  }
+  if (row.type === "blocked") {
+    return (
+      <Notification
+        level="warning"
+        message={t("job.chat.hookBlocked", { entry: row.entry, reason: row.reason })}
+      />
+    );
   }
   if (row.type === "output") return <CommandOutput text={row.text} exitCode={row.exitCode} />;
   if (row.type === "assistant") {

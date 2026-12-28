@@ -3921,6 +3921,7 @@ export const ru: TranslationResources = {
       attemptFailed: "Не удалось запустить вторую попытку",
     },
     chat: {
+      hookBlocked: "Хук заблокировал {{entry}}: {{reason}}",
       outputMore: "Показать ещё строк ({{count}})",
       outputLess: "Свернуть",
       outputExit: "Код выхода {{code}}",

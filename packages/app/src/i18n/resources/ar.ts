@@ -3894,6 +3894,7 @@ export const ar: TranslationResources = {
       attemptFailed: "تعذر بدء محاولة ثانية",
     },
     chat: {
+      hookBlocked: "منع خطاف {{entry}}: {{reason}}",
       outputMore: "إظهار {{count}} أسطر أخرى",
       outputLess: "إظهار أقل",
       outputExit: "رمز الخروج {{code}}",

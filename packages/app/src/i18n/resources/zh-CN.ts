@@ -3813,6 +3813,7 @@ export const zhCN: TranslationResources = {
       attemptFailed: "无法开始第二次尝试",
     },
     chat: {
+      hookBlocked: "钩子阻止了 {{entry}}：{{reason}}",
       outputMore: "再显示 {{count}} 行",
       outputLess: "收起",
       outputExit: "退出代码 {{code}}",

@@ -3885,6 +3885,7 @@ export const ko: TranslationResources = {
       attemptFailed: "두 번째 시도를 시작할 수 없습니다",
     },
     chat: {
+      hookBlocked: "훅이 {{entry}}을(를) 차단했습니다: {{reason}}",
       outputMore: "{{count}}줄 더 보기",
       outputLess: "간단히 보기",
       outputExit: "종료 코드 {{code}}",

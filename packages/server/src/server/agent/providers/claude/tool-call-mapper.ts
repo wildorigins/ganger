@@ -1,3 +1,4 @@
+import { readHookBlock } from "./hook-blocks.js";
 import { z } from "zod";
 
 import type { ToolCallTimelineItem } from "../../agent-sdk-types.js";
@@ -176,7 +177,15 @@ export function mapClaudeCompletedToolCall(params: MapperParams): ToolCallTimeli
 export function mapClaudeFailedToolCall(
   params: MapperParams & { error: unknown },
 ): ToolCallTimelineItem | null {
-  return mapClaudeToolCall(params, "failed", params.error);
+  const item = mapClaudeToolCall(params, "failed", params.error);
+  const hookBlock = item && readHookBlock(readErrorText(params.error));
+  return hookBlock ? { ...item, metadata: { ...item.metadata, hookBlock } } : item;
+}
+
+function readErrorText(error: unknown): string {
+  if (typeof error === "string") return error;
+  const content = error && typeof error === "object" && "content" in error ? error.content : null;
+  return typeof content === "string" ? content : "";
 }
 
 export function mapClaudeCanceledToolCall(params: MapperParams): ToolCallTimelineItem | null {

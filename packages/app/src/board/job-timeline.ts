@@ -30,7 +30,9 @@ export type JobChatRow =
   /** What a command the user typed after `!` printed. The command is the message above it. */
   | { type: "output"; id: string; text: string; exitCode: number | null }
   | { type: "compaction"; id: string; item: CompactionItem }
-  | { type: "notice"; id: string; item: NotificationItem };
+  | { type: "notice"; id: string; item: NotificationItem }
+  /** A tool call one of the user's hooks refused. */
+  | { type: "blocked"; id: string; entry: string; reason: string };
 
 const DEV_SERVER =
   /(^|[\s;&|])((npm|pnpm|yarn|bun)\s+(run\s+)?(dev|start|serve|preview)|vite(\s|$)|next\s+dev|astro\s+dev|nuxt\s+dev|python3?\s+-m\s+http\.server|flask\s+run|rails\s+s(erver)?|php\s+-S|hugo\s+server)/;
@@ -197,6 +199,12 @@ export function buildJobChatRows(
   for (const item of items) {
     if (item.kind === "tool_call" && item.payload.source === "agent") {
       const data = item.payload.data;
+      const reason = data.metadata?.hookBlock;
+      if (typeof reason === "string") {
+        open = null;
+        rows.push({ type: "blocked", id: item.id, entry: entryFor(data), reason });
+        continue;
+      }
       const output = readTypedOutput(data);
       if (output) {
         open = null;

@@ -78,6 +78,7 @@ import {
 } from "../diagnostic-utils.js";
 import { appendOrReplaceGrowingAssistantMessage, runProviderTurn } from "../provider-runner.js";
 import { runInAgentShell } from "../../agent-shell.js";
+import { readHookBlock } from "./hook-blocks.js";
 import { readClaudeTerminalSettings } from "./settings.js";
 import { runStatusLine } from "./status-line.js";
 import { formatShellInput, formatShellOutput, readShellTranscriptText } from "./shell-command.js";
@@ -5103,6 +5104,11 @@ class ClaudeAgentSession implements AgentSession {
       }
       return;
     }
+    if (message.subtype === "informational") {
+      const item = toHookBlockNotice(message.content);
+      if (item) events.push({ type: "timeline", provider: "claude", item });
+      return;
+    }
     if (message.subtype === "compact_boundary") {
       this.compactionMarkerOpen = false;
       const compactMetadata = readCompactionMetadata(message);
@@ -5311,7 +5317,8 @@ class ClaudeAgentSession implements AgentSession {
         resultText.length > 0 &&
         outputTokens === 0 &&
         !this.activeTurnHasAssistantText &&
-        !releasedErrorReply
+        !releasedErrorReply &&
+        !readHookBlock(resultText)
       ) {
         events.push({
           type: "timeline",
@@ -6795,22 +6802,36 @@ async function mapAssistantHistoryBlocksWithMessageId(
   return items;
 }
 
+function toHookBlockNotice(content: unknown): AgentTimelineItem | null {
+  const reason = typeof content === "string" ? readHookBlock(content) : null;
+  return reason
+    ? { type: "notification", level: "warning", message: `Blocked by a hook: ${reason}` }
+    : null;
+}
+
+function convertSystemHistoryEntry(entry: ClaudeHistoryEntry): AgentTimelineItem[] | null {
+  if (entry.type !== "system") return null;
+  if (entry.subtype === "informational") {
+    const notice = toHookBlockNotice(entry.content);
+    return notice ? [notice] : [];
+  }
+  if (entry.subtype !== "compact_boundary") return null;
+  const compactMetadata = readCompactionMetadata(entry);
+  return [
+    {
+      type: "compaction",
+      status: "completed",
+      trigger: compactMetadata?.trigger === "manual" ? "manual" : "auto",
+      preTokens: compactMetadata?.preTokens,
+    },
+  ];
+}
+
 function convertClaudeHistoryEntryPreamble(
   entry: ClaudeHistoryEntry,
 ): { shortCircuit: AgentTimelineItem[] } | { proceed: { content: unknown } } {
-  if (entry.type === "system" && entry.subtype === "compact_boundary") {
-    const compactMetadata = readCompactionMetadata(entry);
-    return {
-      shortCircuit: [
-        {
-          type: "compaction",
-          status: "completed",
-          trigger: compactMetadata?.trigger === "manual" ? "manual" : "auto",
-          preTokens: compactMetadata?.preTokens,
-        },
-      ],
-    };
-  }
+  const systemItems = convertSystemHistoryEntry(entry);
+  if (systemItems) return { shortCircuit: systemItems };
 
   const taskNotificationItem = mapTaskNotificationSystemRecordToToolCall(entry);
   if (taskNotificationItem) {

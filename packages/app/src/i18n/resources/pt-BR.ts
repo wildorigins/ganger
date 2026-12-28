@@ -3915,6 +3915,7 @@ export const ptBR: TranslationResources = {
       attemptFailed: "Não foi possível começar uma segunda tentativa",
     },
     chat: {
+      hookBlocked: "Um hook bloqueou {{entry}}: {{reason}}",
       outputMore: "Mostrar mais {{count}} linhas",
       outputLess: "Mostrar menos",
       outputExit: "Código de saída {{code}}",

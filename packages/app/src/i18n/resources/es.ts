@@ -3937,6 +3937,7 @@ export const es: TranslationResources = {
       attemptFailed: "No se pudo empezar un segundo intento",
     },
     chat: {
+      hookBlocked: "Un hook bloqueó {{entry}}: {{reason}}",
       outputMore: "Mostrar {{count}} líneas más",
       outputLess: "Mostrar menos",
       outputExit: "Código de salida {{code}}",

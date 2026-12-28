@@ -3948,6 +3948,7 @@ export const fr: TranslationResources = {
       attemptFailed: "Impossible de lancer un deuxième essai",
     },
     chat: {
+      hookBlocked: "Un hook a bloqué {{entry}} : {{reason}}",
       outputMore: "Afficher {{count}} lignes de plus",
       outputLess: "Afficher moins",
       outputExit: "Code de sortie {{code}}",

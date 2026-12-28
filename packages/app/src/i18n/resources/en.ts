@@ -3992,6 +3992,7 @@ export const en = {
       attemptFailed: "Unable to start a second attempt",
     },
     chat: {
+      hookBlocked: "A hook blocked {{entry}}: {{reason}}",
       outputMore: "Show {{count}} more lines",
       outputLess: "Show less",
       outputExit: "Exit code {{code}}",

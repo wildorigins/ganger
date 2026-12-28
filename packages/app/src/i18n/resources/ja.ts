@@ -3906,6 +3906,7 @@ export const ja: TranslationResources = {
       attemptFailed: "2回目の試行を開始できません",
     },
     chat: {
+      hookBlocked: "フックが {{entry}} をブロックしました: {{reason}}",
       outputMore: "さらに{{count}}行を表示",
       outputLess: "折りたたむ",
       outputExit: "終了コード {{code}}",
