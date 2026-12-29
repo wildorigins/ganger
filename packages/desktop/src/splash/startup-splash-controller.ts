@@ -42,8 +42,6 @@ export interface StartupSplashDeps {
   setTimer(callback: () => void, ms: number): TimerHandle;
   clearTimer(handle: TimerHandle): void;
   createSplash(content: SplashContent): SplashView;
-  /** The desktop shows the app's icon until the window opens, so only a failure needs a splash. */
-  desktopShowsOpening(): boolean;
   /** Reveals the main window; `behindSplash` keeps the splash above it for the fade. */
   showMain(input: { behindSplash: boolean }): void;
   focusMain(): void;
@@ -134,15 +132,11 @@ export function createStartupSplashController(deps: StartupSplashDeps): StartupS
     start(input) {
       state.projectName = input.projectName;
       const elapsed = deps.now();
-      if (!deps.desktopShowsOpening()) {
-        showTimer = deps.setTimer(
-          () => {
-            showTimer = null;
-            showSplash("slow");
-          },
-          Math.max(0, SPLASH_SHOW_DELAY_MS - elapsed),
-        );
-      }
+      const delay = Math.max(0, SPLASH_SHOW_DELAY_MS - elapsed);
+      showTimer = deps.setTimer(() => {
+        showTimer = null;
+        showSplash("slow");
+      }, delay);
       timeoutTimer = deps.setTimer(
         () => {
           timeoutTimer = null;

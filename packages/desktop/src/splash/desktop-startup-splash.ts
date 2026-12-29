@@ -10,7 +10,7 @@ import {
   type IpcMainEvent,
 } from "electron";
 import { buildSplashHtml, SPLASH_HEIGHT, SPLASH_WIDTH, type SplashTheme } from "./splash-page.js";
-import { desktopShowsOpening, isRunningOnWildOs, prefersReducedMotion } from "./splash-platform.js";
+import { isRunningOnWildOs, prefersReducedMotion } from "./splash-platform.js";
 import { projectNameFromPath } from "./splash-status.js";
 import { resolveSplashLocale, SPLASH_STRINGS, type SplashLanguage } from "./splash-strings.js";
 import {
@@ -176,7 +176,6 @@ export function startDesktopStartupSplash(
     setTimer: (callback, ms) => setTimeout(callback, ms),
     clearTimer: (handle) => clearTimeout(handle as NodeJS.Timeout),
     createSplash,
-    desktopShowsOpening,
     showMain: ({ behindSplash }) => {
       if (input.mainWindow.isDestroyed()) return;
       input.revealMainWindow({ inactive: behindSplash });

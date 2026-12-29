@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -35,24 +35,6 @@ export function isRunningOnWildOs(
     return parseOsReleaseId(text) === "wildos";
   }
   return false;
-}
-
-// Wild OS lifts a slow app's icon to the middle of the screen until its window opens. The part
-// of its window manager that does so is newer than some installs, and only runs on Wayland.
-const WILD_OS_OPENING_EFFECT =
-  "/usr/lib/x86_64-linux-gnu/qt6/plugins/kwin/effects/plugins/wildos_opening.so";
-
-export function desktopShowsOpening(
-  input: {
-    platform?: NodeJS.Platform;
-    readText?: ReadText;
-    env?: NodeJS.ProcessEnv;
-    exists?: (path: string) => boolean;
-  } = {},
-): boolean {
-  const env = input.env ?? process.env;
-  if (!env.WAYLAND_DISPLAY) return false;
-  return isRunningOnWildOs(input) && (input.exists ?? existsSync)(WILD_OS_OPENING_EFFECT);
 }
 
 /** kdeglobals [KDE] AnimationDurationFactor, the animation speed slider in KDE and Wild OS. */

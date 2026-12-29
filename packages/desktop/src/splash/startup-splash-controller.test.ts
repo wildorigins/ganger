@@ -9,9 +9,7 @@ import {
   type SplashContent,
 } from "./startup-splash-controller.js";
 
-function harness(
-  options: { startedAt?: number; reducedMotion?: boolean; desktopOpens?: boolean } = {},
-) {
+function harness(options: { startedAt?: number; reducedMotion?: boolean } = {}) {
   let clock = options.startedAt ?? 0;
   let nextId = 1;
   const timers = new Map<number, { at: number; callback: () => void }>();
@@ -48,7 +46,6 @@ function harness(
         },
       };
     },
-    desktopShowsOpening: () => options.desktopOpens ?? false,
     showMain: ({ behindSplash }) => events.push(behindSplash ? "main behind" : "main"),
     focusMain: () => events.push("focus"),
     reducedMotion: () => options.reducedMotion ?? false,
@@ -128,25 +125,6 @@ describe("the 333 ms decision", () => {
     expect(h.destroyed).toBe(1);
     expect(h.events.at(-1)).toBe("focus");
     expect(h.controller.phase).toBe("done");
-  });
-});
-
-describe("when the desktop shows the app opening", () => {
-  it("never shows a splash for a slow start", () => {
-    const h = harness({ desktopOpens: true });
-    h.controller.start({ projectName: null });
-    h.advance(STARTUP_TIMEOUT_MS - 1);
-    expect(h.created).toBeNull();
-    h.controller.ready();
-    expect(h.events).toEqual(["mark splash skipped", "main", "mark window ready"]);
-  });
-
-  it("still says so when Ganger cannot start", () => {
-    const h = harness({ desktopOpens: true });
-    h.controller.start({ projectName: null });
-    h.controller.fail("service");
-    expect(h.created?.failed).toBe(true);
-    expect(h.controller.phase).toBe("splash");
   });
 });
 
