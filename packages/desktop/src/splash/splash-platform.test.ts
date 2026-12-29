@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  desktopShowsOpening,
   isRunningOnWildOs,
   parseKdeAnimationFactor,
   parseOsReleaseId,
@@ -126,5 +127,26 @@ describe("reduced motion", () => {
   it("reads the factor only from the [KDE] group", () => {
     expect(parseKdeAnimationFactor("[Other]\nAnimationDurationFactor=0\n")).toBeNull();
     expect(parseKdeAnimationFactor("[KDE]\nAnimationDurationFactor=0.25\n")).toBe(0.25);
+  });
+});
+
+describe("who shows the app opening", () => {
+  const wildOs = {
+    platform: "linux" as const,
+    readText: files({ "/etc/os-release": "ID=wildos\n" }),
+    env: { WAYLAND_DISPLAY: "wayland-0" },
+    exists: () => true,
+  };
+
+  it("is the desktop on a Wild OS new enough to do it", () => {
+    expect(desktopShowsOpening(wildOs)).toBe(true);
+    expect(desktopShowsOpening({ ...wildOs, exists: () => false })).toBe(false);
+  });
+
+  it("is Ganger on X11 and everywhere else", () => {
+    expect(desktopShowsOpening({ ...wildOs, env: {} })).toBe(false);
+    expect(
+      desktopShowsOpening({ ...wildOs, readText: files({ "/etc/os-release": "ID=debian\n" }) }),
+    ).toBe(false);
   });
 });
