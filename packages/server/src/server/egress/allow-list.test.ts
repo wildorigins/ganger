@@ -85,12 +85,18 @@ describe("the allow list", () => {
     expect(withoutClaude.map((entry) => entry.host)).not.toContain("mcp-proxy.anthropic.com");
   });
 
-  test("Grok and OpenCode get the hosts their sign-in and plan limits use", () => {
+  test("Grok and OpenCode get the hosts their sign-in, plan limits and pictures use", () => {
     const hosts = defaultAllowedHosts({ providers: ["grok", "opencode"], connections: [] }).map(
       (entry) => entry.host,
     );
     expect(hosts).toEqual(
-      expect.arrayContaining(["x.ai", "auth.x.ai", "cli-chat-proxy.grok.com", "opencode.ai"]),
+      expect.arrayContaining([
+        "x.ai",
+        "auth.x.ai",
+        "cli-chat-proxy.grok.com",
+        "api.x.ai",
+        "opencode.ai",
+      ]),
     );
   });
 

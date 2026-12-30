@@ -55,6 +55,7 @@ const PROVIDER_HOSTS: Record<string, DefaultHost[]> = {
     { host: "x.ai", reason: "Grok" },
     { host: "auth.x.ai", reason: "Grok sign-in" },
     { host: "cli-chat-proxy.grok.com", reason: "Grok, and its plan limits" },
+    { host: "api.x.ai", reason: "Grok's pictures and videos" },
   ],
   opencode: [{ host: "opencode.ai", reason: "OpenCode, and its plan limits" }],
 };
