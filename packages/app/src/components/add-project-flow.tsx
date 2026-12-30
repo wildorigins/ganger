@@ -25,6 +25,7 @@ import {
   type ComponentType,
   type RefObject,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, Text, View, type PressableStateCallbackType } from "react-native";
 import {
   EditingTextInput as TextInput,
@@ -32,6 +33,7 @@ import {
 } from "@/components/ui/text-input";
 import { MotionView } from "@/components/ui/motion-view";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
+import type { TFunction } from "i18next";
 import { GitHubIcon } from "@/components/icons/github-icon";
 import {
   applyAvailableAddProjectHosts,
@@ -138,13 +140,14 @@ const SELECT_HINT_KEYS = ["Enter"];
 const ESCAPE_HINT_KEYS = ["Esc"];
 
 function FlowBackButton({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
   return (
     <Pressable
       onPress={onPress}
       hitSlop={8}
       style={styles.backButton}
       accessibilityRole="button"
-      accessibilityLabel="Back"
+      accessibilityLabel={t("common.actions.back")}
       testID="add-project-flow-back"
     >
       {({ hovered, pressed }) => (
@@ -164,23 +167,27 @@ function methodIcon(method: AddProjectMethodId): FlowRowOption["icon"] {
   return Search;
 }
 
-function directoryOptionSubtitle(option: ProjectPickerOption, shortPath: string): string | null {
-  if (option.kind === "path") return "Open this path";
+function directoryOptionSubtitle(
+  option: ProjectPickerOption,
+  shortPath: string,
+  t: TFunction,
+): string | null {
+  if (option.kind === "path") return t("addProjectFlow.openPath");
   if (shortPath === option.path) return null;
   return option.path;
 }
 
-function progressText(page: AddProjectPage): string {
-  if (page.kind === "github-location") return "Cloning project...";
-  if (page.kind === "new-directory-name") return "Creating directory...";
-  return "Adding project...";
+function progressText(page: AddProjectPage, t: TFunction): string {
+  if (page.kind === "github-location") return t("addProjectFlow.progress.cloning");
+  if (page.kind === "new-directory-name") return t("addProjectFlow.progress.creating");
+  return t("addProjectFlow.progress.adding");
 }
 
-function emptyText(page: AddProjectPage, host: AddProjectHost | null): string {
-  if (page.kind === "host") return "No connected hosts";
-  if (page.kind === "github-search") return "Enter a GitHub URL or owner/repo";
-  if (page.kind === "method") return addProjectMethodEmptyText(host);
-  return "No matching options";
+function emptyText(page: AddProjectPage, host: AddProjectHost | null, t: TFunction): string {
+  if (page.kind === "host") return t("providerUsage.noHosts");
+  if (page.kind === "github-search") return t("addProjectFlow.methods.githubManualHint");
+  if (page.kind === "method") return addProjectMethodEmptyText(host, t);
+  return t("addProjectFlow.noMatches");
 }
 
 interface QueryErrorInput {
@@ -191,11 +198,13 @@ interface QueryErrorInput {
   githubError: string | null;
 }
 
-function queryErrorText(input: QueryErrorInput): string | null {
-  if (input.searchesDirectories && input.directoryFailed) return "Unable to search directories";
-  if (input.githubFailed) return "Unable to search GitHub repositories";
+function queryErrorText(input: QueryErrorInput, t: TFunction): string | null {
+  if (input.searchesDirectories && input.directoryFailed)
+    return t("addProjectFlow.errors.searchDirectories");
+  if (input.githubFailed) return t("addProjectFlow.errors.searchGithub");
   if (input.githubError) return input.githubError;
-  if (input.githubAvailable === false) return input.githubError ?? "GitHub search is unavailable";
+  if (input.githubAvailable === false)
+    return input.githubError ?? t("addProjectFlow.errors.githubUnavailable");
   return null;
 }
 
@@ -203,40 +212,40 @@ function pageHostId(page: AddProjectPage): string | null {
   return page.kind === "host" ? null : page.hostId;
 }
 
-function pageTitle(page: AddProjectPage): string {
+function pageTitle(page: AddProjectPage, t: TFunction): string {
   switch (page.kind) {
     case "host":
-      return "Choose host";
+      return t("hostPicker.choose");
     case "method":
-      return "Add project";
+      return t("sidebar.actions.addProject");
     case "directory-search":
-      return "Search for directory";
+      return t("addProjectFlow.titles.search");
     case "github-search":
-      return "Clone from GitHub";
+      return t("addProjectFlow.titles.github");
     case "github-location":
-      return "Choose destination";
+      return t("addProjectFlow.titles.destination");
     case "new-directory-parent":
-      return "Choose parent directory";
+      return t("addProjectFlow.titles.parent");
     case "new-directory-name":
-      return "Name directory";
+      return t("addProjectFlow.titles.name");
   }
 }
 
 type AddProjectInputPage = Exclude<AddProjectPage, { kind: "method" }>;
 
-function pagePlaceholder(page: AddProjectInputPage): string {
+function pagePlaceholder(page: AddProjectInputPage, t: TFunction): string {
   switch (page.kind) {
     case "host":
-      return "Search hosts...";
+      return t("sidebar.host.searchPlaceholder");
     case "directory-search":
-      return "Search directories or enter a path...";
+      return t("addProjectFlow.placeholders.search");
     case "github-search":
-      return "Search or enter a GitHub repository...";
+      return t("addProjectFlow.placeholders.github");
     case "github-location":
     case "new-directory-parent":
-      return "Search parent directories or enter a path...";
+      return t("addProjectFlow.placeholders.parent");
     case "new-directory-name":
-      return "Directory name";
+      return t("addProjectFlow.placeholders.name");
   }
 }
 
@@ -324,6 +333,7 @@ function setPageStatus(
 // The product flow is intentionally one cohesive page-stack state machine.
 // eslint-disable-next-line complexity
 export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
+  const { t } = useTranslation();
   const addHost = useAddHost();
   const hosts = useHosts();
   const hostIds = useMemo(() => hosts.map((host) => host.serverId), [hosts]);
@@ -494,7 +504,9 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
         }
         const reason = getOpenProjectFailureReason(result);
         const message =
-          reason === "directory_not_found" ? "Directory not found" : "Unable to add project";
+          reason === "directory_not_found"
+            ? t("addProjectFlow.errors.notFound")
+            : t("addProjectFlow.errors.add");
         setState((current) =>
           setPageStatus(current, sourceKind, { isSubmitting: false, error: message }),
         );
@@ -502,14 +514,14 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
         setState((current) =>
           setPageStatus(current, sourceKind, {
             isSubmitting: false,
-            error: "Unable to add project",
+            error: t("addProjectFlow.errors.add"),
           }),
         );
       } finally {
         submissionInFlightRef.current = false;
       }
     },
-    [hostId, openNewWorkspaceForProject, openProject],
+    [hostId, openNewWorkspaceForProject, openProject, t],
   );
 
   const browse = useCallback(async () => {
@@ -520,12 +532,12 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
       if (path) await openAddedProject(path, "method");
     } catch {
       setState((current) =>
-        setPageStatus(current, "method", { error: "Unable to browse for a directory" }),
+        setPageStatus(current, "method", { error: t("addProjectFlow.errors.browse") }),
       );
     } finally {
       browseInFlightRef.current = false;
     }
-  }, [hostId, isLocalDaemon, openAddedProject]);
+  }, [hostId, isLocalDaemon, openAddedProject, t]);
 
   const selectMethod = useCallback(
     (method: AddProjectMethodId) => {
@@ -577,21 +589,21 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
         setState((current) =>
           setPageStatus(current, "github-location", {
             isSubmitting: false,
-            error: result.error ?? "Unable to clone repository",
+            error: result.error ?? t("addProjectFlow.errors.clone"),
           }),
         );
       } catch (error) {
         setState((current) =>
           setPageStatus(current, "github-location", {
             isSubmitting: false,
-            error: error instanceof Error ? error.message : "Unable to clone repository",
+            error: error instanceof Error ? error.message : t("addProjectFlow.errors.clone"),
           }),
         );
       } finally {
         submissionInFlightRef.current = false;
       }
     },
-    [cloneGithubProject, openNewWorkspaceForProject],
+    [cloneGithubProject, openNewWorkspaceForProject, t],
   );
   const rows = useMemo<FlowRowOption[]>(() => {
     if (page.kind === "host") {
@@ -608,8 +620,8 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
       if (state.hosts.length === 0) {
         choices.push({
           id: "add-host",
-          title: "Add host",
-          subtitle: "No connected hosts",
+          title: t("settings.addHost"),
+          subtitle: t("providerUsage.noHosts"),
           icon: Plus,
           testID: "add-project-flow-add-host",
           select: () => {
@@ -623,7 +635,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
     }
     if (page.kind === "method") {
       if (!host) return [];
-      return buildAddProjectMethods(host).map((method) => ({
+      return buildAddProjectMethods(host, t).map((method) => ({
         id: method.id,
         title: method.label,
         subtitle: method.description,
@@ -639,7 +651,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
         return {
           id: option.path,
           title: shortPath,
-          subtitle: directoryOptionSubtitle(option, shortPath),
+          subtitle: directoryOptionSubtitle(option, shortPath, t),
           icon: Folder,
           testID: pathTestId(option.path),
           select: () => void openAddedProject(option.path, "directory-search"),
@@ -657,12 +669,15 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
       );
       const manualRepositories = hasExactSearchResult
         ? []
-        : buildManualGithubRepositoryChoices(page.query);
+        : buildManualGithubRepositoryChoices(page.query, t);
       const repositoryChoices: GithubRepositoryChoice[] = [...manualRepositories, ...repositories];
       return repositoryChoices.map((repository) => ({
         id: repository.id,
         title: repository.cloneProtocol
-          ? `${repository.nameWithOwner} via ${repository.cloneProtocol.toUpperCase()}`
+          ? t("addProjectFlow.repository.via", {
+              repository: repository.nameWithOwner,
+              protocol: repository.cloneProtocol.toUpperCase(),
+            })
           : repository.nameWithOwner,
         subtitle: repository.description,
         icon: GitHubIcon,
@@ -687,6 +702,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
         parents: filteredParents,
         repositoryName,
         existingPaths: [...recommendedPaths, ...directoryPaths],
+        t,
       }).map((option) => ({
         id: option.id,
         title: shortenPath(option.displayPath),
@@ -701,7 +717,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
       return pathOptions.map((option) => ({
         id: option.path,
         title: shortenPath(option.path),
-        subtitle: option.kind === "path" ? "Use this parent" : option.path,
+        subtitle: option.kind === "path" ? t("addProjectFlow.useParent") : option.path,
         icon: Folder,
         testID: pathTestId(option.path),
         select: () =>
@@ -722,6 +738,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
     recommendedPaths,
     selectMethod,
     state.hosts,
+    t,
   ]);
 
   const activeIndex = rows.length === 0 ? 0 : Math.min(page.activeIndex, rows.length - 1);
@@ -737,7 +754,9 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
     const name = page.name.trim();
     if (!name || name === "." || name === ".." || /[\\/]/.test(name)) {
       setState((current) =>
-        setPageStatus(current, "new-directory-name", { error: "Enter a directory name" }),
+        setPageStatus(current, "new-directory-name", {
+          error: t("addProjectFlow.errors.nameRequired"),
+        }),
       );
       return;
     }
@@ -755,7 +774,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
         setState((current) =>
           setPageStatus(current, "new-directory-name", {
             isSubmitting: false,
-            error: payload.error ?? "Unable to create directory",
+            error: payload.error ?? t("addProjectFlow.errors.create"),
           }),
         );
         return;
@@ -771,13 +790,13 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
       setState((current) =>
         setPageStatus(current, "new-directory-name", {
           isSubmitting: false,
-          error: "Unable to create directory",
+          error: t("addProjectFlow.errors.create"),
         }),
       );
     } finally {
       submissionInFlightRef.current = false;
     }
-  }, [client, openNewWorkspaceForProject, page, setHasHydratedWorkspaces, upsertProject]);
+  }, [client, openNewWorkspaceForProject, page, setHasHydratedWorkspaces, t, upsertProject]);
 
   const submitActive = useCallback(() => {
     if (page.kind === "new-directory-name") {
@@ -843,13 +862,16 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
     (page.kind === "github-search" &&
       host?.canSearchGithubRepositories === true &&
       (query !== debouncedQuery || githubQuery.isFetching));
-  const queryError = queryErrorText({
-    searchesDirectories,
-    directoryFailed: directoryQuery.isError,
-    githubFailed: page.kind === "github-search" && githubQuery.isError,
-    githubAvailable: currentGithubSearch?.available ?? null,
-    githubError: currentGithubSearch?.error ?? null,
-  });
+  const queryError = queryErrorText(
+    {
+      searchesDirectories,
+      directoryFailed: directoryQuery.isError,
+      githubFailed: page.kind === "github-search" && githubQuery.isError,
+      githubAvailable: currentGithubSearch?.available ?? null,
+      githubError: currentGithubSearch?.error ?? null,
+    },
+    t,
+  );
   const preview =
     page.kind === "new-directory-name" && page.name.trim()
       ? joinDirectoryPath(page.parentPath, page.name.trim())
@@ -869,14 +891,14 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
           ref={setOverlayScope}
           style={styles.panel}
           testID={`add-project-flow-page-${page.kind}`}
-          accessibilityLabel={`Add project: ${page.kind}`}
+          accessibilityLabel={t("addProjectFlow.accessibilityLabel", { page: pageTitle(page, t) })}
         >
           <View style={styles.header}>
             <View style={styles.titleRow}>
               {state.pages.length > 1 ? <FlowBackButton onPress={handleBack} /> : null}
               <View style={styles.titleGroup} testID="add-project-flow-title">
                 <Text style={styles.title} numberOfLines={1}>
-                  {pageTitle(page)}
+                  {pageTitle(page, t)}
                 </Text>
                 {host ? (
                   <Text style={styles.hostContext} numberOfLines={1}>
@@ -891,7 +913,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
                 initialValue={pageInput(page)}
                 onChangeText={handleInputChange}
                 onSubmitEditing={isWeb ? undefined : submitActive}
-                placeholder={pagePlaceholder(page)}
+                placeholder={pagePlaceholder(page, t)}
                 style={styles.input}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -919,7 +941,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
               ) : null}
               {isSubmitting ? (
                 <Text style={styles.stateText} testID="add-project-flow-progress">
-                  {progressText(page)}
+                  {progressText(page, t)}
                 </Text>
               ) : null}
               {!isSubmitting && page.error ? (
@@ -934,7 +956,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
               ) : null}
               {!isSubmitting && loading ? (
                 <Text style={styles.stateText} testID="add-project-flow-loading">
-                  Loading...
+                  {t("common.loading")}
                 </Text>
               ) : null}
               {!isSubmitting &&
@@ -956,15 +978,18 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
               rows.length === 0 &&
               page.kind !== "new-directory-name" ? (
                 <Text style={styles.stateText} testID="add-project-flow-empty">
-                  {emptyText(page, host ?? null)}
+                  {emptyText(page, host ?? null, t)}
                 </Text>
               ) : null}
             </View>
           </ScrollView>
           <View style={styles.footer} testID="add-project-flow-footer">
-            <FlowHint keys={NAVIGATION_HINT_KEYS} action="Navigate" />
-            <FlowHint keys={SELECT_HINT_KEYS} action="Select" />
-            <FlowHint keys={ESCAPE_HINT_KEYS} action={state.pages.length > 1 ? "Back" : "Close"} />
+            <FlowHint keys={NAVIGATION_HINT_KEYS} action={t("addProjectFlow.navigate")} />
+            <FlowHint keys={SELECT_HINT_KEYS} action={t("common.actions.select")} />
+            <FlowHint
+              keys={ESCAPE_HINT_KEYS}
+              action={state.pages.length > 1 ? t("common.actions.back") : t("common.actions.close")}
+            />
           </View>
         </MotionView>
       </View>

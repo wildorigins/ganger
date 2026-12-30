@@ -5,6 +5,7 @@ import { Platform, Pressable, Text, View, type PressableStateCallbackType } from
 import { Copy, RotateCw } from "lucide-react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 
 import { AdaptiveModalSheet, type SheetHeader } from "@/components/adaptive-modal-sheet";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -252,7 +253,7 @@ export function AppDiagnosticSheet({
                   )}
                   <Text
                     style={styles.mutedText}
-                  >{`${row.label}: ${formatProgressStatus(row.status)}`}</Text>
+                  >{`${row.label}: ${formatProgressStatus(row.status, t)}`}</Text>
                 </View>
               ))
             )}
@@ -315,15 +316,15 @@ function toMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function formatProgressStatus(status: ProgressStatus): string {
+function formatProgressStatus(status: ProgressStatus, t: TFunction): string {
   switch (status) {
     case "done":
-      return "done";
+      return t("settings.diagnostics.app.progress.done");
     case "failed":
-      return "failed";
+      return t("settings.diagnostics.app.progress.failed");
     case "running":
     case "pending":
-      return "running";
+      return t("settings.diagnostics.app.progress.running");
   }
 }
 

@@ -1,12 +1,13 @@
 import type { ScheduleSummary } from "@ganger/protocol/schedule/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { i18n } from "@/i18n/i18next";
 import {
   describeCron,
   everyMsToParts,
   formatCadence,
   formatNextRun,
+  isHeartbeat,
   isNewAgentSchedule,
-  scheduleProductName,
   partsToEveryMs,
   resolveScheduleTitle,
   validateCron,
@@ -55,9 +56,9 @@ describe("schedule title helpers", () => {
     expect(isNewAgentSchedule(createSchedule({ targetType: "agent" }))).toBe(false);
   });
 
-  it("labels engine records by product meaning", () => {
-    expect(scheduleProductName(createSchedule({ targetType: "new-agent" }))).toBe("Schedule");
-    expect(scheduleProductName(createSchedule({ targetType: "agent" }))).toBe("Heartbeat");
+  it("tells heartbeats from schedules by their target", () => {
+    expect(isHeartbeat(createSchedule({ targetType: "new-agent" }))).toBe(false);
+    expect(isHeartbeat(createSchedule({ targetType: "agent" }))).toBe(true);
   });
 
   it("resolves display titles by name, config title, prompt, then fallback", () => {
@@ -159,5 +160,46 @@ describe("formatNextRun", () => {
     expect(formatNextRun("2026-01-01T00:30:00.000Z")).toBe("in 30m");
     expect(formatNextRun("2026-01-01T03:00:00.000Z")).toBe("in 3h");
     expect(formatNextRun("2026-01-03T00:00:00.000Z")).toBe("in 2d");
+  });
+});
+
+describe("translated schedule text", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it("words cadences, next runs and titles in the app language", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+    await i18n.changeLanguage("zh-CN");
+
+    expect(formatCadence({ type: "every", everyMs: 2 * 60 * 60_000 })).toBe("每 2 小时");
+    expect(describeCron({ type: "cron", expression: "0 9 * * 1" })).toBe("每周一 09:00 UTC");
+    expect(formatNextRun("2026-01-01T03:00:00.000Z")).toBe("3小时后");
+    expect(resolveScheduleTitle(createSchedule({ prompt: " ", targetType: "agent" }))).toBe(
+      "未命名心跳",
+    );
+  });
+
+  it("uses each language's own plural forms for intervals", async () => {
+    await i18n.changeLanguage("ru");
+    expect(formatCadence({ type: "every", everyMs: 3 * 60 * 60_000 })).toBe("Раз в 3 ч");
+    await i18n.changeLanguage("ar");
+    expect(formatCadence({ type: "every", everyMs: 3 * 60 * 60_000 })).toBe("كل 3 ساعات");
+  });
+
+  it("recognises every error the protocol cron validator reports", async () => {
+    await i18n.changeLanguage("zh-CN");
+    const invalid = [
+      "* * *",
+      ", * * * *",
+      "60 * * * *",
+      "* * 31-1 * *",
+      "* * * */0 *",
+      "* * * * 1/2",
+    ];
+    for (const expression of invalid) {
+      expect(validateCron(expression)).not.toMatch(/Invalid|must have/);
+    }
   });
 });

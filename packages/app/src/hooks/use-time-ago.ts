@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { subscribeToRelativeTimeTick, type TickResolution } from "@/utils/relative-time-ticker";
 import { describeCompactTimeAgo, describeTimeAgo, type RelativeTimeLabel } from "@/utils/time";
 
@@ -31,6 +32,7 @@ function useRelativeTimeLabel(
   date: Date | null,
   describe: (date: Date) => RelativeTimeLabel,
 ): string {
+  const { t } = useTranslation();
   const [label, setLabel] = useState(() => (date ? describe(date).label : ""));
 
   // Keyed on the instant, not the Date object: the store parses a fresh Date on every payload, so
@@ -74,7 +76,8 @@ function useRelativeTimeLabel(
     return () => {
       unsubscribe?.();
     };
-  }, [time, describe]);
+    // `t` changes with the app language, and the label has to be worded again when it does.
+  }, [time, describe, t]);
 
   return label;
 }

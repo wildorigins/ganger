@@ -1,5 +1,7 @@
 import type { ScheduleCadence, ScheduleSummary } from "@ganger/protocol/schedule/types";
 import { validateCronExpression } from "@ganger/protocol/schedule/cron-expression";
+import type { TFunction } from "i18next";
+import { i18n } from "@/i18n/i18next";
 
 export type IntervalUnit = "minutes" | "hours" | "days";
 type CronCadence = Extract<ScheduleCadence, { type: "cron" }>;
@@ -14,25 +16,33 @@ const UNIT_MS: Record<IntervalUnit, number> = {
   days: MS_PER_DAY,
 };
 
-const DAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
+const DAY_LABEL_KEYS = [
+  "templates.editor.choices.sun",
+  "templates.editor.choices.mon",
+  "templates.editor.choices.tue",
+  "templates.editor.choices.wed",
+  "templates.editor.choices.thu",
+  "templates.editor.choices.fri",
+  "templates.editor.choices.sat",
 ] as const;
+
+const CRON_FIELD_KEYS: Record<string, string> = {
+  minute: "schedules.cadence.fields.minute",
+  hour: "schedules.cadence.fields.hour",
+  "day-of-month": "schedules.cadence.fields.dayOfMonth",
+  month: "schedules.cadence.fields.month",
+  "day-of-week": "schedules.cadence.fields.dayOfWeek",
+};
 
 export function isNewAgentSchedule(schedule: ScheduleSummary): boolean {
   return schedule.target.type === "new-agent";
 }
 
-export function scheduleProductName(schedule: ScheduleSummary): "Heartbeat" | "Schedule" {
-  return schedule.target.type === "agent" ? "Heartbeat" : "Schedule";
+export function isHeartbeat(schedule: ScheduleSummary): boolean {
+  return schedule.target.type === "agent";
 }
 
-export function resolveScheduleTitle(schedule: ScheduleSummary): string {
+export function resolveScheduleTitle(schedule: ScheduleSummary, t: TFunction = i18n.t): string {
   const name = schedule.name?.trim();
   if (name) {
     return name;
@@ -47,11 +57,10 @@ export function resolveScheduleTitle(schedule: ScheduleSummary): string {
     .split("\n")
     .map((line) => line.trim())
     .find((line) => line.length > 0);
-  return firstPromptLine || `Untitled ${scheduleProductName(schedule).toLowerCase()}`;
-}
-
-function pluralize(value: number, noun: string): string {
-  return value === 1 ? `1 ${noun}` : `${value} ${noun}s`;
+  if (firstPromptLine) {
+    return firstPromptLine;
+  }
+  return isHeartbeat(schedule) ? t("schedules.untitledHeartbeat") : t("schedules.untitledSchedule");
 }
 
 export function everyMsToParts(ms: number): { value: number; unit: IntervalUnit } {
@@ -72,22 +81,23 @@ export function partsToEveryMs(value: number, unit: IntervalUnit): number {
   return normalized * UNIT_MS[unit];
 }
 
-const UNIT_NOUN: Record<IntervalUnit, string> = {
-  minutes: "minute",
-  hours: "hour",
-  days: "day",
-};
-
-function formatEvery(everyMs: number): string {
+function formatEvery(everyMs: number, t: TFunction): string {
   const { value, unit } = everyMsToParts(everyMs);
-  return `Every ${pluralize(value, UNIT_NOUN[unit])}`;
+  switch (unit) {
+    case "minutes":
+      return t("schedules.cadence.everyMinutes", { count: value });
+    case "hours":
+      return t("schedules.cadence.everyHours", { count: value });
+    case "days":
+      return t("schedules.cadence.everyDays", { count: value });
+  }
 }
 
-export function formatCadence(cadence: ScheduleCadence): string {
+export function formatCadence(cadence: ScheduleCadence, t: TFunction = i18n.t): string {
   if (cadence.type === "every") {
-    return formatEvery(cadence.everyMs);
+    return formatEvery(cadence.everyMs, t);
   }
-  return describeCron(cadence) ?? cadence.expression;
+  return describeCron(cadence, t) ?? cadence.expression;
 }
 
 /**
@@ -95,7 +105,7 @@ export function formatCadence(cadence: ScheduleCadence): string {
  * expression is valid but not one of the recognized patterns (callers fall
  * back to showing the raw expression).
  */
-export function describeCron(cadence: CronCadence): string | null {
+export function describeCron(cadence: CronCadence, t: TFunction = i18n.t): string | null {
   const trimmed = cadence.expression.trim();
   if (validateCron(trimmed) !== null) {
     return null;
@@ -111,7 +121,7 @@ export function describeCron(cadence: CronCadence): string | null {
   const isWildcardDom = dayOfMonth === "*";
 
   if (minute === "*" && hour === "*" && isWildcardMonth && isWildcardDom && dayOfWeek === "*") {
-    return "Every minute";
+    return t("schedules.cadence.everyMinute");
   }
 
   if (!isLiteralMinute || !isWildcardMonth || !isWildcardDom) {
@@ -123,7 +133,9 @@ export function describeCron(cadence: CronCadence): string | null {
     if (dayOfWeek !== "*") {
       return null;
     }
-    return minuteNum === 0 ? "Every hour" : `Every hour at :${pad2(minuteNum)}`;
+    return minuteNum === 0
+      ? t("schedules.cadence.everyHour")
+      : t("schedules.cadence.everyHourAt", { minute: pad2(minuteNum) });
   }
 
   if (!/^\d+$/.test(hour)) {
@@ -131,35 +143,62 @@ export function describeCron(cadence: CronCadence): string | null {
   }
   const time = `${pad2(Number.parseInt(hour, 10))}:${pad2(minuteNum)}`;
   const timezone = cadence.timezone ?? "UTC";
-  const dayLabel = describeCronDay(dayOfWeek);
-  return dayLabel ? `${dayLabel} at ${time} ${timezone}` : null;
+  const day = describeCronDay(dayOfWeek, t);
+  return day ? t("schedules.cadence.dayAt", { day, time, timezone }) : null;
 }
 
-function describeCronDay(dayOfWeek: string): string | null {
+function describeCronDay(dayOfWeek: string, t: TFunction): string | null {
   if (dayOfWeek === "*") {
-    return "Daily";
+    return t("schedules.cadence.daily");
   }
   if (dayOfWeek === "1-5") {
-    return "Weekdays";
+    return t("templates.editor.choices.weekdays");
   }
   if (dayOfWeek === "0,6" || dayOfWeek === "6,0") {
-    return "Weekends";
+    return t("schedules.cadence.weekends");
   }
   if (/^\d$/.test(dayOfWeek)) {
-    const day = DAY_NAMES[Number.parseInt(dayOfWeek, 10)];
-    return day ? `${day}s` : null;
+    const key = DAY_LABEL_KEYS[Number.parseInt(dayOfWeek, 10)];
+    return key ? t(key) : null;
   }
   return null;
 }
 
-export function validateCron(expr: string): string | null {
+export function validateCron(expr: string, t: TFunction = i18n.t): string | null {
   const trimmed = expr.trim();
   if (!trimmed) {
-    return "Enter a cron expression";
+    return t("schedules.cadence.errors.required");
   }
 
   const error = validateCronExpression(trimmed);
-  return error?.replace(/^Invalid cron /, "Invalid ") ?? null;
+  return error === null ? null : translateCronError(error, t);
+}
+
+// The protocol package reports cron problems as English sentences and has no
+// translations of its own, so its known shapes are recognised here. Anything
+// else is shown as it came.
+function translateCronError(error: string, t: TFunction): string {
+  if (error === "Cron expressions must have 5 fields") {
+    return t("schedules.cadence.errors.fieldCount");
+  }
+  const match = error.match(/^Invalid cron (\S+) (field|value|range|step)(: .+)?$/);
+  const fieldKey = match ? CRON_FIELD_KEYS[match[1]] : undefined;
+  if (!match || !fieldKey) {
+    return error;
+  }
+  const field = t(fieldKey);
+  switch (match[2]) {
+    case "field":
+      return t("schedules.cadence.errors.field", { field });
+    case "value":
+      return t("schedules.cadence.errors.value", { field });
+    case "range":
+      return t("schedules.cadence.errors.range", { field });
+    default:
+      return match[3]
+        ? t("schedules.cadence.errors.stepBase", { field })
+        : t("schedules.cadence.errors.step", { field });
+  }
 }
 
 function pad2(value: number): string {
@@ -170,7 +209,7 @@ function pad2(value: number): string {
  * Forward-relative description of the next run, e.g. "in 3h", "in 2d", "soon".
  * Returns "" when there is no scheduled next run.
  */
-export function formatNextRun(iso: string | null): string {
+export function formatNextRun(iso: string | null, t: TFunction = i18n.t): string {
   if (!iso) {
     return "";
   }
@@ -181,16 +220,23 @@ export function formatNextRun(iso: string | null): string {
 
   const diffMs = target - Date.now();
   if (diffMs <= 0) {
-    return "soon";
+    return t("schedules.meta.soon");
   }
   if (diffMs < MS_PER_MINUTE) {
-    return "soon";
+    return t("schedules.meta.soon");
   }
-  if (diffMs < MS_PER_HOUR) {
-    return `in ${Math.round(diffMs / MS_PER_MINUTE)}m`;
+  return t("schedules.meta.in", { duration: formatShortDuration(diffMs, t) });
+}
+
+function formatShortDuration(durationMs: number, t: TFunction): string {
+  if (durationMs < MS_PER_HOUR) {
+    const minutes = Math.round(durationMs / MS_PER_MINUTE);
+    return t("providerUsage.duration.minutes", { count: minutes, value: minutes });
   }
-  if (diffMs < MS_PER_DAY) {
-    return `in ${Math.round(diffMs / MS_PER_HOUR)}h`;
+  if (durationMs < MS_PER_DAY) {
+    const hours = Math.round(durationMs / MS_PER_HOUR);
+    return t("providerUsage.duration.hours", { count: hours, value: hours });
   }
-  return `in ${Math.round(diffMs / MS_PER_DAY)}d`;
+  const days = Math.round(durationMs / MS_PER_DAY);
+  return t("providerUsage.duration.days", { count: days, value: days });
 }

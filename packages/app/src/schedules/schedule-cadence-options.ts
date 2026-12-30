@@ -1,38 +1,54 @@
 import type { ScheduleCadence } from "@ganger/protocol/schedule/types";
+import type { TFunction } from "i18next";
+import { i18n } from "@/i18n/i18next";
 import { everyMsToParts } from "@/utils/schedule-format";
 
 type CronCadence = Extract<ScheduleCadence, { type: "cron" }>;
 
-export interface CadencePresetOption {
+export interface CadencePreset {
   id: string;
-  label: string;
   expression: string;
 }
 
 export const CUSTOM_CRON_PRESET_ID = "custom";
 
-export const CADENCE_PRESET_OPTIONS: CadencePresetOption[] = [
-  { id: "every-minute", label: "Every minute", expression: "* * * * *" },
-  { id: "every-hour", label: "Every hour", expression: "0 * * * *" },
-  { id: "daily-9", label: "Daily 9:00", expression: "0 9 * * *" },
-  { id: "weekdays-9", label: "Weekdays 9:00", expression: "0 9 * * 1-5" },
-  { id: "mondays-9", label: "Mondays 9:00", expression: "0 9 * * 1" },
+export const CADENCE_PRESETS: CadencePreset[] = [
+  { id: "every-minute", expression: "* * * * *" },
+  { id: "every-hour", expression: "0 * * * *" },
+  { id: "daily-9", expression: "0 9 * * *" },
+  { id: "weekdays-9", expression: "0 9 * * 1-5" },
+  { id: "mondays-9", expression: "0 9 * * 1" },
 ];
+
+export function cadencePresetLabel(id: string, t: TFunction = i18n.t): string {
+  switch (id) {
+    case "every-minute":
+      return t("schedules.cadence.everyMinute");
+    case "every-hour":
+      return t("schedules.cadence.everyHour");
+    case "daily-9":
+      return t("schedules.cadence.dailyTime", { time: "9:00" });
+    case "weekdays-9":
+      return t("templates.schedule.weekdays", { time: "9:00" });
+    case "mondays-9":
+      return t("templates.schedule.on.mon", { time: "9:00" });
+    default:
+      return t("schedules.cadence.custom");
+  }
+}
 
 export function resolveCronPresetId(cadence: CronCadence): string {
   const expression = cadence.expression.trim();
   return (
-    CADENCE_PRESET_OPTIONS.find((option) => option.expression === expression)?.id ??
-    CUSTOM_CRON_PRESET_ID
+    CADENCE_PRESETS.find((preset) => preset.expression === expression)?.id ?? CUSTOM_CRON_PRESET_ID
   );
 }
 
-export function resolveCronPresetDisplay(cadence: CronCadence): { label: string } {
-  return {
-    label:
-      CADENCE_PRESET_OPTIONS.find((option) => option.id === resolveCronPresetId(cadence))?.label ??
-      "Custom cron",
-  };
+export function resolveCronPresetDisplay(
+  cadence: CronCadence,
+  t: TFunction = i18n.t,
+): { label: string } {
+  return { label: cadencePresetLabel(resolveCronPresetId(cadence), t) };
 }
 
 export function normalizeScheduleFormCadence(

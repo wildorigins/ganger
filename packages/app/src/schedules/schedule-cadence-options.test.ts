@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  CADENCE_PRESET_OPTIONS,
+  CADENCE_PRESETS,
+  cadencePresetLabel,
   normalizeScheduleFormCadence,
   resolveCronPresetId,
 } from "./schedule-cadence-options";
 
 describe("schedule cadence form options", () => {
   it("offers the approved cron preset vocabulary", () => {
-    expect(CADENCE_PRESET_OPTIONS.map((option) => option.label)).toEqual([
+    expect(CADENCE_PRESETS.map((preset) => cadencePresetLabel(preset.id))).toEqual([
       "Every minute",
       "Every hour",
       "Daily 9:00",

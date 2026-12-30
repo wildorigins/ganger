@@ -1,3 +1,5 @@
+import { i18n } from "@/i18n/i18next";
+
 /**
  * How often a relative label can change, which is all a caller needs to know to keep it honest.
  * `static` means it never will again.
@@ -30,8 +32,16 @@ const ABSOLUTE_AFTER_MS = 7 * DAY_MS;
  */
 type Age =
   | { kind: "now"; resolution: "minute" }
-  | { kind: "elapsed"; value: string; resolution: Exclude<RelativeTimeResolution, "static"> }
-  | { kind: "date"; value: string; resolution: "static" };
+  | { kind: "elapsed"; count: number; resolution: Exclude<RelativeTimeResolution, "static"> }
+  | { kind: "date"; resolution: "static" };
+
+const AGO_KEYS = {
+  minute: "providerUsage.timing.minutesAgo",
+  hour: "providerUsage.timing.hoursAgo",
+  day: "providerUsage.timing.daysAgo",
+} as const;
+
+const COMPACT_UNITS = { minute: "m", hour: "h", day: "d" } as const;
 
 function describeAge(date: Date, now: Date): Age {
   const elapsedMs = now.getTime() - date.getTime();
@@ -40,21 +50,16 @@ function describeAge(date: Date, now: Date): Age {
     return { kind: "now", resolution: "minute" };
   }
   if (elapsedMs < HOUR_MS) {
-    return {
-      kind: "elapsed",
-      value: `${Math.floor(elapsedMs / MINUTE_MS)}m`,
-      resolution: "minute",
-    };
+    return { kind: "elapsed", count: Math.floor(elapsedMs / MINUTE_MS), resolution: "minute" };
   }
   if (elapsedMs < DAY_MS) {
-    return { kind: "elapsed", value: `${Math.floor(elapsedMs / HOUR_MS)}h`, resolution: "hour" };
+    return { kind: "elapsed", count: Math.floor(elapsedMs / HOUR_MS), resolution: "hour" };
   }
   if (elapsedMs < ABSOLUTE_AFTER_MS) {
-    return { kind: "elapsed", value: `${Math.floor(elapsedMs / DAY_MS)}d`, resolution: "day" };
+    return { kind: "elapsed", count: Math.floor(elapsedMs / DAY_MS), resolution: "day" };
   }
 
-  const month = date.toLocaleDateString("en-US", { month: "short" });
-  return { kind: "date", value: `${month} ${date.getDate()}`, resolution: "static" };
+  return { kind: "date", resolution: "static" };
 }
 
 /**
@@ -63,9 +68,15 @@ function describeAge(date: Date, now: Date): Age {
  */
 export function describeTimeAgo(date: Date, now: Date = new Date()): RelativeTimeLabel {
   const age = describeAge(date, now);
-  if (age.kind === "now") return { label: "just now", resolution: age.resolution };
-  if (age.kind === "elapsed") return { label: `${age.value} ago`, resolution: age.resolution };
-  return { label: age.value, resolution: age.resolution };
+  if (age.kind === "now") {
+    return { label: i18n.t("providerUsage.timing.justNow"), resolution: age.resolution };
+  }
+  if (age.kind === "elapsed") {
+    const label = i18n.t(AGO_KEYS[age.resolution], { count: age.count, value: age.count });
+    return { label, resolution: age.resolution };
+  }
+  const label = date.toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
+  return { label, resolution: age.resolution };
 }
 
 export function formatTimeAgo(date: Date, now: Date = new Date()): string {
@@ -80,7 +91,11 @@ export function formatTimeAgo(date: Date, now: Date = new Date()): string {
 export function describeCompactTimeAgo(date: Date, now: Date = new Date()): RelativeTimeLabel {
   const age = describeAge(date, now);
   if (age.kind === "now") return { label: "now", resolution: age.resolution };
-  return { label: age.value, resolution: age.resolution };
+  if (age.kind === "elapsed") {
+    return { label: `${age.count}${COMPACT_UNITS[age.resolution]}`, resolution: age.resolution };
+  }
+  const month = date.toLocaleDateString("en-US", { month: "short" });
+  return { label: `${month} ${date.getDate()}`, resolution: age.resolution };
 }
 
 export function formatCompactTimeAgo(date: Date, now: Date = new Date()): string {

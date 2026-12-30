@@ -545,6 +545,7 @@ export const en = {
     total: "{{total}} matches",
   },
   common: {
+    filterValue: "Filter: {{value}}",
     bottomSheetBackdrop: "Bottom sheet backdrop",
     back: "Back",
     loading: "Loading...",
@@ -1053,6 +1054,7 @@ export const en = {
     },
     filters: {
       all: "All",
+      title: "Filter by provider",
     },
     status: {
       connectHost: "Connect to a host to import sessions",
@@ -3342,6 +3344,9 @@ export const en = {
         progress: {
           client: "Client",
           desktop: "Desktop",
+          done: "done",
+          failed: "failed",
+          running: "running",
         },
       },
     },
@@ -4452,6 +4457,185 @@ export const en = {
     startFailed: "A job did not start: {{error}}",
     noAgent: "Set up an agent in Connections first.",
   },
+  schedules: {
+    new: "New schedule",
+    loadFailed: "Unable to load schedules",
+    hostLoadFailed: "{{host}}: Could not load schedules",
+    untitledSchedule: "Untitled schedule",
+    untitledHeartbeat: "Untitled heartbeat",
+    untitledAgent: "Untitled agent",
+    agentUnavailable: "Agent unavailable",
+    filters: {
+      active: "Active",
+      ended: "Ended",
+    },
+    empty: {
+      active: "No active schedules",
+      activeHint: "Schedules run agents on a cadence.",
+      ended: "No ended schedules",
+    },
+    states: {
+      active: "Active",
+      paused: "Paused",
+      expired: "Expired",
+      finished: "Finished",
+      targetGone: "Target gone",
+    },
+    meta: {
+      created: "Created {{relativeTime}}",
+      lastRun: "Last run {{relativeTime}}",
+      neverRun: "Never run",
+      nextRun: "Next run {{relativeTime}}",
+      soon: "soon",
+      in: "in {{duration}}",
+    },
+    actions: {
+      scheduleMenu: "Schedule actions",
+      heartbeatMenu: "Heartbeat actions",
+      editSchedule: "Edit schedule",
+      editHeartbeat: "Edit heartbeat",
+      editScheduleNamed: "Edit schedule {{title}}",
+      editHeartbeatNamed: "Edit heartbeat {{title}}",
+      deleteSchedule: "Delete schedule",
+      deleteHeartbeat: "Delete heartbeat",
+      deleteMessage: 'Delete "{{title}}"? This cannot be undone.',
+      deleting: "Deleting...",
+      pause: "Pause schedule",
+      pausing: "Pausing...",
+      resume: "Resume schedule",
+      resuming: "Resuming...",
+      runNow: "Run now",
+    },
+    form: {
+      name: "Schedule name",
+      prompt: "Prompt",
+      promptPlaceholder: "What should the agent do each run?",
+      target: "Target",
+      maxRuns: "Max runs",
+      unlimited: "Unlimited",
+      selectHost: "Select host",
+      noHosts: "No hosts found",
+      chooseHostFirst: "Choose a host first.",
+      selectProject: "Select project",
+      noProjects: "No projects found",
+      searchProjects: "Search projects...",
+      thinking: "Thinking",
+      selectThinking: "Select thinking",
+      noThinking: "No thinking options found",
+      mode: "Mode",
+      defaultMode: "Default mode",
+      selectMode: "Select mode",
+      noModes: "No modes found",
+      noModesForModel: "No modes are available for this model.",
+      worktree: "Worktree",
+      selectIsolation: "Select isolation",
+      noIsolation: "No isolation options found",
+      archiveOnFinish: "Archive on finish",
+      create: "Create schedule",
+      cadenceRequired: "Choose a cron cadence before creating this schedule",
+    },
+    cadence: {
+      label: "Cadence",
+      select: "Select cadence",
+      none: "No cadences found",
+      expression: "Cron expression",
+      custom: "Custom cron",
+      everyMinute: "Every minute",
+      everyHour: "Every hour",
+      everyHourAt: "Every hour at :{{minute}}",
+      everyMinutes: "Every {{count}} minutes",
+      everyMinutes_one: "Every {{count}} minute",
+      everyHours: "Every {{count}} hours",
+      everyHours_one: "Every {{count}} hour",
+      everyDays: "Every {{count}} days",
+      everyDays_one: "Every {{count}} day",
+      dayAt: "{{day}} at {{time}} {{timezone}}",
+      daily: "Daily",
+      dailyTime: "Daily {{time}}",
+      weekends: "Weekends",
+      errors: {
+        required: "Enter a cron expression",
+        fieldCount: "Cron expressions must have 5 fields",
+        field: "Invalid {{field}} field",
+        value: "Invalid {{field}} value",
+        range: "Invalid {{field}} range",
+        step: "Invalid {{field}} step",
+        stepBase: "Invalid {{field}} step: use * or a range before /",
+      },
+      fields: {
+        minute: "minute",
+        hour: "hour",
+        dayOfMonth: "day-of-month",
+        month: "month",
+        dayOfWeek: "day-of-week",
+      },
+    },
+  },
+  addProjectFlow: {
+    accessibilityLabel: "Add project: {{page}}",
+    noMatches: "No matching options",
+    openPath: "Open this path",
+    useParent: "Use this parent",
+    navigate: "Navigate",
+    titles: {
+      search: "Search for directory",
+      github: "Clone from GitHub",
+      destination: "Choose destination",
+      parent: "Choose parent directory",
+      name: "Name directory",
+    },
+    placeholders: {
+      search: "Search directories or enter a path...",
+      github: "Search or enter a GitHub repository...",
+      parent: "Search parent directories or enter a path...",
+      name: "Directory name",
+    },
+    methods: {
+      searchHint: "Find a directory on {{host}}",
+      browse: "Browse",
+      browseHint: "Choose or create a directory in your file manager",
+      githubSearchHint: "Search projects available to your GitHub account",
+      githubManualHint: "Enter a GitHub URL or owner/repo",
+      githubUpdateHost: "Update this host to clone GitHub repositories",
+      create: "New directory",
+      createHint: "Create an empty directory on {{host}}",
+      createUpdateHost: "Update this host to create directories",
+      updateHost: "Update the host to use Add Project.",
+    },
+    repository: {
+      via: "{{repository}} via {{protocol}}",
+      cloneUrl: "Clone this repository URL",
+      cloneVia: "Clone owner/repo via {{protocol}}",
+    },
+    location: {
+      exists: "Already exists",
+      parent: "Parent directory: {{path}}",
+    },
+    progress: {
+      adding: "Adding project...",
+      cloning: "Cloning project...",
+      creating: "Creating directory...",
+    },
+    errors: {
+      searchDirectories: "Unable to search directories",
+      searchGithub: "Unable to search GitHub repositories",
+      githubUnavailable: "GitHub search is unavailable",
+      notFound: "Directory not found",
+      add: "Unable to add project",
+      register: "Unable to register project",
+      browse: "Unable to browse for a directory",
+      clone: "Unable to clone repository",
+      create: "Unable to create directory",
+      nameRequired: "Enter a directory name",
+    },
+  },
+  hostPicker: {
+    choose: "Choose host",
+    search: "Search hosts",
+    noMatches: "No matching hosts",
+    openSettings: "Open {{host}} settings",
+    filterTitle: "Filter by host",
+  },
 } as const;
 
 type WidenStringLeaves<T> = {
@@ -4462,6 +4646,7 @@ type TranslationResourcesBase = WidenStringLeaves<typeof en>;
 type PluralCategory = "zero" | "one" | "two" | "few" | "many" | "other";
 type DurationPluralKey = `${"days" | "hours" | "minutes"}_${PluralCategory}`;
 type AgoPluralKey = `${"daysAgo" | "hoursAgo" | "minutesAgo"}_${PluralCategory}`;
+type CadencePluralKey = `${"everyDays" | "everyHours" | "everyMinutes"}_${PluralCategory}`;
 
 // i18next plural categories differ by locale, so locale catalogs may add the
 // explicit v4 suffixes they need while retaining the canonical fallback keys.
@@ -4471,5 +4656,9 @@ export type TranslationResources = TranslationResourcesBase & {
       Partial<Record<DurationPluralKey, string>>;
     timing: TranslationResourcesBase["providerUsage"]["timing"] &
       Partial<Record<AgoPluralKey, string>>;
+  };
+  schedules: TranslationResourcesBase["schedules"] & {
+    cadence: TranslationResourcesBase["schedules"]["cadence"] &
+      Partial<Record<CadencePluralKey, string>>;
   };
 };
