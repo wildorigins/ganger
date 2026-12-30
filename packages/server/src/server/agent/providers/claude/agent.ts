@@ -103,6 +103,8 @@ import { duplicateClaudeSession, nameClaudeSession } from "./session-name.js";
 import { openClaudeMcpControl } from "./mcp-control.js";
 import type { ClaudeMcpLauncher } from "../../../claude-mcp/service.js";
 import { normalizeProviderReplayTimestamp } from "../../provider-history-timestamps.js";
+import { ClaudeCommandOutput } from "./command-output.js";
+import { LiveCommandOutput } from "../live-command-output.js";
 import { claudeConfigDir, claudeProjectDirSync, claudeTranscriptPath } from "./project-dir.js";
 import { THINKING_APPLIES_NEXT_TURN_NOTICE } from "../../provider-notices.js";
 import {
@@ -2406,6 +2408,8 @@ class ClaudeAgentSession implements AgentSession {
   private planResumeMode: PermissionMode | null = null;
   private availableModes: AgentMode[] = DEFAULT_MODES;
   private toolUseCache = new Map<string, ToolUseCacheEntry>();
+  private readonly liveOutput = new LiveCommandOutput((item) => this.enqueueTimeline(item));
+  private readonly commandOutput: ClaudeCommandOutput;
   private toolUseIndexToId = new Map<number, string>();
   private toolUseInputBuffers = new Map<string, string>();
   private subagentHandbackIds = new Set<string>();
@@ -2509,6 +2513,11 @@ class ClaudeAgentSession implements AgentSession {
     this.defaults = options.defaults;
     this.runtimeSettings = options.runtimeSettings;
     this.harnessEnvironment = this.buildSdkEnv();
+    this.commandOutput = new ClaudeCommandOutput({
+      cwd: this.config.cwd,
+      env: this.harnessEnvironment,
+      onOutput: (toolUseId, output) => this.liveOutput.replace(toolUseId, output),
+    });
     this.persistSession = options.persistSession;
     this.strictMcpConfig = options.strictMcpConfig === true;
     this.logger = options.logger.child({ agentId: this.agentId });
@@ -3288,6 +3297,8 @@ class ClaudeAgentSession implements AgentSession {
       "provider.claude.session_close.start",
     );
     this.closed = true;
+    this.commandOutput.clear();
+    this.liveOutput.clear();
     this.shellAbort?.abort();
     await this.ensureHistoryReady();
     this.rejectAllPendingPermissions(new Error("Claude session closed"));
@@ -4979,6 +4990,7 @@ class ClaudeAgentSession implements AgentSession {
       return this.translateSidechainFrameToEvents(message, parentToolUseId);
     }
 
+    this.commandOutput.observe(message);
     const events: AgentStreamEvent[] = [];
     this.appendTaskStateEvent(message, events);
 
@@ -5731,6 +5743,8 @@ class ClaudeAgentSession implements AgentSession {
       }
     }
     this.toolUseCache.clear();
+    this.commandOutput.clear();
+    this.liveOutput.clear();
     this.sidechainTracker.clear();
     // The task protocol's routing table is session-scoped, so it is deliberately NOT reset here:
     // the turn ended, the session did not. Wiping it would strand every task id the session still
@@ -5796,6 +5810,7 @@ class ClaudeAgentSession implements AgentSession {
   }
 
   private notifySubscribers(event: AgentStreamEvent): void {
+    this.liveOutput.observe(event);
     const turnId =
       getAgentStreamEventTurnId(event) ?? this.activeForegroundTurnId ?? this.autonomousTurn?.id;
     const tagged = turnId ? { ...event, turnId } : event;

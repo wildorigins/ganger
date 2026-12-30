@@ -100,6 +100,11 @@ function normalizeProjectPath(input: string): string {
   return process.platform === "darwin" ? input.normalize("NFC") : input;
 }
 
+/** The name Claude Code gives the folders it keeps for a project. */
+export function claudeProjectFolder(cwd: string): string {
+  return encode(canonicalizeSync(cwd));
+}
+
 function encode(input: string): string {
   const replaced = input.replace(/[^a-zA-Z0-9]/g, "-");
   if (replaced.length <= PROJECT_DIR_LENGTH_CAP) {

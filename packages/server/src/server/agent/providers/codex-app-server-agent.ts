@@ -65,6 +65,7 @@ import {
   normalizeCommandExecutionCommand,
   splitCodexMcpToolResultImages,
 } from "./codex/tool-call-mapper.js";
+import { LiveCommandOutput } from "./live-command-output.js";
 import { normalizeCodexFilePath } from "./codex/tool-call-detail-parser.js";
 import {
   checkProviderLaunchAvailable,
@@ -2570,6 +2571,14 @@ const CodexEventExecCommandOutputDeltaNotificationSchema = z
   })
   .passthrough();
 
+const ItemCommandOutputDeltaNotificationSchema = z
+  .object({
+    itemId: z.string(),
+    threadId: z.string().optional(),
+    delta: z.string().optional(),
+  })
+  .passthrough();
+
 const CodexEventTerminalInteractionNotificationSchema = z
   .object({
     ...CodexEventThreadIdFields,
@@ -2725,6 +2734,8 @@ type ParsedCodexNotification =
       callId: string | null;
       stream: string | null;
       chunk: string | null;
+      /** The older events send base64. */
+      encoded: boolean;
       threadId: string | null;
     }
   | {
@@ -3119,6 +3130,7 @@ const CodexNotificationSchema = z.union([
         callId: params.msg.call_id ?? null,
         stream: params.msg.stream ?? null,
         chunk: params.msg.chunk ?? params.msg.delta ?? null,
+        encoded: true,
         threadId: getCodexEventThreadId(params),
       }),
     ),
@@ -3234,6 +3246,21 @@ const CodexNotificationSchema = z.union([
       params,
     }),
   ),
+  z
+    .object({
+      method: z.literal("item/commandExecution/outputDelta"),
+      params: ItemCommandOutputDeltaNotificationSchema,
+    })
+    .transform(
+      ({ params }): ParsedCodexNotification => ({
+        kind: "exec_command_output_delta",
+        callId: params.itemId,
+        stream: null,
+        chunk: params.delta ?? null,
+        encoded: false,
+        threadId: params.threadId ?? null,
+      }),
+    ),
   z
     .object({
       method: z.literal("item/fileChange/outputDelta"),
@@ -3659,6 +3686,10 @@ export class CodexAppServerAgentSession implements AgentSession {
   private pendingAgentMessages = new Map<string, string>();
   private pendingReasoning = new Map<string, string[]>();
   private pendingCommandOutputDeltas = new Map<string, string[]>();
+  private readonly liveOutput = new LiveCommandOutput((item) =>
+    this.emitEvent({ type: "timeline", provider: CODEX_PROVIDER, item }),
+  );
+  private sendsPlainOutput = false;
   private pendingFileChangeOutputDeltas = new Map<string, string[]>();
   private pendingToolCallDetails = new Map<string, ToolCallTimelineItem["detail"]>();
   private pendingAssistantMessageBoundary = false;
@@ -5512,6 +5543,7 @@ export class CodexAppServerAgentSession implements AgentSession {
     this.closed = true;
     this.startupAbort.abort(this.createClosedError());
     this.background.stop();
+    this.liveOutput.clear();
     this.clearPendingPermissions();
     this.pendingToolCallDetails.clear();
     this.pendingSubAgentNotificationsByThreadId.clear();
@@ -5863,6 +5895,7 @@ export class CodexAppServerAgentSession implements AgentSession {
       this.historySubagentEvents.push(event);
       return;
     }
+    this.liveOutput.observe(event);
     this.notifySubscribers(event);
   }
 
@@ -6586,15 +6619,7 @@ export class CodexAppServerAgentSession implements AgentSession {
       return;
     }
     if (parsed.kind === "exec_command_output_delta") {
-      const outputDeltas = routedSubAgentCallId
-        ? this.subAgentCallsByCallId.get(routedSubAgentCallId)?.pendingCommandOutputDeltas
-        : this.pendingCommandOutputDeltas;
-      if (!outputDeltas) {
-        return;
-      }
-      this.appendOutputDeltaChunk(outputDeltas, parsed.callId, parsed.chunk, {
-        decodeBase64: true,
-      });
+      this.handleCommandOutputDelta(parsed, routedSubAgentCallId);
       return;
     }
     const outputDeltas = routedSubAgentCallId
@@ -6756,6 +6781,7 @@ export class CodexAppServerAgentSession implements AgentSession {
     this.pendingAgentMessages.clear();
     this.pendingReasoning.clear();
     this.pendingCommandOutputDeltas.clear();
+    this.liveOutput.clear();
     this.pendingFileChangeOutputDeltas.clear();
     this.pendingToolCallDetails.clear();
     this.pendingAssistantMessageBoundary = false;
@@ -7426,6 +7452,26 @@ export class CodexAppServerAgentSession implements AgentSession {
     }
     this.warnedInvalidNotificationPayloads.add(key);
     this.logger.warn({ method, params }, "Invalid Codex app-server notification payload");
+  }
+
+  private handleCommandOutputDelta(
+    parsed: Extract<ParsedCodexNotification, { kind: "exec_command_output_delta" }>,
+    subAgentCallId: string | null,
+  ): void {
+    if (!parsed.encoded) this.sendsPlainOutput = true;
+    const isRepeat = parsed.encoded && this.sendsPlainOutput;
+    if (parsed.chunk && !subAgentCallId && !isRepeat) {
+      const text = parsed.encoded ? decodeCodexOutputDeltaChunk(parsed.chunk) : parsed.chunk;
+      this.liveOutput.append(parsed.callId, text);
+    }
+    // The finished command carries its output. Only the older events are kept in case it does not,
+    // because a server that sends both would have every line twice.
+    if (!parsed.encoded) return;
+    const outputDeltas = subAgentCallId
+      ? this.subAgentCallsByCallId.get(subAgentCallId)?.pendingCommandOutputDeltas
+      : this.pendingCommandOutputDeltas;
+    if (!outputDeltas) return;
+    this.appendOutputDeltaChunk(outputDeltas, parsed.callId, parsed.chunk, { decodeBase64: true });
   }
 
   private appendOutputDeltaChunk(

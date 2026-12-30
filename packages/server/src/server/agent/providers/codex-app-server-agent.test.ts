@@ -461,11 +461,14 @@ describe("Codex active-turn steering admission", () => {
     const commandResolution = deferred<{ commandName: string } | null>();
     const resolverEntered = deferred<void>();
     const appServer = createFakeCodexAppServer();
-    const { session, gangerTurnId } = await startPublicSteeringSession(appServer, async (prompt) => {
-      if (prompt !== "/held") return null;
-      resolverEntered.resolve();
-      return commandResolution.promise;
-    });
+    const { session, gangerTurnId } = await startPublicSteeringSession(
+      appServer,
+      async (prompt) => {
+        if (prompt !== "/held") return null;
+        resolverEntered.resolve();
+        return commandResolution.promise;
+      },
+    );
 
     const steer = session.steerActiveTurn!("/held", {
       expectedTurnId: gangerTurnId,
@@ -4827,6 +4830,55 @@ describe("Codex app-server provider", () => {
       type: "timeline",
       item: { callId: "spawn-reused-foreign-thread", status: "running" },
     });
+  });
+
+  test.each([
+    ["item/commandExecution/outputDelta", (text: string) => ({ itemId: "cmd", delta: text })],
+    [
+      "codex/event/exec_command_output_delta",
+      (text: string) => ({
+        msg: {
+          type: "exec_command_output_delta",
+          call_id: "cmd",
+          chunk: Buffer.from(text).toString("base64"),
+        },
+      }),
+    ],
+  ])("shows what a command prints while it runs, from %s", async (method, params) => {
+    vi.useFakeTimers();
+    try {
+      const session = createSession();
+      const events: AgentStreamEvent[] = [];
+      session.subscribe((event) => events.push(event));
+      const outputs = () =>
+        events.flatMap((event) =>
+          event.type === "timeline" &&
+          event.item.type === "tool_call" &&
+          event.item.status === "running" &&
+          event.item.detail.type === "shell"
+            ? [event.item.detail.output]
+            : [],
+        );
+      await asInternals(session).handleNotification("codex/event/exec_command_begin", {
+        msg: { type: "exec_command_begin", call_id: "cmd", command: "npm test" },
+      });
+      await asInternals(session).handleNotification(method, params("one\n"));
+      await asInternals(session).handleNotification(method, params("two\n"));
+      vi.advanceTimersByTime(500);
+      expect(outputs()).toEqual([undefined, "one\n", "one\ntwo\n"]);
+      const shown = outputs().length;
+
+      await asInternals(session).handleNotification(method, params("three\n"));
+      await asInternals(session).handleNotification("codex/event/exec_command_end", {
+        msg: { type: "exec_command_end", call_id: "cmd", command: "npm test", exit_code: 0 },
+      });
+      const atEnd = outputs().length;
+      vi.advanceTimersByTime(500);
+      expect(atEnd - shown).toBeLessThanOrEqual(1);
+      expect(outputs()).toHaveLength(atEnd);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("routes msg-scoped legacy Codex events to their child thread", async () => {
