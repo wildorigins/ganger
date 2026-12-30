@@ -24,6 +24,18 @@ describe("resolveProviderIconName", () => {
     expect(resolveProviderIconName("traecli")).toEqual({ kind: "catalog", id: "traecli" });
   });
 
+  it.each([
+    ["muse", "muse"],
+    ["ollama", "ollama"],
+    ["lmstudio", "lmstudio"],
+    ["lm-studio", "lmstudio"],
+    ["lm-studio-3", "lmstudio"],
+    ["openrouter", "openrouter"],
+    ["openrouter-2", "openrouter"],
+  ])("gives the connection %s the %s logo", (provider, id) => {
+    expect(resolveProviderIconName(provider)).toEqual({ kind: "builtin", id });
+  });
+
   it("falls back to the bot icon for unknown custom providers", () => {
     expect(resolveProviderIconName("custom-claude-profile")).toEqual({ kind: "bot" });
   });

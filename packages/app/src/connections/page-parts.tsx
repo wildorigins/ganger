@@ -2,7 +2,8 @@ import { ROUND_DATASET } from "@/styles/round";
 import { useCallback, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
-import { ChevronDown } from "lucide-react-native";
+import { ChevronDown, Plus } from "lucide-react-native";
+import { ProviderLogo } from "@/components/provider-logo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +16,8 @@ import { WEIGHT_MEDIUM, WEIGHT_REGULAR, WEIGHT_SEMIBOLD } from "@/shell/frame-ty
 
 // The Settings boards (19.15 to 19.22) draw every page from the same few parts; their sizes
 // come from the boards' own measurements rather than the app's type scale.
+
+const ThemedPlus = withUnistyles(Plus, (theme) => ({ color: theme.colors.foregroundSecondary }));
 
 type IconComponent = ComponentType<{ color: string; size: number; strokeWidth?: number }>;
 
@@ -142,9 +145,10 @@ export function StatusLine({ tone, label }: { tone: StatusTone; label: string })
   );
 }
 
-/** One row of a list: a lettered tile, two lines of text, a status and an action. */
+/** One row of a list: a logo, two lines of text, a status and an action. */
 export function ListRow({
-  letter,
+  provider,
+  serverId,
   title,
   subtitle,
   status,
@@ -152,7 +156,9 @@ export function ListRow({
   first,
   testID,
 }: {
-  letter: string;
+  /** Whose logo the row carries. A row that adds something has a plus instead. */
+  provider?: string;
+  serverId?: string;
   title: string;
   subtitle: string;
   status?: { tone: StatusTone; label: string };
@@ -162,7 +168,13 @@ export function ListRow({
 }) {
   return (
     <View style={first ? styles.row : [styles.row, styles.rowDivider]} testID={testID}>
-      <LetterTile letter={letter} />
+      <View style={styles.rowMark}>
+        {provider ? (
+          <ProviderLogo provider={provider} serverId={serverId} size={22} />
+        ) : (
+          <ThemedPlus size={20} />
+        )}
+      </View>
       <View style={styles.rowText}>
         <Text style={styles.rowTitle} numberOfLines={1}>
           {title}
@@ -606,6 +618,10 @@ const styles = StyleSheet.create((theme) => ({
   rowDivider: {
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
+  },
+  rowMark: {
+    width: 24,
+    alignItems: "center",
   },
   tile: {
     width: 32,

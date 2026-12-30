@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { StyleSheet } from "react-native-unistyles";
+import { ProviderLogo } from "@/components/provider-logo";
 import { Button } from "@/components/ui/button";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { useAppSettings } from "@/hooks/use-settings";
@@ -14,6 +15,7 @@ import {
   type BoardTone,
 } from "@/board/board-model";
 import { describeJobActivity, type JobActivity } from "@/board/job-activity";
+import { agentNameFor } from "@/connections/agent-name";
 import { canMergeJob } from "@/board/merge";
 import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtime";
 import { useSessionStore } from "@/stores/session-store";
@@ -211,6 +213,15 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
           {statusText}
         </Text>
         {elapsed ? <Text style={styles.elapsed}>{t(elapsed.key, elapsed.values)}</Text> : null}
+        {job.providers.map((provider) => (
+          <ProviderLogo
+            key={provider}
+            provider={provider}
+            serverId={job.serverId}
+            size={15}
+            label={agentNameFor(provider, undefined)}
+          />
+        ))}
       </View>
       {job.column === "needs-you" ? (
         <Button variant="default" size="sm" onPress={open} style={styles.cardButton}>

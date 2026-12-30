@@ -127,6 +127,29 @@ describe("two attempts", () => {
     ]);
     expect(model.columns.review.map((job) => job.agentId)).toEqual(["c"]);
   });
+
+  it("names both agents on the card for two attempts, once when they are the same", () => {
+    const providersFor = (first: string, second: string) =>
+      buildBoardModel({
+        agents: [
+          agent({
+            id: "a",
+            provider: first,
+            status: "running",
+            labels: { "ganger-attempt-group": "g1", "ganger-attempt": "A" },
+          }),
+          agent({
+            id: "b",
+            provider: second,
+            labels: { "ganger-attempt-group": "g1", "ganger-attempt": "B" },
+          }),
+        ],
+        plannedJobs: [],
+        now,
+      }).columns.working.map((job) => job.providers);
+    expect(providersFor("claude", "codex")).toEqual([["claude", "codex"]]);
+    expect(providersFor("codex", "codex")).toEqual([["codex"]]);
+  });
 });
 
 describe("board order", () => {

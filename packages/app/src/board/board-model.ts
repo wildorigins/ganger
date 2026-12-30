@@ -66,6 +66,8 @@ export interface BoardJob {
   activityAt: number;
   /** Set on the card that stands for two attempts at one job; it opens their comparison. */
   attemptGroup: string | null;
+  /** Who works on it: one agent, or two when the card stands for two attempts. */
+  providers: string[];
 }
 
 /** A planned job that waits for earlier parts before its agent starts. */
@@ -207,6 +209,7 @@ function jobFromAgent(agent: AggregatedAgent): BoardJob {
     question: null,
     activityAt: agent.lastActivityAt.getTime(),
     attemptGroup: null,
+    providers: [agent.provider],
   };
 }
 
@@ -237,6 +240,7 @@ function foldAttempts(agents: readonly AggregatedAgent[]): BoardJob[] {
         column: working ? "working" : "review",
         status: { key: "job.compare.cardStatus" },
         tone: working ? "running" : "warning",
+        providers: [...new Set(both.map((other) => other.provider))],
       });
     } else {
       jobs.push(job);
@@ -270,6 +274,7 @@ function jobFromPlanned(planned: PlannedJob): BoardJob {
     question: null,
     activityAt: 0,
     attemptGroup: null,
+    providers: [],
   };
 }
 

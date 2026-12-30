@@ -4,9 +4,13 @@ export const BUILTIN_PROVIDER_ICON_NAMES = [
   "codex",
   "copilot",
   "kiro",
+  "lmstudio",
   "minimax",
+  "muse",
+  "ollama",
   "omp",
   "opencode",
+  "openrouter",
   "pi",
 ];
 

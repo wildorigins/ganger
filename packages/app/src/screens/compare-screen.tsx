@@ -4,6 +4,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
 import { JOB_LABELS, type JobState } from "@ganger/protocol/jobs";
+import { ProviderLogo } from "@/components/provider-logo";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { useToast } from "@/contexts/toast-api-context";
 import { useFetchQuery } from "@/data/query";
@@ -150,9 +151,11 @@ function AttemptCard({
   return (
     <View style={styles.card} testID={`attempt-${attempt.letter}`}>
       <View style={styles.cardHead}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarLetter}>{providerLabel.slice(0, 1).toUpperCase()}</Text>
-        </View>
+        <ProviderLogo
+          provider={attempt.agent.provider}
+          serverId={attempt.agent.serverId}
+          size={24}
+        />
         <View style={styles.cardTitles}>
           <Text style={styles.cardTitle}>
             {t("job.compare.attempt", { letter: attempt.letter })}
@@ -374,19 +377,6 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-  },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.colors.surfaceCardHover,
-  },
-  avatarLetter: {
-    fontSize: 15 * theme.textScale,
-    fontWeight: theme.fontWeight.semibold,
-    color: theme.colors.foreground,
   },
   cardTitles: {
     flex: 1,

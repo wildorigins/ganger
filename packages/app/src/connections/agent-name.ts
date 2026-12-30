@@ -3,7 +3,9 @@
 // has only its id.
 const AGENT_NAMES: Record<string, string> = {
   claude: "Claude Code",
+  codex: "Codex",
   gemini: "Gemini CLI",
+  muse: "Muse Code",
   ollama: "Ollama",
   lmstudio: "LM Studio",
 };

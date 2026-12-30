@@ -89,6 +89,7 @@ export function ConnectionsScreen({ serverId }: { serverId: string }) {
             usage={usage}
           />
           <ApiKeysSection
+            serverId={serverId}
             connections={apiKeyConnections}
             status={providerStatus}
             keyring={keyring}
@@ -334,7 +335,8 @@ function AgentRow({
   return (
     <ListRow
       first={first}
-      letter={agentLetter(entry)}
+      provider={entry.provider}
+      serverId={serverId}
       title={label}
       subtitle={subtitle}
       status={status}
@@ -344,18 +346,14 @@ function AgentRow({
   );
 }
 
-// Codex's tile carries an X, as on the boards, so it does not read as a second C beside Claude.
-function agentLetter(entry: ProviderSnapshotEntry): string {
-  if (entry.provider === "codex") return "X";
-  return agentName(entry).charAt(0).toUpperCase();
-}
-
 function ApiKeysSection({
+  serverId,
   connections,
   status,
   keyring,
   onOpen,
 }: {
+  serverId: string;
   connections: ApiConnection[];
   status: Map<string, ProviderStatus>;
   keyring: boolean;
@@ -380,6 +378,7 @@ function ApiKeysSection({
       {connections.map((connection, index) => (
         <ConnectionRow
           key={connection.providerId}
+          serverId={serverId}
           connection={connection}
           status={status.get(connection.providerId)}
           first={index === 0}
@@ -388,7 +387,6 @@ function ApiKeysSection({
       ))}
       <ListRow
         first={connections.length === 0}
-        letter="+"
         title={t("connections.apiKeys.customTitle")}
         subtitle={t("connections.apiKeys.customSubtitle")}
         action={customAction}
@@ -399,11 +397,13 @@ function ApiKeysSection({
 }
 
 function ConnectionRow({
+  serverId,
   connection,
   status: providerStatus,
   first,
   onOpen,
 }: {
+  serverId: string;
   connection: ApiConnection;
   status: ProviderStatus | undefined;
   first: boolean;
@@ -429,7 +429,8 @@ function ConnectionRow({
   return (
     <ListRow
       first={first}
-      letter={connection.label.charAt(0).toUpperCase()}
+      provider={connection.providerId}
+      serverId={serverId}
       title={connection.label}
       subtitle={`${connection.host} · ${t("connections.modelsPicked", { count: connection.models.length })}`}
       status={status}
@@ -451,13 +452,6 @@ function runtimeSubtitle(runtime: LocalModelRuntimePayload, t: TFunction): strin
   return more > 0
     ? `${host} · ${t("connections.local.modelsAndMore", { models: shown, count: more })}`
     : `${host} · ${shown}`;
-}
-
-// Ollama's tile carries an L, as on the boards, for the local models it runs.
-function runtimeLetter(runtime: LocalModelRuntimePayload): string {
-  if (runtime.id === "ollama") return "L";
-  if (runtime.id === "lmstudio") return "S";
-  return runtime.label.charAt(0).toUpperCase();
 }
 
 function LocalModelsSection({
@@ -601,7 +595,7 @@ function RuntimeRow({
   return (
     <ListRow
       first={first}
-      letter={runtimeLetter(runtime)}
+      provider={runtime.id}
       title={runtime.label}
       subtitle={subtitle}
       status={status}

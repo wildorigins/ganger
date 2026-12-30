@@ -25,6 +25,7 @@ import {
   useAgentUserMessageExpansion,
 } from "@/components/user-message/expansion-context";
 import { useHostRuntimeClient } from "@/runtime/host-runtime";
+import { ProviderLogo } from "@/components/provider-logo";
 import { MarkdownRenderer } from "@/components/markdown/renderer";
 import { Button } from "@/components/ui/button";
 import { PressHighlight } from "@/components/ui/press-highlight";
@@ -182,12 +183,10 @@ function CommandOutput({ text, exitCode }: { text: string; exitCode: number | nu
   );
 }
 
-function ProviderBadge({ label }: { label: string }) {
+function ProviderBadge({ agent, label }: { agent: Agent; label: string }) {
   return (
     <View style={styles.badgeRow}>
-      <View style={styles.badge}>
-        <Text style={styles.badgeLetter}>{label.slice(0, 1).toUpperCase()}</Text>
-      </View>
+      <ProviderLogo provider={agent.provider} serverId={agent.serverId} />
       <Text style={styles.badgeLabel}>{label}</Text>
     </View>
   );
@@ -195,9 +194,11 @@ function ProviderBadge({ label }: { label: string }) {
 
 /** What the agent said. Only the Wild look names the agent above it. */
 function AssistantRow({
+  agent,
   text,
   label,
 }: {
+  agent: Agent;
   text: string;
   /** The agent's name, on the first of its messages in a row. */
   label: string | null;
@@ -212,7 +213,7 @@ function AssistantRow({
   }
   return (
     <View style={styles.assistant}>
-      {label && look === "wild" ? <ProviderBadge label={label} /> : null}
+      {label && look === "wild" ? <ProviderBadge agent={agent} label={label} /> : null}
       <MarkdownRenderer text={text} compact />
     </View>
   );
@@ -268,7 +269,11 @@ function ChatRow({
   if (row.type === "output") return <CommandOutput text={row.text} exitCode={row.exitCode} />;
   if (row.type === "assistant") {
     return (
-      <AssistantRow text={row.text} label={previous?.type === "assistant" ? null : providerLabel} />
+      <AssistantRow
+        agent={agent}
+        text={row.text}
+        label={previous?.type === "assistant" ? null : providerLabel}
+      />
     );
   }
   if (row.type === "tool") return <ToolRow tool={row.tool} />;
@@ -504,20 +509,7 @@ const styles = StyleSheet.create((theme) => ({
   badgeRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-  },
-  badge: {
-    width: 18,
-    height: 18,
-    borderRadius: 5,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.colors.surfaceCardHover,
-  },
-  badgeLetter: {
-    fontSize: 10.5 * theme.textScale,
-    fontWeight: theme.fontWeight.semibold,
-    color: theme.colors.foreground,
+    gap: 8,
   },
   badgeLabel: {
     fontSize: 12 * theme.textScale,

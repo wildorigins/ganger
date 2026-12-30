@@ -9,8 +9,12 @@ import { ClaudeIcon } from "@/components/icons/claude-icon";
 import { CodexIcon } from "@/components/icons/codex-icon";
 import { CopilotIcon } from "@/components/icons/copilot-icon";
 import { KiroIcon } from "@/components/icons/kiro-icon";
+import { LmStudioIcon } from "@/components/icons/lm-studio-icon";
 import { MiniMaxIcon } from "@/components/icons/minimax-icon";
+import { MuseIcon } from "@/components/icons/muse-icon";
+import { OllamaIcon } from "@/components/icons/ollama-icon";
 import { OpenCodeIcon } from "@/components/icons/opencode-icon";
+import { OpenRouterIcon } from "@/components/icons/openrouter-icon";
 import { OmpIcon } from "@/components/icons/omp-icon";
 import { PiIcon } from "@/components/icons/pi-icon";
 import { ACP_PROVIDER_ICON_SVGS } from "@/assets/acp-provider-icons";
@@ -32,9 +36,13 @@ const BUILTIN_PROVIDER_ICONS: Record<string, ProviderIconComponent> = {
   codex: CodexIcon as unknown as ProviderIconComponent,
   copilot: CopilotIcon as unknown as ProviderIconComponent,
   kiro: KiroIcon as unknown as ProviderIconComponent,
+  lmstudio: LmStudioIcon as unknown as ProviderIconComponent,
   minimax: MiniMaxIcon as unknown as ProviderIconComponent,
+  muse: MuseIcon as unknown as ProviderIconComponent,
+  ollama: OllamaIcon as unknown as ProviderIconComponent,
   omp: OmpIcon as unknown as ProviderIconComponent,
   opencode: OpenCodeIcon as unknown as ProviderIconComponent,
+  openrouter: OpenRouterIcon as unknown as ProviderIconComponent,
   pi: PiIcon as unknown as ProviderIconComponent,
 };
 

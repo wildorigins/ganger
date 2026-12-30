@@ -15,6 +15,7 @@ import {
   type ComboboxOption,
   type ComboboxProps,
 } from "@/components/ui/combobox";
+import { ProviderLogo } from "@/components/provider-logo";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import {
@@ -45,7 +46,7 @@ const PINNED_WIDTH = 38;
 const METRICS = {
   minTabWidth: 120,
   maxTabWidth: 200,
-  tabIconWidth: 18,
+  tabIconWidth: 16,
   tabContentGap: 8,
   tabHorizontalPadding: 8,
   // Room for the mark and, on the tab in front, the close button.
@@ -54,7 +55,7 @@ const METRICS = {
 };
 const TERMINAL_METRICS = {
   ...METRICS,
-  // The number takes the badge's place.
+  // The number takes the logo's place.
   tabIconWidth: 8,
   tabHorizontalPadding: 12,
 };
@@ -118,24 +119,27 @@ function StatusMark({ status }: { status: ShellTabStatus }) {
   return null;
 }
 
-/** The agent's letter. Codex carries an X, as on the boards, beside Claude's C. */
-function ProviderLetter({ provider }: { provider: string | null }) {
-  return (
-    <View style={styles.badge}>
-      {provider ? (
-        <Text style={styles.badgeText} selectable={false}>
-          {provider === "codex" ? "X" : agentNameFor(provider, undefined).charAt(0).toUpperCase()}
-        </Text>
-      ) : (
-        <ThemedChat size={11} />
-      )}
-    </View>
-  );
-}
-
 /** What a tab starts with: its number in the Terminal look, as Alt 1 to 9 picks it. */
-function TabMark({ provider, position }: { provider: string | null; position: number }) {
-  if (useLook() !== "terminal") return <ProviderLetter provider={provider} />;
+function TabMark({
+  provider,
+  serverId,
+  position,
+}: {
+  provider: string | null;
+  serverId: string;
+  position: number;
+}) {
+  const look = useLook();
+  if (look !== "terminal") {
+    if (!provider) return <ThemedChat size={16} />;
+    return (
+      <ProviderLogo
+        provider={provider}
+        serverId={serverId}
+        label={agentNameFor(provider, undefined)}
+      />
+    );
+  }
   return (
     <Text selectable={false} style={styles.number}>
       {position}
@@ -213,7 +217,7 @@ function TabContent({
   if (editing) {
     return (
       <View style={[styles.content, styles.contentEditing]}>
-        <TabMark provider={info.provider} position={position} />
+        <TabMark provider={info.provider} serverId={tab.serverId} position={position} />
         <RenameField title={info.title ?? ""} onSave={save} onCancel={cancel} />
       </View>
     );
@@ -221,7 +225,7 @@ function TabContent({
   if (tab.pinned) {
     return (
       <View style={styles.contentPinned}>
-        <TabMark provider={info.provider} position={position} />
+        <TabMark provider={info.provider} serverId={tab.serverId} position={position} />
         {info.status ? (
           <View style={styles.pinnedMark}>
             <StatusMark status={info.status} />
@@ -232,7 +236,7 @@ function TabContent({
   }
   return (
     <View style={[styles.content, showsClose && styles.contentWithClose]}>
-      <TabMark provider={info.provider} position={position} />
+      <TabMark provider={info.provider} serverId={tab.serverId} position={position} />
       <Text
         numberOfLines={1}
         selectable={false}
@@ -739,20 +743,6 @@ const styles = StyleSheet.create((theme) => ({
     position: "absolute",
     top: 3,
     right: -4,
-  },
-  badge: {
-    width: 18,
-    height: 18,
-    flexShrink: 0,
-    borderRadius: 4,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.colors.surfaceCardHover,
-  },
-  badgeText: {
-    fontSize: 9 * theme.textScale,
-    fontWeight: theme.fontWeight.semibold,
-    color: theme.colors.foreground,
   },
   label: {
     flex: 1,
