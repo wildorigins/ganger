@@ -4038,11 +4038,19 @@ class ClaudeAgentSession implements AgentSession {
   }
 
   private buildSdkEnv() {
+    // Claude Code leaves its artifact tools out when another app starts it, unless this asks for
+    // them. Its own settings still decide whether they are allowed.
+    const artifacts =
+      this.launchEnv?.CLAUDE_CODE_ARTIFACT ??
+      this.runtimeSettings?.env?.CLAUDE_CODE_ARTIFACT ??
+      process.env.CLAUDE_CODE_ARTIFACT ??
+      "1";
     return createProviderEnv({
       baseEnv: process.env,
       runtimeSettings: this.runtimeSettings,
       overlays: [
         this.launchEnv,
+        { CLAUDE_CODE_ARTIFACT: artifacts },
         // Makes the CLI announce session_state_changed, whose "idle" is the safety net that closes
         // an autonomous turn (see consumeSessionStateChange).
         { CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1" },

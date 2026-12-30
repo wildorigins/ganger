@@ -145,11 +145,37 @@ describe("Claude SDK env", () => {
       expect(session.usageSession?.()?.env).toBe(capturedEnv);
       // Ganger reads session_state_changed to know when an autonomous turn is over.
       expect(capturedEnv?.CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS).toBe("1");
+      // Without it, Claude Code leaves its artifact tools out of a session an app started.
+      expect(capturedEnv?.CLAUDE_CODE_ARTIFACT).toBe("1");
       // Without it, Stop and replace kill every background subagent along with the turn.
       expect(capturedPerTaskStopAffordance).toBe(true);
     } finally {
       await session.close();
       expect(session.usageSession?.()).toBeNull();
+    }
+  });
+
+  test("leaves the artifact tools off when the user's own environment says so", async () => {
+    let capturedEnv: Record<string, string | undefined> | undefined;
+    const client = new ClaudeAgentClient({
+      logger: createTestLogger(),
+      queryFactory: vi.fn(({ options }: ClaudeQueryInput) => {
+        capturedEnv = options.env;
+        return createQueryMock([
+          { type: "system", subtype: "init", session_id: "artifacts-off", model: "opus" },
+          { type: "assistant", message: { content: "done" } },
+          { type: "result", subtype: "success", usage: {}, total_cost_usd: 0 },
+        ]);
+      }),
+      resolveBinary: async () => "/test/claude/bin",
+      runtimeSettings: { env: { CLAUDE_CODE_ARTIFACT: "0" } },
+    });
+    const session = await client.createSession({ provider: "claude", cwd: process.cwd() });
+    try {
+      await session.run("env check");
+      expect(capturedEnv?.CLAUDE_CODE_ARTIFACT).toBe("0");
+    } finally {
+      await session.close();
     }
   });
 
