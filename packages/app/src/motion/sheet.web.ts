@@ -32,9 +32,7 @@ ${strip("star")}
 @keyframes gm-strip { to { transform: translateY(-100%); } }
 @keyframes gm-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 [data-less-motion] .gm-sway, [data-less-motion] .gm-arc { animation: none; }
-[data-less-motion] .gm-roll { display: inline-grid; grid-template-columns: minmax(0, auto); max-width: 100%; overflow: hidden; vertical-align: bottom; }
-.gm-roll > span { grid-area: 1 / 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gm-shine { animation: none; background: none; color: var(--gm-dim) !important; }
+[data-less-motion] .gm-shine { animation: none; background: none; color: var(--gm-dim) !important; }
 `;
 
 const LOOPS = new Set(["gm-turn", "gm-sway", "gm-breathe", "gm-strip"]);

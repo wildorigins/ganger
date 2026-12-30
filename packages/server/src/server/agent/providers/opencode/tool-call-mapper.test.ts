@@ -39,6 +39,21 @@ describe("opencode tool-call mapper", () => {
     expect(new Set(stages.map((item) => item.detail.type)).size).toBe(1);
   });
 
+  it("shows what a running command has printed so far", () => {
+    const item = expectMapped(
+      mapOpencodeToolCall({
+        toolName: "bash",
+        callId: "opencode-call-live",
+        status: "running",
+        input: { command: "npm test" },
+        output: null,
+        metadata: { output: "one\ntwo\n" },
+      }),
+    );
+    expect(item.status).toBe("running");
+    expect(item.detail).toMatchObject({ type: "shell", output: "one\ntwo\n" });
+  });
+
   it("maps running shell calls", () => {
     const item = expectMapped(
       mapOpencodeToolCall({

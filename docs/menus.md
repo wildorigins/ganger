@@ -204,8 +204,8 @@ its own.
   surface's rect when the animation ends and writes it back as inline top/left/width/height 750ms
   after the start. Whatever moved or resized the surface in between was undone: content that
   grew once its data arrived left the menu clipped, or hanging over its anchor, until it moved
-  again. `AnchoredSurface` plays the same keyframes through the Web Animations API on web, which
-  leaves no inline style; native keeps the Reanimated `Keyframe`.
+  again. On web `FloatingSurface` moves it instead, as [motion.md](motion.md) describes; native
+  keeps the Reanimated `Keyframe`.
 - **Animate only once placed.** `AnchoredSurface` remounts the surface when its position resolves,
   so the entering animation runs at the final position rather than ending unseen at the
   off-screen measuring position.

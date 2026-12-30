@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { ToolCallTimelineItem } from "../../agent-sdk-types.js";
+import { outputTail } from "../live-command-output.js";
 import { normalizeToolCallStatus } from "../tool-call-mapper-utils.js";
 import { deriveOpencodeToolDetail } from "./tool-call-detail-parser.js";
 
@@ -43,7 +44,13 @@ export function mapOpencodeToolCall(params: OpencodeToolCallParams): ToolCallTim
   const error = raw.error ?? null;
   const rawStatus = typeof raw.status === "string" ? raw.status : undefined;
   const status = normalizeToolCallStatus(rawStatus, error, output);
-  const detail = deriveOpencodeToolDetail(name, input, output, raw.metadata);
+  const mapped = deriveOpencodeToolDetail(name, input, output, raw.metadata);
+  // A running command has what it printed so far in its metadata, and its output only at the end.
+  const printed = status === "running" ? raw.metadata?.output : undefined;
+  const detail =
+    mapped.type === "shell" && !mapped.output && typeof printed === "string" && printed
+      ? { ...mapped, output: outputTail(printed) }
+      : mapped;
 
   if (status === "failed") {
     return {
