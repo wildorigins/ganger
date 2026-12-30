@@ -3,7 +3,9 @@ import type { ToolCallDetail } from "@ganger/protocol/agent-types";
 import type { StreamItem } from "@/types/stream";
 import {
   buildJobChatRows,
+  describeJobStep,
   isHostAllowed,
+  keepSameRows,
   readJobChecks,
   readServerPort,
   readTestCounts,
@@ -201,5 +203,66 @@ describe("isHostAllowed", () => {
     expect(isHostAllowed("files.pypi.org", allowed)).toBe(true);
     expect(isHostAllowed("crates.io", allowed)).toBe(false);
     expect(isHostAllowed("evil-pypi.org", allowed)).toBe(false);
+  });
+});
+
+describe("describeJobStep", () => {
+  it.each([
+    [{ type: "read", filePath: "src/checkout/price-lines.ts" }, "reading", "price-lines.ts"],
+    [{ type: "shell", command: "cd app && npm test\necho done" }, "running", "npm test"],
+    [{ type: "search", query: "useOrders" }, "searching", "useOrders"],
+  ] as [ToolCallDetail, string, string][])("names what a call works on", (detail, key, name) => {
+    expect(describeJobStep([tool(detail, "running")])).toEqual({
+      key: `job.chat.step.${key}`,
+      name,
+    });
+  });
+
+  it("names the call still going when a later one finished first", () => {
+    const items = [
+      tool({ type: "shell", command: "npm test" }, "running"),
+      tool({ type: "read", filePath: "a.ts" }, "completed"),
+    ];
+    expect(describeJobStep(items).name).toBe("npm test");
+  });
+
+  it("does not go on naming a call that has finished", () => {
+    const items = [tool({ type: "read", filePath: "a.ts" }, "completed")];
+    expect(describeJobStep(items)).toEqual({ key: "board.activity.thinking" });
+    expect(describeJobStep([...items, say("Done.")])).toEqual({ key: "board.activity.writing" });
+    expect(describeJobStep([])).toEqual({ key: "board.activity.working" });
+  });
+});
+
+describe("a running command", () => {
+  const running = (output: string) =>
+    tool({ type: "shell", command: "npm test", output }, "running");
+
+  it("has the newest line it printed, past colours and progress bars", () => {
+    const items = [running("one\n\u001b[32mtwo\u001b[0m\n10%\r55%\n\n")];
+    expect(buildJobChatRows(items)[0]).toMatchObject({ group: { newest: "55%" } });
+    expect(buildJobChatRows(items, { toolLines: true })[0]).toMatchObject({
+      tool: { newest: "55%" },
+    });
+  });
+
+  it("has none once it is done or cut off", () => {
+    const done = tool({ type: "shell", command: "npm test", output: "ok" }, "completed");
+    expect(buildJobChatRows([done])[0]).toMatchObject({ group: { newest: null } });
+    expect(
+      buildJobChatRows([running("one")], { isWorking: false, toolLines: true })[0],
+    ).toMatchObject({ tool: { newest: null } });
+  });
+});
+
+describe("keepSameRows", () => {
+  it("draws again only the row that changed", () => {
+    const start = [tool({ type: "read", filePath: "a.ts" }, "completed"), say("One")];
+    const longer = [start[0], { ...start[1], text: "One two" } as StreamItem];
+    const before = buildJobChatRows(start);
+    const after = keepSameRows(before, buildJobChatRows(longer));
+    expect(after[0]).toBe(before[0]);
+    expect(after[1]).not.toBe(before[1]);
+    expect(after[1]).toMatchObject({ text: "One two" });
   });
 });

@@ -74,12 +74,7 @@ import { toErrorMessage } from "@/utils/error-messages";
 import { JobHeader, useAttemptGroup, useRequestedJobView, type JobView } from "@/board/job-header";
 import { JobPreview } from "@/board/job-preview";
 import { useJobPreviewUrl } from "@/project-setup/use-job-preview";
-import {
-  countEditedFiles,
-  jobActivityKey,
-  readJobChecks,
-  type JobChecks,
-} from "@/board/job-timeline";
+import { countEditedFiles, readJobChecks, type JobChecks } from "@/board/job-timeline";
 import { formatClock } from "@/board/job-usage";
 import { useBoardClock } from "@/board/use-board";
 import { useStopJobShortcut } from "@/board/job-shortcuts";
@@ -695,7 +690,6 @@ function JobBody({
   onSelectTab: (tab: JobTab) => void;
   onOpenTab: (target: WorkspaceTabTarget) => void;
 }) {
-  const { t } = useTranslation();
   const isCompact = useIsCompactFormFactor();
   const items = useJobStreamItems(agent.serverId, agent.id);
   const checks = useMemo(() => readJobChecks(items), [items]);
@@ -716,7 +710,6 @@ function JobBody({
         agent={agent}
         workspaceId={workspaceId}
         providerLabel={providerLabel(agent.provider) ?? agent.provider}
-        activity={agent.status === "running" ? t(jobActivityKey(items)) : null}
         wide={details || stacked}
         permissions={actions.jobState.state?.permissions ?? null}
         onAlwaysAllow={actions.alwaysAllow}
@@ -769,8 +762,6 @@ function ChatBody({
   workspaceId: string;
   onOpenTab: (target: WorkspaceTabTarget) => void;
 }) {
-  const { t } = useTranslation();
-  const items = useJobStreamItems(agent.serverId, agent.id);
   const providerLabel = useProviderLabel(agent.serverId);
   const terminalId = useChatTerminalId(agent.serverId, agent.id);
   const terminal = useMemo<WorkspaceTabTarget | null>(
@@ -805,7 +796,6 @@ function ChatBody({
           agent={agent}
           workspaceId={workspaceId}
           providerLabel={providerLabel(agent.provider) ?? agent.provider}
-          activity={agent.status === "running" ? t(jobActivityKey(items)) : null}
           wide
           permissions={null}
           onAlwaysAllow={offersNoAlways}

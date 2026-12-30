@@ -1,3 +1,4 @@
+import { shallow } from "zustand/shallow";
 import type { AgentTimelineItem, ToolCallDetail } from "@ganger/protocol/agent-types";
 import type {
   AgentToolCallData,
@@ -10,7 +11,7 @@ import type {
 } from "@/types/stream";
 import { stripAnsi } from "@/utils/ansi";
 import { describeJobActivity, isTestCommand } from "@/board/job-activity";
-import { countEditLines, describeToolLine, type ToolLine } from "@/board/tool-lines";
+import { countEditLines, describeToolLine, newestLine, type ToolLine } from "@/board/tool-lines";
 
 /** One line in the job's chat that stands for a run of the agent's tool calls of one kind. */
 export interface ToolGroup {
@@ -23,6 +24,8 @@ export interface ToolGroup {
   failed: number | null;
   port: number | null;
   running: boolean;
+  /** The last line the running command printed. */
+  newest: string | null;
   /** The agent was cut off before the last of it finished. */
   stopped: boolean;
   failedRun: boolean;
@@ -127,6 +130,7 @@ function emptyGroup(kind: ToolGroup["kind"]): ToolGroup {
     failed: null,
     port: null,
     running: false,
+    newest: null,
     stopped: false,
     failedRun: false,
   };
@@ -135,8 +139,11 @@ function emptyGroup(kind: ToolGroup["kind"]): ToolGroup {
 function addToGroup(group: ToolGroup, data: AgentToolCallData): void {
   const entry = entryFor(data);
   if (!group.entries.includes(entry)) group.entries.push(entry);
-  if (data.status === "running") group.running = true;
   const detail = data.detail;
+  if (data.status === "running") {
+    group.running = true;
+    group.newest = detail.type === "shell" ? newestLine(detail.output) : null;
+  }
   if (detail.type === "edit" || detail.type === "write") {
     const lines = countEditLines(detail);
     group.added += lines.added;
@@ -155,14 +162,16 @@ function addToGroup(group: ToolGroup, data: AgentToolCallData): void {
   }
 }
 
-function settleGroups(rows: readonly JobChatRow[]): void {
-  for (const row of rows) {
+function settleGroups(rows: readonly JobChatRow[]): JobChatRow[] {
+  return rows.map((row) => {
     if (row.type === "tools" && row.group.running) {
-      row.group.running = false;
-      row.group.stopped = true;
+      return { ...row, group: { ...row.group, running: false, newest: null, stopped: true } };
     }
-    if (row.type === "tool" && row.tool.state === "running") row.tool.state = "stopped";
-  }
+    if (row.type === "tool" && row.tool.state === "running") {
+      return { ...row, tool: { ...row.tool, state: "stopped", newest: null } };
+    }
+    return row;
+  });
 }
 
 /** Each change to the steps sends the whole list, so only the latest one shows. */
@@ -247,8 +256,34 @@ export function buildJobChatRows(
     open = null;
     rows.push(row);
   }
-  if (!isWorking) settleGroups(rows);
-  return rows;
+  return isWorking ? rows : settleGroups(rows);
+}
+
+function isSameGroup(a: ToolGroup, b: ToolGroup): boolean {
+  if (a.entries.length !== b.entries.length || a.entries.at(-1) !== b.entries.at(-1)) return false;
+  const { entries: _before, ...before } = a;
+  const { entries: _after, ...after } = b;
+  return shallow(before, after);
+}
+
+function isSameTool(a: ToolLine, b: ToolLine): boolean {
+  return a === b || (a.state === "stopped" && b.state === "stopped" && a.detail === b.detail);
+}
+
+function isSameRow(a: JobChatRow, b: JobChatRow): boolean {
+  if (a.type === "tools" && b.type === "tools")
+    return a.id === b.id && isSameGroup(a.group, b.group);
+  if (a.type === "tool" && b.type === "tool") return a.id === b.id && isSameTool(a.tool, b.tool);
+  return shallow(a, b);
+}
+
+/** Keeps the rows that say the same as before, so a word arriving redraws only its own row. */
+export function keepSameRows(before: readonly JobChatRow[], after: JobChatRow[]): JobChatRow[] {
+  const known = new Map(before.map((row) => [row.id, row]));
+  return after.map((row) => {
+    const earlier = known.get(row.id);
+    return earlier && isSameRow(earlier, row) ? earlier : row;
+  });
 }
 
 export type CheckState = "passed" | "failed" | "running" | "none";
@@ -319,22 +354,81 @@ export function countEditedFiles(items: readonly StreamItem[]): number {
   return files.size;
 }
 
-/** What a working agent is doing now, as an i18n key, from the end of its chat. */
-export function jobActivityKey(items: readonly StreamItem[]): string {
-  const last = items.at(-1);
-  if (last?.kind === "tool_call" && last.payload.source === "agent") {
-    const data = last.payload.data;
+/** What a working agent is doing now. `name` is the file, command or search it is on. */
+export interface JobStep {
+  /** An i18n key. */
+  key: string;
+  name?: string;
+}
+
+const NAME_LIMIT = 80;
+
+function fileName(path: string): string {
+  return path.split(/[\\/]/).findLast(Boolean) ?? path;
+}
+
+/** The part of a command worth naming: its first line, without the move into a folder. */
+function commandName(command: string): string {
+  const line =
+    command
+      .trim()
+      .split("\n")[0]
+      ?.replace(/^cd\s+\S+\s*&&\s*/, "") ?? "";
+  return line.length > NAME_LIMIT ? `${line.slice(0, NAME_LIMIT).trimEnd()}…` : line;
+}
+
+function namedStep(detail: ToolCallDetail): JobStep | null {
+  const step = (key: string, name: string | undefined) =>
+    name?.trim() ? { key: `job.chat.step.${key}`, name: name.trim() } : null;
+  switch (detail.type) {
+    case "read":
+      return step("reading", fileName(detail.filePath));
+    case "edit":
+      return step("editing", fileName(detail.filePath));
+    case "write":
+      return step("creating", fileName(detail.filePath));
+    case "search":
+      return step("searching", detail.query);
+    case "shell":
+      return step("running", commandName(detail.command));
+    case "sub_agent":
+      return step("helper", detail.description);
+    default:
+      return null;
+  }
+}
+
+/** The call an agent is waiting on. Calls made together finish in any order. */
+function runningCall(items: readonly StreamItem[]): AgentToolCallData | null {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    const item = items[index];
+    if (item.kind !== "tool_call" || item.payload.source !== "agent") return null;
+    if (item.payload.data.status === "running") return item.payload.data;
+  }
+  return null;
+}
+
+/** What a working agent is doing now, from the end of its chat. */
+export function describeJobStep(items: readonly StreamItem[]): JobStep {
+  const data = runningCall(items);
+  if (data) {
+    const named = namedStep(data.detail);
+    if (named) return named;
     const item: AgentTimelineItem = {
       type: "tool_call",
       callId: data.callId,
       name: data.name,
-      status: data.status,
+      status: "running",
       error: null,
       detail: data.detail,
     };
-    return describeJobActivity([item], { running: true })?.text ?? "board.activity.working";
+    return {
+      key: describeJobActivity([item], { running: true })?.text ?? "board.activity.working",
+    };
   }
-  if (last?.kind === "assistant_message") return "board.activity.writing";
-  if (last?.kind === "thought") return "board.activity.thinking";
-  return "board.activity.working";
+  const last = items.at(-1)?.kind;
+  if (last === "assistant_message") return { key: "board.activity.writing" };
+  // Between a finished call and the next one, the model is deciding what to do.
+  if (last === "thought" || last === "tool_call") return { key: "board.activity.thinking" };
+  return { key: "board.activity.working" };
 }

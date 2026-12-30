@@ -75,13 +75,14 @@ export function useJobStatus(agent: Agent) {
         }
       : column;
   const connected = useHostRuntimeIsConnected(agent.serverId);
-  const lost = state.tone === "running" && !connected;
+  const lost = !connected;
   const elapsed = lost ? null : formatElapsed(state.since, now);
   const statusText = lost
     ? t("board.status.disconnected")
     : t(state.status.key, state.status.values);
   return {
     state,
+    tone: lost ? ("idle" as const) : state.tone,
     line: elapsed ? `${statusText} · ${t(elapsed.key, elapsed.values)}` : statusText,
   };
 }
@@ -152,7 +153,7 @@ export function leaveJob(): void {
 
 function CompactJobHeader({ agent, projectName }: JobHeaderProps) {
   const { t } = useTranslation();
-  const { state, line } = useJobStatus(agent);
+  const { state, tone, line } = useJobStatus(agent);
   const { where, branch } = useJobPlace(agent, projectName);
   const stop = useStopJob(agent);
   const working = state.column === "working" || state.column === "needs-you";
@@ -164,7 +165,7 @@ function CompactJobHeader({ agent, projectName }: JobHeaderProps) {
         title={agent.title?.trim() || t("board.newJob")}
       />
       <View style={styles.compactMeta}>
-        <ToneMark tone={state.tone} serverId={agent.serverId} />
+        <ToneMark tone={tone} serverId={agent.serverId} />
         <Text numberOfLines={1} style={styles.meta}>
           {[line, where, branch].filter(Boolean).join(" · ")}
         </Text>
@@ -252,7 +253,7 @@ function JobHeaderActions({
 export function JobHeader(props: JobHeaderProps) {
   const { t } = useTranslation();
   const { agent, projectName } = props;
-  const { state, line } = useJobStatus(agent);
+  const { tone, line } = useJobStatus(agent);
   const { where, branch } = useJobPlace(agent, projectName);
   if (props.compact) return <CompactJobHeader {...props} />;
   return (
@@ -271,7 +272,7 @@ export function JobHeader(props: JobHeaderProps) {
             {agent.title?.trim() || t("board.newJob")}
           </Text>
           <View style={styles.status}>
-            <ToneMark tone={state.tone} serverId={agent.serverId} />
+            <ToneMark tone={tone} serverId={agent.serverId} />
             <Text numberOfLines={1} style={styles.statusText}>
               {line}
             </Text>

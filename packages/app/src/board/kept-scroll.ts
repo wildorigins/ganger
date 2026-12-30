@@ -4,6 +4,7 @@ import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { z } from "zod";
+import { glideToEnd } from "@/board/glide";
 import { readVisibleRows, topForRows } from "@/board/visible-rows";
 import { createValidatedPersistStorage } from "@/storage/validated-persist-storage";
 
@@ -104,47 +105,52 @@ export function useKeptScroll(key: string, scroll: RefObject<ScrollView | null>)
     scroll.current?.scrollToEnd({ animated: false });
   }, [remember, scroll]);
 
-  const settle = useCallback(() => {
-    const place = restoring.current;
-    if (!place) {
-      toEnd();
-      return;
-    }
-    if (viewHeight.current === 0) return;
-    if (loading.current) clearTimeout(loading.current);
-    const restore = (top: number) => {
-      restoring.current = null;
-      scroll.current?.scrollTo({ y: top, animated: false });
-    };
-    const top = topForRows(scroll.current, place.rows ?? []);
-    if (top !== null) {
-      restore(top);
-      return;
-    }
-    if (contentHeight.current >= place.height) {
-      restore(place.top);
-      return;
-    }
-    // Still loading, or loaded without its oldest messages. In that case the distance from the
-    // end is what still holds.
-    loading.current = setTimeout(
-      () => restore(Math.max(0, contentHeight.current - (place.height - place.top))),
-      LOAD_WAIT_MS,
-    );
-  }, [scroll, toEnd]);
+  const settle = useCallback(
+    (grew: boolean) => {
+      const place = restoring.current;
+      if (!place) {
+        if (grew && following.current) glideToEnd(scroll.current);
+        else toEnd();
+        return;
+      }
+      if (viewHeight.current === 0) return;
+      if (loading.current) clearTimeout(loading.current);
+      const restore = (top: number) => {
+        restoring.current = null;
+        scroll.current?.scrollTo({ y: top, animated: false });
+      };
+      const top = topForRows(scroll.current, place.rows ?? []);
+      if (top !== null) {
+        restore(top);
+        return;
+      }
+      if (contentHeight.current >= place.height) {
+        restore(place.top);
+        return;
+      }
+      // Still loading, or loaded without its oldest messages. In that case the distance from the
+      // end is what still holds.
+      loading.current = setTimeout(
+        () => restore(Math.max(0, contentHeight.current - (place.height - place.top))),
+        LOAD_WAIT_MS,
+      );
+    },
+    [scroll, toEnd],
+  );
 
   const scrollProps = useMemo(
     () => ({
       scrollEventThrottle: 50,
       onLayout: (event: { nativeEvent: { layout: { height: number } } }) => {
         viewHeight.current = event.nativeEvent.layout.height;
-        if (viewHeight.current > 0) settle();
+        if (viewHeight.current > 0) settle(false);
       },
       onContentSizeChange: (_width: number, height: number) => {
         // A hidden tab measures as nothing, which is not the chat getting shorter.
         if (height === 0) return;
+        const grew = contentHeight.current > 0 && height > contentHeight.current;
         contentHeight.current = height;
-        settle();
+        settle(grew);
       },
       onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
         const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;

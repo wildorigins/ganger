@@ -15,6 +15,8 @@ export interface ToolLine {
   argument: string;
   output: string;
   result: ToolLineResult | null;
+  /** The last line a command printed so far, while it runs. */
+  newest: string | null;
   /** `stopped` is a call the agent was cut off from finishing. */
   state: "running" | "done" | "failed" | "stopped";
   /** A helper agent the session started, which has a colour of its own. */
@@ -33,6 +35,8 @@ const NAMES: Partial<Record<ToolCallDetail["type"], string>> = {
   sub_agent: "Agent",
   plan: "Plan",
 };
+
+const NEWEST_WITHIN = 4000;
 
 export function countLines(text: string | undefined): number {
   if (!text) return 0;
@@ -145,6 +149,14 @@ function lineResult(detail: ToolCallDetail): ToolLineResult | null {
   return null;
 }
 
+/** The last line of a command's output. A progress bar writes over its own line with `\r`. */
+export function newestLine(output: string | undefined): string | null {
+  if (!output) return null;
+  // Only the end is read, however long a build log gets.
+  const lines = stripAnsi(output.slice(-NEWEST_WITHIN)).split(/[\r\n]+/);
+  return lines.findLast((line) => line.trim() !== "")?.trim() ?? null;
+}
+
 function lineState(data: AgentToolCallData): ToolLine["state"] {
   if (data.status === "running") return "running";
   const { detail } = data;
@@ -158,7 +170,17 @@ function lineDuration(detail: ToolCallDetail): number | null {
     : null;
 }
 
+const described = new WeakMap<AgentToolCallData, ToolLine>();
+
 export function describeToolLine(data: AgentToolCallData): ToolLine {
+  const known = described.get(data);
+  if (known) return known;
+  const line = buildToolLine(data);
+  described.set(data, line);
+  return line;
+}
+
+function buildToolLine(data: AgentToolCallData): ToolLine {
   const { detail } = data;
   const output = stripAnsi(readOutput(detail)).replace(/^\n+/, "").trimEnd();
   const error = typeof data.error === "string" ? data.error : "";
@@ -167,6 +189,7 @@ export function describeToolLine(data: AgentToolCallData): ToolLine {
     argument: lineArgument(detail).trim(),
     output: output || error,
     result: lineResult(detail),
+    newest: data.status === "running" && detail.type === "shell" ? newestLine(detail.output) : null,
     state: lineState(data),
     isSubagent: detail.type === "sub_agent",
     durationMs: lineDuration(detail),

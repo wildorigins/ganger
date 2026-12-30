@@ -1,10 +1,13 @@
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { memo, useCallback, useMemo, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { StyleSheet } from "react-native-unistyles";
 import { useLook } from "@/appearance/look-context";
 import { JobIcon, type JobIconName } from "@/board/job-icons";
+import { Flash } from "@/motion/flash";
+import { Fold, Turn } from "@/motion/fold";
+import { LiveLine } from "@/board/live-line";
 import { WorkMark } from "@/motion/work-mark";
 import { WorkingTerminalSpinner } from "@/motion/wheel";
 import { foldOutput, type ToolLine, type ToolLineResult } from "@/board/tool-lines";
@@ -78,6 +81,22 @@ function TerminalOutput({ tool, open }: { tool: ToolLine; open: boolean }) {
         <ToolCallDetailsContent detail={tool.detail} />
       </View>
     );
+  }
+  if (tool.state === "running" && !open) {
+    return tool.newest ? (
+      <View style={styles.outputRow}>
+        <Text selectable={false} style={styles.bracket} aria-hidden>
+          ⎿
+        </Text>
+        <View style={styles.newest}>
+          <Flash on={tool.newest}>
+            <Text numberOfLines={1} style={[styles.terminalText, styles.muted]} testID="job-live">
+              {tool.newest}
+            </Text>
+          </Flash>
+        </View>
+      </View>
+    ) : null;
   }
   const folded = foldOutput(tool.output, open ? OPEN_LINES : FOLDED_LINES);
   const showsText = folded.text !== "" && (open || !tool.result || tool.isSubagent);
@@ -186,7 +205,7 @@ const ChatToolRow = memo(function ChatToolRow({ tool }: { tool: ToolLine }) {
     .filter(Boolean)
     .join(" · ");
   return (
-    <View style={styles.chatTool}>
+    <View>
       <PressHighlight
         accessibilityRole="button"
         accessibilityState={open ? EXPANDED : COLLAPSED}
@@ -215,9 +234,9 @@ const ChatToolRow = memo(function ChatToolRow({ tool }: { tool: ToolLine }) {
           </Text>
           {end ? <Text style={styles.chatToolEnd}>{end}</Text> : null}
           {opens ? (
-            <View style={open ? styles.chevronOpen : null}>
+            <Turn open={open}>
               <JobIcon name="chevron" size={13} tone="muted" />
-            </View>
+            </Turn>
           ) : null}
         </View>
         {tool.isSubagent && tool.output && !open ? (
@@ -226,7 +245,12 @@ const ChatToolRow = memo(function ChatToolRow({ tool }: { tool: ToolLine }) {
           </Text>
         ) : null}
       </PressHighlight>
-      {open ? <ChatToolBody tool={tool} /> : null}
+      <LiveLine text={open ? null : tool.newest} />
+      <Fold open={open}>
+        <View style={styles.chatToolBody}>
+          <ChatToolBody tool={tool} />
+        </View>
+      </Fold>
     </View>
   );
 });
@@ -315,41 +339,6 @@ export function TodoRows({ items }: { items: readonly TodoEntry[] }) {
   );
 }
 
-function useSecondsSince(start: Date | null): number | null {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!start) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [start]);
-  return start ? Math.max(0, Math.floor((now - start.getTime()) / 1000)) : null;
-}
-
-function formatElapsed(seconds: number): string {
-  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
-}
-
-/** "✻ Writing up the plan… (12s · esc to interrupt)" */
-export function TerminalActivity({
-  activity,
-  startedAt,
-}: {
-  activity: string;
-  startedAt: Date | null;
-}) {
-  const { t } = useTranslation();
-  const seconds = useSecondsSince(startedAt);
-  const hint = [seconds === null ? null : formatElapsed(seconds), t("job.chat.escToStop")]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <Text numberOfLines={1} style={[styles.terminalText, styles.muted]} testID="job-activity">
-      <Text style={styles.accent}>✻</Text>
-      {` ${activity.replace(/[.…]+$/, "")}… (${hint})`}
-    </Text>
-  );
-}
-
 const styles = StyleSheet.create((theme) => ({
   line: {
     flexDirection: "row",
@@ -396,9 +385,6 @@ const styles = StyleSheet.create((theme) => ({
   faint: {
     color: theme.colors.foregroundExtraMuted,
   },
-  accent: {
-    color: theme.colors.accent,
-  },
   mono: {
     fontFamily: theme.fontFamily.mono,
   },
@@ -422,8 +408,9 @@ const styles = StyleSheet.create((theme) => ({
     borderWidth: 1,
     borderColor: theme.colors.border,
   },
-  chatTool: {
-    gap: 12,
+  newest: {
+    flex: 1,
+    minWidth: 0,
   },
   chatToolRow: {
     borderRadius: 8,
@@ -471,8 +458,9 @@ const styles = StyleSheet.create((theme) => ({
     fontFamily: theme.fontFamily.mono,
     color: theme.colors.foregroundMuted,
   },
-  chevronOpen: {
-    transform: [{ rotate: "90deg" }],
+  // Inside the fold, so the gap opens with it.
+  chatToolBody: {
+    paddingTop: 12,
   },
   pre: {
     borderRadius: 8,

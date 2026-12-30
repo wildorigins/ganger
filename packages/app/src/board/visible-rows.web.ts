@@ -17,6 +17,11 @@ function rowsIn(node: HTMLElement): HTMLElement[] {
   return [...node.querySelectorAll<HTMLElement>("[data-row]")];
 }
 
+/** Where a row is drawn, or null when it is not on the page. */
+export function rowElement(scroll: ScrollView | null, id: string): HTMLElement | null {
+  return nodeOf(scroll)?.querySelector(`[data-row="${CSS.escape(id)}"]`) ?? null;
+}
+
 export function readVisibleRows(scroll: ScrollView | null): VisibleRow[] {
   const node = nodeOf(scroll);
   if (!node) return [];

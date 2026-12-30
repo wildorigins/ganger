@@ -1,4 +1,12 @@
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -24,7 +32,7 @@ import {
   UserMessageExpansionContext,
   useAgentUserMessageExpansion,
 } from "@/components/user-message/expansion-context";
-import { useHostRuntimeClient } from "@/runtime/host-runtime";
+import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 import { ProviderLogo } from "@/components/provider-logo";
 import { MarkdownRenderer } from "@/components/markdown/renderer";
 import { Button } from "@/components/ui/button";
@@ -33,14 +41,24 @@ import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import { useSessionStore, type Agent } from "@/stores/session-store";
 import type { StreamItem } from "@/types/stream";
 import { JobIcon, type JobIconName } from "@/board/job-icons";
-import { TerminalActivity, TerminalLine, TodoRows, ToolRow } from "@/board/look-rows";
+import { TerminalLine, TodoRows, ToolRow } from "@/board/look-rows";
 import { useKeptScroll } from "@/board/kept-scroll";
-import { WorkingWheel } from "@/motion/wheel";
+import { useRevealedText } from "@/hooks/use-revealed-text";
+import { Fold, Turn } from "@/motion/fold";
+import { Roll } from "@/motion/roll";
+import { LiveLine } from "@/board/live-line";
+import { useRisingRows } from "@/board/rising-rows";
+import { StatusLine } from "@/board/status-line";
 import type { EndMark } from "@/motion/wheel-shape";
 import { WorkMark } from "@/motion/work-mark";
 import { rowDataSet } from "@/board/visible-rows";
 import { JobPermissionCard } from "@/board/job-permission-card";
-import { buildJobChatRows, type JobChatRow, type ToolGroup } from "@/board/job-timeline";
+import {
+  buildJobChatRows,
+  keepSameRows,
+  type JobChatRow,
+  type ToolGroup,
+} from "@/board/job-timeline";
 
 const EMPTY_ITEMS: StreamItem[] = [];
 const CHAT_GUTTER = 16;
@@ -102,6 +120,19 @@ function describeTestResult(group: ToolGroup, t: TFunction): string | null {
   return null;
 }
 
+/** Words with a count in them, where only the count moves. */
+function RollingCount({ text, count }: { text: string; count: number }) {
+  const [before, after] = text.split(String(count), 2);
+  if (after === undefined) return text;
+  return (
+    <>
+      {before}
+      <Roll text={String(count)} />
+      {after}
+    </>
+  );
+}
+
 const ToolGroupRow = memo(function ToolGroupRow({ group }: { group: ToolGroup }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -124,20 +155,27 @@ const ToolGroupRow = memo(function ToolGroupRow({ group }: { group: ToolGroup })
           <JobIcon name={GROUP_ICONS[group.kind]} size={14} tone="secondary" />
         </WorkMark>
         <Text numberOfLines={1} style={styles.toolLabel}>
-          {describeGroup(group, t)}
+          <RollingCount text={describeGroup(group, t)} count={group.entries.length} />
         </Text>
         {group.kind === "edit" ? (
           <Text style={styles.toolCount}>
-            <Text style={styles.added}>{`+${group.added}`}</Text>{" "}
-            <Text style={styles.removed}>{`-${group.removed}`}</Text>
+            <Text style={styles.added}>
+              <Roll text={`+${group.added}`} />
+            </Text>{" "}
+            <Text style={styles.removed}>
+              <Roll text={`-${group.removed}`} />
+            </Text>
           </Text>
         ) : null}
         {testResult ? (
           <Text style={[styles.toolCount, group.failed ? styles.removed : null]}>{testResult}</Text>
         ) : null}
-        <JobIcon name="chevron" size={13} tone="muted" />
+        <Turn open={open}>
+          <JobIcon name="chevron" size={13} tone="muted" />
+        </Turn>
       </PressHighlight>
-      {open ? (
+      <LiveLine text={open ? null : group.newest} />
+      <Fold open={open}>
         <View style={styles.toolEntries}>
           {group.entries.map((entry) => (
             <Text
@@ -150,7 +188,7 @@ const ToolGroupRow = memo(function ToolGroupRow({ group }: { group: ToolGroup })
             </Text>
           ))}
         </View>
-      ) : null}
+      </Fold>
     </View>
   );
 });
@@ -198,39 +236,45 @@ function ProviderBadge({ agent, label }: { agent: Agent; label: string }) {
 function AssistantRow({
   agent,
   text,
+  streaming,
   label,
 }: {
   agent: Agent;
   text: string;
+  /** Whether more of it may still come. */
+  streaming: boolean;
   /** The agent's name, on the first of its messages in a row. */
   label: string | null;
 }) {
   const look = useLook();
+  const revealed = useRevealedText(text, streaming ? "streaming" : "complete");
+  const moving = streaming || revealed.length < text.length;
   if (look === "terminal") {
     return (
       <TerminalLine tone="agent">
-        <MarkdownRenderer text={text} compact />
+        <MarkdownRenderer text={revealed} compact streaming={moving} />
       </TerminalLine>
     );
   }
   return (
     <View style={styles.assistant}>
       {label && look === "wild" ? <ProviderBadge agent={agent} label={label} /> : null}
-      <MarkdownRenderer text={text} compact />
+      <MarkdownRenderer text={revealed} compact streaming={moving} />
     </View>
   );
 }
 
-function ChatRow({
+const ChatRow = memo(function ChatRow({
   agent,
   row,
-  previous,
-  providerLabel,
+  label,
+  streaming,
 }: {
   agent: Agent;
   row: JobChatRow;
-  previous: JobChatRow | undefined;
-  providerLabel: string;
+  /** The agent's name, on the first of its messages in a row. */
+  label: string | null;
+  streaming: boolean;
 }) {
   const { t } = useTranslation();
   const client = useHostRuntimeClient(agent.serverId);
@@ -270,18 +314,12 @@ function ChatRow({
   }
   if (row.type === "output") return <CommandOutput text={row.text} exitCode={row.exitCode} />;
   if (row.type === "assistant") {
-    return (
-      <AssistantRow
-        agent={agent}
-        text={row.text}
-        label={previous?.type === "assistant" ? null : providerLabel}
-      />
-    );
+    return <AssistantRow agent={agent} text={row.text} streaming={streaming} label={label} />;
   }
   if (row.type === "tool") return <ToolRow tool={row.tool} />;
   if (row.type === "todos") return <TodoRows items={row.items} />;
   return <ToolGroupRow group={row.group} />;
-}
+});
 
 /** Rows of tool groups sit together with a smaller gap than the messages around them. */
 function groupRows(rows: JobChatRow[]): (JobChatRow | JobChatRow[])[] {
@@ -294,16 +332,49 @@ function groupRows(rows: JobChatRow[]): (JobChatRow | JobChatRow[])[] {
   return blocks;
 }
 
-/** What was asked, said and done, oldest first. */
-function JobTranscript({ agent, providerLabel }: { agent: Agent; providerLabel: string }) {
-  const items = useJobStreamItems(agent.serverId, agent.id);
-  const isWorking = agent.status === "running" || (agent.backgroundWork?.count ?? 0) > 0;
-  const toolLines = useLook() !== "wild";
-  const blocks = useMemo(
-    () => groupRows(buildJobChatRows(items, { isWorking, toolLines })),
+/** The chat's rows. One that says the same as before is the same object, and is not drawn again. */
+function useChatRows(items: StreamItem[], isWorking: boolean, toolLines: boolean): JobChatRow[] {
+  const [kept, setKept] = useState<JobChatRow[]>([]);
+  const rows = useMemo(
+    () => keepSameRows(kept, buildJobChatRows(items, { isWorking, toolLines })),
+    // The rows drawn last are only looked up, and must not cause another pass.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, isWorking, toolLines],
   );
+  if (rows !== kept) setKept(rows);
+  return rows;
+}
+
+function rowLabel(row: JobChatRow, previous: JobChatRow | undefined, agent: string): string | null {
+  return row.type === "assistant" && previous?.type !== "assistant" ? agent : null;
+}
+
+/** What was asked, said and done, oldest first, and what the agent is doing now. */
+function JobTranscript({
+  agent,
+  providerLabel,
+  scroll,
+  children,
+}: {
+  agent: Agent;
+  providerLabel: string;
+  scroll: RefObject<ScrollView | null>;
+  /** What waits for an answer, between the chat and the status line. */
+  children: ReactNode;
+}) {
+  const items = useJobStreamItems(agent.serverId, agent.id);
+  const connected = useHostRuntimeIsConnected(agent.serverId);
+  const isWorking =
+    connected && (agent.status === "running" || (agent.backgroundWork?.count ?? 0) > 0);
+  const rows = useChatRows(items, isWorking, useLook() !== "wild");
+  const blocks = useMemo(() => groupRows(rows), [rows]);
+  const arriving = useMemo(
+    () => rows.map(({ id, type }) => ({ id, sent: type === "user" })),
+    [rows],
+  );
+  useRisingRows(scroll, arriving);
   const expansion = useAgentUserMessageExpansion(agent.id);
+  const lastId = rows.at(-1)?.id;
   return (
     <UserMessageExpansionContext.Provider value={expansion}>
       {blocks.map((block, index) => {
@@ -312,7 +383,7 @@ function JobTranscript({ agent, providerLabel }: { agent: Agent; providerLabel: 
             <View key={block[0]?.id ?? index} style={styles.toolBlock}>
               {block.map((row) => (
                 <View key={row.id} dataSet={rowDataSet(row.id)}>
-                  <ChatRow agent={agent} row={row} previous={undefined} providerLabel="" />
+                  <ChatRow agent={agent} row={row} label={null} streaming={false} />
                 </View>
               ))}
             </View>
@@ -324,29 +395,15 @@ function JobTranscript({ agent, providerLabel }: { agent: Agent; providerLabel: 
             <ChatRow
               agent={agent}
               row={block}
-              previous={Array.isArray(previous) ? undefined : previous}
-              providerLabel={providerLabel}
+              label={rowLabel(block, Array.isArray(previous) ? undefined : previous, providerLabel)}
+              streaming={isWorking && block.id === lastId}
             />
           </View>
         );
       })}
+      {children}
+      <StatusLine agent={agent} items={items} />
     </UserMessageExpansionContext.Provider>
-  );
-}
-
-/** What the agent is doing now, under everything it has done. */
-function ActivityRow({ agent, activity }: { agent: Agent; activity: string }) {
-  if (useLook() === "terminal") {
-    const startedAt = agent.turn.phase === "open" ? agent.turn.startedAt : null;
-    return <TerminalActivity activity={activity} startedAt={startedAt} />;
-  }
-  return (
-    <View style={styles.activity}>
-      <WorkingWheel />
-      <Text numberOfLines={1} style={styles.activityText}>
-        {activity}
-      </Text>
-    </View>
   );
 }
 
@@ -366,7 +423,6 @@ export function JobChat({
   agent,
   workspaceId,
   providerLabel,
-  activity,
   wide,
   permissions,
   onAlwaysAllow,
@@ -374,8 +430,6 @@ export function JobChat({
   agent: Agent;
   workspaceId: string;
   providerLabel: string;
-  /** What the agent is doing now, when it is working. */
-  activity: string | null;
   wide: boolean;
   permissions: JobPermissions | null;
   onAlwaysAllow: (request: AgentPermissionRequest) => Promise<void>;
@@ -425,20 +479,18 @@ export function JobChat({
               {...scrollProps}
               testID="job-chat"
             >
-              <JobTranscript agent={agent} providerLabel={providerLabel} />
-              {agent.pendingPermissions.map((request) => (
-                <JobPermissionCard
-                  key={request.id}
-                  agent={agent}
-                  request={request}
-                  providerLabel={providerLabel}
-                  permissions={permissions}
-                  onAlwaysAllow={onAlwaysAllow}
-                />
-              ))}
-              {activity && agent.pendingPermissions.length === 0 ? (
-                <ActivityRow agent={agent} activity={activity} />
-              ) : null}
+              <JobTranscript agent={agent} providerLabel={providerLabel} scroll={scroll}>
+                {agent.pendingPermissions.map((request) => (
+                  <JobPermissionCard
+                    key={request.id}
+                    agent={agent}
+                    request={request}
+                    providerLabel={providerLabel}
+                    permissions={permissions}
+                    onAlwaysAllow={onAlwaysAllow}
+                  />
+                ))}
+              </JobTranscript>
             </ScrollView>
             {canType ? (
               <AgentTracks
@@ -575,15 +627,5 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 12 * theme.textScale,
     fontFamily: theme.fontFamily.mono,
     color: theme.colors.foregroundMuted,
-  },
-  activity: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  activityText: {
-    flexShrink: 1,
-    fontSize: 12.5 * theme.textScale,
-    color: theme.colors.foregroundSecondary,
   },
 }));
