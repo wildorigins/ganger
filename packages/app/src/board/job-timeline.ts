@@ -217,6 +217,21 @@ function messageRow(item: StreamItem, isWorking: boolean): JobChatRow | null {
 }
 
 /**
+ * A message that tools interrupt has one id for all its parts, and parts loaded from different pages
+ * of a chat can both arrive with it. The newest keeps the id, so loading older ones leaves it alone.
+ */
+function giveOwnIds(rows: JobChatRow[]): JobChatRow[] {
+  const seen = new Map<string, number>();
+  for (const row of rows.toReversed()) {
+    const { id } = row;
+    const times = seen.get(id) ?? 0;
+    seen.set(id, times + 1);
+    if (times > 0) row.id = `${id}:earlier:${times}`;
+  }
+  return rows;
+}
+
+/**
  * The chat as the job view shows it: the user's messages, what the agent said, and each run of
  * tool calls of one kind folded into a line such as "Read 6 files" or "Ran the tests". Once the
  * agent stops, whatever it was cut off from finishing no longer counts as running.
@@ -256,7 +271,7 @@ export function buildJobChatRows(
     open = null;
     rows.push(row);
   }
-  return isWorking ? rows : settleGroups(rows);
+  return giveOwnIds(isWorking ? rows : settleGroups(rows));
 }
 
 function isSameGroup(a: ToolGroup, b: ToolGroup): boolean {

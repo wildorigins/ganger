@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAggregatedAgents } from "@/hooks/use-aggregated-agents";
-import { buildBoardModel, type BoardModel } from "@/board/board-model";
+import { buildBoardModel, keepSameJobs, type BoardModel } from "@/board/board-model";
 import { usePlannedJobsStore } from "@/board/planned-jobs-store";
 
 const CLOCK_TICK_MS = 30_000;
@@ -24,7 +24,7 @@ export function useBoard(
   const { agents, isInitialLoad } = useAggregatedAgents();
   const plannedJobs = usePlannedJobsStore((state) => state.jobs);
   const now = useBoardClock();
-  const model = useMemo(
+  const built = useMemo(
     () =>
       buildBoardModel({
         agents,
@@ -35,5 +35,11 @@ export function useBoard(
       }),
     [agents, plannedJobs, input.projectName, input.query, now],
   );
+  const [shown, setShown] = useState(() => ({ built, model: built }));
+  let { model } = shown;
+  if (shown.built !== built) {
+    model = keepSameJobs(shown.model, built);
+    setShown({ built, model });
+  }
   return { ...model, agents, isInitialLoad };
 }

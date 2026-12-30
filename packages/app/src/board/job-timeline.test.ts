@@ -105,6 +105,17 @@ describe("tool output and commands", () => {
 });
 
 describe("buildJobChatRows", () => {
+  it("gives parts of one message their own rows when they arrive under the same id", () => {
+    const [first, second] = [say("Reading."), say("Done.")];
+    const rows = buildJobChatRows([
+      { ...first, id: "message" },
+      tool({ type: "read", filePath: "src/a.ts" }),
+      { ...second, id: "message" },
+    ]);
+    expect(new Set(rows.map((row) => row.id)).size).toBe(3);
+    expect(rows.at(-1)?.id).toBe("message");
+  });
+
   it("folds runs of tool calls into one line each", () => {
     const rows = buildJobChatRows([
       { kind: "user_message", id: "u1", text: "Build the page", timestamp: new Date() },

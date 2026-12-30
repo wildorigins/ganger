@@ -1,3 +1,4 @@
+import equal from "fast-deep-equal";
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import { isChatAgent, PARENT_AGENT_ID_LABEL } from "@ganger/protocol/agent-labels";
 import { JOB_LABELS } from "@ganger/protocol/jobs";
@@ -64,6 +65,8 @@ export interface BoardJob {
   question: string | null;
   /** Changes whenever the agent does something, so the card knows to look again. */
   activityAt: number;
+  /** When it was made, which keeps running cards in place while their agents work. */
+  createdAt: number;
   /** Set on the card that stands for two attempts at one job; it opens their comparison. */
   attemptGroup: string | null;
   /** Who works on it: one agent, or two when the card stands for two attempts. */
@@ -208,6 +211,7 @@ function jobFromAgent(agent: AggregatedAgent): BoardJob {
     since: state.since,
     question: null,
     activityAt: agent.lastActivityAt.getTime(),
+    createdAt: agent.createdAt.getTime(),
     attemptGroup: null,
     providers: [agent.provider],
   };
@@ -273,6 +277,7 @@ function jobFromPlanned(planned: PlannedJob): BoardJob {
     since: null,
     question: null,
     activityAt: 0,
+    createdAt: Date.parse(planned.createdAt),
     attemptGroup: null,
     providers: [],
   };
@@ -302,12 +307,35 @@ const COLUMN_ORDER: Record<BoardColumnId, (a: BoardJob, b: BoardJob) => number> 
   review: (a, b) => (b.since?.getTime() ?? 0) - (a.since?.getTime() ?? 0),
 };
 
-/** Parts of a plan stay together in order, and jobs outside any plan follow them. */
+/** Keeps the jobs that are as they were, so one agent's news redraws only its own card. */
+export function keepSameJobs(before: BoardModel | null, after: BoardModel): BoardModel {
+  if (!before) return after;
+  const known = new Map(
+    Object.values(before.columns)
+      .flat()
+      .map((job) => [job.key, job]),
+  );
+  const keep = (job: BoardJob) => {
+    const earlier = known.get(job.key);
+    return earlier && equal(earlier, job) ? earlier : job;
+  };
+  return {
+    ...after,
+    columns: {
+      "up-next": after.columns["up-next"].map(keep),
+      working: after.columns.working.map(keep),
+      "needs-you": after.columns["needs-you"].map(keep),
+      review: after.columns.review.map(keep),
+    },
+  };
+}
+
+/** Parts of a plan stay together in order, and jobs outside any plan follow them, newest first. */
 function byPart(a: BoardJob, b: BoardJob): number {
   if (Boolean(a.planTitle) !== Boolean(b.planTitle)) return a.planTitle ? -1 : 1;
   const plan = (a.planTitle ?? "").localeCompare(b.planTitle ?? "");
   if (plan !== 0) return plan;
-  return (a.part?.index ?? 0) - (b.part?.index ?? 0);
+  return (a.part?.index ?? 0) - (b.part?.index ?? 0) || b.createdAt - a.createdAt;
 }
 
 /**

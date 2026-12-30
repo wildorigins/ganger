@@ -3,6 +3,7 @@ import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import {
   boardColumnForAgent,
   buildBoardModel,
+  keepSameJobs,
   describeAfter,
   describeQuestion,
   formatElapsed,
@@ -182,6 +183,36 @@ describe("board order", () => {
       now,
     });
     expect(model.columns.working.map((job) => job.agentId)).toEqual(["p1", "p3", "loose"]);
+  });
+
+  it("keeps the jobs nothing happened to", () => {
+    const build = (activity: Date) =>
+      buildBoardModel({
+        agents: [
+          agent({ id: "busy", status: "running", lastActivityAt: activity }),
+          agent({ id: "quiet", status: "running" }),
+        ],
+        plannedJobs: [],
+        now,
+      });
+    const before = build(now);
+    const after = keepSameJobs(before, build(new Date(now.getTime() + 1000)));
+    const job = (model: typeof before, id: string) =>
+      model.columns.working.find((entry) => entry.agentId === id);
+    expect(job(after, "quiet")).toBe(job(before, "quiet"));
+    expect(job(after, "busy")).not.toBe(job(before, "busy"));
+  });
+
+  it("leaves running jobs where they are, whichever of them did something last", () => {
+    const [older, newer] = [new Date(now.getTime() - 60_000), new Date(now.getTime() - 30_000)];
+    const running = [
+      agent({ id: "older", status: "running", createdAt: older, lastActivityAt: now }),
+      agent({ id: "newer", status: "running", createdAt: newer, lastActivityAt: newer }),
+    ];
+    for (const agents of [running, running.toReversed()]) {
+      const model = buildBoardModel({ agents, plannedJobs: [], now });
+      expect(model.columns.working.map((job) => job.agentId)).toEqual(["newer", "older"]);
+    }
   });
 });
 
