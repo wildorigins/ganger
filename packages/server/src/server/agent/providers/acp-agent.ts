@@ -20,6 +20,7 @@ import type {
 import {
   ClientSideConnection,
   PROTOCOL_VERSION,
+  RequestError,
   type AgentCapabilities as ACPAgentCapabilities,
   type Error as ACPError,
   type AnyMessage,
@@ -456,6 +457,21 @@ export type ACPExtensionCommandsParser = (
   params: Record<string, unknown>,
 ) => AgentSlashCommand[] | null;
 
+/** A provider's own request that needs an answer from the user, as a question or plan card. */
+export interface ACPExtensionPrompt {
+  request: Pick<AgentPermissionRequest, "name" | "kind" | "title" | "input" | "metadata">;
+  toolCallId: string;
+  /** The reply for the provider. A cancelled turn answers with a denial. */
+  reply: (response: AgentPermissionResponse) => Record<string, unknown>;
+}
+
+// Lets a provider's own requests reach the user without the generic session knowing the vendor.
+// Return null for a method the provider does not handle; it is answered as unknown.
+export type ACPExtensionPromptParser = (
+  method: string,
+  params: Record<string, unknown>,
+) => ACPExtensionPrompt | null;
+
 /**
  * Context handed to an {@link ACPCatalogModelResolver} during `fetchCatalog`. It exposes
  * the already-derived models plus the live probe session so a resolver can refine them
@@ -510,6 +526,7 @@ interface ACPAgentClientOptions {
   ) => Promise<void>;
   capabilities?: AgentCapabilityFlags;
   extensionCommandsParser?: ACPExtensionCommandsParser;
+  extensionPromptParser?: ACPExtensionPromptParser;
   waitForInitialCommands?: boolean;
   initialCommandsWaitTimeoutMs?: number;
   terminateProcess?: ProcessTerminator;
@@ -542,6 +559,7 @@ interface ACPAgentSessionOptions {
   ) => Promise<void>;
   capabilities: AgentCapabilityFlags;
   extensionCommandsParser?: ACPExtensionCommandsParser;
+  extensionPromptParser?: ACPExtensionPromptParser;
   handle?: AgentPersistenceHandle;
   resumePurpose?: AgentResumePurpose;
   configuredModelIds?: readonly string[];
@@ -661,6 +679,7 @@ interface PendingPermission {
   reject: (error: Error) => void;
   turnId: string | null;
   toolCallId: string;
+  answerExtension?: (response: AgentPermissionResponse) => void;
 }
 
 interface PendingUserMessage {
@@ -986,6 +1005,7 @@ export class ACPAgentClient implements AgentClient {
   private readonly waitForInitialCommands: boolean;
   private readonly initialCommandsWaitTimeoutMs: number;
   private readonly extensionCommandsParser?: ACPExtensionCommandsParser;
+  private readonly extensionPromptParser?: ACPExtensionPromptParser;
   private readonly importPromptCache = new Map<string, ACPImportPromptCacheEntry>();
   private readonly now: () => number;
   protected readonly terminateProcess: ProcessTerminator;
@@ -1017,6 +1037,7 @@ export class ACPAgentClient implements AgentClient {
     this.waitForInitialCommands = options.waitForInitialCommands ?? false;
     this.initialCommandsWaitTimeoutMs = options.initialCommandsWaitTimeoutMs ?? 1500;
     this.extensionCommandsParser = options.extensionCommandsParser;
+    this.extensionPromptParser = options.extensionPromptParser;
     this.now = options.now ?? Date.now;
   }
 
@@ -1056,6 +1077,7 @@ export class ACPAgentClient implements AgentClient {
         agentId: launchContext?.agentId,
         launchEnv: launchContext?.env,
         extensionCommandsParser: this.extensionCommandsParser,
+        extensionPromptParser: this.extensionPromptParser,
         waitForInitialCommands: this.waitForInitialCommands,
         initialCommandsWaitTimeoutMs: this.initialCommandsWaitTimeoutMs,
       },
@@ -1116,6 +1138,7 @@ export class ACPAgentClient implements AgentClient {
       agentId: launchContext?.agentId,
       launchEnv: launchContext?.env,
       extensionCommandsParser: this.extensionCommandsParser,
+      extensionPromptParser: this.extensionPromptParser,
       waitForInitialCommands: this.waitForInitialCommands,
       initialCommandsWaitTimeoutMs: this.initialCommandsWaitTimeoutMs,
     });
@@ -1807,6 +1830,7 @@ export class ACPAgentSession implements AgentSession, ACPClient {
   private waitForInitialCommands: boolean;
   private initialCommandsWaitTimeoutMs: number;
   private readonly extensionCommandsParser?: ACPExtensionCommandsParser;
+  private readonly extensionPromptParser?: ACPExtensionPromptParser;
   private currentTurnUsage: AgentUsage | undefined;
   private activeForegroundTurnId: string | null = null;
   private fallbackAssistantMessageId: string | null = null;
@@ -1855,6 +1879,7 @@ export class ACPAgentSession implements AgentSession, ACPClient {
     this.waitForInitialCommands = options.waitForInitialCommands ?? false;
     this.initialCommandsWaitTimeoutMs = options.initialCommandsWaitTimeoutMs ?? 1500;
     this.extensionCommandsParser = options.extensionCommandsParser;
+    this.extensionPromptParser = options.extensionPromptParser;
   }
 
   get id(): string | null {
@@ -2636,23 +2661,27 @@ export class ACPAgentSession implements AgentSession, ACPClient {
     }
 
     const selectedOption = selectPermissionOption(pending.options, response);
-    if (response.selectedActionId !== undefined && !selectedOption) {
+    if (!pending.answerExtension && response.selectedActionId !== undefined && !selectedOption) {
       throw new Error(
         `ACP permission action '${response.selectedActionId}' does not exist or does not match '${response.behavior}' behavior`,
       );
     }
 
     this.pendingPermissions.delete(requestId);
-    pending.resolve(
-      selectedOption
-        ? {
-            outcome: {
-              outcome: "selected",
-              optionId: selectedOption.optionId,
-            },
-          }
-        : { outcome: { outcome: "cancelled" } },
-    );
+    if (pending.answerExtension) {
+      pending.answerExtension(response);
+    } else {
+      pending.resolve(
+        selectedOption
+          ? {
+              outcome: {
+                outcome: "selected",
+                optionId: selectedOption.optionId,
+              },
+            }
+          : { outcome: { outcome: "cancelled" } },
+      );
+    }
 
     this.pushEvent({
       type: "permission_resolved",
@@ -2852,6 +2881,41 @@ export class ACPAgentSession implements AgentSession, ACPClient {
     for (const event of events) {
       this.pushEvent(event);
     }
+  }
+
+  async extMethod(
+    method: string,
+    params: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const prompt = this.extensionPromptParser?.(method, params);
+    if (!prompt) {
+      throw RequestError.methodNotFound(method);
+    }
+
+    const requestId = randomUUID();
+    const request: AgentPermissionRequest = {
+      ...prompt.request,
+      id: requestId,
+      provider: this.provider,
+    };
+    const answer = new Promise<Record<string, unknown>>((resolve, reject) => {
+      this.pendingPermissions.set(requestId, {
+        request,
+        options: [],
+        resolve: () => undefined,
+        reject,
+        turnId: this.activeForegroundTurnId,
+        toolCallId: prompt.toolCallId,
+        answerExtension: (response) => resolve(prompt.reply(response)),
+      });
+    });
+    this.pushEvent({
+      type: "permission_requested",
+      provider: this.provider,
+      request,
+      turnId: this.activeForegroundTurnId ?? undefined,
+    });
+    return answer;
   }
 
   async extNotification(method: string, params: Record<string, unknown>): Promise<void> {
@@ -3621,7 +3685,11 @@ export class ACPAgentSession implements AgentSession, ACPClient {
     for (const [requestId, pending] of this.pendingPermissions) {
       if (!matches(pending)) continue;
       this.pendingPermissions.delete(requestId);
-      pending.resolve({ outcome: { outcome: "cancelled" } });
+      if (pending.answerExtension) {
+        pending.answerExtension({ behavior: "deny" });
+      } else {
+        pending.resolve({ outcome: { outcome: "cancelled" } });
+      }
       this.pushEvent({
         type: "permission_resolved",
         provider: this.provider,

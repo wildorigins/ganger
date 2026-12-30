@@ -38,6 +38,7 @@ import { CodexAppServerAgentClient } from "./providers/codex-app-server-agent.js
 import { CopilotACPAgentClient } from "./providers/copilot-acp-agent.js";
 import { CursorACPAgentClient } from "./providers/cursor-acp-agent.js";
 import { GenericACPAgentClient } from "./providers/generic-acp-agent.js";
+import { parseGrokPrompt } from "./providers/grok-prompts.js";
 import { KimiACPAgentClient } from "./providers/kimi-acp-agent.js";
 import { KiroACPAgentClient } from "./providers/kiro-acp-agent.js";
 import { OpenCodeRuntimeClient } from "./providers/opencode/runtime-client.js";
@@ -190,6 +191,7 @@ const PROVIDER_CLIENT_FACTORIES: Record<string, ProviderClientFactory> = {
       env: runtimeSettings?.env,
       providerId: "grok",
       label: "Grok",
+      extensionPromptParser: parseGrokPrompt,
     }),
   opencode: (logger, runtimeSettings, options) =>
     new OpenCodeRuntimeClient(logger, runtimeSettings, {

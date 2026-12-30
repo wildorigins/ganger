@@ -8,6 +8,7 @@ import {
   type ACPConfigFeatureOption,
   DEFAULT_ACP_CAPABILITIES,
   type ACPExtensionCommandsParser,
+  type ACPExtensionPromptParser,
 } from "./acp-agent.js";
 import {
   buildBinaryDiagnosticRows,
@@ -29,6 +30,7 @@ interface GenericACPAgentClientOptions {
   clientCapabilityMeta?: ACPClientCapabilityMeta;
   configFeatureOptions?: ACPConfigFeatureOption[];
   extensionCommandsParser?: ACPExtensionCommandsParser;
+  extensionPromptParser?: ACPExtensionPromptParser;
   catalogModelResolver?: ACPCatalogModelResolver;
   now?: () => number;
 }
@@ -56,6 +58,7 @@ export class GenericACPAgentClient extends ACPAgentClient {
       clientCapabilityMeta: options.clientCapabilityMeta,
       configFeatureOptions: options.configFeatureOptions,
       extensionCommandsParser: options.extensionCommandsParser,
+      extensionPromptParser: options.extensionPromptParser,
       catalogModelResolver: options.catalogModelResolver,
       now: options.now,
     });
