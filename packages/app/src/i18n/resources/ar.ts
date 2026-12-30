@@ -3877,6 +3877,7 @@ export const ar: TranslationResources = {
     status: {
       starting: "يبدأ",
       waitingForAnswer: "بانتظار إجابتك",
+      disconnected: "انقطع الاتصال",
       stoppedWithError: "توقف بسبب خطأ",
       reviewing: "قيد المراجعة",
       working: "قيد العمل",
@@ -3992,6 +3993,16 @@ export const ar: TranslationResources = {
     chat: {
       replyPlaceholder: "اكتب ردًا، أو / للأوامر و @ للملفات",
       escToStop: "esc للإيقاف",
+      step: {
+        reading: "يقرأ {{name}}",
+        searching: "يبحث عن {{name}}",
+        editing: "يعدّل {{name}}",
+        creating: "يكتب {{name}}",
+        running: "يشغّل {{name}}",
+        helper: "مساعد يعمل على {{name}}",
+        quiet: "لا جديد منذ {{time}}",
+        disconnected: "انقطع الاتصال. تجري إعادة الاتصال",
+      },
       shiftTab: "(shift tab)",
       mcpServers: "{{count}} mcp",
       foldedLines: "… {{count}} أسطر أخرى",

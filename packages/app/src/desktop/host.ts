@@ -199,6 +199,8 @@ export interface DesktopInvokeBridge {
 export interface DesktopHostBridge {
   platform?: string;
   windowChromeMode?: string;
+  /** Whether the desktop asked for less motion when this window opened. */
+  reducedMotion?: boolean;
   invoke?: DesktopInvokeBridge["invoke"];
   getPendingOpenProject?: () => Promise<string | null>;
   startup?: DesktopStartupBridge;

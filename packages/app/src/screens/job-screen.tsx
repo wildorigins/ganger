@@ -41,7 +41,11 @@ import {
   PaneProvider,
 } from "@/panels/pane-context";
 import { ensurePanelsRegistered } from "@/panels/register-panels";
-import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtime";
+import {
+  getHostRuntimeStore,
+  useHostRuntimeClient,
+  useHostRuntimeIsConnected,
+} from "@/runtime/host-runtime";
 import {
   buildWorkspacePaneContentModel,
   WorkspacePaneContent,
@@ -453,6 +457,7 @@ function JobTools({
     [onSelectTab, serverId, workspaceId],
   );
   const hasOwnChat = Boolean(children);
+  const connected = useHostRuntimeIsConnected(serverId);
   const target = useMemo<WorkspaceTabTarget | null>(() => {
     if (tab === "chat") return hasOwnChat ? null : { kind: "agent", agentId };
     if (tab === "changes") return { kind: "working_diff" };
@@ -489,7 +494,12 @@ function JobTools({
         ) : null}
       </View>
       {showChecks ? (
-        <JobChecksBar checks={checks} projectChecks={projectChecks} reviewerLabel={reviewerLabel} />
+        <JobChecksBar
+          checks={checks}
+          projectChecks={projectChecks}
+          reviewerLabel={reviewerLabel}
+          connected={connected}
+        />
       ) : null}
     </View>
   );

@@ -3974,6 +3974,7 @@ export const en = {
     status: {
       starting: "Starting",
       waitingForAnswer: "Waiting for your answer",
+      disconnected: "Disconnected",
       stoppedWithError: "Stopped with an error",
       reviewing: "Being reviewed",
       working: "Working",
@@ -4091,6 +4092,16 @@ export const en = {
     chat: {
       replyPlaceholder: "Reply, or type / for commands and @ for files",
       escToStop: "esc to interrupt",
+      step: {
+        reading: "Reading {{name}}",
+        searching: "Searching for {{name}}",
+        editing: "Editing {{name}}",
+        creating: "Writing {{name}}",
+        running: "Running {{name}}",
+        helper: "A helper is working on {{name}}",
+        quiet: "nothing new for {{time}}",
+        disconnected: "Disconnected. Trying to reconnect",
+      },
       shiftTab: "(shift tab)",
       mcpServers: "{{count}} mcp",
       foldedLines: "… {{count}} more lines",

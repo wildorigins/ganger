@@ -78,7 +78,7 @@ describe("buildJobChatRows with a line per tool", () => {
   it("settles a call the agent was cut off from finishing", () => {
     const items = [tool({ type: "shell", command: "sleep 60" }, "running")];
     expect(lines(items)[0]).toMatchObject({ tool: { state: "running" } });
-    expect(lines(items, false)[0]).toMatchObject({ tool: { state: "done" } });
+    expect(lines(items, false)[0]).toMatchObject({ tool: { state: "stopped" } });
   });
 });
 

@@ -7,6 +7,7 @@ import { Columns2, List, MessageSquare, Plus } from "lucide-react-native";
 import { useStoreWithEqualityFn } from "zustand/traditional";
 import equal from "fast-deep-equal";
 import { isChatAgent } from "@ganger/protocol/agent-labels";
+import { useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 import { ToneDot } from "@/board/board-card";
 import { agentNameFor } from "@/connections/agent-name";
 import {
@@ -16,7 +17,7 @@ import {
   type ComboboxProps,
 } from "@/components/ui/combobox";
 import { ProviderLogo } from "@/components/provider-logo";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { WorkMark } from "@/motion/work-mark";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import {
   ResolvedWorkspaceDesktopTabsRow,
@@ -74,9 +75,6 @@ const ThemedPlus = withUnistyles(Plus, secondaryMapping);
 const ThemedColumns = withUnistyles(Columns2, secondaryMapping);
 const ThemedList = withUnistyles(List, secondaryMapping);
 const ThemedChat = withUnistyles(MessageSquare, mutedMapping);
-const ThemedSpinner = withUnistyles(LoadingSpinner, (theme: Theme) => ({
-  color: theme.colors.accent,
-}));
 
 const TERMINAL_ACTIONS_WIDTH = 150;
 
@@ -104,19 +102,16 @@ export function useShellTabInfos(tabs: readonly ShellTab[]): ShellTabInfo[] {
 
 function noop() {}
 
-function StatusMark({ status }: { status: ShellTabStatus }) {
-  const terminal = useLook() === "terminal";
-  if (status === "working" && terminal) {
-    return (
-      <Text selectable={false} style={styles.workingGlyph}>
-        ◐
-      </Text>
-    );
-  }
-  if (status === "working") return <ThemedSpinner size={11} />;
-  if (status === "needs-you") return <ToneDot tone="danger" />;
-  if (status === "review") return <ToneDot tone="warning" />;
-  return null;
+const STATUS_TONES = { "needs-you": "danger", review: "warning" } as const;
+
+/** The wheel goes when the tab's host does: what its agent is doing is no longer known. */
+function StatusMark({ status, serverId }: { status: ShellTabStatus; serverId: string }) {
+  const connected = useHostRuntimeIsConnected(serverId);
+  return (
+    <WorkMark working={status === "working" && connected} rest={status ?? ""} size={14}>
+      {status && status !== "working" ? <ToneDot tone={STATUS_TONES[status]} /> : null}
+    </WorkMark>
+  );
 }
 
 /** What a tab starts with: its number in the Terminal look, as Alt 1 to 9 picks it. */
@@ -228,7 +223,7 @@ function TabContent({
         <TabMark provider={info.provider} serverId={tab.serverId} position={position} />
         {info.status ? (
           <View style={styles.pinnedMark}>
-            <StatusMark status={info.status} />
+            <StatusMark status={info.status} serverId={tab.serverId} />
           </View>
         ) : null}
       </View>
@@ -244,7 +239,7 @@ function TabContent({
       >
         {label}
       </Text>
-      <StatusMark status={info.status} />
+      <StatusMark status={info.status} serverId={tab.serverId} />
     </View>
   );
 }
@@ -293,12 +288,14 @@ function StripButton({
 function TabListItem({
   option,
   status,
+  serverId,
   selected,
   active,
   onPress,
 }: {
   option: ComboboxOption;
   status: ShellTabStatus;
+  serverId: string;
   selected: boolean;
   active: boolean;
   onPress: () => void;
@@ -307,10 +304,10 @@ function TabListItem({
   const mark = useMemo(
     () => (
       <View style={styles.listMark}>
-        <StatusMark status={status} />
+        <StatusMark status={status} serverId={serverId} />
       </View>
     ),
-    [status],
+    [serverId, status],
   );
   return (
     <ComboboxItem
@@ -326,11 +323,11 @@ function TabListItem({
 
 function TabListButton({
   options,
-  statuses,
+  marks,
   activeId,
 }: {
   options: ComboboxOption[];
-  statuses: ReadonlyMap<string, ShellTabStatus>;
+  marks: ReadonlyMap<string, { status: ShellTabStatus; serverId: string }>;
   activeId: string;
 }) {
   const { t } = useTranslation();
@@ -346,13 +343,14 @@ function TabListButton({
     ({ option, selected, active, onPress }) => (
       <TabListItem
         option={option}
-        status={statuses.get(option.id) ?? null}
+        status={marks.get(option.id)?.status ?? null}
+        serverId={marks.get(option.id)?.serverId ?? ""}
         selected={selected}
         active={active}
         onPress={onPress}
       />
     ),
-    [statuses],
+    [marks],
   );
   return (
     <View ref={anchor} collapsable={false}>
@@ -583,8 +581,14 @@ export function ShellTabStrip({
       })),
     [items],
   );
-  const statuses = useMemo(
-    () => new Map(items.map((item) => [item.shellTab.id, item.info.status])),
+  const marks = useMemo(
+    () =>
+      new Map(
+        items.map((item) => [
+          item.shellTab.id,
+          { status: item.info.status, serverId: item.shellTab.serverId },
+        ]),
+      ),
     [items],
   );
   const startRename = useCallback(
@@ -644,7 +648,7 @@ export function ShellTabStrip({
           >
             <ThemedColumns size={16} />
           </StripButton>
-          <TabListButton options={options} statuses={statuses} activeId={focusedId ?? ""} />
+          <TabListButton options={options} marks={marks} activeId={focusedId ?? ""} />
         </View>
       ),
     }),
@@ -659,7 +663,7 @@ export function ShellTabStrip({
       t,
       tabs.length,
       terminal,
-      statuses,
+      marks,
     ],
   );
   return (
@@ -707,10 +711,6 @@ const styles = StyleSheet.create((theme) => ({
     minWidth: 8,
     fontSize: 12 * theme.textScale,
     color: theme.colors.foregroundExtraMuted,
-  },
-  workingGlyph: {
-    fontSize: 12 * theme.textScale,
-    color: theme.colors.accent,
   },
   buttonTerminal: {
     height: 26,

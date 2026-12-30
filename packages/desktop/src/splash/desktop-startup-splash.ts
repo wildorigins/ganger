@@ -1,16 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import {
-  app,
-  BrowserWindow,
-  ipcMain,
-  nativeTheme,
-  screen,
-  systemPreferences,
-  type IpcMainEvent,
-} from "electron";
+import { app, BrowserWindow, ipcMain, nativeTheme, screen, type IpcMainEvent } from "electron";
 import { buildSplashHtml, SPLASH_HEIGHT, SPLASH_WIDTH, type SplashTheme } from "./splash-page.js";
-import { desktopShowsOpening, isRunningOnWildOs, prefersReducedMotion } from "./splash-platform.js";
+import { readReducedMotion } from "../motion.js";
+import { desktopShowsOpening, isRunningOnWildOs } from "./splash-platform.js";
 import { projectNameFromPath } from "./splash-status.js";
 import { resolveSplashLocale, SPLASH_STRINGS, type SplashLanguage } from "./splash-strings.js";
 import {
@@ -49,14 +42,6 @@ function systemTheme(): SplashTheme {
   return nativeTheme.shouldUseDarkColors ? "dark" : "light";
 }
 
-function readSystemReducedMotion(): boolean {
-  try {
-    return systemPreferences.getAnimationSettings().prefersReducedMotion;
-  } catch {
-    return false;
-  }
-}
-
 function centredBounds(mainWindow: BrowserWindow): Electron.Rectangle {
   const display = mainWindow.isDestroyed()
     ? screen.getPrimaryDisplay()
@@ -73,9 +58,7 @@ function centredBounds(mainWindow: BrowserWindow): Electron.Rectangle {
 export function startDesktopStartupSplash(
   input: DesktopStartupSplashInput,
 ): StartupSplashController {
-  const reducedMotion = prefersReducedMotion({
-    systemPrefersReducedMotion: readSystemReducedMotion(),
-  });
+  const reducedMotion = readReducedMotion();
 
   const createSplash = (content: SplashContent): SplashView => {
     const win = new BrowserWindow({

@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
 import type { FetchRecentProviderSessionEntry } from "@ganger/client/internal/daemon-client";
 import { CHAT_LABEL, isChatAgent } from "@ganger/protocol/agent-labels";
-import { ToneDot, WorkingRing } from "@/board/board-card";
+import { WorkMark } from "@/motion/work-mark";
+import { ToneDot } from "@/board/board-card";
 import { useBoard } from "@/board/use-board";
 import { PillButton as SmallPill } from "@/board/pill-button";
 import { CompactHeader } from "@/components/headers/compact-header";
@@ -94,8 +95,9 @@ function Row({
         testID={testID}
       >
         <View style={styles.mark}>
-          {status === "working" ? <WorkingRing /> : null}
-          {status === "needs-you" ? <ToneDot tone="danger" /> : null}
+          <WorkMark working={status === "working"} rest={status ?? ""} size={14}>
+            {status === "needs-you" ? <ToneDot tone="danger" /> : null}
+          </WorkMark>
         </View>
         <Text numberOfLines={1} style={styles.rowTitle}>
           {title}
@@ -134,6 +136,7 @@ const ChatRow = memo(function ChatRow({
   const { t } = useTranslation();
   const { entries } = useProvidersSnapshot(agent.serverId);
   const { archiveAgent, isArchivingAgent } = useArchiveAgent();
+  const connected = useHostRuntimeIsConnected(agent.serverId);
   const tab = useMemo(() => agentTab(agent.serverId, agent.id), [agent.id, agent.serverId]);
   const tabs = useMemo(() => [tab], [tab]);
   const status = useShellTabInfos(tabs)[0]?.status ?? null;
@@ -148,7 +151,7 @@ const ChatRow = memo(function ChatRow({
       place={agent.projectPlacement?.projectName ?? agent.cwd}
       agent={agentNameFor(agent.provider, entries)}
       at={agent.lastActivityAt}
-      status={status}
+      status={status === "working" && !connected ? null : status}
       first={first}
       compact={compact}
       onPress={open}

@@ -2,17 +2,19 @@ import { ROUND_DATASET } from "@/styles/round";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
-import { WorkingRing } from "@/board/board-card";
-import { JobIcon } from "@/board/job-icons";
+import { WorkMark } from "@/motion/work-mark";
 import type { CheckState, JobChecks } from "@/board/job-timeline";
 import type { ReviewCheck } from "@/job-review/model";
 
-function CheckMark({ state }: { state: CheckState }) {
-  if (state === "running") return <WorkingRing />;
-  if (state === "passed")
-    return <JobIcon name="check" size={14} tone="success" strokeWidth={2.2} />;
-  if (state === "failed") return <JobIcon name="cross" size={14} tone="danger" strokeWidth={2.2} />;
-  return <View dataSet={ROUND_DATASET} style={styles.notRun} />;
+const ENDS = { passed: "tick", failed: "cross", running: null, none: null } as const;
+
+/** A check that was running when the host went away is not known to be running now. */
+function CheckMark({ state, connected }: { state: CheckState; connected: boolean }) {
+  return (
+    <WorkMark working={state === "running" && connected} end={ENDS[state]} size={14}>
+      <View dataSet={ROUND_DATASET} style={styles.notRun} />
+    </WorkMark>
+  );
 }
 
 /**
@@ -23,10 +25,12 @@ export function JobChecksBar({
   checks,
   projectChecks,
   reviewerLabel,
+  connected,
 }: {
   checks: JobChecks;
   projectChecks: readonly ReviewCheck[] | null;
   reviewerLabel: string | null;
+  connected: boolean;
 }) {
   const { t } = useTranslation();
   if (projectChecks) {
@@ -35,7 +39,7 @@ export function JobChecksBar({
         <Text style={styles.title}>{t("job.checks.title")}</Text>
         {projectChecks.map((check) => (
           <View key={check.name} style={styles.check}>
-            <CheckMark state={check.state} />
+            <CheckMark state={check.state} connected={connected} />
             <Text numberOfLines={1} style={styles.label}>
               {check.passed !== null
                 ? t("review.job.checks.namedPassed", { name: check.name, count: check.passed })
@@ -60,17 +64,17 @@ export function JobChecksBar({
     <View style={styles.bar} testID="job-checks">
       <Text style={styles.title}>{t("job.checks.title")}</Text>
       <View style={styles.check}>
-        <CheckMark state={checks.tests.state} />
+        <CheckMark state={checks.tests.state} connected={connected} />
         <Text numberOfLines={1} style={styles.label}>
           {testsLabel}
         </Text>
       </View>
       <View style={styles.check}>
-        <CheckMark state={checks.types.state} />
+        <CheckMark state={checks.types.state} connected={connected} />
         <Text style={styles.label}>{t("job.checks.types")}</Text>
       </View>
       <View style={styles.check}>
-        <CheckMark state={checks.lint.state} />
+        <CheckMark state={checks.lint.state} connected={connected} />
         <Text style={styles.label}>{t("job.checks.lint")}</Text>
       </View>
       <View style={styles.spacer} />

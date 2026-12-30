@@ -23,6 +23,8 @@ export interface ToolGroup {
   failed: number | null;
   port: number | null;
   running: boolean;
+  /** The agent was cut off before the last of it finished. */
+  stopped: boolean;
   failedRun: boolean;
 }
 
@@ -125,6 +127,7 @@ function emptyGroup(kind: ToolGroup["kind"]): ToolGroup {
     failed: null,
     port: null,
     running: false,
+    stopped: false,
     failedRun: false,
   };
 }
@@ -154,8 +157,11 @@ function addToGroup(group: ToolGroup, data: AgentToolCallData): void {
 
 function settleGroups(rows: readonly JobChatRow[]): void {
   for (const row of rows) {
-    if (row.type === "tools") row.group.running = false;
-    if (row.type === "tool" && row.tool.state === "running") row.tool.state = "done";
+    if (row.type === "tools" && row.group.running) {
+      row.group.running = false;
+      row.group.stopped = true;
+    }
+    if (row.type === "tool" && row.tool.state === "running") row.tool.state = "stopped";
   }
 }
 

@@ -3932,6 +3932,7 @@ export const fr: TranslationResources = {
     status: {
       starting: "Démarrage",
       waitingForAnswer: "Attend votre réponse",
+      disconnected: "Déconnecté",
       stoppedWithError: "Arrêtée sur une erreur",
       reviewing: "En cours de relecture",
       working: "En cours",
@@ -4049,6 +4050,16 @@ export const fr: TranslationResources = {
     chat: {
       replyPlaceholder: "Répondez, ou tapez / pour les commandes et @ pour les fichiers",
       escToStop: "échap pour interrompre",
+      step: {
+        reading: "Lecture de {{name}}",
+        searching: "Recherche de {{name}}",
+        editing: "Modification de {{name}}",
+        creating: "Écriture de {{name}}",
+        running: "Exécution de {{name}}",
+        helper: "Un assistant travaille sur {{name}}",
+        quiet: "rien de nouveau depuis {{time}}",
+        disconnected: "Déconnecté. Tentative de reconnexion",
+      },
       shiftTab: "(maj tab)",
       mcpServers: "{{count}} mcp",
       foldedLines: "… {{count}} lignes de plus",

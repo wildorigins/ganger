@@ -3,7 +3,8 @@ import { Button, Text, View } from "react-native";
 import { useAnimatedReaction, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { RetainedPanel } from "@/components/retained-panel";
-import { useStatusRingRotation } from "@/components/status-ring/clock";
+import { useMotionClock } from "@/motion/clock";
+import { wheelAt } from "@/motion/wheel-shape";
 import { StatusRing } from "@/components/status-ring";
 
 interface Sample {
@@ -21,10 +22,10 @@ function recordSample(name: string, value: { updates: number; rotation: number }
 }
 
 function Probe({ name }: { name: string }) {
-  const rotation = useStatusRingRotation();
+  const time = useMotionClock();
   const updates = useSharedValue(0);
   useAnimatedReaction(
-    () => rotation.value,
+    () => time.value,
     () => {
       updates.value += 1;
     },
@@ -36,13 +37,13 @@ function Probe({ name }: { name: string }) {
     globalThis.__ringReaders[name] = () =>
       scheduleOnUI(() => {
         "worklet";
-        const sample = { updates: updates.value, rotation: rotation.value };
+        const sample = { updates: updates.value, rotation: wheelAt(time.value, false).turn };
         scheduleOnRN(recordSample, name, sample);
       });
     return () => {
       delete globalThis.__ringReaders[name];
     };
-  }, [name, rotation, updates]);
+  }, [name, time, updates]);
   return <StatusRing />;
 }
 

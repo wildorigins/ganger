@@ -3898,6 +3898,7 @@ export const ptBR: TranslationResources = {
     status: {
       starting: "Iniciando",
       waitingForAnswer: "Aguardando sua resposta",
+      disconnected: "Desconectado",
       stoppedWithError: "Parou com um erro",
       reviewing: "Sendo revisado",
       working: "Em andamento",
@@ -4015,6 +4016,16 @@ export const ptBR: TranslationResources = {
     chat: {
       replyPlaceholder: "Responda, ou digite / para comandos e @ para arquivos",
       escToStop: "esc para interromper",
+      step: {
+        reading: "Lendo {{name}}",
+        searching: "Procurando {{name}}",
+        editing: "Editando {{name}}",
+        creating: "Escrevendo {{name}}",
+        running: "Executando {{name}}",
+        helper: "Um ajudante está trabalhando em {{name}}",
+        quiet: "nada de novo há {{time}}",
+        disconnected: "Desconectado. Tentando reconectar",
+      },
       shiftTab: "(shift tab)",
       mcpServers: "{{count}} mcp",
       foldedLines: "… mais {{count}} linhas",

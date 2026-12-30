@@ -3796,6 +3796,7 @@ export const zhCN: TranslationResources = {
     status: {
       starting: "正在启动",
       waitingForAnswer: "等待你的回答",
+      disconnected: "连接已断开",
       stoppedWithError: "因错误停止",
       reviewing: "审查中",
       working: "进行中",
@@ -3911,6 +3912,16 @@ export const zhCN: TranslationResources = {
     chat: {
       replyPlaceholder: "回复，或输入 / 使用命令、@ 选择文件",
       escToStop: "按 esc 中断",
+      step: {
+        reading: "正在读取 {{name}}",
+        searching: "正在搜索 {{name}}",
+        editing: "正在编辑 {{name}}",
+        creating: "正在写入 {{name}}",
+        running: "正在运行 {{name}}",
+        helper: "助手正在处理 {{name}}",
+        quiet: "已有 {{time}} 没有新动静",
+        disconnected: "连接已断开，正在重新连接",
+      },
       shiftTab: "(shift tab)",
       mcpServers: "{{count}} mcp",
       foldedLines: "… 还有 {{count}} 行",

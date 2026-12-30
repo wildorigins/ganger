@@ -32,6 +32,8 @@ interface AttachedBrowserRegistration {
 contextBridge.exposeInMainWorld("gangerDesktop", {
   platform: process.platform,
   windowChromeMode: readWindowChromeMode(),
+  /** The answer the window opened with. `events.on("reduced-motion")` follows it. */
+  reducedMotion: process.argv.includes("--ganger-reduced-motion=true"),
   invoke: (command: string, args?: Record<string, unknown>) =>
     ipcRenderer.invoke("ganger:invoke", command, args),
   getPendingOpenProject: () =>

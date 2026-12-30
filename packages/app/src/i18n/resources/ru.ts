@@ -3904,6 +3904,7 @@ export const ru: TranslationResources = {
     status: {
       starting: "Запуск",
       waitingForAnswer: "Ждёт вашего ответа",
+      disconnected: "Нет связи",
       stoppedWithError: "Остановлена с ошибкой",
       reviewing: "Проверяется",
       working: "В работе",
@@ -4019,6 +4020,16 @@ export const ru: TranslationResources = {
     chat: {
       replyPlaceholder: "Ответьте или введите / для команд и @ для файлов",
       escToStop: "esc, чтобы прервать",
+      step: {
+        reading: "Читает {{name}}",
+        searching: "Ищет {{name}}",
+        editing: "Правит {{name}}",
+        creating: "Пишет {{name}}",
+        running: "Выполняет {{name}}",
+        helper: "Помощник работает над {{name}}",
+        quiet: "ничего нового уже {{time}}",
+        disconnected: "Нет связи. Идёт повторное подключение",
+      },
       shiftTab: "(shift tab)",
       mcpServers: "{{count}} mcp",
       foldedLines: "… ещё строк: {{count}}",

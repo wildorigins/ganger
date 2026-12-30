@@ -46,6 +46,7 @@ import {
 } from "./window/window-manager.js";
 import { setupDarwinCompositorWatchdog } from "./window/compositor-watchdog/index.js";
 import { showWindowWhenRendererReady } from "./window/show-when-ready.js";
+import { followReducedMotion, reducedMotionArgument } from "./motion.js";
 import { startDesktopStartupSplash } from "./splash/desktop-startup-splash.js";
 import { createSplashLanguageStore } from "./splash/splash-language-store.js";
 import { createStartupMarks } from "./splash/startup-marks.js";
@@ -765,7 +766,10 @@ async function createWindow(
     }),
     webPreferences: {
       preload: getPreloadPath(),
-      additionalArguments: [windowChromeModeArgument(DESKTOP_WINDOW_CHROME_MODE)],
+      additionalArguments: [
+        windowChromeModeArgument(DESKTOP_WINDOW_CHROME_MODE),
+        reducedMotionArgument(),
+      ],
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: true,
@@ -773,6 +777,7 @@ async function createWindow(
     },
   });
   applyDesktopWindowChromeMode({ win: mainWindow, mode: DESKTOP_WINDOW_CHROME_MODE });
+  followReducedMotion(mainWindow);
 
   const webContentsId = mainWindow.webContents.id;
   options.onCreated?.(webContentsId);

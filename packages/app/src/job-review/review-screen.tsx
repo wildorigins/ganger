@@ -1,12 +1,4 @@
-import {
-  Check,
-  ChevronLeft,
-  CornerUpLeft,
-  File,
-  GitMerge,
-  GitPullRequest,
-  X,
-} from "lucide-react-native";
+import { ChevronLeft, CornerUpLeft, File, GitMerge, GitPullRequest } from "lucide-react-native";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useKeyboardActionHandler } from "@/hooks/use-keyboard-action-handler";
 import type { KeyboardActionId } from "@/keyboard/keyboard-action-dispatcher";
@@ -18,7 +10,8 @@ import type { ParsedDiffFile } from "@ganger/protocol/messages";
 import { Button } from "@/components/ui/button";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { useIsCompactFormFactor } from "@/constants/layout";
-import { ToneDot, WorkingRing } from "@/board/board-card";
+import { WorkMark } from "@/motion/work-mark";
+import { ToneMark } from "@/board/board-card";
 import { boardColumnForAgent } from "@/board/board-model";
 import { type Agent } from "@/stores/session-store";
 import { useWorkspace } from "@/stores/session-store-hooks";
@@ -48,13 +41,9 @@ const CHECKED = { checked: true } as const;
 const UNCHECKED = { checked: false } as const;
 
 const ThemedFile = withUnistyles(File);
-const ThemedCheck = withUnistyles(Check);
-const ThemedX = withUnistyles(X);
 const ThemedChevron = withUnistyles(ChevronLeft);
 const foregroundIcon = (theme: Theme) => ({ color: theme.colors.foreground });
 const mutedIcon = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
-const successIcon = (theme: Theme) => ({ color: theme.colors.statusDotSuccess });
-const dangerIcon = (theme: Theme) => ({ color: theme.colors.statusDotDanger });
 
 function useHover() {
   const [hovered, setHovered] = useState(false);
@@ -139,7 +128,7 @@ function ReviewHeader({
             {agent.title?.trim() || t("board.newJob")}
           </Text>
           <View style={styles.status}>
-            {state.tone === "running" ? <WorkingRing /> : <ToneDot tone={state.tone} />}
+            <ToneMark tone={state.tone} serverId={agent.serverId} />
             <Text style={styles.statusText}>{statusText}</Text>
           </View>
         </View>
@@ -152,9 +141,9 @@ function ReviewHeader({
 }
 
 function CheckIcon({ state }: { state: ReviewCheck["state"] }) {
-  if (state === "running") return <WorkingRing />;
-  if (state === "failed") return <ThemedX size={13} strokeWidth={2.5} uniProps={dangerIcon} />;
-  return <ThemedCheck size={13} strokeWidth={2.5} uniProps={successIcon} />;
+  return (
+    <WorkMark working={state === "running"} end={state === "failed" ? "cross" : "tick"} size={14} />
+  );
 }
 
 function CheckLine({ state, label }: { state: ReviewCheck["state"]; label: string }) {

@@ -3920,6 +3920,7 @@ export const es: TranslationResources = {
     status: {
       starting: "Empezando",
       waitingForAnswer: "Esperando tu respuesta",
+      disconnected: "Desconectado",
       stoppedWithError: "Se detuvo con un error",
       reviewing: "En revisión por otro agente",
       working: "En curso",
@@ -4037,6 +4038,16 @@ export const es: TranslationResources = {
     chat: {
       replyPlaceholder: "Responde, o escribe / para comandos y @ para archivos",
       escToStop: "esc para interrumpir",
+      step: {
+        reading: "Leyendo {{name}}",
+        searching: "Buscando {{name}}",
+        editing: "Editando {{name}}",
+        creating: "Escribiendo {{name}}",
+        running: "Ejecutando {{name}}",
+        helper: "Un ayudante trabaja en {{name}}",
+        quiet: "sin novedades desde hace {{time}}",
+        disconnected: "Desconectado. Intentando volver a conectar",
+      },
       shiftTab: "(shift tab)",
       mcpServers: "{{count}} mcp",
       foldedLines: "… {{count}} líneas más",

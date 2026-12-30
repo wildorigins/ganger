@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
 import { CompactHeader } from "@/components/headers/compact-header";
 import { PressHighlight } from "@/components/ui/press-highlight";
-import { useHostRuntimeClient } from "@/runtime/host-runtime";
+import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 import { useSessionStore, type Agent } from "@/stores/session-store";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import {
@@ -16,7 +16,7 @@ import {
   buildHostReviewRoute,
 } from "@/utils/host-routes";
 import { readAttempt } from "@/board/compare-model";
-import { ToneDot, WorkingRing } from "@/board/board-card";
+import { ToneMark } from "@/board/board-card";
 import {
   boardColumnForAgent,
   formatElapsed,
@@ -74,8 +74,12 @@ export function useJobStatus(agent: Agent) {
           tone: "running" as const,
         }
       : column;
-  const elapsed = formatElapsed(state.since, now);
-  const statusText = t(state.status.key, state.status.values);
+  const connected = useHostRuntimeIsConnected(agent.serverId);
+  const lost = state.tone === "running" && !connected;
+  const elapsed = lost ? null : formatElapsed(state.since, now);
+  const statusText = lost
+    ? t("board.status.disconnected")
+    : t(state.status.key, state.status.values);
   return {
     state,
     line: elapsed ? `${statusText} · ${t(elapsed.key, elapsed.values)}` : statusText,
@@ -146,10 +150,6 @@ export function leaveJob(): void {
   else router.navigate(buildBoardRoute());
 }
 
-function StatusMark({ tone }: { tone: ReturnType<typeof useJobStatus>["state"]["tone"] }) {
-  return tone === "running" ? <WorkingRing /> : <ToneDot tone={tone} />;
-}
-
 function CompactJobHeader({ agent, projectName }: JobHeaderProps) {
   const { t } = useTranslation();
   const { state, line } = useJobStatus(agent);
@@ -164,7 +164,7 @@ function CompactJobHeader({ agent, projectName }: JobHeaderProps) {
         title={agent.title?.trim() || t("board.newJob")}
       />
       <View style={styles.compactMeta}>
-        <StatusMark tone={state.tone} />
+        <ToneMark tone={state.tone} serverId={agent.serverId} />
         <Text numberOfLines={1} style={styles.meta}>
           {[line, where, branch].filter(Boolean).join(" · ")}
         </Text>
@@ -271,7 +271,7 @@ export function JobHeader(props: JobHeaderProps) {
             {agent.title?.trim() || t("board.newJob")}
           </Text>
           <View style={styles.status}>
-            <StatusMark tone={state.tone} />
+            <ToneMark tone={state.tone} serverId={agent.serverId} />
             <Text numberOfLines={1} style={styles.statusText}>
               {line}
             </Text>

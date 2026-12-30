@@ -16,8 +16,13 @@ import {
 } from "@/board/board-model";
 import { describeJobActivity, type JobActivity } from "@/board/job-activity";
 import { agentNameFor } from "@/connections/agent-name";
+import { WorkMark } from "@/motion/work-mark";
 import { canMergeJob } from "@/board/merge";
-import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtime";
+import {
+  getHostRuntimeStore,
+  useHostRuntimeClient,
+  useHostRuntimeIsConnected,
+} from "@/runtime/host-runtime";
 import { useSessionStore } from "@/stores/session-store";
 import { ROUND_DATASET } from "@/styles/round";
 import { useWorkspace } from "@/stores/session-store-hooks";
@@ -35,9 +40,18 @@ export function ToneDot({ tone }: { tone: BoardTone }) {
   return <View dataSet={ROUND_DATASET} style={[styles.dot, styles.dotTone(tone)]} />;
 }
 
-/** A quarter arc that marks a job an agent is working on. */
-export function WorkingRing() {
-  return <View dataSet={ROUND_DATASET} style={styles.ring} />;
+/**
+ * Where a job stands: the wheel while its agent works, then the dot for what it came to. An agent
+ * whose host is gone is not known to be working, so its wheel goes.
+ */
+export function ToneMark({ tone, serverId }: { tone: BoardTone; serverId: string }) {
+  const connected = useHostRuntimeIsConnected(serverId);
+  const shown = tone === "running" && !connected ? "idle" : tone;
+  return (
+    <WorkMark working={shown === "running"} rest={shown} size={14}>
+      <ToneDot tone={shown} />
+    </WorkMark>
+  );
 }
 
 function useJobQuestion(serverId: string, agentId: string | null): string | null {
@@ -178,7 +192,9 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
   const elapsed = job.kind === "agent" ? formatElapsed(job.since, now) : null;
   const { t } = useTranslation();
   const activity = useJobActivity(job);
-  const statusText = activity ? t(activity.text) : t(job.status.key, job.status.values);
+  const connected = useHostRuntimeIsConnected(job.serverId);
+  let statusText = activity ? t(activity.text) : t(job.status.key, job.status.values);
+  if (job.tone === "running" && !connected) statusText = t("board.status.disconnected");
   const title = job.title || t("board.newJob");
   const tone = activity?.tone ?? job.tone;
   const open = useCallback(() => openBoardJob(job), [job]);
@@ -205,7 +221,7 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
         <Text style={styles.cardQuestion}>{question}</Text>
       ) : null}
       <View style={styles.statusRow}>
-        {tone === "running" ? <WorkingRing /> : <ToneDot tone={tone} />}
+        <ToneMark tone={tone} serverId={job.serverId} />
         <Text
           numberOfLines={1}
           style={[styles.statusText, job.column === "needs-you" && styles.statusTextDanger]}
@@ -249,16 +265,6 @@ const styles = StyleSheet.create((theme) => ({
       success: theme.colors.statusDotSuccess,
     }[tone],
   }),
-  ring: {
-    width: 13,
-    height: 13,
-    borderRadius: theme.borderRadius.full,
-    borderWidth: 2.5,
-    borderColor: theme.colors.surface3,
-    borderTopColor: theme.colors.statusDotRunning,
-    transform: [{ rotate: "45deg" }],
-    flexShrink: 0,
-  },
   card: {
     gap: 10,
     paddingTop: theme.spacing[3.5],

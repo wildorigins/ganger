@@ -4,8 +4,9 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { StyleSheet } from "react-native-unistyles";
 import { useLook } from "@/appearance/look-context";
-import { WorkingRing } from "@/board/board-card";
 import { JobIcon, type JobIconName } from "@/board/job-icons";
+import { WorkMark } from "@/motion/work-mark";
+import { WorkingTerminalSpinner } from "@/motion/wheel";
 import { foldOutput, type ToolLine, type ToolLineResult } from "@/board/tool-lines";
 import { ToolCallDetailsContent } from "@/components/tool-call-details";
 import { PressHighlight } from "@/components/ui/press-highlight";
@@ -45,14 +46,18 @@ function hasDiff(tool: ToolLine): boolean {
   return tool.detail.type === "edit" || tool.detail.type === "write";
 }
 
-type DotTone = "agent" | "subagent" | "done" | "failed" | "running";
+type DotTone = "agent" | "subagent" | ToolLine["state"];
 
 /** Starts a line in the Terminal look: pink for the agent, green for a tool that worked. */
 export function TerminalLine({ tone, children }: { tone: DotTone; children: ReactNode }) {
   return (
     <View style={styles.line}>
       <View style={styles.dotSlot}>
-        <View dataSet={ROUND_DATASET} style={[styles.dot, styles.dotTone(tone)]} />
+        {tone === "running" ? (
+          <WorkingTerminalSpinner />
+        ) : (
+          <View dataSet={ROUND_DATASET} style={[styles.dot, styles.dotTone(tone)]} />
+        )}
       </View>
       <View style={styles.lineBody}>{children}</View>
     </View>
@@ -60,7 +65,7 @@ export function TerminalLine({ tone, children }: { tone: DotTone; children: Reac
 }
 
 function toolTone(tool: ToolLine): DotTone {
-  return tool.isSubagent && tool.state !== "failed" ? "subagent" : tool.state;
+  return tool.isSubagent && tool.state === "done" ? "subagent" : tool.state;
 }
 
 /** What hangs under a tool in the Terminal look, after the bracket. */
@@ -155,10 +160,15 @@ function ChatToolBody({ tool }: { tool: ToolLine }) {
   );
 }
 
+const TOOL_ENDS = { running: null, done: "tick", failed: "cross", stopped: null } as const;
+
 function ToolMark({ tool }: { tool: ToolLine }) {
-  if (tool.state === "running") return <WorkingRing />;
   const icon = ICONS[tool.detail.type] ?? "tool";
-  return <JobIcon name={icon} size={14} tone={tool.state === "failed" ? "danger" : "secondary"} />;
+  return (
+    <WorkMark working={tool.state === "running"} end={TOOL_ENDS[tool.state]} size={14}>
+      <JobIcon name={icon} size={14} tone="secondary" />
+    </WorkMark>
+  );
 }
 
 const ChatToolRow = memo(function ChatToolRow({ tool }: { tool: ToolLine }) {
@@ -232,16 +242,36 @@ function todoState(item: TodoEntry): TodoState {
   return item.status ?? "pending";
 }
 
-const TODO_GLYPHS: Record<TodoState, string> = {
+const TODO_GLYPHS = {
   completed: "☑",
-  in_progress: "◐",
   pending: "☐",
-};
+} as const;
+
+function TodoGlyph({ state }: { state: TodoState }) {
+  if (state === "in_progress") {
+    return (
+      <View style={styles.todoSpinner}>
+        <WorkingTerminalSpinner />
+      </View>
+    );
+  }
+  return (
+    <Text selectable={false} style={[styles.terminalText, styles.todoGlyph(state)]}>
+      {TODO_GLYPHS[state]}
+    </Text>
+  );
+}
 
 function TodoMark({ state }: { state: TodoState }) {
-  if (state === "completed") return <JobIcon name="check" size={14} tone="success" />;
-  if (state === "in_progress") return <WorkingRing />;
-  return <View style={styles.todoBox} />;
+  return (
+    <WorkMark
+      working={state === "in_progress"}
+      end={state === "completed" ? "tick" : null}
+      size={14}
+    >
+      <View style={styles.todoBox} />
+    </WorkMark>
+  );
 }
 
 /** The agent's steps: glyphs in the Terminal look, a card in the Chat look. */
@@ -264,9 +294,7 @@ export function TodoRows({ items }: { items: readonly TodoEntry[] }) {
             accessibilityLabel={`${item.text}, ${t(`job.chat.todo.${state}`)}`}
           >
             {terminal ? (
-              <Text selectable={false} style={[styles.terminalText, styles.todoGlyph(state)]}>
-                {TODO_GLYPHS[state]}
-              </Text>
+              <TodoGlyph state={state} />
             ) : (
               <View style={styles.todoMark}>
                 <TodoMark state={state} />
@@ -345,6 +373,7 @@ const styles = StyleSheet.create((theme) => ({
       done: theme.colors.statusDotSuccess,
       failed: theme.colors.statusDotDanger,
       running: theme.colors.accent,
+      stopped: theme.colors.foregroundMuted,
     };
     return { backgroundColor: colors[tone] };
   },
@@ -474,13 +503,12 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     gap: 8,
   },
-  todoGlyph: (state: TodoState) => {
-    const colors: Record<TodoState, string> = {
-      completed: theme.colors.statusSuccess,
-      in_progress: theme.colors.accent,
-      pending: theme.colors.foregroundMuted,
-    };
-    return { color: colors[state] };
+  todoGlyph: (state: "completed" | "pending") => ({
+    color: state === "completed" ? theme.colors.statusSuccess : theme.colors.foregroundMuted,
+  }),
+  todoSpinner: {
+    height: 21 * theme.textScale,
+    justifyContent: "center",
   },
   todoMark: {
     width: 14,

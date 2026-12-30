@@ -3890,6 +3890,7 @@ export const ja: TranslationResources = {
     status: {
       starting: "開始中",
       waitingForAnswer: "あなたの回答待ち",
+      disconnected: "切断されました",
       stoppedWithError: "エラーで停止",
       reviewing: "レビュー中",
       working: "作業中",
@@ -4006,6 +4007,16 @@ export const ja: TranslationResources = {
     chat: {
       replyPlaceholder: "返信、または / でコマンド、@ でファイル",
       escToStop: "esc で中断",
+      step: {
+        reading: "{{name}} を読んでいます",
+        searching: "{{name}} を検索しています",
+        editing: "{{name}} を編集しています",
+        creating: "{{name}} を書いています",
+        running: "{{name}} を実行しています",
+        helper: "ヘルパーが {{name}} を進めています",
+        quiet: "{{time}} 新しい動きなし",
+        disconnected: "切断されました。再接続しています",
+      },
       shiftTab: "(shift tab)",
       mcpServers: "{{count}} mcp",
       foldedLines: "… あと {{count}} 行",

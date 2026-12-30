@@ -32,10 +32,12 @@ import { PressHighlight } from "@/components/ui/press-highlight";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import { useSessionStore, type Agent } from "@/stores/session-store";
 import type { StreamItem } from "@/types/stream";
-import { WorkingRing } from "@/board/board-card";
 import { JobIcon, type JobIconName } from "@/board/job-icons";
 import { TerminalActivity, TerminalLine, TodoRows, ToolRow } from "@/board/look-rows";
 import { useKeptScroll } from "@/board/kept-scroll";
+import { WorkingWheel } from "@/motion/wheel";
+import type { EndMark } from "@/motion/wheel-shape";
+import { WorkMark } from "@/motion/work-mark";
 import { rowDataSet } from "@/board/visible-rows";
 import { JobPermissionCard } from "@/board/job-permission-card";
 import { buildJobChatRows, type JobChatRow, type ToolGroup } from "@/board/job-timeline";
@@ -66,6 +68,12 @@ const GROUP_ICONS: Record<ToolGroup["kind"], JobIconName> = {
   web: "globe",
   other: "tool",
 };
+
+/** What a finished group's mark says. One that was cut off came to nothing either way. */
+function groupEnd(group: ToolGroup): EndMark | null {
+  if (group.running || group.stopped) return null;
+  return group.failedRun ? "cross" : "tick";
+}
 
 function describeGroup(group: ToolGroup, t: TFunction): string {
   const count = group.entries.length;
@@ -112,15 +120,9 @@ const ToolGroupRow = memo(function ToolGroupRow({ group }: { group: ToolGroup })
         onHoverOut={hoverOut}
         style={[styles.toolRow, hovered && styles.toolRowHovered]}
       >
-        {group.running ? (
-          <WorkingRing />
-        ) : (
-          <JobIcon
-            name={GROUP_ICONS[group.kind]}
-            size={14}
-            tone={group.kind === "tests" && !group.failedRun ? "success" : "secondary"}
-          />
-        )}
+        <WorkMark working={group.running} end={groupEnd(group)} size={16}>
+          <JobIcon name={GROUP_ICONS[group.kind]} size={14} tone="secondary" />
+        </WorkMark>
         <Text numberOfLines={1} style={styles.toolLabel}>
           {describeGroup(group, t)}
         </Text>
@@ -340,7 +342,7 @@ function ActivityRow({ agent, activity }: { agent: Agent; activity: string }) {
   }
   return (
     <View style={styles.activity}>
-      <WorkingRing />
+      <WorkingWheel />
       <Text numberOfLines={1} style={styles.activityText}>
         {activity}
       </Text>

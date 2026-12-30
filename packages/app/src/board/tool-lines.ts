@@ -15,7 +15,8 @@ export interface ToolLine {
   argument: string;
   output: string;
   result: ToolLineResult | null;
-  state: "running" | "done" | "failed";
+  /** `stopped` is a call the agent was cut off from finishing. */
+  state: "running" | "done" | "failed" | "stopped";
   /** A helper agent the session started, which has a colour of its own. */
   isSubagent: boolean;
   durationMs: number | null;

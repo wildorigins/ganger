@@ -3870,6 +3870,7 @@ export const ko: TranslationResources = {
     status: {
       starting: "시작 중",
       waitingForAnswer: "답을 기다리는 중",
+      disconnected: "연결 끊김",
       stoppedWithError: "오류로 멈춤",
       reviewing: "리뷰 중",
       working: "진행 중",
@@ -3985,6 +3986,16 @@ export const ko: TranslationResources = {
     chat: {
       replyPlaceholder: "답장하거나 / 로 명령, @ 로 파일을 입력하세요",
       escToStop: "esc 로 중단",
+      step: {
+        reading: "{{name}} 읽는 중",
+        searching: "{{name}} 검색 중",
+        editing: "{{name}} 편집 중",
+        creating: "{{name}} 작성 중",
+        running: "{{name}} 실행 중",
+        helper: "도우미가 {{name}} 작업 중",
+        quiet: "{{time}} 동안 새 소식 없음",
+        disconnected: "연결이 끊겼습니다. 다시 연결하는 중",
+      },
       shiftTab: "(shift tab)",
       mcpServers: "{{count}} mcp",
       foldedLines: "… {{count}}줄 더",
