@@ -5,7 +5,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useState,
   type ReactElement,
@@ -22,10 +21,11 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { Keyframe, runOnJS } from "react-native-reanimated";
+import { Easing, Keyframe, runOnJS } from "react-native-reanimated";
 import { StyleSheet } from "react-native-unistyles";
 import { FloatingScrollView, FloatingSurface } from "@/components/ui/floating";
 import { isWeb } from "@/constants/platform";
+import { MENU_CLOSE, MENU_OPEN, SMALL_TRAVEL } from "@/motion/springs";
 import type { KeyboardFocusScope } from "@/keyboard/actions";
 import { getOverlayRoot, OverlayLayerProvider, useOverlayLayer } from "@/lib/overlay-root";
 import {
@@ -43,49 +43,16 @@ import {
 } from "../anchor";
 
 const SCROLL_CONTENT_STYLE = { flexGrow: 1 } as const;
-const CONTENT_ENTERING_DURATION_MS = 150;
 
 const contentEntering = new Keyframe({
-  0: { opacity: 0, transform: [{ scale: 0.97 }] },
-  100: { opacity: 1, transform: [{ scale: 1 }] },
-}).duration(CONTENT_ENTERING_DURATION_MS);
-
-/** `contentEntering` for the browser's own animation engine. Both default to linear easing. */
-const WEB_CONTENT_ENTERING_KEYFRAMES: PropertyIndexedKeyframes = {
-  opacity: [0, 1],
-  transform: ["scale(0.97)", "scale(1)"],
-};
-
-/** Web plays the same keyframes itself; see `useWebContentEntering`. */
-const nativeContentEntering = isWeb ? undefined : contentEntering;
+  0: { opacity: 0, transform: [{ translateY: -SMALL_TRAVEL }] },
+  100: { opacity: 1, transform: [{ translateY: 0 }], easing: Easing.bezier(0, 0, 0, 1) },
+}).duration(MENU_OPEN.duration);
 
 const contentExiting = new Keyframe({
-  0: { opacity: 1, transform: [{ scale: 1 }] },
-  100: { opacity: 0, transform: [{ scale: 0.97 }] },
-}).duration(100);
-
-/**
- * On web the surface enters through the Web Animations API rather than Reanimated. Reanimated's
- * web path snapshots an element's rect when a custom keyframe ends and, when it cleans the keyframe
- * up 750ms after the start, writes that rect back as inline top/left/width/height. A surface that
- * moved or resized in between — content that grew once its data arrived — snapped back to the old
- * rect and stayed there, clipped or hanging past its anchor. A Web Animation leaves no inline style.
- */
-function useWebContentEntering({
-  placed,
-  surfaceNativeID,
-}: {
-  placed: boolean;
-  surfaceNativeID: string;
-}): void {
-  useLayoutEffect(() => {
-    if (!isWeb || !placed || typeof document === "undefined") return undefined;
-    const animation = document
-      .getElementById(surfaceNativeID)
-      ?.animate(WEB_CONTENT_ENTERING_KEYFRAMES, CONTENT_ENTERING_DURATION_MS);
-    return () => animation?.cancel();
-  }, [placed, surfaceNativeID]);
-}
+  0: { opacity: 1 },
+  100: { opacity: 0, easing: Easing.bezier(1, 0, 1, 1) },
+}).duration(MENU_CLOSE.duration);
 
 /**
  * Resolves where an anchored surface sits: measures the anchor, measures the content, and runs
@@ -268,10 +235,8 @@ export function AnchoredSurface({
   // The surface is placed once both measurements land. Until then it sits off-screen so it can
   // be measured, and it must not animate: an entering animation that ran there would be over
   // before anyone saw the menu. Remounting on placement starts the native animation from the
-  // final position; web starts its own animation on placement.
+  // final position; the web moves it with `motion` once it is placed.
   const placed = position !== null;
-
-  useWebContentEntering({ placed, surfaceNativeID });
 
   useEffect(() => {
     if (!isWeb || !open || !placed || typeof document === "undefined") return undefined;
@@ -356,7 +321,9 @@ export function AnchoredSurface({
           dataSet={surfaceDataSet}
           style={styles.content}
           frameStyle={frameStyle}
-          entering={placed ? nativeContentEntering : undefined}
+          motion="menu"
+          placed={placed}
+          entering={placed ? contentEntering : undefined}
           exiting={
             !placed || isWeb || !onExited
               ? undefined

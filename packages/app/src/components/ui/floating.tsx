@@ -1,4 +1,12 @@
-import { forwardRef, useMemo, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useMemo,
+  useRef,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -8,17 +16,33 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated from "react-native-reanimated";
+import { isWeb } from "@/constants/platform";
+import { useSurfaceMotion, type SurfaceKind } from "@/motion/surface";
 import { inlineUnistylesStyle } from "@/styles/unistyles-inline-style";
 
 export interface FloatingSurfaceProps extends Omit<ComponentProps<typeof Animated.View>, "style"> {
   frameStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
+  /** How it comes and goes on the web. `entering` and `exiting` are for the phone apps. */
+  motion: SurfaceKind;
+  /** False while it is only being measured. */
+  placed?: boolean;
 }
 
 export const FloatingSurface = forwardRef<View, FloatingSurfaceProps>(function FloatingSurface(
-  { frameStyle, style, ...props },
+  { frameStyle, style, motion, placed = true, entering, exiting, ...props },
   ref,
 ): ReactElement {
+  const element = useRef<View | null>(null);
+  const setElement = useCallback(
+    (node: View | null) => {
+      element.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
+  useSurfaceMotion(element, motion, placed);
   const inlineFrameStyle = useMemo(() => {
     const flattened = StyleSheet.flatten(frameStyle);
     return flattened ? inlineUnistylesStyle(stripUnistylesMetadata(flattened)) : undefined;
@@ -27,7 +51,15 @@ export const FloatingSurface = forwardRef<View, FloatingSurfaceProps>(function F
     () => appendStyle(style, inlineFrameStyle),
     [inlineFrameStyle, style],
   );
-  return <Animated.View {...props} ref={ref} style={surfaceStyle} />;
+  return (
+    <Animated.View
+      {...props}
+      entering={isWeb ? undefined : entering}
+      exiting={isWeb ? undefined : exiting}
+      ref={setElement}
+      style={surfaceStyle}
+    />
+  );
 });
 
 export interface FloatingScrollViewProps {

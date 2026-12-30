@@ -2,6 +2,7 @@ import { router, useGlobalSearchParams, usePathname, type Href } from "expo-rout
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { MotionView } from "@/components/ui/motion-view";
 import { StyleSheet } from "react-native-unistyles";
 import { useOverlayRegistration, type KeyboardInputEvent } from "@/keyboard";
 import { useGlobalOverlayLayer } from "@/lib/overlay-root";
@@ -491,7 +492,7 @@ function CommandPalette({ onPlan }: { onPlan: (goal: string) => void }) {
           style={styles.backdrop}
           onPress={close}
         />
-        <View ref={setScope} style={styles.panel} testID="command-palette">
+        <MotionView motion="dialog" ref={setScope} style={styles.panel} testID="command-palette">
           <View style={styles.searchRow}>
             <ToneIcon name="search" size={18} />
             <ShellTextInput
@@ -530,7 +531,7 @@ function CommandPalette({ onPlan }: { onPlan: (goal: string) => void }) {
             ) : null}
           </ScrollView>
           <PaletteFooter />
-        </View>
+        </MotionView>
       </View>
     </Modal>
   );

@@ -14,12 +14,15 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useId,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { Text, View, type LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useSlidingHighlight } from "@/motion/slide";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import type { AgentPermissionRequest } from "@ganger/protocol/agent-types";
 import {
@@ -303,12 +306,14 @@ function JobChatPane({
 }
 
 function JobTabButton({
+  slideGroup,
   tab,
   active,
   onSelect,
   showIcon,
   count,
 }: {
+  slideGroup: string;
   tab: JobTabEntry;
   showIcon: boolean;
   count: number | null;
@@ -318,6 +323,8 @@ function JobTabButton({
   const { t } = useTranslation();
   const Icon = TAB_ICONS.get(tab.id);
   const select = useCallback(() => onSelect(tab.id), [onSelect, tab.id]);
+  const underline = useRef<View>(null);
+  useSlidingHighlight(underline, { group: slideGroup, active, axis: "x" });
   return (
     <PressHighlight
       accessibilityRole="tab"
@@ -337,7 +344,7 @@ function JobTabButton({
         {t(tab.label)}
       </Text>
       {count !== null ? <Text style={styles.tabCount}>{count}</Text> : null}
-      {active ? <View style={styles.tabUnderline} /> : null}
+      <View ref={underline} style={[styles.tabUnderline, active && styles.tabUnderlineActive]} />
     </PressHighlight>
   );
 }
@@ -452,6 +459,7 @@ function JobTools({
     [onSelectTab, serverId, workspaceId],
   );
   const hasOwnChat = Boolean(children);
+  const slideGroup = useId();
   const connected = useHostRuntimeIsConnected(serverId);
   const target = useMemo<WorkspaceTabTarget | null>(() => {
     if (tab === "chat") return hasOwnChat ? null : { kind: "agent", agentId };
@@ -467,6 +475,7 @@ function JobTools({
         {tabs.map((entry) => (
           <JobTabButton
             key={entry.id}
+            slideGroup={slideGroup}
             tab={entry}
             active={entry.id === tab}
             onSelect={onSelectTab}
@@ -989,6 +998,8 @@ const styles = StyleSheet.create((theme) => ({
     bottom: 0,
     height: 2,
     borderRadius: 1,
+  },
+  tabUnderlineActive: {
     backgroundColor: theme.colors.accent,
   },
   tabLabel: {

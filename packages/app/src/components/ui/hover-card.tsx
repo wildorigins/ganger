@@ -401,6 +401,8 @@ function HoverCardSurface({
     >
       <FloatingSurface
         ref={contentRef}
+        motion="menu"
+        placed={position !== null}
         entering={FadeIn.duration(80)}
         exiting={FadeOut.duration(80)}
         collapsable={false}

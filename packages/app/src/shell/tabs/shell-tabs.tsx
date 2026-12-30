@@ -9,6 +9,7 @@ import type {
   KeyboardActionDefinition,
   KeyboardActionId,
 } from "@/keyboard/keyboard-action-dispatcher";
+import { usePageArrival } from "@/motion/page";
 import { isSettingsPath } from "@/shell/settings-return";
 import {
   agentTab,
@@ -26,6 +27,15 @@ import { toggleSplit, useNewChat } from "@/shell/tabs/use-tab-actions";
 import { parseHostWorkspaceRouteFromPathname } from "@/utils/host-routes";
 
 const HOST_INDEX = /^\/h\/[^/]+\/?$/;
+/** The rail from the top. A chat, job or review counts as Chats, just under the Board. */
+const RAIL_PATHS = ["/board", "/chats", "/jobs", "/templates", "/schedules", "/settings"];
+const CHATS_PLACE = 1;
+
+function railOrder(pathname: string): number {
+  const place = RAIL_PATHS.findIndex((path) => pathname.startsWith(path));
+  return place < 0 ? CHATS_PLACE : place;
+}
+
 const NO_TABS_SHOWN: readonly string[] = [];
 
 /** Keeps the tabs in step with the address, whichever part of the app changed it. */
@@ -145,6 +155,16 @@ export function ShellTabs({ enabled, children }: { enabled: boolean; children: R
   const hasOwnTabs = parseHostWorkspaceRouteFromPathname(pathname) !== null;
   const onTab = enabled && parseTabRoute(pathname) !== null;
   const onReview = enabled && parseReviewRoute(pathname) !== null;
+  const activeTab = tabs.findIndex((tab) => tab.id === activeId);
+  // Two tabs side by side are one page, whichever of them is in use.
+  const tabPlace = split && !onReview ? `${split.left}+${split.right}` : activeId;
+  const page = useRef<View>(null);
+  usePageArrival(page, {
+    id: onTab ? `tab:${tabPlace}` : pathname,
+    kind: onTab ? "tab" : "page",
+    order: activeTab,
+    railPlace: railOrder(pathname),
+  });
   const showStrip = enabled && tabs.length > 0 && !hasOwnTabs && !isSettingsPath(pathname);
   useTabsFollowAddress(pathname, enabled);
   useCloseArchived(tabs);
@@ -163,7 +183,7 @@ export function ShellTabs({ enabled, children }: { enabled: boolean; children: R
           </View>
         </AppearanceStyleBoundary>
       ) : null}
-      <View style={styles.page}>
+      <View ref={page} style={styles.page}>
         {children}
         {enabled ? (
           <AppearanceStyleBoundary>

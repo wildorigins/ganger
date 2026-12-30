@@ -1,10 +1,12 @@
 import { useLook } from "@/appearance/look-context";
 import { router, useGlobalSearchParams, usePathname, type Href } from "expo-router";
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
 import { PressHighlight } from "@/components/ui/press-highlight";
+import { Roll } from "@/motion/roll";
+import { useSlidingHighlight } from "@/motion/slide";
 import { useBoard } from "@/board/use-board";
 import { useWaitingJobRunner } from "@/board/start-job";
 import { useOpenAddProject } from "@/hooks/use-open-add-project";
@@ -99,8 +101,11 @@ function ShellNavRow({
     if (href) navigateFromSidebar(href, beforeNavigate);
     else onPress?.();
   }, [beforeNavigate, href, onPress]);
+  const row = useRef<View>(null);
+  useSlidingHighlight(row, { group: "rail", active, axis: "y" });
   return (
     <PressHighlight
+      ref={row}
       accessibilityRole="link"
       accessibilityState={active ? SELECTED : undefined}
       onPress={handlePress}
@@ -134,7 +139,11 @@ function ShellNavRow({
       >
         {label}
       </Text>
-      {count !== null && count !== undefined ? <Text style={styles.rowCount}>{count}</Text> : null}
+      {count !== null && count !== undefined ? (
+        <Text style={styles.rowCount}>
+          <Roll text={String(count)} />
+        </Text>
+      ) : null}
     </PressHighlight>
   );
 }

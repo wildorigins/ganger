@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useRef, type ReactNode } from "react";
 import { Pressable, Text, View, type PressableStateCallbackType } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
@@ -8,6 +8,7 @@ import {
   type ControlSize,
 } from "@/components/ui/control-geometry";
 import { useContainedControlSize } from "@/components/ui/control-size";
+import { useSlidingHighlight } from "@/motion/slide";
 import type { Theme } from "@/styles/theme";
 
 type SegmentedControlIconRenderer = (props: { color: string; size: number }) => ReactNode;
@@ -61,6 +62,7 @@ export function SegmentedControl<T extends string>({
   testID,
 }: SegmentedControlProps<T>) {
   const containedSize = useContainedControlSize();
+  const slideGroup = useId();
   const size = sizeProp ?? containedSize ?? "md";
   const sizeStyles = {
     sm: { container: styles.containerSm, segment: styles.segmentSm, label: styles.labelSm },
@@ -84,6 +86,7 @@ export function SegmentedControl<T extends string>({
         return (
           <SegmentItem
             key={option.value}
+            slideGroup={slideGroup}
             option={option}
             isSelected={isSelected}
             iconSize={iconSize}
@@ -101,6 +104,7 @@ export function SegmentedControl<T extends string>({
 }
 
 function SegmentItem<T extends string>({
+  slideGroup,
   option,
   isSelected,
   iconSize,
@@ -111,6 +115,7 @@ function SegmentItem<T extends string>({
   currentValue,
   onValueChange,
 }: {
+  slideGroup: string;
   option: SegmentedControlOption<T>;
   isSelected: boolean;
   iconSize: number;
@@ -121,6 +126,8 @@ function SegmentItem<T extends string>({
   currentValue: T;
   onValueChange: (value: T) => void;
 }) {
+  const segment = useRef<View>(null);
+  useSlidingHighlight(segment, { group: slideGroup, active: isSelected, axis: "x" });
   const labelStyle = useMemo(
     () => [styles.label, labelSizeStyle, isSelected && styles.labelSelected],
     [labelSizeStyle, isSelected],
@@ -148,6 +155,7 @@ function SegmentItem<T extends string>({
   );
   return (
     <Pressable
+      ref={segment}
       accessibilityRole="button"
       accessibilityState={accessibilityState}
       aria-selected={isSelected}

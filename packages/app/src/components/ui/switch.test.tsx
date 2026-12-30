@@ -25,15 +25,11 @@ vi.mock("react-native-reanimated", () => ({
   default: {
     View: "div",
   },
-  Easing: {
-    ease: "ease",
-    inOut: (value: unknown) => value,
-  },
   interpolateColor: (value: number, _input: number[], output: string[]) =>
     value >= 1 ? output[1] : output[0],
   useAnimatedStyle: (factory: () => unknown) => factory(),
   useDerivedValue: (factory: () => unknown) => ({ value: factory() }),
-  withTiming: (value: unknown) => value,
+  withSpring: (value: unknown) => value,
 }));
 
 vi.mock("react-native", () => ({

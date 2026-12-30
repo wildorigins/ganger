@@ -1,6 +1,8 @@
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { UnistylesRuntime } from "react-native-unistyles";
 import type { Look } from "@/hooks/use-settings";
+import { move } from "@/motion/move";
+import { LOOK_CHANGE } from "@/motion/springs";
 import type { RegisteredThemeName } from "./look";
 
 const STYLE_ID = "ganger-look";
@@ -16,6 +18,10 @@ const RULES = `
 `;
 
 export function applyRootLook(look: Look): void {
+  const { look: before } = document.documentElement.dataset;
+  if (before && before !== look) {
+    move(document.getElementById("root"), { opacity: [0.25, 1] }, LOOK_CHANGE);
+  }
   document.documentElement.dataset.look = look;
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");

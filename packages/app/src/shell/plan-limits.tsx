@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Modal, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
+import { MotionView } from "@/components/ui/motion-view";
 import { StyleSheet } from "react-native-unistyles";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { useLocalModelRuntimes } from "@/connections/use-local-model-runtimes";
@@ -84,12 +85,13 @@ export function PlanLimitsTrigger() {
             style={styles.backdrop}
             onPress={close}
           />
-          <View
+          <MotionView
+            motion="menu"
             style={[styles.popover, { top: anchor.top, right: anchor.right }]}
             testID="plan-limits"
           >
             <PlanLimitsBody serverId={serverId} reports={reports} onClose={close} />
-          </View>
+          </MotionView>
         </Modal>
       ) : null}
     </>

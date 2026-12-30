@@ -545,6 +545,8 @@ export function TooltipContent({
           <View pointerEvents="box-none" style={frame.holder}>
             <FloatingSurface
               pointerEvents="none"
+              motion="tip"
+              placed={position !== null}
               entering={FadeIn.duration(80)}
               exiting={FadeOut.duration(80)}
               collapsable={false}
@@ -575,6 +577,8 @@ export function TooltipContent({
         <View pointerEvents="box-none" style={frame.holder}>
           <FloatingSurface
             pointerEvents="none"
+            motion="tip"
+            placed={position !== null}
             entering={FadeIn.duration(80)}
             exiting={FadeOut.duration(80)}
             collapsable={false}

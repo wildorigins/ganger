@@ -29,6 +29,7 @@ import {
 } from "react";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
+import { SwapIn, SwapScope } from "@/motion/swap";
 import type { Theme } from "@/styles/theme";
 import {
   controlSizingForLayout,
@@ -891,12 +892,14 @@ function SendButtonTooltip({
         style={sendButtonCombinedStyle}
       >
         <View style={submitLabel ? styles.sendButtonDiscLabeled : styles.sendButtonDisc}>
-          <SendButtonContent
-            isSubmitLoading={isSubmitLoading}
-            submitIcon={submitIcon}
-            submitLabel={submitLabel}
-            glyph={glyph}
-          />
+          <SwapIn>
+            <SendButtonContent
+              isSubmitLoading={isSubmitLoading}
+              submitIcon={submitIcon}
+              submitLabel={submitLabel}
+              glyph={glyph}
+            />
+          </SwapIn>
         </View>
       </TooltipTrigger>
       <TooltipContent side="top" align="center" offset={8}>
@@ -962,10 +965,11 @@ function PrimaryAction({
   activeActionContent: React.ReactNode;
   voiceModeContent: React.ReactNode;
 } & React.ComponentProps<typeof SendButtonTooltip>) {
-  if (kind === "active") return activeActionContent;
-  if (kind === "voiceMode") return voiceModeContent;
-  if (kind === "send") return <SendButtonTooltip {...sendButtonProps} />;
-  return null;
+  let action: React.ReactNode = null;
+  if (kind === "active") action = activeActionContent;
+  else if (kind === "voiceMode") action = voiceModeContent;
+  else if (kind === "send") action = <SendButtonTooltip {...sendButtonProps} />;
+  return <SwapScope id={kind}>{action}</SwapScope>;
 }
 interface ToggleRealtimeVoiceContext {
   voice:

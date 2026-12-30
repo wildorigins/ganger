@@ -8,6 +8,7 @@ import { Platform, StyleSheet as NativeStyleSheet, Text, ToastAndroid, View } fr
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
+import { MotionView } from "@/components/ui/motion-view";
 import type { Theme } from "@/styles/theme";
 import { useTranslation } from "react-i18next";
 import { useIsCompactFormFactor } from "@/constants/layout";
@@ -57,8 +58,8 @@ type ToastViewportPlacement = "app-shell" | "panel" | "sidebar";
 const DEFAULT_DURATION_MS = 2200;
 const noopDismiss: DismissToast = () => {};
 const TOAST_MAX_WIDTH = 480;
-const toastEntering = FadeIn.duration(140);
-const toastExiting = FadeOut.duration(140);
+const toastEntering = isWeb ? undefined : FadeIn.duration(140);
+const toastExiting = isWeb ? undefined : FadeOut.duration(140);
 const ThemedCheckCircle = withUnistyles(CheckCircle2);
 const ThemedInfo = withUnistyles(Info);
 const ThemedWarning = withUnistyles(AlertTriangle);
@@ -233,7 +234,13 @@ export function ToastViewport({
             testID={toast.testID ?? "app-toast"}
             accessibilityRole="alert"
           >
-            <ToastCard toast={toast} onPointerEnter={pauseDismiss} onPointerLeave={resumeDismiss} />
+            <MotionView motion="toast">
+              <ToastCard
+                toast={toast}
+                onPointerEnter={pauseDismiss}
+                onPointerLeave={resumeDismiss}
+              />
+            </MotionView>
           </Animated.View>
         ) : null}
       </View>

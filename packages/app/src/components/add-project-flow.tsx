@@ -30,6 +30,7 @@ import {
   EditingTextInput as TextInput,
   type EditingTextInputHandle,
 } from "@/components/ui/text-input";
+import { MotionView } from "@/components/ui/motion-view";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { GitHubIcon } from "@/components/icons/github-icon";
 import {
@@ -855,10 +856,16 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
       : null;
 
   const modal = (
-    <Modal visible transparent animationType="fade" onRequestClose={isWeb ? undefined : handleBack}>
+    <Modal
+      visible
+      transparent
+      animationType={isWeb ? "none" : "fade"}
+      onRequestClose={isWeb ? undefined : handleBack}
+    >
       <View style={styles.overlay} testID="add-project-flow">
         <Pressable style={styles.backdrop} onPress={onClose} testID="add-project-flow-backdrop" />
-        <View
+        <MotionView
+          motion="dialog"
           ref={setOverlayScope}
           style={styles.panel}
           testID={`add-project-flow-page-${page.kind}`}
@@ -959,7 +966,7 @@ export function AddProjectFlow({ request, onClose }: AddProjectFlowProps) {
             <FlowHint keys={SELECT_HINT_KEYS} action="Select" />
             <FlowHint keys={ESCAPE_HINT_KEYS} action={state.pages.length > 1 ? "Back" : "Close"} />
           </View>
-        </View>
+        </MotionView>
       </View>
     </Modal>
   );

@@ -67,12 +67,12 @@ vi.mock("react-native-reanimated", () => ({
       return this;
     }
   },
-  Easing: { ease: "ease", inOut: (value: unknown) => value },
+  Easing: { bezier: () => (value: unknown) => value },
   interpolateColor: (value: number, _input: number[], output: string[]) =>
     value >= 1 ? output[1] : output[0],
   useAnimatedStyle: (factory: () => unknown) => factory(),
   useDerivedValue: (factory: () => unknown) => ({ value: factory() }),
-  withTiming: (value: unknown) => value,
+  withSpring: (value: unknown) => value,
 }));
 
 vi.mock("@gorhom/bottom-sheet", async () => {

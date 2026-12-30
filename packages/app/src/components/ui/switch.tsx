@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   Pressable,
   type GestureResponderEvent,
@@ -6,16 +6,17 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated, {
-  Easing,
   interpolateColor,
   useAnimatedStyle,
   useDerivedValue,
-  withTiming,
+  withSpring,
 } from "react-native-reanimated";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { switchGeometryForLayout, type SwitchGeometry } from "@/components/ui/control-geometry";
 import { useContainedControlSize } from "@/components/ui/control-size";
 import { useIsCompactFormFactor } from "@/constants/layout";
+import { useMotionReduced } from "@/motion/reduced-motion";
+import { springConfig, SPRINGS } from "@/motion/springs";
 import type { Theme } from "@/styles/theme";
 
 interface SwitchProps {
@@ -27,10 +28,16 @@ interface SwitchProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const TIMING = { duration: 180, easing: Easing.inOut(Easing.ease) };
+const SLIDE = springConfig(SPRINGS.switchSlide);
+const KNOB = springConfig(SPRINGS.switchKnob);
+const STRETCH = springConfig(SPRINGS.switchStretch);
+/** A held knob reaches this much further towards the other side. */
+const HELD_STRETCH = 5;
 
 interface SwitchTrackProps {
   value: boolean;
+  hovered: boolean;
+  held: boolean;
   geometry: SwitchGeometry;
   trackOnColor: string;
   borderOffColor: string;
@@ -44,13 +51,28 @@ const TRACK_OFF = "rgba(0,0,0,0)";
 
 function SwitchTrack({
   value,
+  hovered,
+  held,
   geometry,
   trackOnColor,
   borderOffColor,
   thumbOffColor,
   thumbOnColor,
 }: SwitchTrackProps) {
-  const progress = useDerivedValue(() => withTiming(value ? 1 : 0, TIMING));
+  const still = useMotionReduced();
+  const progress = useDerivedValue(() => {
+    const to = value ? 1 : 0;
+    return still ? to : withSpring(to, SLIDE);
+  });
+  // The knob is smaller while off, and fills its place when it is on, pointed at or held.
+  const knob = useDerivedValue(() => {
+    const to = value || hovered || held ? geometry.thumbSize : geometry.thumbSize - 2;
+    return still ? to : withSpring(to, KNOB);
+  });
+  const stretch = useDerivedValue(() => {
+    const to = held ? HELD_STRETCH : 0;
+    return still ? to : withSpring(to, STRETCH);
+  });
 
   const trackAnimatedStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progress.value, [0, 1], [TRACK_OFF, trackOnColor]),
@@ -59,9 +81,14 @@ function SwitchTrack({
 
   const { thumbTravel } = geometry;
   const slotAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: progress.value * thumbTravel }],
+    transform: [{ translateX: progress.value * (thumbTravel - stretch.value) }],
   }));
   const thumbAnimatedStyle = useAnimatedStyle(() => ({
+    width: knob.value + stretch.value,
+    height: knob.value,
+    borderRadius: knob.value / 2,
+    left: (geometry.thumbSize - knob.value) / 2,
+    top: (geometry.thumbSize - knob.value) / 2,
     backgroundColor: interpolateColor(progress.value, [0, 1], [thumbOffColor, thumbOnColor]),
   }));
 
@@ -74,7 +101,7 @@ function SwitchTrack({
     }),
     [geometry],
   );
-  // The slot is the on thumb's size and slides; the thumb inside it is smaller while off.
+  // The slot is the on thumb's size and slides; the thumb is drawn inside it.
   const slotStyle = useMemo(() => {
     const inset = (geometry.trackHeight - geometry.thumbSize) / 2 - TRACK_BORDER;
     return [
@@ -83,10 +110,7 @@ function SwitchTrack({
       slotAnimatedStyle,
     ];
   }, [geometry, slotAnimatedStyle]);
-  const thumbStyle = useMemo(() => {
-    const size = value ? geometry.thumbSize : geometry.thumbSize - 2;
-    return [{ width: size, height: size, borderRadius: size / 2 }, thumbAnimatedStyle];
-  }, [geometry.thumbSize, thumbAnimatedStyle, value]);
+  const thumbStyle = useMemo(() => [styles.thumb, thumbAnimatedStyle], [thumbAnimatedStyle]);
 
   return (
     <Animated.View style={[trackSize, trackAnimatedStyle]}>
@@ -121,6 +145,13 @@ export function Switch({
     [disabled, onValueChange, value],
   );
 
+  const [hovered, setHovered] = useState(false);
+  const [held, setHeld] = useState(false);
+  const hoverIn = useCallback(() => setHovered(true), []);
+  const hoverOut = useCallback(() => setHovered(false), []);
+  const pressIn = useCallback(() => setHeld(true), []);
+  const pressOut = useCallback(() => setHeld(false), []);
+
   const size = useContainedControlSize() ?? "md";
   const isCompact = useIsCompactFormFactor();
   const geometry = useMemo(() => switchGeometryForLayout(size, isCompact), [size, isCompact]);
@@ -139,6 +170,10 @@ export function Switch({
   return (
     <Pressable
       onPress={handlePress}
+      onHoverIn={hoverIn}
+      onHoverOut={hoverOut}
+      onPressIn={pressIn}
+      onPressOut={pressOut}
       disabled={disabled}
       hitSlop={8}
       accessibilityRole="switch"
@@ -148,7 +183,7 @@ export function Switch({
       testID={testID}
       style={pressableStyle}
     >
-      <ThemedSwitchTrack value={value} geometry={geometry} />
+      <ThemedSwitchTrack value={value} hovered={hovered} held={held} geometry={geometry} />
     </Pressable>
   );
 }
@@ -160,8 +195,9 @@ const styles = StyleSheet.create((theme) => {
     },
     thumbSlot: {
       position: "absolute",
-      alignItems: "center",
-      justifyContent: "center",
+    },
+    thumb: {
+      position: "absolute",
     },
     disabled: {
       opacity: theme.opacity[50],

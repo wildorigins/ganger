@@ -280,7 +280,12 @@ describe("composer track bar", () => {
 });
 
 describe("composer track pill status mark", () => {
-  /** The mark is the glyph itself: the dot for a still state, the ring's carrier for running. */
+  function isTurning(element: Element | undefined): boolean {
+    const wheel = element?.querySelector("svg");
+    return Boolean(wheel && wheel.getAnimations({ subtree: true }).length > 0);
+  }
+
+  /** The mark is the glyph itself: the dot for a still state, the wheel for running. */
   function mountMark(bucket: "running" | "failed"): { mark: HTMLElement; body: HTMLElement } {
     const container = mount(
       <ComposerTrackPill
@@ -299,18 +304,10 @@ describe("composer track pill status mark", () => {
     return { mark: segment.firstElementChild, body };
   }
 
-  it("spins the shared ring while a child is running", () => {
+  it("turns the wheel while a child is running", () => {
     const { mark } = mountMark("running");
-    const animated = [...mark.querySelectorAll("*")].filter(
-      (element) => element.getAnimations().length > 0,
-    );
-
-    expect(animated).toHaveLength(1);
-    // The rotation is on the carrier; the quarter arc it turns is the coloured top border inside.
-    const arc = animated[0]?.firstElementChild as HTMLElement;
-    const arcStyle = getComputedStyle(arc);
-    expect(arcStyle.borderTopColor).toBe("rgb(38, 138, 224)");
-    expect(arcStyle.borderLeftColor).toBe("rgba(0, 0, 0, 0)");
+    expect(isTurning(mark)).toBe(true);
+    expect(mark.querySelectorAll(".gm-arc")).toHaveLength(2);
   });
 
   it("draws a still dot for every other state", () => {
@@ -329,11 +326,13 @@ describe("composer track pill status mark", () => {
     // looking correctly centred in the box nobody can see.
     for (const bucket of ["running", "failed"] as const) {
       const { mark, body } = mountMark(bucket);
-      // The dot is its own box; the ring is drawn by the rotator inside the frame's halo.
-      const glyph = bucket === "failed" ? mark : mark.firstElementChild?.firstElementChild;
-      if (!(glyph instanceof HTMLElement)) {
+      // The dot is its own box; the wheel sits inside the frame's halo.
+      const glyph = bucket === "failed" ? mark : mark.querySelector("svg");
+      if (!glyph) {
         throw new Error(`${bucket} mark did not render a glyph`);
       }
+      // A turning square has a wider box than one at rest.
+      for (const animation of glyph.getAnimations()) animation.cancel();
 
       const style = getComputedStyle(body);
       const edge = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.borderLeftWidth);
@@ -359,8 +358,6 @@ describe("composer track pill status mark", () => {
 
     const segments = [...container.querySelectorAll('[data-testid^="pill-segment-"]')];
     expect(segments.map((segment) => segment.textContent)).toEqual(["1 failed", "1 working"]);
-    // The ring is the only mark that animates, so its presence proves the second state survived.
-    const animated = segments[1]?.querySelectorAll("*") ?? [];
-    expect([...animated].filter((element) => element.getAnimations().length > 0)).toHaveLength(1);
+    expect(segments.map(isTurning)).toEqual([false, true]);
   });
 });

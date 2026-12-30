@@ -35,6 +35,10 @@ export const LEAVE: Timing = { duration: 167, easing: "cubic-bezier(1,0,1,1)" };
 export const QUICK: Timing = { duration: 83, easing: "linear" };
 export const MENU_OPEN: Timing = { duration: 250, easing: "cubic-bezier(0,0,0,1)" };
 export const MENU_CLOSE: Timing = { duration: 83, easing: "cubic-bezier(1,0,1,1)" };
+export const TIP_OPEN: Timing = { duration: 167, easing: "cubic-bezier(0,0,0,1)" };
+export const SCRIM_IN: Timing = { duration: 167, easing: "cubic-bezier(.22,1,.3,1)" };
+export const SCRIM_OUT: Timing = { duration: 167, easing: "cubic-bezier(.32,0,.67,0)" };
+export const LOOK_CHANGE: Timing = { duration: 250, easing: "linear" };
 export const RING_CLOSE: Timing = { duration: 200, easing: "cubic-bezier(.22,1,.3,1)" };
 export const MARK_DRAW: Timing = { duration: 240, easing: "cubic-bezier(.22,1,.3,1)" };
 
@@ -60,6 +64,12 @@ export function springAt([response, damping]: Spring, seconds: number): number {
 
 export interface SpringCurve extends Timing {
   samples: readonly number[];
+}
+
+/** The same spring for Reanimated, which takes stiffness and damping. */
+export function springConfig([response, damping]: Spring) {
+  const speed = (2 * Math.PI) / response;
+  return { mass: 1, stiffness: speed * speed, damping: 2 * damping * speed };
 }
 
 const curves = new Map<string, SpringCurve>();

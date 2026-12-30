@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/text-input";
 import { Server } from "lucide-react-native";
 import { create } from "zustand";
+import { MotionView } from "@/components/ui/motion-view";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { HostStatusDotSlot } from "@/components/hosts/host-picker";
 import { isWeb } from "@/constants/platform";
@@ -234,11 +235,17 @@ export function HostChooserModal() {
   if (!request) return null;
 
   const modal = (
-    <Modal visible transparent animationType="fade" onRequestClose={close} testID="host-chooser">
+    <Modal
+      visible
+      transparent
+      animationType={isWeb ? "none" : "fade"}
+      onRequestClose={close}
+      testID="host-chooser"
+    >
       <OverlayLayerProvider layer={modalLayer}>
         <View style={styles.overlay}>
           <Pressable style={styles.backdrop} onPress={close} />
-          <View ref={setOverlayScope} style={styles.panel}>
+          <MotionView motion="dialog" ref={setOverlayScope} style={styles.panel}>
             <View style={styles.header}>
               <Text style={styles.title}>{request.title}</Text>
               <TextInput
@@ -271,7 +278,7 @@ export function HostChooserModal() {
                 />
               ))}
             </ScrollView>
-          </View>
+          </MotionView>
         </View>
       </OverlayLayerProvider>
     </Modal>

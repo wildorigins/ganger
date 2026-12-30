@@ -1,6 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
 import { Network } from "lucide-react-native";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { TravellingCard, TravellingCards } from "@/motion/cards";
+import { Roll } from "@/motion/roll";
 import { ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
@@ -38,10 +40,13 @@ const COLUMN_TONE: Record<BoardColumnId, BoardTone> = {
 const ThemedNetwork = withUnistyles(Network);
 const secondaryIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundSecondary });
 
-function WideColumns({ board, now }: { board: BoardModel; now: Date }) {
+function WideColumns({ board, now, scope }: { board: BoardModel; now: Date; scope: string }) {
   const { t } = useTranslation();
+  const layout = BOARD_COLUMNS.map((column) =>
+    board.columns[column.id].map((job) => job.key).join(),
+  ).join("|");
   return (
-    <View style={styles.columns}>
+    <TravellingCards scope={scope} layout={layout} style={styles.columns}>
       {BOARD_COLUMNS.map((column) => {
         const jobs = board.columns[column.id];
         return (
@@ -49,17 +54,21 @@ function WideColumns({ board, now }: { board: BoardModel; now: Date }) {
             <View style={styles.columnHeader}>
               <ToneDot tone={COLUMN_TONE[column.id]} />
               <Text style={styles.columnTitle}>{t(column.titleKey)}</Text>
-              <Text style={styles.columnCount}>{jobs.length}</Text>
+              <Text style={styles.columnCount}>
+                <Roll text={String(jobs.length)} />
+              </Text>
             </View>
             <ScrollView style={styles.columnScroll} contentContainerStyle={styles.columnBody}>
               {jobs.map((job) => (
-                <BoardCard key={job.key} job={job} now={now} />
+                <TravellingCard key={job.key} id={job.key}>
+                  <BoardCard job={job} now={now} />
+                </TravellingCard>
               ))}
             </ScrollView>
           </View>
         );
       })}
-    </View>
+    </TravellingCards>
   );
 }
 
@@ -167,7 +176,7 @@ export function BoardScreen() {
         {isCompact ? (
           <CompactColumns board={board} now={now} />
         ) : (
-          <WideColumns board={board} now={now} />
+          <WideColumns board={board} now={now} scope={`${projectName ?? ""}/${query}`} />
         )}
         {plannerGoal !== null ? (
           <PlannerSheet

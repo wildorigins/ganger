@@ -25,6 +25,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronRight, Folder, X } from "lucide-react-native";
+import { MotionView } from "@/components/ui/motion-view";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { BottomSheetFlatList, type BottomSheetFlatListMethods } from "@gorhom/bottom-sheet";
 import { useAgentDescriptor, resolveAgentLabel } from "@/agent-presentation";
@@ -945,10 +946,20 @@ export function CommandCenter() {
   if (!state.open) return null;
   return (
     <OverlayLayerProvider layer={modalLayer}>
-      <Modal visible transparent animationType="fade" onRequestClose={state.close}>
+      <Modal
+        visible
+        transparent
+        animationType={isWeb ? "none" : "fade"}
+        onRequestClose={state.close}
+      >
         <View style={styles.overlay}>
           <Pressable style={styles.backdrop} onPress={state.close} />
-          <View ref={setOverlayScope} testID="command-center-panel" style={styles.panel}>
+          <MotionView
+            motion="dialog"
+            ref={setOverlayScope}
+            testID="command-center-panel"
+            style={styles.panel}
+          >
             <View style={[styles.header, styles.searchRow]} testID="command-center-header">
               {state.scope === "files" ? (
                 <ScopeChip label={t("shell.commandCenter.files")} onRemove={state.clearScope} />
@@ -975,7 +986,7 @@ export function CommandCenter() {
             </View>
             {fileSearchError}
             <FlatList ref={listRef} {...commonListProps} />
-          </View>
+          </MotionView>
         </View>
       </Modal>
     </OverlayLayerProvider>

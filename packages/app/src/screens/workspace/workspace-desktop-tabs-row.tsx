@@ -5,6 +5,7 @@ import React, {
   useContext,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -35,6 +36,7 @@ import {
   Plus,
   X,
 } from "lucide-react-native";
+import { useSlidingHighlight } from "@/motion/slide";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
@@ -919,11 +921,14 @@ function TabChip({
   onNavigateTab,
   onCloseTab,
   dragHandleProps,
+  slideGroup,
 }: {
   serverId: string;
   workspaceId: string;
   strip: WorkspaceTabStrip | undefined;
   item: ResolvedWorkspaceDesktopTabRowItem;
+  /** The row the chip is in, whose highlight slides from tab to tab. */
+  slideGroup: string;
   tab: WorkspaceTabDescriptor;
   isActive: boolean;
   isDragging: boolean;
@@ -953,6 +958,16 @@ function TabChip({
   const middleClickRef = useMiddleClickClose(
     useCallback(() => void onCloseTab(tab.tabId), [onCloseTab, tab.tabId]),
   );
+  const chipElement = useRef<View | null>(null);
+  const setActivatorNodeRef = dragHandleProps?.setActivatorNodeRef;
+  const setChipElement = useCallback(
+    (node: View | null) => {
+      chipElement.current = node;
+      setActivatorNodeRef?.(node as never);
+    },
+    [setActivatorNodeRef],
+  );
+  useSlidingHighlight(chipElement, { group: slideGroup, active: isActive, axis: "x" });
   const isCompact = useIsCompactFormFactor();
   const [hovered, setHovered] = useState(false);
   // An active tab in a pane that does not have focus stays legible but quiet: it keeps the fill of
@@ -1057,7 +1072,7 @@ function TabChip({
               {...(heldDragProps?.attributes as object | undefined)}
               {...(heldDragProps?.listeners as object | undefined)}
               testID={`workspace-tab-${testIdentity}`}
-              triggerRef={dragHandleProps?.setActivatorNodeRef as unknown as undefined}
+              triggerRef={setChipElement as unknown as undefined}
               style={tabChipStyle}
               onPress={handleNavigateTab}
               accessibilityRole={role}
@@ -1524,6 +1539,7 @@ export function ResolvedWorkspaceDesktopTabsRow({
     [],
   );
 
+  const slideGroup = useId();
   const displayedTabs = useMemo(() => {
     if (!trackSnapshot) {
       return EMPTY_RESOLVED_TAB_ROWS;
@@ -1614,6 +1630,7 @@ export function ResolvedWorkspaceDesktopTabsRow({
 
       return (
         <ResolvedDesktopTabChip
+          slideGroup={slideGroup}
           key={`${item.tab.key}:${item.tab.kind}`}
           {...resolveTabPlace(item, {
             serverId: normalizedServerId,
@@ -1671,6 +1688,7 @@ export function ResolvedWorkspaceDesktopTabsRow({
       tabMenuLabels,
       tabDropPreviewIndex,
       displayedTabs.length,
+      slideGroup,
       strip,
     ],
   );
@@ -1807,9 +1825,11 @@ function ResolvedDesktopTabChip({
   onCloseTab,
   labels,
   dragHandleProps,
+  slideGroup,
   showDropIndicatorBefore,
   showDropIndicatorAfter,
 }: {
+  slideGroup: string;
   serverId: string;
   workspaceId: string;
   strip: WorkspaceTabStrip | undefined;
@@ -1894,6 +1914,7 @@ function ResolvedDesktopTabChip({
         <View style={[styles.tabDropIndicator, styles.tabDropIndicatorBefore]} />
       ) : null}
       <TabChip
+        slideGroup={slideGroup}
         serverId={serverId}
         workspaceId={workspaceId}
         strip={strip}
