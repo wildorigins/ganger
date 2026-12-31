@@ -1,56 +1,21 @@
-import { isChatAgent } from "@ganger/protocol/agent-labels";
 import { useEffect, useMemo } from "react";
 import type { TFunction } from "i18next";
-import {
-  DEFAULT_JOB_DEFAULTS_SETTINGS,
-  type JobDefaultsSettings,
-} from "@ganger/protocol/settings-pages";
+import type { JobDefaultsSettings } from "@ganger/protocol/settings-pages";
 import type { DaemonClient } from "@ganger/client/internal/daemon-client";
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import { getHostRuntimeStore } from "@/runtime/host-runtime";
-import { boardColumnForAgent, PLAN_LABELS, REVIEWER_LABEL } from "@/board/board-model";
-import { PLANNER_LABEL } from "@/board/planner";
 import { useSettingsPages } from "@/settings-pages/use-settings-pages";
-import { usedPercent } from "@/usage/model";
 import { useUsageHostReports } from "@/usage/queries";
-import type { UsageReportEntry } from "@/usage/types";
-import { usePlannedJobsStore, type WaitingJob } from "@/board/planned-jobs-store";
-
-export interface JobStartRequest {
-  id: string;
-  planId: string;
-  planTitle: string;
-  title: string;
-  prompt: string;
-  provider: string;
-  part: number;
-  parts: number;
-  after: number[];
-  projectId: string;
-  repoRoot: string;
-  ownWorkspace: boolean;
-  reviewer?: string;
-}
-
-function slugify(text: string): string {
-  const slug = text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
-  return slug || "job";
-}
-
-export function buildJobLabels(job: JobStartRequest): Record<string, string> {
-  return {
-    [PLAN_LABELS.plan]: job.planId,
-    [PLAN_LABELS.planTitle]: job.planTitle,
-    [PLAN_LABELS.part]: String(job.part),
-    [PLAN_LABELS.parts]: String(job.parts),
-    ...(job.after.length > 0 ? { [PLAN_LABELS.after]: job.after.join(",") } : {}),
-    ...(job.reviewer ? { [PLAN_LABELS.reviewer]: job.reviewer } : {}),
-  };
-}
+import {
+  buildJobLabels,
+  DEFAULT_RUNNER_POLICY,
+  type JobStartRequest,
+  jobWorktreeSlug,
+  planPercentFrom,
+  readyWaitingJobs,
+  type RunnerPolicy,
+} from "@ganger/protocol/planned-jobs";
+import { usePlannedJobsStore } from "@/board/planned-jobs-store";
 
 export async function startJob(client: DaemonClient, job: JobStartRequest) {
   const payload = await client.createWorkspace({
@@ -61,7 +26,7 @@ export async function startJob(client: DaemonClient, job: JobStartRequest) {
           kind: "worktree",
           cwd: job.repoRoot,
           projectId: job.projectId,
-          worktreeSlug: `${slugify(job.title)}-${job.id.slice(0, 6)}`,
+          worktreeSlug: jobWorktreeSlug(job),
         }
       : { kind: "directory", path: job.repoRoot, projectId: job.projectId },
     agent: {
@@ -76,100 +41,7 @@ export async function startJob(client: DaemonClient, job: JobStartRequest) {
   return payload;
 }
 
-/** Parts of a plan whose jobs have finished, keyed by plan id. */
-export function finishedPartsByPlan(agents: readonly AggregatedAgent[]): Map<string, Set<number>> {
-  const finished = new Map<string, Set<number>>();
-  for (const agent of agents) {
-    const planId = agent.labels?.[PLAN_LABELS.plan];
-    const part = Number(agent.labels?.[PLAN_LABELS.part]);
-    if (!planId || !Number.isInteger(part)) continue;
-    if (!agent.archivedAt && boardColumnForAgent(agent).column !== "review") continue;
-    const parts = finished.get(planId) ?? new Set<number>();
-    parts.add(part);
-    finished.set(planId, parts);
-  }
-  return finished;
-}
-
-/** How jobs wait: the slots, and the plan level at which new jobs pause or move agent. */
-export interface RunnerPolicy {
-  maxRunning: number;
-  /** 100 means jobs never pause. */
-  pauseAtPercent: number;
-  /** The agent jobs move to while their own is paused; null keeps them waiting. */
-  fallbackProvider: string | null;
-  /** How full the fullest window of a provider's plan is, when its usage is known. */
-  planPercent: (provider: string) => number | null;
-}
-
-export const DEFAULT_RUNNER_POLICY: RunnerPolicy = {
-  maxRunning: DEFAULT_JOB_DEFAULTS_SETTINGS.maxRunningAgents,
-  pauseAtPercent: DEFAULT_JOB_DEFAULTS_SETTINGS.pausePlanAtPercent,
-  fallbackProvider: DEFAULT_JOB_DEFAULTS_SETTINGS.fallbackProvider,
-  planPercent: () => null,
-};
-
-function isPaused(policy: RunnerPolicy, provider: string): boolean {
-  if (policy.pauseAtPercent >= 100) return false;
-  const percent = policy.planPercent(provider);
-  return percent !== null && percent >= policy.pauseAtPercent;
-}
-
-/** The agent a ready job starts with, or null while it has to wait for its plan. */
-export function providerForJob(policy: RunnerPolicy, provider: string): string | null {
-  if (!isPaused(policy, provider)) return provider;
-  const fallback = policy.fallbackProvider;
-  if (fallback && fallback !== provider && !isPaused(policy, fallback)) return fallback;
-  return null;
-}
-
-/** Jobs counted against the slots: agents working on jobs, not planners or reviewers. */
-export function countRunningJobs(agents: readonly AggregatedAgent[]): number {
-  return agents.filter(
-    (agent) =>
-      !agent.archivedAt &&
-      !agent.labels?.[PLANNER_LABEL] &&
-      !agent.labels?.[REVIEWER_LABEL] &&
-      !isChatAgent(agent.labels) &&
-      boardColumnForAgent(agent).column === "working",
-  ).length;
-}
-
-export function readyWaitingJobs(
-  jobs: readonly WaitingJob[],
-  agents: readonly AggregatedAgent[],
-  policy: RunnerPolicy = DEFAULT_RUNNER_POLICY,
-): WaitingJob[] {
-  const finished = finishedPartsByPlan(agents);
-  let running = countRunningJobs(agents);
-  const ready: WaitingJob[] = [];
-  for (const job of jobs) {
-    if (!job.after.every((part) => finished.get(job.planId)?.has(part))) continue;
-    if (!job.ignoreSlots && running >= policy.maxRunning) continue;
-    const provider = providerForJob(policy, job.provider);
-    if (!provider) continue;
-    running += 1;
-    ready.push(provider === job.provider ? job : { ...job, provider });
-  }
-  return ready;
-}
-
 const starting = new Set<string>();
-
-/** The fullest window of each provider's plan, from the usage reports the user turned on. */
-export function planPercentFrom(reports: readonly UsageReportEntry[]) {
-  return (provider: string): number | null => {
-    let top: number | null = null;
-    for (const entry of reports) {
-      if (entry.sourceId !== provider || entry.report.status !== "available") continue;
-      for (const window of entry.report.windows) {
-        const used = usedPercent(window);
-        if (used !== null && (top === null || used > top)) top = used;
-      }
-    }
-    return top;
-  };
-}
 
 /** The runner's policy for a host: its job defaults and its agents' plan usage. */
 export function useRunnerPolicy(serverId: string | null): RunnerPolicy {

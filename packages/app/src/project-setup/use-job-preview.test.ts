@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickPreviewScript, previewUrl } from "@/project-setup/use-job-preview";
+import { pickPreviewScript, previewUrl } from "@ganger/protocol/job-preview";
 
 describe("pickPreviewScript", () => {
   const scripts = [

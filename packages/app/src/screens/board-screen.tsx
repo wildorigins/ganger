@@ -11,12 +11,8 @@ import { CompactHeader } from "@/components/headers/compact-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { BoardCard, ToneDot } from "@/board/board-card";
-import {
-  BOARD_COLUMNS,
-  type BoardColumnId,
-  type BoardModel,
-  type BoardTone,
-} from "@/board/board-model";
+import type { BoardColumnId, BoardTone } from "@ganger/protocol/board";
+import { BOARD_COLUMNS, type BoardModel } from "@/board/board-model";
 import { PlannerSheet } from "@/board/planner-sheet";
 import { usePlannerShortcut } from "@/board/job-shortcuts";
 import { ProjectSetupButton } from "@/project-setup/project-setup-button";

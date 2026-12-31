@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
 import { WorkMark } from "@/motion/work-mark";
 import type { CheckState, JobChecks } from "@/board/job-timeline";
-import type { ReviewCheck } from "@/job-review/model";
+import type { ReviewCheck } from "@ganger/protocol/job-review";
 
 const ENDS = { passed: "tick", failed: "cross", running: null, none: null } as const;
 

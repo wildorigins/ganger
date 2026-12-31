@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { NotificationSettings } from "@ganger/protocol/notification-settings";
 import { networkRequestHost } from "@ganger/protocol/network-request";
-import { parseQuestionFormQuestions } from "@/components/question-form-card-core";
+import { parseQuestionFormQuestions } from "@ganger/protocol/question-form";
 
 /** What happened to a job that is worth telling the user about. */
 export type JobEvent = "needs-you" | "ready" | "failed" | "merged";

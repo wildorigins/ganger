@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AgentTimelineItem, ToolCallDetail } from "@ganger/protocol/agent-types";
-import { describeJobActivity, isTestCommand } from "@/board/job-activity";
+import type { AgentTimelineItem, ToolCallDetail } from "./agent-types.js";
+import { describeJobActivity, isTestCommand } from "./job-activity.js";
 
 function tool(
   detail: ToolCallDetail,

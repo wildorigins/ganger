@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { previewScriptName } from "@ganger/protocol/job-preview";
 import {
   githubRepo,
-  previewScriptName,
   readChecks,
   readPackageScripts,
   readRunCommand,

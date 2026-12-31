@@ -12,13 +12,14 @@ import { PressHighlight } from "@/components/ui/press-highlight";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { WorkMark } from "@/motion/work-mark";
 import { ToneMark } from "@/board/board-card";
-import { boardColumnForAgent } from "@/board/board-model";
+import { boardColumnForAgent } from "@ganger/protocol/board";
+import type { ReviewCheck } from "@ganger/protocol/job-review";
 import { type Agent } from "@/stores/session-store";
 import { useWorkspace } from "@/stores/session-store-hooks";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import type { Theme } from "@/styles/theme";
 import { formatJobDuration } from "./format";
-import { fileName, type DiffTotals, type ReviewCheck } from "./model";
+import { fileName, type DiffTotals } from "./model";
 import { ReviewDiff } from "./review-diff";
 import {
   buildJobReviewDraftKey,
@@ -97,7 +98,6 @@ function ReviewHeader({
   const column = boardColumnForAgent({
     ...agent,
     pendingPermissionCount: agent.pendingPermissions.length,
-    serverLabel: "",
   });
   const state =
     reviewing && column.column === "review"

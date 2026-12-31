@@ -66,7 +66,8 @@ import { confirmDialog } from "@/utils/confirm-dialog";
 import { buildBoardRoute, buildHostCompareRoute } from "@/utils/host-routes";
 import type { Theme } from "@/styles/theme";
 import { pickSecondAttemptProvider, startSecondAttempt } from "@/board/attempts";
-import { PLAN_LABELS } from "@/board/board-model";
+import { PLAN_LABELS } from "@ganger/protocol/board";
+import { readProjectCheckResults, type ReviewCheck } from "@ganger/protocol/job-review";
 import { JobChat, useJobStreamItems } from "@/board/job-chat";
 import { JobChecksBar } from "@/board/job-checks";
 import { JobDetailsPanel } from "@/board/job-details";
@@ -84,7 +85,6 @@ import { useStopJobShortcut } from "@/board/job-shortcuts";
 import { useJobRoles } from "@/board/use-job-roles";
 import { useJobState } from "@/board/use-job-state";
 import { agentNameFor } from "@/connections/agent-name";
-import { readProjectCheckResults, type ReviewCheck } from "@/job-review/model";
 
 type JobTab = "chat" | "preview" | "changes" | "terminal" | "files";
 

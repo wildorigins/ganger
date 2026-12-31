@@ -2,19 +2,21 @@ import { networkRequestHost } from "@ganger/protocol/network-request";
 import type { TFunction } from "i18next";
 import equal from "fast-deep-equal";
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
-import { isChatAgent, PARENT_AGENT_ID_LABEL } from "@ganger/protocol/agent-labels";
-import { JOB_LABELS } from "@ganger/protocol/jobs";
-import { PLANNER_LABEL } from "@/board/planner";
-import { readAttempt } from "@/board/compare-model";
-import { checksPlacement } from "@/project-setup/checks-status";
-
-export type BoardColumnId = "up-next" | "working" | "needs-you" | "review";
-
-/** Copy the screens translate: an i18n key under `board` and the values it takes. */
-export interface BoardText {
-  key: string;
-  values?: Record<string, string | number>;
-}
+import { isChatAgent } from "@ganger/protocol/agent-labels";
+import {
+  boardColumnForAgent,
+  type BoardColumnId,
+  type BoardJobPart,
+  type BoardText,
+  type BoardTone,
+  jobsBeingReviewed,
+  PLAN_LABELS,
+  PLANNER_LABEL,
+  readAttempt,
+  readPart,
+  REVIEWER_LABEL,
+} from "@ganger/protocol/board";
+import type { PlannedJob } from "@ganger/protocol/planned-jobs";
 
 export const BOARD_COLUMNS: readonly { id: BoardColumnId; titleKey: string }[] = [
   { id: "up-next", titleKey: "board.columns.upNext" },
@@ -22,30 +24,6 @@ export const BOARD_COLUMNS: readonly { id: BoardColumnId; titleKey: string }[] =
   { id: "needs-you", titleKey: "board.columns.needsYou" },
   { id: "review", titleKey: "board.columns.review" },
 ];
-
-export type BoardTone = "idle" | "running" | "danger" | "warning" | "success";
-
-/**
- * Agent labels the planner writes so a job knows which plan it belongs to. Labels travel with the
- * agent on the daemon, so every device sees the same plan.
- */
-export const PLAN_LABELS = {
-  plan: "ganger-plan",
-  planTitle: "ganger-plan-title",
-  part: "ganger-part",
-  parts: "ganger-parts",
-  after: "ganger-after",
-  /** The provider that reviews the job; the daemon starts the reviewer when the job finishes. */
-  reviewer: JOB_LABELS.reviewedBy,
-} as const;
-
-/** Marks the agent the daemon starts to review a job; it belongs to the job, not the board. */
-export const REVIEWER_LABEL = "ganger-reviewer";
-
-export interface BoardJobPart {
-  index: number;
-  total: number;
-}
 
 export interface BoardJob {
   key: string;
@@ -73,30 +51,6 @@ export interface BoardJob {
   attemptGroup: string | null;
   /** Who works on it: one agent, or two when the card stands for two attempts. */
   providers: string[];
-}
-
-/** A planned job that waits for earlier parts before its agent starts. */
-export interface PlannedJob {
-  id: string;
-  planId: string;
-  planTitle: string;
-  serverId: string;
-  projectKey: string;
-  projectName: string;
-  title: string;
-  part: number;
-  parts: number;
-  after: number[];
-  createdAt: string;
-}
-
-export function readPart(labels: Record<string, string> | undefined): BoardJobPart | null {
-  const index = Number(labels?.[PLAN_LABELS.part]);
-  const total = Number(labels?.[PLAN_LABELS.parts]);
-  if (!Number.isInteger(index) || !Number.isInteger(total) || index < 1 || total < index) {
-    return null;
-  }
-  return { index, total };
 }
 
 /** How a list of parts reads: one part, a run like 1 to 3, or a list like 1, 2 and 4. */
@@ -134,60 +88,6 @@ export function describeQuestion(
     }
   }
   return request.description?.trim() || request.title?.trim() || null;
-}
-
-function isWaitingOnUser(agent: AggregatedAgent): boolean {
-  return (agent.pendingPermissionCount ?? 0) > 0 || agent.attentionReason === "permission";
-}
-
-export function boardColumnForAgent(agent: AggregatedAgent): {
-  column: BoardColumnId;
-  status: BoardText;
-  tone: BoardTone;
-  since: Date | null;
-} {
-  if (agent.status === "initializing") {
-    return {
-      column: "up-next",
-      status: { key: "board.status.starting" },
-      tone: "running",
-      since: agent.createdAt,
-    };
-  }
-  if (isWaitingOnUser(agent)) {
-    return {
-      column: "needs-you",
-      status: { key: "board.status.waitingForAnswer" },
-      tone: "danger",
-      since: agent.attentionTimestamp ?? agent.lastActivityAt,
-    };
-  }
-  if (agent.status === "error" || agent.attentionReason === "error") {
-    return {
-      column: "needs-you",
-      status: { key: "board.status.stoppedWithError" },
-      tone: "danger",
-      since: agent.attentionTimestamp ?? agent.lastActivityAt,
-    };
-  }
-  if (agent.turn.phase === "open" || agent.status === "running") {
-    const startedAt = agent.turn.phase === "open" ? agent.turn.startedAt : null;
-    return {
-      column: "working",
-      status: { key: "board.status.working" },
-      tone: "running",
-      since: startedAt ?? agent.lastActivityAt,
-    };
-  }
-  const since = agent.attentionTimestamp ?? agent.lastActivityAt;
-  const checks = checksPlacement(agent.labels);
-  if (checks) return { ...checks, since };
-  return {
-    column: "review",
-    status: { key: "board.status.finished" },
-    tone: "success",
-    since,
-  };
 }
 
 export function formatElapsed(since: Date | null, now: Date): BoardText | null {
@@ -344,34 +244,6 @@ function byPart(a: BoardJob, b: BoardJob): number {
   const plan = (a.planTitle ?? "").localeCompare(b.planTitle ?? "");
   if (plan !== 0) return plan;
   return (a.part?.index ?? 0) - (b.part?.index ?? 0) || b.createdAt - a.createdAt;
-}
-
-/**
- * Jobs whose reviewer is still at work. Such a job has passed its checks but is not ready for
- * you yet: the reviewer's findings may still send it back to its agent.
- */
-export function jobsBeingReviewed(
-  agents: Iterable<{
-    archivedAt?: Date | null;
-    labels?: Record<string, string>;
-    status: string;
-    turn?: { phase: string };
-  }>,
-): Set<string> {
-  const ids = new Set<string>();
-  for (const agent of agents) {
-    if (agent.archivedAt || !agent.labels?.[REVIEWER_LABEL]) continue;
-    const jobId = agent.labels[PARENT_AGENT_ID_LABEL];
-    if (!jobId) continue;
-    if (
-      agent.status === "initializing" ||
-      agent.status === "running" ||
-      agent.turn?.phase === "open"
-    ) {
-      ids.add(jobId);
-    }
-  }
-  return ids;
 }
 
 export function buildBoardModel(input: {

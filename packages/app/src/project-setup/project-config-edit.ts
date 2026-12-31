@@ -1,11 +1,9 @@
+import { previewScriptName } from "@ganger/protocol/job-preview";
 import type {
   GangerConfigRaw,
   GangerJobCheck,
   GangerJobsConfig,
 } from "@ganger/protocol/ganger-config-schema";
-
-/** The service Project setup writes when the project has none of its own yet. */
-export const DEFAULT_PREVIEW_SCRIPT = "app";
 
 /** The checks a project usually has, matched to its package.json scripts. */
 const SUGGESTED_CHECKS: ReadonlyArray<{ name: string; script: string; enabled: boolean }> = [
@@ -47,16 +45,6 @@ export function withJobs(
   patch: Partial<GangerJobsConfig>,
 ): GangerConfigRaw {
   return { ...config, jobs: { ...config.jobs, ...patch } };
-}
-
-/** The service Preview starts: the one Project setup named, else the first service there is. */
-export function previewScriptName(config: GangerConfigRaw | null): string {
-  const named = config?.jobs?.previewScript;
-  if (named) return named;
-  const service = Object.entries(config?.scripts ?? {}).find(
-    ([, entry]) => entry.type === "service",
-  );
-  return service?.[0] ?? DEFAULT_PREVIEW_SCRIPT;
 }
 
 export function readRunCommand(config: GangerConfigRaw | null): string {

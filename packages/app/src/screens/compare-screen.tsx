@@ -15,13 +15,8 @@ import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import { confirmDialog } from "@/utils/confirm-dialog";
 import { buildHostJobRoute } from "@/utils/host-routes";
 import { ToneDot } from "@/board/board-card";
-import {
-  buildAttemptFacts,
-  readAttempt,
-  suggestAttempt,
-  type AttemptFacts,
-  type AttemptLetter,
-} from "@/board/compare-model";
+import { type AttemptLetter, readAttempt } from "@ganger/protocol/board";
+import { buildAttemptFacts, suggestAttempt, type AttemptFacts } from "@/board/compare-model";
 import { JobIcon } from "@/board/job-icons";
 import { formatTokens, jobRunningMs, splitMinutes } from "@/board/job-usage";
 import { PillButton } from "@/board/pill-button";

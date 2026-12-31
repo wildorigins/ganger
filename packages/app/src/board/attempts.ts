@@ -1,7 +1,7 @@
 import type { DaemonClient } from "@ganger/client/internal/daemon-client";
 import { JOB_LABELS } from "@ganger/protocol/jobs";
 import type { AgentTimelineItem } from "@ganger/protocol/agent-types";
-import type { AttemptLetter } from "@/board/compare-model";
+import type { AttemptLetter } from "@ganger/protocol/board";
 
 /** The agent that makes the second attempt: a different one from the first, when there is one. */
 export function pickSecondAttemptProvider(

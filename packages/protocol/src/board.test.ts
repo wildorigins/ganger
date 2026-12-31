@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checksPlacement } from "@/project-setup/checks-status";
+import { checksPlacement } from "./board.js";
 
 describe("checksPlacement", () => {
   it("keeps a job out of Review until its checks pass", () => {

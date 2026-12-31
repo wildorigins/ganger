@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { LocalModelRuntimePayload } from "@ganger/protocol/messages";
 import { clampPct, formatAmount, formatPct } from "@/usage/format";
-import { usedPercent } from "@/usage/model";
+import { usedPercent } from "@ganger/protocol/planned-jobs";
 import { effectiveUsagePins, type UsagePreferences } from "@/usage/preferences";
 import type { UsageBalance, UsageReportEntry, UsageTone, UsageWindow } from "@/usage/types";
 

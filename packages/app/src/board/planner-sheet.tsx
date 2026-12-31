@@ -19,28 +19,21 @@ import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { getHostRuntimeStore } from "@/runtime/host-runtime";
 import { ShellTextInput } from "@/shell/shell-text-input";
 import { describeAfter } from "@/board/board-model";
-import { usePlannedJobsStore, type WaitingJob } from "@/board/planned-jobs-store";
-import { useJobRoles } from "@/board/use-job-roles";
-import { useRunnerPolicy } from "@/board/start-job";
 import {
+  buildWaitingJobs,
   newJobKey,
-  removePlanJob,
-  runPlanner,
-  singleJobPlan,
   type PlanDraft,
   type PlanDraftJob,
-} from "@/board/planner";
+  type PlannerProject,
+  singleJobPlan,
+} from "@ganger/protocol/planned-jobs";
+import { usePlannedJobsStore } from "@/board/planned-jobs-store";
+import { useJobRoles } from "@/board/use-job-roles";
+import { useRunnerPolicy } from "@/board/start-job";
+import { removePlanJob, runPlanner } from "@/board/planner";
 import type { Theme } from "@/styles/theme";
 import { agentName } from "@/connections/agent-name";
 import { isWeb } from "@/constants/platform";
-
-interface PlannerProject {
-  key: string;
-  name: string;
-  serverId: string;
-  projectId: string;
-  repoRoot: string;
-}
 
 const DEFAULT_REVIEWER = "codex";
 
@@ -309,40 +302,6 @@ function PlanOptions({
       ) : null}
     </View>
   );
-}
-
-function buildWaitingJobs(input: {
-  plan: PlanDraft;
-  jobs: PlanDraftJob[];
-  project: PlannerProject;
-  goal: string;
-  reviewer: { provider: string; label: string } | null;
-  ownWorkspace: boolean;
-  ignoreSlots: boolean;
-}): WaitingJob[] {
-  const planId = newJobKey();
-  const createdAt = new Date().toISOString();
-  const count = input.jobs.length;
-  return input.jobs.map((job, index) => ({
-    id: `${planId}-${index + 1}`,
-    planId,
-    planTitle: input.plan.title,
-    serverId: input.project.serverId,
-    projectKey: input.project.key,
-    projectName: input.project.name,
-    title: job.title.trim(),
-    part: index + 1,
-    parts: count,
-    after: job.after,
-    createdAt,
-    projectId: input.project.projectId,
-    repoRoot: input.project.repoRoot,
-    provider: job.provider,
-    prompt: `${job.title.trim()}\n\n${job.description.trim() || input.goal}\n\nThis is part ${index + 1} of ${count} of "${input.plan.title}". The goal: ${input.goal}`,
-    ownWorkspace: input.ownWorkspace,
-    ignoreSlots: input.ignoreSlots,
-    ...(input.reviewer ? { reviewer: input.reviewer.provider } : {}),
-  }));
 }
 
 /** Runs the planner for a goal and keeps its latest answer, ignoring replies to older runs. */

@@ -11,7 +11,7 @@ import { useDaemonConfig } from "@/hooks/use-daemon-config";
 import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { useProviderSettingsStore } from "@/stores/provider-settings-store";
 import { formatPct } from "@/usage/format";
-import { usedPercent } from "@/usage/model";
+import { usedPercent } from "@ganger/protocol/planned-jobs";
 import { useUsageHostReports } from "@/usage/queries";
 import type { UsageReportEntry } from "@/usage/types";
 import { agentName } from "./agent-name";

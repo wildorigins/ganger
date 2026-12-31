@@ -1,4 +1,4 @@
-import { usedPercent } from "./model";
+import { usedPercent } from "@ganger/protocol/planned-jobs";
 import type { UsageTone, UsageWindow } from "./types";
 
 /** The source's tone for a window, or one derived from how much of it is used. */
