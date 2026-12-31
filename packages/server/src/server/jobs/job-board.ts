@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import type { Logger } from "pino";
 import type { DaemonClient, FetchAgentsEntry } from "@ganger/client/internal/daemon-client";
 import { isChatAgent } from "@ganger/protocol/agent-labels";
@@ -11,6 +12,7 @@ import type { AgentSnapshotPayload, SessionOutboundMessage } from "@ganger/proto
 import { isJobAgent } from "./job-history.js";
 import type { JobRecord } from "./job-records.js";
 
+const READ_MS = 10_000;
 const START_MS = 2 * 60_000;
 
 export interface BoardEntry extends BoardAgent {
@@ -82,6 +84,19 @@ export class JobBoard {
       this.listeners.delete(listener);
       if (this.listeners.size === 0) this.stop();
     };
+  }
+
+  /** Resolves once every agent has been read. Until then a job may seem not to exist. */
+  async whenReady(): Promise<void> {
+    if (this.ready) return;
+    let stop = () => undefined as void;
+    const read = new Promise<void>((resolve) => {
+      stop = this.watch(() => {
+        if (this.ready) resolve();
+      });
+    });
+    await Promise.race([read, delay(READ_MS, undefined, { ref: false })]);
+    stop();
   }
 
   /** Something the agents themselves don't tell changed, such as a finished check. */

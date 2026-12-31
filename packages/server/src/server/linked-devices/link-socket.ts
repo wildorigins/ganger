@@ -82,6 +82,7 @@ export class LinkStreamError extends Error {
   }
 }
 
+const PHONE_KINDS = new Set<string>(["phone", "preview"] satisfies LinkStreamKind[]);
 const OPEN_TIMEOUT_MS = 15_000;
 const FIRST_LINE_TIMEOUT_MS = 10_000;
 
@@ -227,7 +228,7 @@ export class LinkSocket {
       case "incoming": {
         const handler = this.handlers.get(first.data.first.kind);
         const known = this.device(first.data.device);
-        if (!handler || !known?.usable) {
+        if (!handler || !known?.usable || !mayOpen(known, first.data.first.kind)) {
           socket.destroy();
           return;
         }
@@ -289,6 +290,11 @@ export class LinkSocket {
     this.devices = devices;
     for (const listener of this.deviceListeners) listener(devices);
   }
+}
+
+/** A phone's streams answer to phones only, and another PC's to PCs. */
+function mayOpen(device: LinkedDevice, kind: string): boolean {
+  return (device.type === "phone") === PHONE_KINDS.has(kind);
 }
 
 /**

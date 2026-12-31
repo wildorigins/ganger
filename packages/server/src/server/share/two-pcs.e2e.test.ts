@@ -15,6 +15,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MOVED_TO_LABEL, OTHER_VERSION_LABEL } from "@ganger/protocol/agent-labels";
 import { claudeProjectDir } from "../agent/providers/claude/project-dir.js";
 import { FakeLink } from "../linked-devices/fake-link.js";
+import { FakePhone } from "../phone/fake-phone.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createTestGangerDaemon, type TestGangerDaemon } from "../test-utils/ganger-daemon.js";
 
@@ -77,6 +78,7 @@ beforeEach(async () => {
   link = new FakeLink([
     { id: "desk", name: "studio-pc", type: "desktop", gangerHome: desk.daemon.gangerHome },
     { id: "lap", name: "laptop", type: "laptop", gangerHome: lap.daemon.gangerHome },
+    { id: "phone", name: "Pixel", type: "phone" },
   ]);
   await link.start();
   for (const pc of [desk, lap]) {
@@ -176,6 +178,42 @@ test("a job moves to the other PC with everything it had, and comes home again",
   expect((await desk.client.fetchAgent({ agentId }))!.agent.archivedAt ?? null).toBeNull();
   await say(desk, agentId, "Say hello");
 }, 90_000);
+
+test("a phone sees a job only on the PC that has it, and can't write to one that is held", async () => {
+  const { agentId, cwd } = await startJob();
+  const [onDesk, onLap] = [await FakePhone.open(link), await FakePhone.open(link, "phone", "lap")];
+  const wait = { timeout: 20_000 };
+  await vi.waitFor(() => expect(onDesk.job(agentId)?.state).toBe("review"), wait);
+  expect(onLap.job(agentId)).toBeUndefined();
+  await copyReaches(lap, agentId);
+
+  link.setConnected(false);
+  await vi.waitFor(
+    async () => expect((await lap.client.getSharing()).peers[0]!.online).toBe(false),
+    wait,
+  );
+  await lap.client.carryOnJob(agentId);
+  // Both worked on, so neither copy can go without the user's word.
+  writeFileSync(path.join(await cwdOf(lap, agentId), "lap.js"), "from the laptop\n");
+  await say(lap, agentId, "Say hello");
+  writeFileSync(path.join(cwd, "desk.js"), "from the desk\n");
+  await say(desk, agentId, "Say hello");
+  link.setConnected(true);
+  await vi.waitFor(async () => expect(await stateOn(desk, agentId)).toBe("held"), wait);
+  const held = await FakePhone.open(link);
+  const message = { id: agentId, text: "Say hello" };
+  expect(await held.codeOf("job.message", message)).toBe("conflict");
+  expect(await held.codeOf("job.merge", { id: agentId })).toBe("conflict");
+
+  await lap.client.chooseJobVersion(agentId, "here");
+  await vi.waitFor(async () => expect(await stateOn(desk, agentId)).toBe("away"), wait);
+  await vi.waitFor(() => expect(held.snapshot).toBeDefined(), wait);
+  await vi.waitFor(() => expect(held.job(agentId)).toBeUndefined(), wait);
+  expect(["conflict", "not_found"]).toContain(await held.codeOf("job.message", message));
+  const there = await FakePhone.open(link, "phone", "lap");
+  await vi.waitFor(() => expect(there.job(agentId)?.state).toBe("review"), wait);
+  for (const phone of [onDesk, onLap, held, there]) phone.close();
+}, 120_000);
 
 test("a link that drops halfway leaves the job where it was, and a second try works", async () => {
   await desk.client.setSharingSettings({ keepCopies: false });

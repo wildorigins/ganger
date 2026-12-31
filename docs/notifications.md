@@ -14,7 +14,8 @@ the host. Terminal payloads name their workspace and use `navigateToWorkspace`.
 See [agent targets and deferred opens](expo-router.md#agent-targets) for route
 ownership and workspace recovery. Notification generation and presence remain
 daemon concerns. Notifications are local: the app raises them while it is open,
-and nothing reaches a closed phone app.
+and nothing reaches a closed phone app. A phone linked in Wild OS is told by the
+daemon itself, see [linked-phone.md](linked-phone.md#alerts).
 
 ## Job notifications
 

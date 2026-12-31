@@ -3,6 +3,7 @@ import type {
   AgentClient,
   AgentPermissionRequest,
   AgentPermissionResponse,
+  AgentRunOptions,
   AgentSession,
   AgentSessionConfig,
   AgentStreamEvent,
@@ -69,10 +70,11 @@ class ScriptedSession {
           this.subscribers.delete(callback);
         };
       },
-      startTurn: async (prompt: unknown) => {
+      startTurn: async (prompt: unknown, options?: AgentRunOptions) => {
         const turnId = randomUUID();
         this.turnId = turnId;
-        void this.play(typeof prompt === "string" ? prompt : JSON.stringify(prompt), turnId);
+        const text = typeof prompt === "string" ? prompt : JSON.stringify(prompt);
+        void this.play(text, turnId, options?.clientMessageId);
         return { turnId };
       },
       interrupt: async () => this.stop(),
@@ -101,10 +103,12 @@ class ScriptedSession {
     for (const subscriber of this.subscribers) subscriber(tagged);
   }
 
-  private async play(prompt: string, turnId: string): Promise<void> {
+  private async play(prompt: string, turnId: string, clientMessageId?: string): Promise<void> {
     const { provider } = this;
     await new Promise((resolve) => setImmediate(resolve));
     this.emit({ type: "turn_started", provider });
+    const echo = clientMessageId ? { clientMessageId } : {};
+    this.turn(prompt).item({ type: "user_message", text: prompt, ...echo });
     const stopped = new Promise<"stopped">((resolve) => {
       this.stop = () => resolve("stopped");
     });

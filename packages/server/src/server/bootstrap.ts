@@ -85,6 +85,7 @@ async function startAgentNetwork(input: {
   listUsageHosts: () => Array<{ host: string; reason: string }>;
   claudeMcp: ClaudeMcpService;
   agentStorage: AgentStorage;
+  onHoldChanged: () => void;
 }): Promise<AgentNetworkController | null> {
   const { daemonConfigStore, agentManager, settingsPages } = input;
   const controller = new AgentNetworkController({
@@ -111,6 +112,7 @@ async function startAgentNetwork(input: {
         (provider) => buildNetworkRequest({ id, provider, host }),
         (answer) => onAnswer(answer === "dismissed" ? answer : networkAnswer(answer)),
       ),
+    onHoldChanged: input.onHoldChanged,
     logger: input.logger.child({ module: "agent-network" }),
   });
   try {
@@ -174,6 +176,7 @@ import { WorkspaceSetupRuntime } from "./workspace-setup-runtime.js";
 import { createWorkspaceLabelService } from "./workspace-labels/index.js";
 import { createGitHubService } from "../services/github-service.js";
 import { createGangerWorktree as createRegisteredGangerWorktree } from "./ganger-worktree-service.js";
+import { Phones } from "./phone/index.js";
 import { Sharing } from "./share/sharing.js";
 import { OwnClient } from "./own-client.js";
 import { JobBoard } from "./jobs/job-board.js";
@@ -1129,6 +1132,7 @@ export async function createGangerDaemon(
   });
   daemonRuntimeConfig.claudeMcp = claudeMcp;
   let sharing: Sharing | null = null;
+  let phones: Phones | null = null;
   const ownClient = new OwnClient(() => wsServer, daemonVersion);
   const jobBoard: JobBoard = new JobBoard({
     client: () => ownClient.get(),
@@ -1591,6 +1595,25 @@ export async function createGangerDaemon(
   await scheduleService.start();
   await jobs.start();
   jobs.onSettled(() => jobBoard.touch());
+  phones = new Phones({
+    link: linkedDevices.socket,
+    serverId,
+    client: () => ownClient.get(),
+    agentManager,
+    board: jobBoard,
+    queue: jobQueue,
+    record: (agentId) => jobs.records.get(agentId),
+    stoppedBecause: (agentId) => jobSupervisor.stoppedBecause(agentId),
+    writeRefusal: (agentId) => sharing?.service.writeRefusal(agentId) ?? null,
+    hasLeft: (agentId) => sharing?.hasLeft(agentId) ?? false,
+    holdUntil: (agentId, host) => agentNetwork?.holdUntil(agentId, host) ?? null,
+    ownPorts: () => {
+      const target = boundListenTarget ?? listenTarget;
+      return target.type === "tcp" ? [target.port] : [];
+    },
+    name: () => linkedDevices.socket.thisDevice?.name ?? getHostName(),
+    logger: logger.child({ module: "phones" }),
+  });
   await terminalHandover.start();
   daemonRuntimeConfig.jobHistory = jobs;
 
@@ -1908,6 +1931,7 @@ export async function createGangerDaemon(
             if (!boundListenTarget) throw new Error("The daemon stopped listening during startup");
             daemonRuntimeConfig.listen = formatListenTarget(daemonListener.target);
             agentNetwork = await startAgentNetwork({
+              onHoldChanged: () => phones?.changed(),
               gangerHome: config.gangerHome,
               daemonConfigStore,
               settingsPages,
@@ -2048,6 +2072,7 @@ export async function createGangerDaemon(
             restartRecovery.resumePending();
             await finishSubscriptions.start();
             wsServer.beginAcceptingConnections();
+            phones?.start();
             await linkedDevices
               .start(wsServer.connectedHosts)
               .catch((error: unknown) =>
@@ -2105,6 +2130,7 @@ export async function createGangerDaemon(
     await idleRuntimeCleanup.close();
     // Freeze both ingress and registration before taking the agent closure snapshot.
     wsServer?.prepareForShutdown();
+    phones?.stop();
     await jobQueue.queue.stop();
     jobBoard.stop();
     sharing?.stop();

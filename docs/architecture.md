@@ -94,14 +94,17 @@ workspace for a directory clears it. The store lives in memory and resets on dae
 | `server/directory-sync/`        | Daemon-global latest-state sequences for projects, workspaces, and agents      |
 | `server/workspace-labels/`      | Host-local label catalog, assignment mutations, and explicit subscriptions     |
 | `server/agent/agent-manager.ts` | Agent lifecycle state machine, timeline tracking, subscriber management        |
-| `server/agent/agent-storage.ts` | File-backed JSON persistence at `$GANGER_HOME/agents/`                          |
+| `server/agent/agent-storage.ts` | File-backed JSON persistence at `$GANGER_HOME/agents/`                         |
 | `server/agent/tools/`           | Transport-neutral catalog for workspaces, agents, permissions, and automation  |
-| `server/agent/mcp-server.ts`    | Thin MCP adapter that registers the Ganger tool catalog with the MCP SDK        |
+| `server/agent/mcp-server.ts`    | Thin MCP adapter that registers the Ganger tool catalog with the MCP SDK       |
 | `server/agent/providers/`       | Provider adapters (see "Agent providers" below)                                |
 | `server/orchestration-skills/`  | Bundled catalog, host selection, convergence, and skill-directory transactions |
 | `server/this-pc-only.ts`        | Rule that only the encrypted channel answers devices other than this PC        |
 | `server/pairing-offer.ts`       | Pairing link and QR code with this PC's addresses and the daemon key           |
 | `server/schedule/`              | Cron-based scheduled agents                                                    |
+| `server/jobs/job-queue.ts`      | Planned jobs, what starts them, and the pause on new jobs                      |
+| `server/linked-devices/`        | Streams and packets to the devices linked in Wild OS                           |
+| `server/phone/`                 | Ganger on a linked phone, see [linked-phone.md](linked-phone.md)               |
 
 ### `packages/protocol` — Wire schemas and shared protocol types
 

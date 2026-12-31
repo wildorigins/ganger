@@ -108,8 +108,10 @@ export class FakeLink {
       return;
     }
     if (message.type !== "open") return;
-    if (!this.connected) {
-      const failed = { type: "failed", stream: message.stream, error: "offline" };
+    const isOpen = Boolean(this.find(message.device).gangerHome);
+    if (!this.connected || !isOpen) {
+      const error = this.connected ? "refused" : "offline";
+      const failed = { type: "failed", stream: message.stream, error };
       this.controls.get(from.id)?.write(`${JSON.stringify(failed)}\n`);
       return;
     }
