@@ -3913,6 +3913,10 @@ export const ko: TranslationResources = {
       hours: "{{count}}시간",
       days: "{{count}}일",
     },
+    pause: {
+      notice: "새 작업이 일시 중지되었습니다. 에이전트는 진행 중인 작업을 마칩니다.",
+      resume: "다시 시작",
+    },
     merge: {
       action: "병합",
       confirmTitle: "이 작업을 병합할까요?",

@@ -3947,6 +3947,10 @@ export const ru: TranslationResources = {
       hours: "{{count}} ч",
       days: "{{count}} д",
     },
+    pause: {
+      notice: "Новые задачи приостановлены. Агенты закончат то, что уже начали.",
+      resume: "Возобновить",
+    },
     merge: {
       action: "Слить",
       confirmTitle: "Слить эту задачу?",

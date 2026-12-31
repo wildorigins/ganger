@@ -18,6 +18,7 @@ import { usePlannerShortcut } from "@/board/job-shortcuts";
 import { ProjectSetupButton } from "@/project-setup/project-setup-button";
 import { IssuesButton } from "@/issues/issues-button";
 import { IssuesDialogHost } from "@/issues/start-from-issues-dialog";
+import { useNewJobsPause } from "@/board/job-queue";
 import { useBoard, useBoardClock } from "@/board/use-board";
 import { useStartupHold } from "@/desktop/startup/startup-gate";
 import { useFirstJobListPending } from "@/desktop/startup/use-first-job-list-pending";
@@ -91,6 +92,21 @@ function CompactColumns({ board, now }: { board: BoardModel; now: Date }) {
           <BoardCard key={job.key} job={job} now={now} />
         ))}
       </ScrollView>
+    </View>
+  );
+}
+
+/** New jobs can be paused from a phone, so the board says so and can undo it. */
+function PausedNotice() {
+  const { t } = useTranslation();
+  const { paused, resume } = useNewJobsPause();
+  if (!paused) return null;
+  return (
+    <View style={styles.paused} testID="board-new-jobs-paused">
+      <Text style={styles.pausedText}>{t("board.pause.notice")}</Text>
+      <Button variant="outline" size="sm" onPress={resume} testID="board-resume-new-jobs">
+        {t("board.pause.resume")}
+      </Button>
     </View>
   );
 }
@@ -169,6 +185,7 @@ export function BoardScreen() {
             {t("board.planIt")}
           </Button>
         </View>
+        <PausedNotice />
         {isCompact ? (
           <CompactColumns board={board} now={now} />
         ) : (
@@ -251,6 +268,18 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceCard,
     borderWidth: 1,
     borderColor: theme.colors.border,
+  },
+  paused: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing[3],
+    paddingHorizontal: 2,
+  },
+  pausedText: {
+    flexShrink: 1,
+    fontSize: 13 * theme.textScale,
+    color: theme.colors.foregroundMuted,
   },
   planIt: {
     paddingHorizontal: 18,

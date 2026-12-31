@@ -45,7 +45,8 @@ export function useRunnerPolicy(serverId: string | null): RunnerPolicy {
 }
 
 /**
- * Starts each waiting job once every part it waits for has finished, a slot is free and its
+ * COMPAT(jobQueue): added in v0.16.0, remove after 2027-12-31. Only for a host that can't start its
+ * own waiting jobs. Starts each waiting job once every part it waits for has finished, a slot is free and its
  * agent's plan is under the pause level (or the fallback agent takes it).
  */
 export function useWaitingJobRunner(agents: readonly AggregatedAgent[]): void {
@@ -56,7 +57,7 @@ export function useWaitingJobRunner(agents: readonly AggregatedAgent[]): void {
     for (const job of readyWaitingJobs(jobs, agents, policy)) {
       if (starting.has(job.id)) continue;
       const client = getHostRuntimeStore().getClient(job.serverId);
-      if (!client) continue;
+      if (!client || client.getLastServerInfoMessage()?.features?.jobQueue) continue;
       starting.add(job.id);
       void startJob(client, job)
         .then(() => removeJob(job.id))

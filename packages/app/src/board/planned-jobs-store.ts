@@ -13,8 +13,9 @@ interface PlannedJobsState {
   removeJob: (id: string) => void;
 }
 
-// The daemon has no queue, so jobs that wait on other parts are held on this device until they
-// can start. They start while Ganger is open here.
+// COMPAT(jobQueue): added in v0.16.0, remove after 2027-12-31. A host keeps its own waiting jobs and
+// takes the ones held here as soon as it is in reach (board/job-queue.ts). For an older host they
+// stay on this device and start while Ganger is open here.
 export const usePlannedJobsStore = create<PlannedJobsState>()(
   persist(
     (set) => ({

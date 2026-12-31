@@ -3941,6 +3941,10 @@ export const ptBR: TranslationResources = {
       hours: "{{count}} h",
       days: "{{count}} d",
     },
+    pause: {
+      notice: "As novas tarefas estão pausadas. Os agentes terminam o que já começaram.",
+      resume: "Retomar",
+    },
     merge: {
       action: "Mesclar",
       confirmTitle: "Mesclar esta tarefa?",

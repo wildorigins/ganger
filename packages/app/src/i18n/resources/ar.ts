@@ -3920,6 +3920,10 @@ export const ar: TranslationResources = {
       hours: "{{count}} س",
       days: "{{count}} ي",
     },
+    pause: {
+      notice: "المهام الجديدة متوقفة مؤقتًا. ينهي الوكلاء ما بدأوه.",
+      resume: "استئناف",
+    },
     merge: {
       action: "دمج",
       confirmTitle: "دمج هذه المهمة؟",
