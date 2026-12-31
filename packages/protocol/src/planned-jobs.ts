@@ -203,10 +203,6 @@ export interface JobStartRequest {
   reviewer?: string;
 }
 
-export function jobWorktreeSlug(job: Pick<JobStartRequest, "id" | "title">): string {
-  return `${slugify(job.title)}-${job.id.slice(0, 6)}`;
-}
-
 function slugify(text: string): string {
   const slug = text
     .toLowerCase()
@@ -214,6 +210,28 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
   return slug || "job";
+}
+
+/** What to ask the daemon for to start a job: its workspace, and its agent in it. */
+export function jobWorkspaceRequest(job: JobStartRequest) {
+  return {
+    title: job.title,
+    source: job.ownWorkspace
+      ? {
+          kind: "worktree" as const,
+          cwd: job.repoRoot,
+          projectId: job.projectId,
+          worktreeSlug: `${slugify(job.title)}-${job.id.slice(0, 6)}`,
+        }
+      : { kind: "directory" as const, path: job.repoRoot, projectId: job.projectId },
+    agent: {
+      provider: job.provider,
+      cwd: job.repoRoot,
+      title: job.title,
+      initialPrompt: job.prompt,
+      labels: buildJobLabels(job),
+    },
+  };
 }
 
 export function buildJobLabels(job: JobStartRequest): Record<string, string> {
@@ -243,7 +261,7 @@ export function finishedPartsByPlan(agents: readonly BoardAgent[]): Map<string, 
     const key = `${planId}/${part}`;
     const done = agent.archivedAt
       ? !agent.labels?.[MOVED_TO_LABEL]
-      : boardColumnForAgent(agent).column === "review";
+      : !agent.unfinished && boardColumnForAgent(agent).column === "review";
     if (!done) open.add(key);
     if (!done || open.has(key)) continue;
     const parts = finished.get(planId) ?? new Set<number>();

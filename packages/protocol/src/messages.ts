@@ -61,6 +61,19 @@ import {
   ProvidersLocalStartRuntimeResponseSchema,
 } from "./settings-pages.js";
 import {
+  JobsQueueChangedSchema,
+  JobsQueueGetRequestSchema,
+  JobsQueueGetResponseSchema,
+  JobsQueueAddRequestSchema,
+  JobsQueueAddResponseSchema,
+  JobsQueueRemoveRequestSchema,
+  JobsQueueRemoveResponseSchema,
+  JobsQueueSetPausedRequestSchema,
+  JobsQueueSetPausedResponseSchema,
+  JobsStopAllRequestSchema,
+  JobsStopAllResponseSchema,
+} from "./job-queue.js";
+import {
   ShareCarryOnRequestSchema,
   ShareCarryOnResponseSchema,
   ShareMoveCheckRequestSchema,
@@ -3697,6 +3710,11 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   DaemonClaudeMcpStartSignInRequestSchema,
   JobsListRequestSchema,
   TemplatesListRequestSchema,
+  JobsQueueGetRequestSchema,
+  JobsQueueAddRequestSchema,
+  JobsQueueRemoveRequestSchema,
+  JobsQueueSetPausedRequestSchema,
+  JobsStopAllRequestSchema,
   ShareStateGetRequestSchema,
   ShareSettingsSetRequestSchema,
   ShareMoveCheckRequestSchema,
@@ -4123,6 +4141,8 @@ export const ServerInfoStatusPayloadSchema = z
         jobs: z.boolean().optional(),
         // COMPAT(jobSharing): added in v0.16.0, remove gate after 2027-12-31.
         jobSharing: z.boolean().optional(),
+        // COMPAT(jobQueue): added in v0.16.0, remove gate after 2027-12-31.
+        jobQueue: z.boolean().optional(),
         // COMPAT(settingsPages): added in v0.16.0, remove gate after 2027-11-14.
         settingsPages: z.boolean().optional(),
         // COMPAT(claudeMcp): added in v0.16.0, remove gate after 2027-12-28.
@@ -7696,6 +7716,12 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   DaemonClaudeMcpStartSignInResponseSchema,
   JobsListResponseSchema,
   TemplatesListResponseSchema,
+  JobsQueueChangedSchema,
+  JobsQueueGetResponseSchema,
+  JobsQueueAddResponseSchema,
+  JobsQueueRemoveResponseSchema,
+  JobsQueueSetPausedResponseSchema,
+  JobsStopAllResponseSchema,
   ShareStateGetResponseSchema,
   ShareSettingsSetResponseSchema,
   ShareMoveCheckResponseSchema,

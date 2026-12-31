@@ -2077,6 +2077,8 @@ export class VoiceAssistantWebSocketServer {
         jobs: this.daemonRuntimeConfig?.jobs !== undefined,
         // COMPAT(jobSharing): added in v0.16.0, remove gate after 2027-12-31.
         jobSharing: this.daemonRuntimeConfig?.sharing !== undefined,
+        // COMPAT(jobQueue): added in v0.16.0, remove gate after 2027-12-31.
+        jobQueue: this.daemonRuntimeConfig?.jobQueue !== undefined,
         // COMPAT(settingsPages): added in v0.16.0, remove gate after 2027-11-14.
         settingsPages: this.daemonRuntimeConfig?.settingsPages !== undefined,
         // COMPAT(claudeMcp): added in v0.16.0, remove gate after 2027-12-28.

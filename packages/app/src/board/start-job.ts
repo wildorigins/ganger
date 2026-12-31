@@ -7,10 +7,9 @@ import { getHostRuntimeStore } from "@/runtime/host-runtime";
 import { useSettingsPages } from "@/settings-pages/use-settings-pages";
 import { useUsageHostReports } from "@/usage/queries";
 import {
-  buildJobLabels,
   DEFAULT_RUNNER_POLICY,
   type JobStartRequest,
-  jobWorktreeSlug,
+  jobWorkspaceRequest,
   planPercentFrom,
   readyWaitingJobs,
   type RunnerPolicy,
@@ -19,23 +18,8 @@ import { usePlannedJobsStore } from "@/board/planned-jobs-store";
 
 export async function startJob(client: DaemonClient, job: JobStartRequest) {
   const payload = await client.createWorkspace({
+    ...jobWorkspaceRequest(job),
     idempotencyKey: job.id,
-    title: job.title,
-    source: job.ownWorkspace
-      ? {
-          kind: "worktree",
-          cwd: job.repoRoot,
-          projectId: job.projectId,
-          worktreeSlug: jobWorktreeSlug(job),
-        }
-      : { kind: "directory", path: job.repoRoot, projectId: job.projectId },
-    agent: {
-      provider: job.provider,
-      cwd: job.repoRoot,
-      title: job.title,
-      initialPrompt: job.prompt,
-      labels: buildJobLabels(job),
-    },
   });
   if (payload.error) throw new Error(payload.error);
   return payload;

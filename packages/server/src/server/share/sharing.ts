@@ -16,7 +16,7 @@ import type {
 } from "@ganger/protocol/share";
 import type { AgentManager } from "../agent/agent-manager.js";
 import type { ConnectedHosts } from "../connected-hosts/index.js";
-import { CHECKS_LABEL } from "../jobs/job-checks.js";
+import { CHECKS_LABEL } from "@ganger/protocol/board";
 import type { JobsService } from "../jobs/jobs-service.js";
 import type { LinkedDevices } from "../linked-devices/index.js";
 import type { ScheduleService } from "../schedule/service.js";

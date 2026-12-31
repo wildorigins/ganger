@@ -13,6 +13,8 @@ export interface BoardAgent {
   attentionTimestamp?: Date | null;
   pendingPermissionCount?: number;
   labels?: Record<string, string>;
+  /** Its turn ended, but the user stopped it or Ganger still checks it: jobs that wait for it do. */
+  unfinished?: boolean;
 }
 
 /** Marks the short-lived agent that writes a plan, so the board leaves it out. */

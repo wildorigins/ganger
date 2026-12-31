@@ -5,7 +5,8 @@ import pino from "pino";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { AgentManagerEvent, AgentSubscriber } from "../agent/agent-manager.js";
 import type { AgentTimelineRow } from "../agent/agent-timeline-store-types.js";
-import { CHECKS_LABEL, CHECKS_RESULTS_LABEL } from "./job-checks.js";
+import { CHECKS_LABEL } from "@ganger/protocol/board";
+import { CHECKS_RESULTS_LABEL } from "@ganger/protocol/job-review";
 import { JobRecordStore } from "./job-records.js";
 import { JobsService, type JobsServiceDeps } from "./jobs-service.js";
 
