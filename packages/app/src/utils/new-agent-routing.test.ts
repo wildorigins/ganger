@@ -17,9 +17,9 @@ describe("resolveNewAgentWorkingDir", () => {
   });
 
   it("supports windows-style ganger worktree paths without checkout metadata", () => {
-    expect(resolveNewAgentWorkingDir("C:\\Users\\me\\repo\\.ganger\\worktrees\\feature", null)).toBe(
-      "C:\\Users\\me\\repo",
-    );
+    expect(
+      resolveNewAgentWorkingDir("C:\\Users\\me\\repo\\.ganger\\worktrees\\feature", null),
+    ).toBe("C:\\Users\\me\\repo");
   });
 
   it("returns the main repo root for ganger-owned worktrees", () => {

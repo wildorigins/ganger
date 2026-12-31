@@ -4148,6 +4148,10 @@ export const en = {
       hours: "{{count}} h",
       days: "{{count}} d",
     },
+    pause: {
+      notice: "New jobs are paused. Agents finish what they are on.",
+      resume: "Resume",
+    },
     merge: {
       action: "Merge",
       confirmTitle: "Merge this job?",

@@ -26,17 +26,19 @@ import {
   sendBackToJob,
 } from "./actions";
 import {
-  buildChangeRows,
   buildReviewChecks,
-  buildWholeFileRows,
-  diffTotals,
   findReviewer,
   firstSentence,
   latestAssistantText,
   plainSummary,
   readProjectCheckResults,
-  type DiffTotals,
   type ReviewCheck,
+} from "@ganger/protocol/job-review";
+import {
+  buildChangeRows,
+  buildWholeFileRows,
+  diffTotals,
+  type DiffTotals,
   type ReviewRow,
 } from "./model";
 import type { CommentTarget } from "./review-diff";

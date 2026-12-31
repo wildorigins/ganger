@@ -639,7 +639,9 @@ function ChangesToolbarTrailing({ children }: { children: ReactNode }) {
   return <ToolbarControls style={styles.changesToolbarControls}>{children}</ToolbarControls>;
 }
 
-function isManagedWorktree(status: { isGangerOwnedWorktree?: boolean } | null | undefined): boolean {
+function isManagedWorktree(
+  status: { isGangerOwnedWorktree?: boolean } | null | undefined,
+): boolean {
   return status?.isGangerOwnedWorktree === true;
 }
 

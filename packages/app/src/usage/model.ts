@@ -1,14 +1,9 @@
+import { usedPercent } from "@ganger/protocol/planned-jobs";
 import type { TFunction } from "i18next";
 import { i18n } from "@/i18n/i18next";
 import { usageCopy } from "./copy";
 import type { UsageDisplayAs } from "./preferences";
 import type { UsageReport, UsageReportEntry, UsageView, UsageWindow } from "./types";
-
-export function usedPercent(window: UsageWindow): number | null {
-  if (window.usedPct != null) return window.usedPct;
-  if (window.remainingPct != null) return 100 - window.remainingPct;
-  return null;
-}
 
 /** The percent a window shows under the user's used/remaining preference. */
 export function displayPercent(window: UsageWindow, displayAs: UsageDisplayAs): number | null {

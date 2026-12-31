@@ -1,31 +1,15 @@
 import { useEffect, useRef } from "react";
 import { useFetchQuery } from "@/data/query";
 import { useProjectChoices } from "@/pages/project-options";
-import { previewScriptName, readJobs } from "@/project-setup/project-config-edit";
+import {
+  type JobPreviewScript,
+  pickPreviewScript,
+  previewScriptName,
+  previewUrl,
+} from "@ganger/protocol/job-preview";
+import { readJobs } from "@/project-setup/project-config-edit";
 import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtime";
 import { useWorkspace } from "@/stores/session-store-hooks";
-
-/** What the job view knows about a workspace's scripts. */
-export interface JobPreviewScript {
-  scriptName: string;
-  type?: "script" | "service";
-  port: number | null;
-  lifecycle: "running" | "stopped";
-}
-
-/** The service to preview: the one Project setup names, else the first service, if any. */
-export function pickPreviewScript(
-  scripts: readonly JobPreviewScript[] | undefined,
-  named: string | null,
-): JobPreviewScript | null {
-  const services = (scripts ?? []).filter((script) => script.type !== "script");
-  return services.find((script) => script.scriptName === named) ?? services[0] ?? null;
-}
-
-/** Where the app listens once it runs; null until then. */
-export function previewUrl(script: JobPreviewScript | null): string | null {
-  return script?.lifecycle === "running" && script.port ? `http://localhost:${script.port}` : null;
-}
 
 /**
  * The address the job view's Preview shows. When Preview is wanted, or the project says to open it

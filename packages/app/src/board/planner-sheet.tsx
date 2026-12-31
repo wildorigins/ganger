@@ -14,33 +14,26 @@ import {
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { SelectField, type SelectFieldOption } from "@/components/ui/select-field";
 import { useToast } from "@/contexts/toast-api-context";
-import { useProjects } from "@/hooks/use-projects";
+import { useNewJobProjects, type NewJobProject } from "@/sharing/new-job-pcs";
 import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { getHostRuntimeStore } from "@/runtime/host-runtime";
 import { ShellTextInput } from "@/shell/shell-text-input";
 import { describeAfter } from "@/board/board-model";
-import { usePlannedJobsStore, type WaitingJob } from "@/board/planned-jobs-store";
-import { useJobRoles } from "@/board/use-job-roles";
-import { useRunnerPolicy } from "@/board/start-job";
 import {
+  buildWaitingJobs,
   newJobKey,
-  removePlanJob,
-  runPlanner,
-  singleJobPlan,
   type PlanDraft,
   type PlanDraftJob,
-} from "@/board/planner";
+  type PlannerProject,
+  singleJobPlan,
+} from "@ganger/protocol/planned-jobs";
+import { usePlannedJobsStore } from "@/board/planned-jobs-store";
+import { useJobRoles } from "@/board/use-job-roles";
+import { useRunnerPolicy } from "@/board/start-job";
+import { removePlanJob, runPlanner } from "@/board/planner";
 import type { Theme } from "@/styles/theme";
 import { agentName } from "@/connections/agent-name";
 import { isWeb } from "@/constants/platform";
-
-interface PlannerProject {
-  key: string;
-  name: string;
-  serverId: string;
-  projectId: string;
-  repoRoot: string;
-}
 
 const DEFAULT_REVIEWER = "codex";
 
@@ -52,25 +45,8 @@ const accentMapping = (theme: Theme) => ({ color: theme.colors.accent });
 const accentForegroundMapping = (theme: Theme) => ({ color: theme.colors.accentForeground });
 const secondaryMapping = (theme: Theme) => ({ color: theme.colors.foregroundSecondary });
 
-function usePlannerProjects(): PlannerProject[] {
-  const { projects } = useProjects();
-  return useMemo(
-    () =>
-      projects.flatMap((project) => {
-        const host = project.hosts.find((entry) => entry.isOnline) ?? project.hosts[0];
-        if (!host) return [];
-        return [
-          {
-            key: project.viewKey,
-            name: project.projectCustomName || project.projectName,
-            serverId: host.serverId,
-            projectId: host.projectId,
-            repoRoot: host.repoRoot,
-          },
-        ];
-      }),
-    [projects],
-  );
+function projectLabel(project: NewJobProject): string {
+  return project.pcName ? `${project.name} · ${project.pcName}` : project.name;
 }
 
 function useProviderOptions(serverId: string | null): SelectFieldOption<string>[] {
@@ -311,40 +287,6 @@ function PlanOptions({
   );
 }
 
-function buildWaitingJobs(input: {
-  plan: PlanDraft;
-  jobs: PlanDraftJob[];
-  project: PlannerProject;
-  goal: string;
-  reviewer: { provider: string; label: string } | null;
-  ownWorkspace: boolean;
-  ignoreSlots: boolean;
-}): WaitingJob[] {
-  const planId = newJobKey();
-  const createdAt = new Date().toISOString();
-  const count = input.jobs.length;
-  return input.jobs.map((job, index) => ({
-    id: `${planId}-${index + 1}`,
-    planId,
-    planTitle: input.plan.title,
-    serverId: input.project.serverId,
-    projectKey: input.project.key,
-    projectName: input.project.name,
-    title: job.title.trim(),
-    part: index + 1,
-    parts: count,
-    after: job.after,
-    createdAt,
-    projectId: input.project.projectId,
-    repoRoot: input.project.repoRoot,
-    provider: job.provider,
-    prompt: `${job.title.trim()}\n\n${job.description.trim() || input.goal}\n\nThis is part ${index + 1} of ${count} of "${input.plan.title}". The goal: ${input.goal}`,
-    ownWorkspace: input.ownWorkspace,
-    ignoreSlots: input.ignoreSlots,
-    ...(input.reviewer ? { reviewer: input.reviewer.provider } : {}),
-  }));
-}
-
 /** Runs the planner for a goal and keeps its latest answer, ignoring replies to older runs. */
 function usePlanRun(
   project: PlannerProject | null,
@@ -430,7 +372,7 @@ export function PlannerSheet({
 }) {
   const { t } = useTranslation();
   const sheetHeader = useMemo(() => ({ title: t("board.planner.title") }), [t]);
-  const projects = usePlannerProjects();
+  const projects = useNewJobProjects();
   const [goal, setGoal] = useState(initialGoal);
   const [projectKey, setProjectKey] = useState<string | null>(null);
   const project =
@@ -498,10 +440,14 @@ export function PlannerSheet({
   const planAgain = useCallback(() => void planNow(), [planNow]);
 
   const projectOptions = useMemo(
-    () => projects.map((entry) => ({ id: entry.key, value: entry.key, label: entry.name })),
+    () =>
+      projects.map((entry) => ({ id: entry.key, value: entry.key, label: projectLabel(entry) })),
     [projects],
   );
-  const projectDisplay = useMemo(() => (project ? { label: project.name } : null), [project]);
+  const projectDisplay = useMemo(
+    () => (project ? { label: projectLabel(project) } : null),
+    [project],
+  );
   const plannedByDisplay = useMemo(
     () => labelFor(providerOptions, plannedBy),
     [plannedBy, providerOptions],

@@ -3967,6 +3967,10 @@ export const zhCN: TranslationResources = {
       hours: "{{count}} 小时",
       days: "{{count}} 天",
     },
+    pause: {
+      notice: "新任务已暂停。代理会完成手头的工作。",
+      resume: "继续",
+    },
     merge: {
       action: "合并",
       confirmTitle: "合并这个任务？",

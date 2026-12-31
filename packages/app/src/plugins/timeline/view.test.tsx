@@ -122,7 +122,13 @@ describe("PluginTimelineItemView", () => {
   it("validates and renders the matching plugin component", async () => {
     pluginRegistry.installCatalog(
       "host-1",
-      [{ id: "reports", requirements: { ganger: `>=${appPackage.version}` }, clientBundle: bundle }],
+      [
+        {
+          id: "reports",
+          requirements: { ganger: `>=${appPackage.version}` },
+          clientBundle: bundle,
+        },
+      ],
       {
         client: daemonClient,
         audio,

@@ -13,7 +13,8 @@ import { useFetchQuery } from "@/data/query";
 import { PlannerSheet } from "@/board/planner-sheet";
 import { startProjectJob } from "@/jobs/start-project-job";
 import { CheckRow } from "@/pages/page-kit";
-import { useAgentOptions, useProjectChoices } from "@/pages/project-options";
+import { useAgentOptions } from "@/pages/project-options";
+import { useNewJobProjects } from "@/sharing/new-job-pcs";
 import { useHostFeature } from "@/runtime/host-features";
 import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtime";
 import { ShellTextInput } from "@/shell/shell-text-input";
@@ -205,7 +206,7 @@ export function StartFromIssuesDialog({
 }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const projects = useGitHubProjects(useProjectChoices());
+  const projects = useGitHubProjects(useNewJobProjects());
   const [projectKey, setProjectKey] = useState<string | null>(null);
   const project =
     projects.find((entry) => entry.key === projectKey) ??

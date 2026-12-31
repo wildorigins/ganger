@@ -4107,6 +4107,10 @@ export const fr: TranslationResources = {
       hours: "{{count}} h",
       days: "{{count}} j",
     },
+    pause: {
+      notice: "Les nouvelles tâches sont en pause. Les agents terminent ce qu’ils ont commencé.",
+      resume: "Reprendre",
+    },
     merge: {
       action: "Fusionner",
       confirmTitle: "Fusionner cette tâche ?",

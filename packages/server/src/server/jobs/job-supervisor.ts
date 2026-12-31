@@ -84,6 +84,8 @@ export interface JobSupervisorOptions {
   runPrompt?: (agentId: string, prompt: string) => Promise<void>;
   /** A turn ended, and the job's checkpoint for it, if it changed anything, is saved. */
   onTurnSaved?: (agentId: string) => void;
+  /** A review started or ended in a way no agent's own state shows. */
+  onReviewChanged?: () => void;
   /** The levels and limits a job has until it sets its own, read each time they are needed. */
   defaults?: () => JobDefaults;
 }
@@ -188,7 +190,12 @@ export class JobSupervisor {
     this.defaults = options.defaults ?? (() => DEFAULT_JOB_DEFAULTS);
     this.onTurnSaved = options.onTurnSaved;
     this.reviews = options.runPrompt
-      ? new JobReviews(options.agentManager, options.runPrompt, this.logger)
+      ? new JobReviews(
+          options.agentManager,
+          options.runPrompt,
+          this.logger,
+          options.onReviewChanged,
+        )
       : null;
   }
 
@@ -196,6 +203,15 @@ export class JobSupervisor {
   readyForReview(agentId: string): void {
     const agent = this.agentManager.getAgent(agentId);
     if (agent) this.reviews?.onReadyForReview(agent);
+  }
+
+  isReviewUnderWay(agentId: string): boolean {
+    return this.reviews?.isUnderWay(agentId) ?? false;
+  }
+
+  /** Why Ganger itself stopped the job, such as its time limit; null when it did not. */
+  stoppedBecause(agentId: string): string | null {
+    return this.records.get(agentId)?.stopped?.reason ?? null;
   }
 
   /**

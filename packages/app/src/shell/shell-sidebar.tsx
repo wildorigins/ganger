@@ -8,6 +8,8 @@ import { PressHighlight } from "@/components/ui/press-highlight";
 import { Roll } from "@/motion/roll";
 import { useSlidingHighlight } from "@/motion/slide";
 import { useBoard } from "@/board/use-board";
+import { useHostJobQueue } from "@/board/job-queue";
+import { useHosts } from "@/runtime/host-runtime";
 import { useWaitingJobRunner } from "@/board/start-job";
 import { useOpenAddProject } from "@/hooks/use-open-add-project";
 import { useProjects } from "@/hooks/use-projects";
@@ -466,15 +468,24 @@ function RailFooter() {
   );
 }
 
+function HostJobQueue({ serverId }: { serverId: string }) {
+  useHostJobQueue(serverId);
+  return null;
+}
+
 function RailContent() {
   const pathname = usePathname();
   const board = useBoard();
   // The rail stays mounted on every desktop screen, so planned jobs keep starting from here.
   useWaitingJobRunner(board.agents);
+  const hosts = useHosts();
   useTrackSettingsReturn();
   const inSettings = isSettingsPath(pathname);
   return (
     <View style={styles.container}>
+      {hosts.map((host) => (
+        <HostJobQueue key={host.serverId} serverId={host.serverId} />
+      ))}
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         {inSettings ? <SettingsNav /> : <MainNav />}
       </ScrollView>

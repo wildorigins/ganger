@@ -15,6 +15,8 @@ import {
   type HostRouteFrame,
 } from "@ganger/protocol/binary-frames/index";
 import { messageTooLargeError } from "./daemon-client-transport-utils.js";
+import type { JobQueueState } from "@ganger/protocol/job-queue";
+import type { WaitingJob } from "@ganger/protocol/planned-jobs";
 import type { JobVersions, MoveCheck, ShareState, SharingSettings } from "@ganger/protocol/share";
 import type { HostAdd, HostUpdate, HostDirectory } from "@ganger/protocol/hosts";
 import type { JobState } from "@ganger/protocol/jobs";
@@ -6284,6 +6286,68 @@ export class DaemonClient {
     return payload.jobs;
   }
 
+  /** The jobs waiting to start on the host, and whether new jobs are paused. */
+  observeJobQueue(): OwnedSubscription<{ subscriptionId: string; queue: JobQueueState }> {
+    this.requireJobQueue();
+    return this.owned.observe(async (accept) => {
+      const { subscriptionId, queue } = await this.sendCorrelatedSessionRequest({
+        message: { type: "jobs.queue.get.request", observe: true },
+        responseType: "jobs.queue.get.response",
+      });
+      if (!subscriptionId) throw new Error("Host omitted subscription identity");
+      const snapshot = { subscriptionId, queue };
+      accept(snapshot);
+      return snapshot;
+    });
+  }
+
+  /** Adding the same job again changes nothing, so this may be repeated. */
+  async queueJobs(jobs: WaitingJob[]): Promise<JobQueueState> {
+    this.requireJobQueue();
+    const { queue, error } = await this.sendCorrelatedSessionRequest({
+      message: { type: "jobs.queue.add.request", jobs },
+      responseType: "jobs.queue.add.response",
+    });
+    if (error) throw new Error(error);
+    return queue;
+  }
+
+  async removeQueuedJob(id: string): Promise<JobQueueState> {
+    this.requireJobQueue();
+    const { queue, error } = await this.sendCorrelatedSessionRequest({
+      message: { type: "jobs.queue.remove.request", id },
+      responseType: "jobs.queue.remove.response",
+    });
+    if (error) throw new Error(error);
+    return queue;
+  }
+
+  async setNewJobsPaused(paused: boolean): Promise<JobQueueState> {
+    this.requireJobQueue();
+    const { queue, error } = await this.sendCorrelatedSessionRequest({
+      message: { type: "jobs.queue.set_paused.request", paused },
+      responseType: "jobs.queue.set_paused.response",
+    });
+    if (error) throw new Error(error);
+    return queue;
+  }
+
+  /** Stops every agent and pauses new jobs. Resolves with how many were stopped. */
+  async stopAllJobs(): Promise<number> {
+    this.requireJobQueue();
+    const { stopped, error } = await this.sendCorrelatedSessionRequest({
+      message: { type: "jobs.stop_all.request" },
+      responseType: "jobs.stop_all.response",
+      timeout: 120_000,
+    });
+    if (error) throw new Error(error);
+    return stopped;
+  }
+
+  private requireJobQueue(): void {
+    this.requireFeature("jobQueue", "Update the host to keep planned jobs on it.");
+  }
+
   /** Jobs shared with the user's other PC: where each one is, and how a move is going. */
   observeSharing(): OwnedSubscription<{ subscriptionId: string; state: ShareState }> {
     this.requireSharing();
@@ -7744,7 +7808,8 @@ export class DaemonClient {
       | "sessionDetails"
       | "jobHistory"
       | "jobTemplates"
-      | "jobSharing",
+      | "jobSharing"
+      | "jobQueue",
     message: string,
   ): void {
     // COMPAT(deviceAccess, apiKeyConnections, agentEgress, jobRoles, jobReview, jobs, settingsPages): added in v0.16.0, remove gate after 2027-11-14.

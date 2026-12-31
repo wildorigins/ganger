@@ -25,12 +25,12 @@ import {
   buildQuestionFormAnswers,
   isQuestionAnswered,
   parseQuestionFormQuestions,
+  type QuestionFormQuestion,
+  type QuestionOption,
   questionShowsTextInput,
   resolveDismissLabel,
   shouldSubmitEmptyOnDismiss,
-  type QuestionFormQuestion,
-  type QuestionOption,
-} from "./question-form-card-core";
+} from "@ganger/protocol/question-form";
 
 interface QuestionFormCardProps {
   permission: PendingPermission;

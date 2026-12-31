@@ -51,22 +51,38 @@ type ReviewAgentManager = Pick<
  */
 export class JobReviews {
   private readonly starting = new Set<string>();
+  /** Jobs whose reviewer has finished, until what it found has reached them. */
+  private readonly sending = new Set<string>();
 
   constructor(
     private readonly agentManager: ReviewAgentManager,
     private readonly runPrompt: (agentId: string, prompt: string) => Promise<void>,
     private readonly logger: Logger,
+    /** A review started or ended in a way no agent's own state shows. */
+    private readonly onChanged: () => void = () => {},
   ) {}
+
+  /** True between a job's finish and its reviewer's start, and again until the findings arrive. */
+  isUnderWay(jobId: string): boolean {
+    return this.starting.has(jobId) || this.sending.has(jobId);
+  }
 
   /** A reviewer that finished hands its findings to the job it reviewed. */
   onTurnCompleted(agent: ManagedAgent): void {
     if (!agent.labels[ROLE_LABELS.reviewer]) return;
-    void this.sendFindings(agent).catch((error) => {
-      this.logger.warn(
-        { err: error, agentId: agent.id },
-        "A review's findings did not reach the job",
-      );
-    });
+    const jobId = agent.labels[PARENT_AGENT_ID_LABEL] ?? "";
+    this.sending.add(jobId);
+    void this.sendFindings(agent)
+      .catch((error) => {
+        this.logger.warn(
+          { err: error, agentId: agent.id },
+          "A review's findings did not reach the job",
+        );
+      })
+      .finally(() => {
+        this.sending.delete(jobId);
+        this.onChanged();
+      });
   }
 
   /**
@@ -82,7 +98,10 @@ export class JobReviews {
       .catch((error) => {
         this.logger.warn({ err: error, agentId: agent.id }, "A job's review did not start");
       })
-      .finally(() => this.starting.delete(agent.id));
+      .finally(() => {
+        this.starting.delete(agent.id);
+        this.onChanged();
+      });
   }
 
   private async startReview(job: ManagedAgent, provider: string): Promise<void> {

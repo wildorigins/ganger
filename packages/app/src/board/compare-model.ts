@@ -1,9 +1,6 @@
 import type { AgentTimelineItem } from "@ganger/protocol/agent-types";
-import { JOB_LABELS } from "@ganger/protocol/jobs";
-import { isTestCommand } from "@/board/job-activity";
-import { readTestCounts } from "@/board/job-timeline";
-
-export type AttemptLetter = "A" | "B";
+import type { AttemptLetter } from "@ganger/protocol/board";
+import { isTestCommand, readTestCounts } from "@ganger/protocol/job-activity";
 
 const EXCERPT_LINES = 6;
 
@@ -21,16 +18,6 @@ export interface AttemptFacts {
   removed: number;
   tests: { passed: number; failed: number } | null;
   excerpt: string | null;
-}
-
-/** Which attempt an agent is, from its labels; a kept attempt is a plain job again. */
-export function readAttempt(
-  labels: Record<string, string> | undefined,
-): { group: string; letter: AttemptLetter } | null {
-  const group = labels?.[JOB_LABELS.attemptGroup];
-  const letter = labels?.[JOB_LABELS.attempt];
-  if (!group || (letter !== "A" && letter !== "B")) return null;
-  return { group, letter };
 }
 
 /** The first paragraph of the agent's last message: what it says it did. */

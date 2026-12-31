@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AgentTimelineItem } from "@ganger/protocol/agent-types";
 import { JOB_LABELS } from "@ganger/protocol/jobs";
+import { readAttempt } from "@ganger/protocol/board";
 import {
   buildAttemptFacts,
   excerptFromDiff,
-  readAttempt,
   suggestAttempt,
   type AttemptFacts,
 } from "@/board/compare-model";

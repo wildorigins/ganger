@@ -1,12 +1,8 @@
 import type { Logger } from "pino";
+import { CHECKS_FAILED_LABEL, CHECKS_LABEL } from "@ganger/protocol/board";
+import { CHECKS_RESULTS_LABEL } from "@ganger/protocol/job-review";
 import type { GangerJobCheck } from "@ganger/protocol/ganger-config-schema";
 import { runInAgentShell } from "../agent/agent-shell.js";
-
-/** The label the Board reads to place a job while its checks run, pass or fail. */
-export const CHECKS_LABEL = "ganger-checks";
-export const CHECKS_FAILED_LABEL = "ganger-checks-failed";
-/** Each check's latest result, as JSON, so Review can list them beside the reviewer's verdict. */
-export const CHECKS_RESULTS_LABEL = "ganger-checks-results";
 
 export type ChecksState = "running" | "passed" | "fixing" | "failed";
 
@@ -97,6 +93,10 @@ export class JobChecks {
   cancel(agentId: string): void {
     this.running.get(agentId)?.abort();
     this.running.delete(agentId);
+  }
+
+  isRunning(agentId: string): boolean {
+    return this.running.has(agentId);
   }
 
   forget(agentId: string): void {

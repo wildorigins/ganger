@@ -15,7 +15,9 @@ describe("shortenPath", () => {
   });
 
   it("leaves Windows paths unchanged", () => {
-    expect(shortenPath("C:\\Users\\moboudra\\dev\\ganger")).toBe("C:\\Users\\moboudra\\dev\\ganger");
+    expect(shortenPath("C:\\Users\\moboudra\\dev\\ganger")).toBe(
+      "C:\\Users\\moboudra\\dev\\ganger",
+    );
   });
 
   it("returns an empty string for null or undefined", () => {

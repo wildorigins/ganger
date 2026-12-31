@@ -4063,6 +4063,10 @@ export const ja: TranslationResources = {
       hours: "{{count}} 時間",
       days: "{{count}} 日",
     },
+    pause: {
+      notice: "新しいジョブは一時停止中です。エージェントは作業中のものを終わらせます。",
+      resume: "再開",
+    },
     merge: {
       action: "マージ",
       confirmTitle: "このジョブをマージしますか？",

@@ -11,12 +11,8 @@ import { CompactHeader } from "@/components/headers/compact-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { BoardCard, ToneDot } from "@/board/board-card";
-import {
-  BOARD_COLUMNS,
-  type BoardColumnId,
-  type BoardModel,
-  type BoardTone,
-} from "@/board/board-model";
+import type { BoardColumnId, BoardTone } from "@ganger/protocol/board";
+import { BOARD_COLUMNS, type BoardModel } from "@/board/board-model";
 import { PlannerSheet } from "@/board/planner-sheet";
 import { usePlannerShortcut } from "@/board/job-shortcuts";
 import { ProjectSetupButton } from "@/project-setup/project-setup-button";
@@ -25,6 +21,7 @@ import { IssuesDialogHost } from "@/issues/start-from-issues-dialog";
 import { linkedPcs } from "@/sharing/sharing-model";
 import { useSharing } from "@/sharing/use-sharing";
 import { VersionsBanner } from "@/sharing/versions";
+import { useNewJobsPause } from "@/board/job-queue";
 import { useBoard, useBoardClock } from "@/board/use-board";
 import { useStartupHold } from "@/desktop/startup/startup-gate";
 import { useFirstJobListPending } from "@/desktop/startup/use-first-job-list-pending";
@@ -115,6 +112,21 @@ function useBoardPcs(pcId: string | null): { name: string | null; summary: strin
   return { name: null, summary: t(pcs.length === 2 ? "sharing.board.both" : "sharing.board.all") };
 }
 
+/** New jobs can be paused from a phone, so the board says so and can undo it. */
+function PausedNotice() {
+  const { t } = useTranslation();
+  const { paused, resume } = useNewJobsPause();
+  if (!paused) return null;
+  return (
+    <View style={styles.paused} testID="board-new-jobs-paused">
+      <Text style={styles.pausedText}>{t("board.pause.notice")}</Text>
+      <Button variant="outline" size="sm" onPress={resume} testID="board-resume-new-jobs">
+        {t("board.pause.resume")}
+      </Button>
+    </View>
+  );
+}
+
 export function BoardScreen() {
   const isCompact = useIsCompactFormFactor();
   const params = useLocalSearchParams<{ project?: string; pc?: string }>();
@@ -193,6 +205,7 @@ export function BoardScreen() {
             {t("board.planIt")}
           </Button>
         </View>
+        <PausedNotice />
         {isCompact ? (
           <CompactColumns board={board} now={now} />
         ) : (
@@ -279,6 +292,18 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceCard,
     borderWidth: 1,
     borderColor: theme.colors.border,
+  },
+  paused: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing[3],
+    paddingHorizontal: 2,
+  },
+  pausedText: {
+    flexShrink: 1,
+    fontSize: 13 * theme.textScale,
+    color: theme.colors.foregroundMuted,
   },
   planIt: {
     paddingHorizontal: 18,

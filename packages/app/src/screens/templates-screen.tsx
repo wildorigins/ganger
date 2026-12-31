@@ -12,6 +12,7 @@ import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { agentName, isLocalProvider } from "@/jobs/jobs-model";
 import { startProjectJob } from "@/jobs/start-project-job";
 import { PageHeader, PillButton } from "@/pages/page-kit";
+import { useNewJobProjects } from "@/sharing/new-job-pcs";
 import { useProjectChoices } from "@/pages/project-options";
 import { getHostRuntimeStore } from "@/runtime/host-runtime";
 import { WEIGHT_SEMIBOLD } from "@/shell/frame-type";
@@ -119,6 +120,7 @@ export function TemplatesScreen() {
   const serverId = useShellHostId();
   const { templates, loadError, save, remove } = useTemplates(serverId);
   const projects = useProjectChoices(serverId);
+  const newJobProjects = useNewJobProjects();
   const [editing, setEditing] = useState<Editing>(null);
   const [starting, setStarting] = useState<string | null>(null);
 
@@ -128,7 +130,8 @@ export function TemplatesScreen() {
 
   const use = useCallback(
     async (template: JobTemplate) => {
-      const project = projects.find((entry) => entry.repoRoot === template.projectRoot);
+      const own = projects.find((entry) => entry.repoRoot === template.projectRoot);
+      const project = newJobProjects.find((entry) => entry.name === own?.name) ?? own;
       const client = project ? getHostRuntimeStore().getClient(project.serverId) : null;
       if (!project || !client) {
         toast.error(t("templates.noProject"));
@@ -158,7 +161,7 @@ export function TemplatesScreen() {
         setStarting(null);
       }
     },
-    [projects, t, toast],
+    [newJobProjects, projects, t, toast],
   );
   const handleUse = useCallback((template: JobTemplate) => void use(template), [use]);
 

@@ -10,8 +10,15 @@ import type {
   UserMessageItem,
 } from "@/types/stream";
 import { stripAnsi } from "@/utils/ansi";
-import { describeJobActivity, isTestCommand } from "@/board/job-activity";
-import { countEditLines, describeToolLine, newestLine, type ToolLine } from "@/board/tool-lines";
+import {
+  countEditLines,
+  describeJobActivity,
+  isDevServerCommand,
+  isTestCommand,
+  readServerPort,
+  readTestCounts,
+} from "@ganger/protocol/job-activity";
+import { describeToolLine, newestLine, type ToolLine } from "@/board/tool-lines";
 
 /** One line in the job's chat that stands for a run of the agent's tool calls of one kind. */
 export interface ToolGroup {
@@ -45,43 +52,10 @@ export type JobChatRow =
   /** A tool call one of the user's hooks refused. */
   | { type: "blocked"; id: string; entry: string; reason: string };
 
-const DEV_SERVER =
-  /(^|[\s;&|])((npm|pnpm|yarn|bun)\s+(run\s+)?(dev|start|serve|preview)|vite(\s|$)|next\s+dev|astro\s+dev|nuxt\s+dev|python3?\s+-m\s+http\.server|flask\s+run|rails\s+s(erver)?|php\s+-S|hugo\s+server)/;
-const LOCAL_PORT = /(?:localhost|127\.0\.0\.1|0\.0\.0\.0):(\d{2,5})/;
-const PORT_FLAG = /(?:--port|-p)[=\s]+(\d{2,5})/;
 const TYPES_COMMAND =
   /(^|[\s;&|/])(tsc|tsgo|vue-tsc|mypy|pyright|(npm|pnpm|yarn|bun)\s+(run\s+)?(typecheck|type-check|types|check-types|tsc)|cargo\s+check)(\s|$)/;
 const LINT_COMMAND =
   /(^|[\s;&|/])(eslint|oxlint|biome\s+(check|lint)|ruff(\s+check)?|flake8|pylint|golangci-lint|cargo\s+clippy|stylelint|(npm|pnpm|yarn|bun)\s+(run\s+)?lint(:\S+)?)(\s|$)/;
-
-export function isDevServerCommand(command: string): boolean {
-  return DEV_SERVER.test(command.trim());
-}
-
-export function readServerPort(command: string, output: string | undefined): number | null {
-  const fromOutput = output ? LOCAL_PORT.exec(output) : null;
-  const fromFlag = PORT_FLAG.exec(command) ?? LOCAL_PORT.exec(command);
-  const port = Number((fromOutput ?? fromFlag)?.[1]);
-  return Number.isInteger(port) && port > 0 && port < 65536 ? port : null;
-}
-
-/** The pass and fail counts a test runner printed, when its summary is one Ganger knows. */
-export function readTestCounts(output: string | undefined): {
-  passed: number | null;
-  failed: number | null;
-} {
-  if (!output) return { passed: null, failed: null };
-  const tail = output.slice(-4000);
-  const number = (pattern: RegExp) => {
-    const matches = [...tail.matchAll(pattern)];
-    const last = matches.at(-1)?.[1];
-    return last === undefined ? null : Number(last);
-  };
-  return {
-    passed: number(/(\d+)\s+(?:tests?\s+)?passed/gi) ?? number(/\bok\s+(\d+)\s+tests?/gi),
-    failed: number(/(\d+)\s+(?:tests?\s+)?failed/gi),
-  };
-}
 
 function groupKind(detail: ToolCallDetail): ToolGroup["kind"] {
   switch (detail.type) {

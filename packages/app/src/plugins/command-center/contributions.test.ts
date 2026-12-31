@@ -2,11 +2,7 @@ import { PluginTranslationRuntime } from "@ganger/plugin/client/host";
 import { QueryClient } from "@tanstack/react-query";
 import { createGangerApi, type GangerApi } from "@ganger/client";
 import { DaemonClient } from "@ganger/client/internal/daemon-client";
-import {
-  defineRpc,
-  type PluginAgentSnapshot,
-  type PluginWorkspaceSnapshot,
-} from "@ganger/plugin";
+import { defineRpc, type PluginAgentSnapshot, type PluginWorkspaceSnapshot } from "@ganger/plugin";
 import { type PluginCommandCenterItemContribution } from "@ganger/plugin/client";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";

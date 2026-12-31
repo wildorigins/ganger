@@ -19,7 +19,10 @@ describe("buildWorkingDirectorySuggestions", () => {
       query: "pso",
     });
 
-    expect(results).toEqual(["/Users/me/projects/ganger-desktop", "/Users/me/projects/ganger-plan"]);
+    expect(results).toEqual([
+      "/Users/me/projects/ganger-desktop",
+      "/Users/me/projects/ganger-plan",
+    ]);
   });
 
   it("does not reinterpret daemon-ranked suggestions", () => {

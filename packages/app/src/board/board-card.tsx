@@ -8,13 +8,9 @@ import { ProviderLogo } from "@/components/provider-logo";
 import { Button } from "@/components/ui/button";
 import { PressHighlight } from "@/components/ui/press-highlight";
 import { useAppSettings } from "@/hooks/use-settings";
-import {
-  describeQuestion,
-  formatElapsed,
-  type BoardJob,
-  type BoardTone,
-} from "@/board/board-model";
-import { describeJobActivity, type JobActivity } from "@/board/job-activity";
+import type { BoardTone } from "@ganger/protocol/board";
+import { describeJobActivity, type JobActivity } from "@ganger/protocol/job-activity";
+import { describeQuestion, formatElapsed, type BoardJob } from "@/board/board-model";
 import { agentNameFor } from "@/connections/agent-name";
 import { WorkMark } from "@/motion/work-mark";
 import { canMergeJob } from "@/board/merge";

@@ -59,10 +59,7 @@ export class HostConfirmations {
   confirmLink(offer: ConnectionOffer, savedHosts: HostProfile[]): Promise<boolean> {
     const connections = secureConnectionsFromOffer(offer);
     const savedHost = savedHosts.find((host) => host.serverId === offer.serverId);
-    if (
-      savedHost &&
-      connections.every((connection) => hostHasConnection(savedHost, connection))
-    ) {
+    if (savedHost && connections.every((connection) => hostHasConnection(savedHost, connection))) {
       return Promise.resolve(true);
     }
     return this.ask({

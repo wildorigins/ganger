@@ -1,3 +1,4 @@
+import { countEditLines, countLines } from "@ganger/protocol/job-activity";
 import type { ToolCallDetail } from "@ganger/protocol/agent-types";
 import type { AgentToolCallData } from "@/types/stream";
 import { stripAnsi } from "@/utils/ansi";
@@ -37,33 +38,6 @@ const NAMES: Partial<Record<ToolCallDetail["type"], string>> = {
 };
 
 const NEWEST_WITHIN = 4000;
-
-export function countLines(text: string | undefined): number {
-  if (!text) return 0;
-  return text.split("\n").filter((line, index, all) => index < all.length - 1 || line !== "")
-    .length;
-}
-
-/** Lines an edit added and removed, from its diff when there is one. */
-export function countEditLines(detail: ToolCallDetail): { added: number; removed: number } {
-  if (detail.type === "write") return { added: countLines(detail.content), removed: 0 };
-  if (detail.type !== "edit") return { added: 0, removed: 0 };
-  if (detail.unifiedDiff) {
-    let added = 0;
-    let removed = 0;
-    const lines = detail.unifiedDiff.split("\n");
-    // The file names come before the first change. After it, `---` is a removed line of dashes.
-    const firstChange = lines.findIndex((line) => line.startsWith("@@"));
-    for (const [index, line] of lines.entries()) {
-      const isHeader = firstChange < 0 || index < firstChange;
-      if (isHeader && (line.startsWith("+++") || line.startsWith("---"))) continue;
-      if (line.startsWith("+")) added += 1;
-      else if (line.startsWith("-")) removed += 1;
-    }
-    return { added, removed };
-  }
-  return { added: countLines(detail.newString), removed: countLines(detail.oldString) };
-}
 
 /** `mcp__docs__search` is how Claude Code names a server's tool; people read "docs search". */
 function readableName(name: string): string {

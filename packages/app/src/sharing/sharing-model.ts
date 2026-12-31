@@ -2,7 +2,8 @@ import { MOVED_TO_LABEL, OTHER_VERSION_LABEL } from "@ganger/protocol/agent-labe
 import type { JobCopy, JobMove, ShareState } from "@ganger/protocol/share";
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import { formatClock } from "@/board/job-usage";
-import type { BoardJob, BoardText } from "@/board/board-model";
+import type { BoardJob } from "@/board/board-model";
+import type { BoardText } from "@ganger/protocol/board";
 
 export interface LinkedPc {
   /** Null until this PC has reached the other one once. */

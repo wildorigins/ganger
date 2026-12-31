@@ -1,5 +1,5 @@
 import { isChatAgent } from "@ganger/protocol/agent-labels";
-import { boardColumnForAgent, jobsBeingReviewed } from "@/board/board-model";
+import { boardColumnForAgent, jobsBeingReviewed } from "@ganger/protocol/board";
 import type { Agent, SessionState } from "@/stores/session-store";
 
 export type ShellTabStatus = "working" | "needs-you" | "review" | null;
@@ -10,7 +10,6 @@ export function shellTabStatus(agent: Agent, agents: ReadonlyMap<string, Agent>)
   const { column } = boardColumnForAgent({
     ...agent,
     pendingPermissionCount: agent.pendingPermissions.length,
-    serverLabel: "",
   });
   if (column === "needs-you") return "needs-you";
   if (column === "working" || column === "up-next") return "working";

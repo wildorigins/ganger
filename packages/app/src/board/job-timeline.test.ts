@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { ToolCallDetail } from "@ganger/protocol/agent-types";
 import type { StreamItem } from "@/types/stream";
+import { countEditLines, readServerPort, readTestCounts } from "@ganger/protocol/job-activity";
 import {
   buildJobChatRows,
   describeJobStep,
   isHostAllowed,
   keepSameRows,
   readJobChecks,
-  readServerPort,
-  readTestCounts,
 } from "@/board/job-timeline";
-import { countEditLines, foldOutput, splitCommand } from "@/board/tool-lines";
+import { foldOutput, splitCommand } from "@/board/tool-lines";
 
 let next = 0;
 function tool(

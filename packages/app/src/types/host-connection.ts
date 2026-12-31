@@ -1,8 +1,5 @@
 import type { ConnectionOffer } from "@ganger/protocol/connection-offer";
-import {
-  normalizeHostPort,
-  normalizeLoopbackToLocalhost,
-} from "@ganger/protocol/daemon-endpoints";
+import { normalizeHostPort, normalizeLoopbackToLocalhost } from "@ganger/protocol/daemon-endpoints";
 import {
   DirectTcpHostConnectionSchema,
   type DirectTcpHostConnection as WireDirectTcpHostConnection,

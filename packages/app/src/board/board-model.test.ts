@@ -2,19 +2,21 @@ import type { TFunction } from "i18next";
 import { buildNetworkRequest } from "@ganger/protocol/network-request";
 import { describe, expect, it } from "vitest";
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
+import { boardColumnForAgent, PLAN_LABELS, readPart } from "@ganger/protocol/board";
 import {
-  boardColumnForAgent,
+  parsePlan,
+  readyWaitingJobs,
+  singleJobPlan,
+  type WaitingJob,
+} from "@ganger/protocol/planned-jobs";
+import {
   buildBoardModel,
   keepSameJobs,
   describeAfter,
   describeQuestion,
   formatElapsed,
-  PLAN_LABELS,
-  readPart,
 } from "@/board/board-model";
-import { readyWaitingJobs } from "@/board/start-job";
-import { parsePlan, removePlanJob, singleJobPlan } from "@/board/planner";
-import type { WaitingJob } from "@/board/planned-jobs-store";
+import { removePlanJob } from "@/board/planner";
 
 const now = new Date("2026-11-13T10:20:00");
 

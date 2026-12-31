@@ -15,15 +15,15 @@ import {
   buildHostJobRoute,
   buildHostReviewRoute,
 } from "@/utils/host-routes";
-import { readAttempt } from "@/board/compare-model";
-import { ToneMark } from "@/board/board-card";
 import {
   boardColumnForAgent,
-  formatElapsed,
   jobsBeingReviewed,
   PLAN_LABELS,
+  readAttempt,
   readPart,
-} from "@/board/board-model";
+} from "@ganger/protocol/board";
+import { ToneMark } from "@/board/board-card";
+import { formatElapsed } from "@/board/board-model";
 import { JobIcon } from "@/board/job-icons";
 import { PillButton } from "@/board/pill-button";
 import { useBoardClock } from "@/board/use-board";
@@ -62,7 +62,6 @@ export function useJobStatus(agent: Agent) {
   const column = boardColumnForAgent({
     ...agent,
     pendingPermissionCount: agent.pendingPermissions.length,
-    serverLabel: "",
   });
   // The board keeps a job whose reviewer is at work in Working, and so does its own header.
   const state =

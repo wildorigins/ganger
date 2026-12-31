@@ -1,5 +1,7 @@
 import type { Logger } from "pino";
 import type { GangerJobCheck } from "@ganger/protocol/ganger-config-schema";
+import { CHECKS_FAILED_LABEL, CHECKS_LABEL } from "@ganger/protocol/board";
+import { CHECKS_RESULTS_LABEL } from "@ganger/protocol/job-review";
 import type { AgentManager, AgentManagerEvent } from "../agent/agent-manager.js";
 import type { AgentUsage } from "../agent/agent-sdk-types.js";
 import { projectTimelineRows } from "../agent/timeline-projection.js";
@@ -64,6 +66,7 @@ export class JobsService {
   private readonly readChanges: typeof readJobChanges;
   private readonly isMerged: typeof isJobMerged;
   private readonly pending = new Map<string, Promise<void>>();
+  private readonly settledListeners = new Set<(agentId: string) => void>();
   private unsubscribe: (() => void) | null = null;
 
   constructor(deps: JobsServiceDeps) {
@@ -98,6 +101,29 @@ export class JobsService {
     while (this.pending.size > 0) await Promise.allSettled(this.pending.values());
   }
 
+  /** True while a finished turn is still being recorded and the project's checks run. */
+  isSettling(agentId: string): boolean {
+    return this.pending.has(agentId);
+  }
+
+  onSettled(listener: (agentId: string) => void): () => void {
+    this.settledListeners.add(listener);
+    return () => this.settledListeners.delete(listener);
+  }
+
+  /** The user stopped the job while its checks ran, so they stop and nothing goes back to it. */
+  async stopChecks(agentId: string): Promise<boolean> {
+    if (!this.checks.isRunning(agentId)) return false;
+    this.checks.forget(agentId);
+    this.records.update(agentId, (record) => ({ ...record, lastTurn: "canceled" }));
+    await this.deps.agentManager.setLabels(agentId, {
+      [CHECKS_LABEL]: "",
+      [CHECKS_FAILED_LABEL]: "",
+      [CHECKS_RESULTS_LABEL]: "",
+    });
+    return true;
+  }
+
   private handleEvent(event: AgentManagerEvent): void {
     if (event.type !== "agent_stream") return;
     const streamEvent = event.event;
@@ -122,7 +148,9 @@ export class JobsService {
       .catch((error) => this.deps.logger.warn({ err: error, agentId }, "Job record failed"));
     this.pending.set(agentId, next);
     void next.finally(() => {
-      if (this.pending.get(agentId) === next) this.pending.delete(agentId);
+      if (this.pending.get(agentId) !== next) return;
+      this.pending.delete(agentId);
+      for (const listener of this.settledListeners) listener(agentId);
     });
   }
 

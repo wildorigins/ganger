@@ -175,6 +175,9 @@ import { createWorkspaceLabelService } from "./workspace-labels/index.js";
 import { createGitHubService } from "../services/github-service.js";
 import { createGangerWorktree as createRegisteredGangerWorktree } from "./ganger-worktree-service.js";
 import { Sharing } from "./share/sharing.js";
+import { OwnClient } from "./own-client.js";
+import { JobBoard } from "./jobs/job-board.js";
+import { createQueueRuntime } from "./jobs/queue-runtime.js";
 import { createWorkspaceProvisioningService } from "./session/workspace-provisioning/workspace-provisioning-service.js";
 import { createGangerWorktreeWorkflow } from "./worktree-session.js";
 import { DownloadTokenStore } from "./file-download/token-store.js";
@@ -1126,6 +1129,28 @@ export async function createGangerDaemon(
   });
   daemonRuntimeConfig.claudeMcp = claudeMcp;
   let sharing: Sharing | null = null;
+  const ownClient = new OwnClient(() => wsServer, daemonVersion);
+  const jobBoard: JobBoard = new JobBoard({
+    client: () => ownClient.get(),
+    facts: {
+      lastTurn: (agentId) => jobs.records.get(agentId)?.lastTurn ?? null,
+      isSettling: (agentId) => jobs.isSettling(agentId) || jobSupervisor.isReviewUnderWay(agentId),
+    },
+    logger,
+  });
+  const jobQueue = createQueueRuntime({
+    gangerHome: config.gangerHome,
+    serverId,
+    logger: logger.child({ module: "job-queue" }),
+    client: () => ownClient.get(),
+    board: jobBoard,
+    jobs: () => jobs,
+    agentManager,
+    agentStorage,
+    jobDefaults: () => settingsPages.get().jobDefaults,
+  });
+  await jobQueue.queue.load();
+  daemonRuntimeConfig.jobQueue = jobQueue;
   const jobSupervisor = new JobSupervisor({
     agentManager,
     gangerHome: config.gangerHome,
@@ -1135,6 +1160,7 @@ export async function createGangerDaemon(
       await startAgentRun(agentManager, agentId, prompt, logger);
     },
     onTurnSaved: (agentId) => sharing?.onCheckpoint(agentId),
+    onReviewChanged: () => jobBoard.touch(),
   });
   jobSupervisor.start();
   daemonRuntimeConfig.jobs = jobSupervisor;
@@ -1495,6 +1521,7 @@ export async function createGangerDaemon(
     createGangerWorktreeWorkspace: createScheduleGangerWorktreeExternal,
     archiveWorkspace: archiveScheduleWorkspaceExternal,
     holdsNewJobs: (now) => {
+      if (jobQueue.queue.paused) return true;
       const { quietHours } = resolveNotificationSettings(daemonConfigStore.get().notifications);
       return quietHours.holdNewJobs && isQuietTime(quietHours, now);
     },
@@ -1563,6 +1590,7 @@ export async function createGangerDaemon(
   daemonRuntimeConfig.sharing = sharing;
   await scheduleService.start();
   await jobs.start();
+  jobs.onSettled(() => jobBoard.touch());
   await terminalHandover.start();
   daemonRuntimeConfig.jobHistory = jobs;
 
@@ -2026,6 +2054,7 @@ export async function createGangerDaemon(
                 logger.error({ err: error }, "Linked devices can't reach Ganger"),
               );
             sharing?.start(wsServer.connectedHosts);
+            jobQueue.queue.start();
           };
 
           logAndResolve().then(resolve, reject);
@@ -2076,8 +2105,11 @@ export async function createGangerDaemon(
     await idleRuntimeCleanup.close();
     // Freeze both ingress and registration before taking the agent closure snapshot.
     wsServer?.prepareForShutdown();
+    await jobQueue.queue.stop();
+    jobBoard.stop();
     sharing?.stop();
     await linkedDevices.stop();
+    await ownClient.close();
     await finishSubscriptions.close();
     await wsServer?.agentMessages.close();
     agentManager.prepareForShutdown();

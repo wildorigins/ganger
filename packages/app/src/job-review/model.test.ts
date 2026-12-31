@@ -2,18 +2,20 @@ import { describe, expect, it } from "vitest";
 import type { AgentTimelineItem } from "@ganger/protocol/agent-types";
 import type { ParsedDiffFile } from "@ganger/protocol/messages";
 import {
-  buildChangeRows,
   buildReviewChecks,
-  buildWholeFileRows,
   classifyCheckCommand,
-  diffTotals,
   findReviewer,
   firstSentence,
-  hunkLabel,
-  readProjectCheckResults,
   latestAssistantText,
   parsePassedCount,
   plainSummary,
+  readProjectCheckResults,
+} from "@ganger/protocol/job-review";
+import {
+  buildChangeRows,
+  buildWholeFileRows,
+  diffTotals,
+  hunkLabel,
   type ReviewLineRow,
 } from "./model";
 

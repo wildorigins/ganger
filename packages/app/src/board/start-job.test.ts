@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
-import type { WaitingJob } from "@/board/planned-jobs-store";
 import {
   DEFAULT_RUNNER_POLICY,
-  describePausePolicy,
   planPercentFrom,
   providerForJob,
   readyWaitingJobs,
   type RunnerPolicy,
-} from "@/board/start-job";
+  type WaitingJob,
+} from "@ganger/protocol/planned-jobs";
+import { describePausePolicy } from "@/board/start-job";
 import type { UsageReportEntry } from "@/usage/types";
 
 function job(id: string, overrides: Partial<WaitingJob> = {}): WaitingJob {
