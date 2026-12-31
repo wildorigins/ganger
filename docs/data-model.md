@@ -528,13 +528,14 @@ than treating it as valid.
 
 These small files are not validated as full Zod schemas but are persisted under `$GANGER_HOME` for daemon identity and runtime coordination.
 
-| Path                  | Format                                                         | Notes                                                                            |
-| --------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `server-id`           | Plain text, e.g. `srv_<base64url>`                             | Stable per-`$GANGER_HOME` daemon ID. Overridable via `GANGER_SERVER_ID` env.     |
-| `daemon-keypair.json` | `{ v: 2, publicKeyB64, secretKeyB64 }` (libsodium box keypair) | Encrypted channel identity. Written with mode `0600`. Regenerated if unreadable. |
-| `ganger.pid`          | JSON `{ pid, startedAt, ... }`                                 | PID lock; prevents two daemons sharing one `$GANGER_HOME`.                       |
-| `local-credential`    | 32 random bytes encoded as base64url text                      | Rotated before each listen and deleted on shutdown; mode `0600`.                 |
-| `daemon.log`          | Pino log output                                                | Default location; path/rotation configurable via `log.file` in `config.json`.    |
+| Path                  | Format                                                         | Notes                                                                                            |
+| --------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `server-id`           | Plain text, e.g. `srv_<base64url>`                             | Stable per-`$GANGER_HOME` daemon ID. Overridable via `GANGER_SERVER_ID` env.                     |
+| `sharing/`            | JSON per job, plus copies and file chunks                      | Who has each shared job, and the copies kept for linked PCs. See [linked-pcs.md](linked-pcs.md). |
+| `daemon-keypair.json` | `{ v: 2, publicKeyB64, secretKeyB64 }` (libsodium box keypair) | Encrypted channel identity. Written with mode `0600`. Regenerated if unreadable.                 |
+| `ganger.pid`          | JSON `{ pid, startedAt, ... }`                                 | PID lock; prevents two daemons sharing one `$GANGER_HOME`.                                       |
+| `local-credential`    | 32 random bytes encoded as base64url text                      | Rotated before each listen and deleted on shutdown; mode `0600`.                                 |
+| `daemon.log`          | Pino log output                                                | Default location; path/rotation configurable via `log.file` in `config.json`.                    |
 
 ---
 

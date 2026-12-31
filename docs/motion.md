@@ -18,6 +18,7 @@ How Ganger moves on the desktop and in a browser. The springs and timings are th
 | A row that opens                                   | `Fold` and `Turn`                                                                        |
 | One of several items that is selected              | `useSlidingHighlight`, with a group name the items share                                 |
 | A menu, popover, tooltip or dialog of your own     | `FloatingSurface` or `MotionView`. `AdaptiveModalSheet`, menus and comboboxes already do |
+| A panel that slides in from the side               | `MotionView` with the `drawer` kind                                                      |
 | An icon that turns into another in the same button | `SwapScope` and `SwapIn`                                                                 |
 
 ## Gotchas
