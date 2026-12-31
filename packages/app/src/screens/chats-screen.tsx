@@ -13,7 +13,7 @@ import { PillButton as SmallPill } from "@/board/pill-button";
 import { CompactHeader } from "@/components/headers/compact-header";
 import { resolveProvidersToFetch } from "@/components/import-session-sheet-view-model";
 import { PressHighlight } from "@/components/ui/press-highlight";
-import { agentNameFor } from "@/connections/agent-name";
+import { agentNameFor } from "@ganger/protocol/agent-names";
 import { useShellHostId } from "@/connections/shell-page";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useToast } from "@/contexts/toast-context";

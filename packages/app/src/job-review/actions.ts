@@ -1,4 +1,5 @@
 import type { DaemonClient } from "@ganger/client/internal/daemon-client";
+import { mergeJobBranch, ReviewActionError } from "@ganger/protocol/job-merge";
 import type { PullRequestReadiness } from "@ganger/protocol/messages";
 import type { ComposerAttachment } from "@/attachments/types";
 import { dispatchComposerAgentMessage } from "@/composer/actions";
@@ -17,16 +18,6 @@ type ReviewClient = Pick<
   | "uploadFile"
 >;
 
-/** A step of a review action that failed, named so the screen can say what to do next. */
-export class ReviewActionError extends Error {
-  constructor(
-    readonly step: "commit" | "merge" | "conflict" | "archive" | "pull-request",
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
 export interface ApproveAndMergeInput {
   client: ReviewClient;
   serverId: string;
@@ -39,26 +30,11 @@ export interface ApproveAndMergeInput {
 }
 
 /**
- * Merges a job's branch into its project's base branch and removes the job's worktree. Work the
- * agent left uncommitted is committed first, so nothing the reviewer saw is lost with the
- * worktree.
+ * Merges a job's branch into its project's base branch and removes the job's worktree.
  */
 export async function approveAndMergeJob(input: ApproveAndMergeInput): Promise<void> {
   const { client } = input;
-  if (input.hasUncommittedChanges) {
-    const committed = await client.checkoutCommit(input.cwd, {
-      message: input.title,
-      addAll: true,
-    });
-    if (committed.error) throw new ReviewActionError("commit", committed.error.message);
-  }
-  const merged = await client.checkoutMerge(input.cwd, { strategy: "merge" });
-  if (merged.error) {
-    throw new ReviewActionError(
-      merged.error.code === "MERGE_CONFLICT" ? "conflict" : "merge",
-      merged.error.message,
-    );
-  }
+  await mergeJobBranch(client, input);
   try {
     await archiveWorkspaceOptimistically({
       client,

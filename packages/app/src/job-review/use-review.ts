@@ -19,12 +19,8 @@ import { getHostRuntimeStore, useHostRuntimeClient } from "@/runtime/host-runtim
 import { useSessionStore, type Agent, type WorkspaceDescriptor } from "@/stores/session-store";
 import { buildBoardRoute } from "@/utils/host-routes";
 import { openExternalUrl } from "@/utils/open-external-url";
-import {
-  approveAndMergeJob,
-  openJobPullRequest,
-  ReviewActionError,
-  sendBackToJob,
-} from "./actions";
+import { ReviewActionError } from "@ganger/protocol/job-merge";
+import { approveAndMergeJob, openJobPullRequest, sendBackToJob } from "./actions";
 import {
   buildReviewChecks,
   findReviewer,
@@ -42,7 +38,7 @@ import {
   type ReviewRow,
 } from "./model";
 import type { CommentTarget } from "./review-diff";
-import { agentNameFor } from "@/connections/agent-name";
+import { agentNameFor } from "@ganger/protocol/agent-names";
 
 export type DiffView = "changes" | "whole";
 export type ReviewBusy = "merge" | "pull-request" | "send-back" | null;

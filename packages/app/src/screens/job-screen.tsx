@@ -84,7 +84,7 @@ import { useBoardClock } from "@/board/use-board";
 import { useStopJobShortcut } from "@/board/job-shortcuts";
 import { useJobRoles } from "@/board/use-job-roles";
 import { useJobState } from "@/board/use-job-state";
-import { agentNameFor } from "@/connections/agent-name";
+import { agentNameFor } from "@ganger/protocol/agent-names";
 
 type JobTab = "chat" | "preview" | "changes" | "terminal" | "files";
 

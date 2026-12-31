@@ -14,7 +14,7 @@ import { formatPct } from "@/usage/format";
 import { usedPercent } from "@ganger/protocol/planned-jobs";
 import { useUsageHostReports } from "@/usage/queries";
 import type { UsageReportEntry } from "@/usage/types";
-import { agentName } from "./agent-name";
+import { agentName } from "@ganger/protocol/agent-names";
 import { listApiConnections, type ApiConnection } from "./api-connections";
 import { AddConnectionDialog, type AddConnectionTarget } from "./add-connection-dialog";
 import { ListRow, PageHeading, PageSection, type StatusTone } from "./page-parts";

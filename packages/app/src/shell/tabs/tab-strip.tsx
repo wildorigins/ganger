@@ -9,7 +9,7 @@ import equal from "fast-deep-equal";
 import { isChatAgent } from "@ganger/protocol/agent-labels";
 import { useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 import { ToneDot } from "@/board/board-card";
-import { agentNameFor } from "@/connections/agent-name";
+import { agentNameFor } from "@ganger/protocol/agent-names";
 import {
   Combobox,
   ComboboxItem,

@@ -16,7 +16,7 @@ import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-
 import { WEIGHT_SEMIBOLD } from "@/shell/frame-type";
 import { useSettingsPages } from "@/settings-pages/use-settings-pages";
 import { listApiConnections } from "./api-connections";
-import { agentName } from "./agent-name";
+import { agentName } from "@ganger/protocol/agent-names";
 
 const ThemedChevron = withUnistyles(ChevronDown, (theme) => ({
   color: theme.colors.foregroundSecondary,

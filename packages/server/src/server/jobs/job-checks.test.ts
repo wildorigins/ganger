@@ -3,11 +3,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import pino from "pino";
 import { afterEach, describe, expect, test } from "vitest";
+import { CHECKS_FAILED_LABEL, CHECKS_LABEL } from "@ganger/protocol/board";
+import { CHECKS_RESULTS_LABEL } from "@ganger/protocol/job-review";
 import {
   buildFixPrompt,
-  CHECKS_FAILED_LABEL,
-  CHECKS_LABEL,
-  CHECKS_RESULTS_LABEL,
   enabledChecks,
   JobChecks,
   MAX_FIX_ROUNDS,
