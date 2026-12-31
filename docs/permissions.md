@@ -38,6 +38,17 @@ Owner, operator, and viewer are UI presets expanded into explicit permissions. D
 
 Permissions are additive allows. Missing authority denies the operation. Do not add deny precedence.
 
+## Agents and the user
+
+An agent in the sandbox reaches the daemon through its own Unix socket, `runtime/daemon-agents.sock`, and works with the owner's authority. Two things are held back on that connection, because either would let an agent widen its own network:
+
+- The operations in `USER_ONLY` (`authorization/operation-permissions.ts`): changing the Network list or device access, and opening a route to another host, which could not tell the agent from the user.
+- Answering the daemon's own questions. When the proxy refuses an address that is on neither side of the list, `AgentManager.askUser` puts a permission request in the agent's chat. It never reaches the permission policy, and only a connection of the user's can answer it: agents, the MCP tools and plugins are refused.
+
+The daemon knows an agent by the socket it comes in on, not by what it says, so the proxy never connects to the daemon's own port. Where there is no sandbox, agents use the same port as the user and can't be told apart, and the Network page says blocking is off.
+
+Each agent's proxy credentials carry a proof made for it, so a request can't name another agent by its ID alone. Agents run as the same user and can read each other's environment, so the proof is not a boundary between them.
+
 ## Resources
 
 Permissions are daemon-wide today. Future grants may select workspaces or agents, but operation classification remains inside the authorization module:
@@ -52,4 +63,3 @@ type Grant = {
 A delegating principal can grant only authority it already possesses. A session may attenuate its principal's grants but cannot widen them.
 
 Workspace-scoped grants require every resource-bearing operation and outbound observation to enforce the same workspace boundary. File preview currently accepts any daemon-readable regular file, so it must gain resource enforcement before workspace-specific access ships.
-

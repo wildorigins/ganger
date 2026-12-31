@@ -55,11 +55,12 @@ export function ToneMark({ tone, serverId }: { tone: BoardTone; serverId: string
 }
 
 function useJobQuestion(serverId: string, agentId: string | null): string | null {
+  const { t } = useTranslation();
   return useSessionStore((state) => {
     if (!agentId) return null;
     const request = state.sessions[serverId]?.agents.get(agentId)?.pendingPermissions[0];
     if (!request) return null;
-    return describeQuestion(request);
+    return describeQuestion(request, t);
   });
 }
 

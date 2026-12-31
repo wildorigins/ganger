@@ -210,6 +210,14 @@ export const en = {
     },
   },
   network: {
+    request: {
+      title: "Allow access to this address?",
+      question: "Allow access to {{host}}?",
+      note: "It's not on your Network list. The agent waits a minute for your answer. After that, your answer counts the next time it tries. Allow once lasts until the agent finishes this turn. Always allow adds the address to the list for every agent.",
+      once: "Allow once",
+      always: "Always allow",
+      no: "No",
+    },
     subtitleNotEnforced:
       "Agents are asked to reach only the places you allow. What Ganger refuses is listed here.",
     notEnforced: {

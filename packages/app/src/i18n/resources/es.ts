@@ -217,6 +217,14 @@ export const es: TranslationResources = {
     },
   },
   network: {
+    request: {
+      title: "¿Permitir el acceso a esta dirección?",
+      question: "¿Permitir el acceso a {{host}}?",
+      note: "No está en tu lista de Red. El agente espera tu respuesta un minuto. Después, tu respuesta cuenta la próxima vez que lo intente. Permitir una vez dura hasta que el agente termine este turno. Permitir siempre añade la dirección a la lista para todos los agentes.",
+      once: "Permitir una vez",
+      always: "Permitir siempre",
+      no: "No",
+    },
     subtitleNotEnforced:
       "Se pide a los agentes que solo lleguen a los sitios que permites. Lo que Ganger rechaza aparece aquí.",
     notEnforced: {

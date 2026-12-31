@@ -1,3 +1,4 @@
+import { isNetworkRequest } from "@ganger/protocol/network-request";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -95,7 +96,7 @@ export function StatusLine({ agent, items }: { agent: Agent; items: readonly Str
   const { t } = useTranslation();
   const terminal = useLook() === "terminal";
   const connected = useHostRuntimeIsConnected(agent.serverId);
-  const working = agent.status === "running" && agent.pendingPermissions.length === 0;
+  const working = agent.status === "running" && agent.pendingPermissions.every(isNetworkRequest);
   return (
     <Presence show={working || !connected}>
       {connected ? (

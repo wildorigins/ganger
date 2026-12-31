@@ -218,6 +218,14 @@ export const fr: TranslationResources = {
     },
   },
   network: {
+    request: {
+      title: "Autoriser l'accès à cette adresse ?",
+      question: "Autoriser l'accès à {{host}} ?",
+      note: "Elle n'est pas dans votre liste Réseau. L'agent attend votre réponse pendant une minute. Ensuite, votre réponse compte pour son prochain essai. Autoriser une fois dure jusqu'à la fin de ce tour. Toujours autoriser ajoute l'adresse à la liste pour tous les agents.",
+      once: "Autoriser une fois",
+      always: "Toujours autoriser",
+      no: "Non",
+    },
     subtitleNotEnforced:
       "Les agents sont priés de ne joindre que les adresses que vous autorisez. Ce que Ganger refuse est listé ici.",
     notEnforced: {

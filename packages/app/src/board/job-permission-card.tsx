@@ -10,8 +10,10 @@ import {
   type JobAction,
   type JobPermissions,
 } from "@ganger/protocol/jobs";
+import { networkRequestHost } from "@ganger/protocol/network-request";
 import { PermissionRequestCard } from "@/agent-stream/view";
 import { useToast } from "@/contexts/toast-api-context";
+import { NetworkRequestCard } from "@/network/network-request-card";
 import { useEgress } from "@/network/use-egress";
 import { CODE_SURFACE_DATASET } from "@/styles/code-surface";
 import { useHostRuntimeClient } from "@/runtime/host-runtime";
@@ -82,6 +84,12 @@ export function JobPermissionCard({
     () => ({ key: request.id, agentId: agent.id, request }),
     [agent.id, request],
   );
+  const host = networkRequestHost(request);
+  if (host) {
+    return (
+      <NetworkRequestCard client={client} agentId={agent.id} requestId={request.id} host={host} />
+    );
+  }
   if (!ask) return <PermissionRequestCard permission={permission} client={client} />;
   return (
     <ToolAskCard

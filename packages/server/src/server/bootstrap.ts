@@ -57,8 +57,17 @@ import { jobDefaultsFromSettings } from "@ganger/protocol/settings-pages";
 import { migrateConfigSecrets, removeRetiredSettings } from "./persisted-config.js";
 import { setTerminalNetworkHome } from "../terminal/terminal-network.js";
 import { ensureAgentLoaded } from "./agent/agent-loading.js";
+import { buildNetworkRequest, NETWORK_REQUEST_ACTION } from "@ganger/protocol/network-request";
+import type { NetworkAnswer } from "./egress/network-asks.js";
+import type { AgentPermissionResponse } from "./agent/agent-sdk-types.js";
 import { TerminalHandover } from "./agent/terminal-handover.js";
 import type { DaemonRuntimeConfig } from "./session/daemon/daemon-session.js";
+
+/** An app from before these requests answers with a plain allow, which is the narrower one. */
+function networkAnswer(response: AgentPermissionResponse): NetworkAnswer {
+  if (response.behavior === "deny") return "deny";
+  return response.selectedActionId === NETWORK_REQUEST_ACTION.always ? "always" : "once";
+}
 
 /**
  * Starts the proxy and sandbox that keep agents to the network list. A failure
@@ -95,10 +104,25 @@ async function startAgentNetwork(input: {
       agentManager.hasWorkedSince(time) ||
       (await input.agentStorage.listAll()).some((agent) => Date.parse(agent.updatedAt) >= time),
     agentTitle: (agentId) => agentManager.getAgent(agentId)?.config.title ?? null,
+    askUser: (agentId, { id, host }, onAnswer) =>
+      agentManager.askUser(
+        agentId,
+        (provider) => buildNetworkRequest({ id, provider, host }),
+        (answer) => onAnswer(answer === "dismissed" ? answer : networkAnswer(answer)),
+      ),
     logger: input.logger.child({ module: "agent-network" }),
   });
   try {
     await controller.start({ listener: input.listener, daemonPort: input.daemonPort });
+    agentManager.subscribe(
+      (event) => {
+        if (event.type !== "agent_state") return;
+        const { id, lifecycle } = event.agent;
+        if (lifecycle === "closed") controller.agentChanged(id, "closed");
+        else controller.agentChanged(id, lifecycle === "running" ? "working" : "resting");
+      },
+      { replayState: false },
+    );
     return controller;
   } catch (error) {
     input.logger.error({ err: error }, "Agent network list did not start; agents run without it");
@@ -1868,7 +1892,8 @@ export async function createGangerDaemon(
                 getHostnames: () => configuredHostnames,
                 daemonStatusRpc: dependencies.serverFeatureOverrides?.daemonStatusRpc,
                 startPaused: true,
-                attachSecureChannel: (ws) => {
+                isAgentRequest: (request) => daemonListener.isAgentSocket(request.socket),
+                attachSecureChannel: (ws, request) => {
                   void admitSecuredSocket(
                     ws,
                     {
@@ -1882,6 +1907,7 @@ export async function createGangerDaemon(
                       await wsServer.attachExternalSocket(secured.socket, {
                         transport: "secure",
                         securityMode: secured.securityMode,
+                        fromAgent: daemonListener.isAgentSocket(request.socket),
                       });
                     },
                   );

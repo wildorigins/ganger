@@ -1,3 +1,4 @@
+import { buildNetworkRequest } from "@ganger/protocol/network-request";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -79,4 +80,45 @@ test("a create policy sets the new agent's mode before it starts", async () => {
   onTestFinished(() => manager.closeAgent(other.id));
   expect(manager.getAgent(job.id)?.currentModeId).toBe("approval-test");
   expect(manager.getAgent(other.id)?.currentModeId).not.toBe("approval-test");
+});
+
+test("only the user answers a question of the daemon's own, and the turn goes on meanwhile", async () => {
+  const { manager, agentId, seen, attention, drained } = await runWithPolicy("allow");
+  const answers: unknown[] = [];
+  const raised = manager.askUser(
+    agentId,
+    (provider) => buildNetworkRequest({ id: "net-1", provider, host: "pypi.org" }),
+    async (answer) => void answers.push(answer),
+  );
+  expect(raised).not.toBeNull();
+  expect(manager.getPendingPermissions(agentId).map((request) => request.id)).toContain("net-1");
+  expect(attention).toHaveBeenCalledWith(expect.objectContaining({ reason: "permission" }));
+  await drained;
+  expect(seen).toEqual(["npm test"]);
+
+  await expect(
+    manager.respondToPermission(agentId, "net-1", { behavior: "allow" }),
+  ).rejects.toThrow("Only the user can answer");
+  await expect(
+    manager.respondToPermission(agentId, "net-1", { behavior: "allow" }, { user: false }),
+  ).rejects.toThrow("Only the user can answer");
+  expect(answers).toEqual([]);
+
+  await manager.respondToPermission(agentId, "net-1", { behavior: "allow" }, { user: true });
+  expect(answers).toEqual([{ behavior: "allow" }]);
+  expect(manager.getPendingPermissions(agentId)).toEqual([]);
+});
+
+test("a question of the daemon's own goes when the turn is stopped", async () => {
+  const { manager, agentId } = await runWithPolicy(null);
+  await vi.waitFor(() => expect(manager.getPendingPermissions(agentId)).toHaveLength(1));
+  const answers: unknown[] = [];
+  manager.askUser(
+    agentId,
+    (provider) => buildNetworkRequest({ id: "net-1", provider, host: "pypi.org" }),
+    async (answer) => void answers.push(answer),
+  );
+  await manager.cancelAgentRun(agentId);
+  expect(answers).toEqual(["dismissed"]);
+  expect(manager.getPendingPermissions(agentId)).toEqual([]);
 });

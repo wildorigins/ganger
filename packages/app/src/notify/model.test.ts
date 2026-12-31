@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TFunction } from "i18next";
+import { buildNetworkRequest } from "@ganger/protocol/network-request";
 import { DEFAULT_NOTIFICATION_SETTINGS } from "@ganger/protocol/notification-settings";
 
 vi.mock("expo-router", () => ({ router: { navigate: vi.fn() } }));
@@ -51,6 +52,17 @@ describe("buildJobNotification", () => {
     ]);
     expect(notification.reply?.placeholder).toBe("notify.replyPlaceholder");
     expect(notification.data).toMatchObject({ agentId: "agent", permissionId: "perm-1" });
+  });
+
+  it("names the address an agent wants, and its button allows it once", () => {
+    const permission = buildNetworkRequest({ id: "n", provider: "claude", host: "pypi.org" });
+    const notification = buildJobNotification({ ...base, event: "needs-you", permission }, t);
+    expect(notification.body).toBe('network.request.question {"host":"pypi.org"}');
+    expect(notification.buttons[0]).toMatchObject({ id: "approve", label: "network.request.once" });
+    expect(buildPermissionResponse(permission, { actionId: "approve" })).toEqual({
+      behavior: "allow",
+      selectedActionId: "network_once",
+    });
   });
 
   it("offers Approve for a permission, and Answer opens the job", () => {

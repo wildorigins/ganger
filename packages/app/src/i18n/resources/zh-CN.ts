@@ -210,6 +210,14 @@ export const zhCN: TranslationResources = {
     },
   },
   network: {
+    request: {
+      title: "允许访问此地址？",
+      question: "允许访问 {{host}}？",
+      note: "该地址不在您的网络列表中。智能体会等待您的回答一分钟。之后的回答会在它下次尝试时生效。“允许一次”的有效期到智能体完成本轮为止。“始终允许”会将该地址加入列表，对所有智能体生效。",
+      once: "允许一次",
+      always: "始终允许",
+      no: "不允许",
+    },
     subtitleNotEnforced: "智能体被要求只访问你允许的地方。Ganger 拒绝的请求列在这里。",
     notEnforced: {
       title: "此系统上的拦截已关闭",

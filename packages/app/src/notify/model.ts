@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { NotificationSettings } from "@ganger/protocol/notification-settings";
+import { networkRequestHost } from "@ganger/protocol/network-request";
 import { parseQuestionFormQuestions } from "@/components/question-form-card-core";
 
 /** What happened to a job that is worth telling the user about. */
@@ -7,6 +8,7 @@ export type JobEvent = "needs-you" | "ready" | "failed" | "merged";
 
 export interface PendingPermission {
   id: string;
+  name?: string;
   kind: string;
   title?: string;
   description?: string;
@@ -99,6 +101,18 @@ function needsYouParts(input: JobNotificationInput, t: TFunction) {
     };
   }
   if (input.permission && input.permission.kind !== "question") {
+    const { name = "", input: asked } = input.permission;
+    const host = networkRequestHost({ name, input: asked });
+    if (host) {
+      return {
+        body: t("network.request.question", { host }),
+        buttons: [
+          { id: NOTIFY_ACTION.approve, label: t("network.request.once"), focus: false },
+          open,
+        ],
+        reply: null,
+      };
+    }
     return {
       body:
         input.permission.description?.trim() ||

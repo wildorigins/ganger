@@ -215,6 +215,14 @@ export const ko: TranslationResources = {
     },
   },
   network: {
+    request: {
+      title: "이 주소에 대한 접근을 허용할까요?",
+      question: "{{host}}에 대한 접근을 허용할까요?",
+      note: "네트워크 목록에 없는 주소입니다. 에이전트는 1분 동안 답변을 기다립니다. 그 이후의 답변은 다음에 다시 시도할 때 적용됩니다. 한 번 허용은 에이전트가 이번 턴을 마칠 때까지 유지됩니다. 항상 허용은 모든 에이전트를 위해 주소를 목록에 추가합니다.",
+      once: "한 번 허용",
+      always: "항상 허용",
+      no: "아니요",
+    },
     subtitleNotEnforced:
       "에이전트에게 허용한 곳에만 접속하도록 요청합니다. Ganger가 거부한 것은 여기에 표시됩니다.",
     notEnforced: {

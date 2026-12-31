@@ -1,3 +1,5 @@
+import { networkRequestHost } from "@ganger/protocol/network-request";
+import type { TFunction } from "i18next";
 import equal from "fast-deep-equal";
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import { isChatAgent, PARENT_AGENT_ID_LABEL } from "@ganger/protocol/agent-labels";
@@ -112,12 +114,18 @@ export function describeAfter(after: readonly number[]): {
 }
 
 /** The words a waiting job puts to the user: the agent's own question when it asked one. */
-export function describeQuestion(request: {
-  kind?: string;
-  title?: string;
-  description?: string;
-  input?: Record<string, unknown>;
-}): string | null {
+export function describeQuestion(
+  request: {
+    name?: string;
+    kind?: string;
+    title?: string;
+    description?: string;
+    input?: Record<string, unknown>;
+  },
+  t: TFunction,
+): string | null {
+  const host = networkRequestHost({ name: request.name ?? "", input: request.input });
+  if (host) return t("network.request.question", { host });
   if (request.kind === "question") {
     const questions = request.input?.questions;
     const first = Array.isArray(questions) ? (questions[0] as { question?: unknown }) : null;

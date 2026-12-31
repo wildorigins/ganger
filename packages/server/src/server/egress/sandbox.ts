@@ -306,8 +306,19 @@ function tryBwrap(bwrapPath: string): Promise<string | null> {
   });
 }
 
-function proxyUrl(runtime: AgentNetworkRuntime, agentTag: string): string {
-  return `http://${encodeURIComponent(agentTag)}:x@127.0.0.1:${runtime.proxyPort}`;
+function proxyUrl(runtime: AgentNetworkRuntime, credentials: string): string {
+  return `http://${credentials}@127.0.0.1:${runtime.proxyPort}`;
+}
+
+function proxyCredentials(launch: Launch, options: AgentLaunchOptions): string {
+  const agentTag = options.tag ?? (launch.env.GANGER_AGENT_ID || "agent");
+  return `${encodeURIComponent(agentTag)}:${options.proofFor?.(agentTag) ?? "x"}`;
+}
+
+interface AgentLaunchOptions {
+  tag?: string;
+  /** What proves to the proxy that a request is this agent's. */
+  proofFor?: (agentId: string) => string;
 }
 
 /**
@@ -320,11 +331,11 @@ function proxyUrl(runtime: AgentNetworkRuntime, agentTag: string): string {
 export function buildAgentLaunch(
   runtime: AgentNetworkRuntime,
   launch: Launch,
-  tag?: string,
+  options: AgentLaunchOptions = {},
 ): Launch {
-  const agentTag = tag ?? (launch.env.GANGER_AGENT_ID || "agent");
-  const url = proxyUrl(runtime, agentTag);
-  const authorization = Buffer.from(`${encodeURIComponent(agentTag)}:x`).toString("base64");
+  const credentials = proxyCredentials(launch, options);
+  const url = proxyUrl(runtime, credentials);
+  const authorization = Buffer.from(credentials).toString("base64");
   const env: Record<string, string | undefined> = { ...launch.env, NO_PROXY, no_proxy: NO_PROXY };
   for (const name of PROXY_VARIABLES) {
     env[name] = url;

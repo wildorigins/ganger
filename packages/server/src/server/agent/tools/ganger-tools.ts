@@ -3319,6 +3319,7 @@ function createToolCatalog(
         agentId,
         requestId,
         response,
+        responder: { user: false },
         logger: childLogger,
       });
       return {

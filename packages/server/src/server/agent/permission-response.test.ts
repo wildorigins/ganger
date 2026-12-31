@@ -79,6 +79,7 @@ describe("respondToAgentPermission", () => {
       agentId: "agent-1",
       requestId: "permission-1",
       response: { behavior: "allow" },
+      responder: { user: true },
       logger,
     });
 
@@ -106,6 +107,7 @@ describe("respondToAgentPermission", () => {
       agentId: "agent-1",
       requestId: "permission-1",
       response: { behavior: "deny", message: "not now" },
+      responder: { user: true },
       logger,
     });
 
@@ -130,6 +132,7 @@ describe("respondToAgentPermission", () => {
       agentId: "agent-1",
       requestId: "permission-1",
       response: { behavior: "allow" },
+      responder: { user: true },
       logger,
     });
 

@@ -5,6 +5,21 @@ type InboundOperation = SessionInboundMessage["type"];
 type OutboundOperation = SessionOutboundMessage["type"];
 export type PermissionRequirement = DaemonPermission | readonly DaemonPermission[] | null;
 
+/**
+ * What an agent in the sandbox can't do with the owner's authority it otherwise has: widen its own
+ * network. A route to another host is on the list because that host can't tell it from the user.
+ */
+const USER_ONLY: ReadonlySet<InboundOperation> = new Set<InboundOperation>([
+  "daemon.network.set_egress_host.request",
+  "daemon.network.set_device_access.request",
+  "hosts.link.open.request",
+  "hosts.route.open.request",
+]);
+
+export function isUserOnlyOperation(type: InboundOperation): boolean {
+  return USER_ONLY.has(type);
+}
+
 const INBOUND_PERMISSION = {
   "hosts.list.request": "daemon.read",
   "hosts.add.request": "tunnel.manage",

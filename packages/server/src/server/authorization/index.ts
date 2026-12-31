@@ -7,6 +7,7 @@ import {
 } from "./operation-permissions.js";
 
 export { DAEMON_PERMISSIONS, type DaemonPermission };
+export { isUserOnlyOperation } from "./operation-permissions.js";
 
 const daemonPermissionSet: ReadonlySet<string> = new Set(DAEMON_PERMISSIONS);
 

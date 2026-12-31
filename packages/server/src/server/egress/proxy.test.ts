@@ -1,13 +1,15 @@
 import { createServer, request, type Server } from "node:http";
 import net from "node:net";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import {
+  TERMINAL_TAG,
   agentFromProxyAuthorization,
   parseConnectTarget,
   startEgressProxy,
   type EgressDecision,
   type EgressProxy,
+  type EgressProxyOptions,
 } from "./proxy.js";
 
 const cleanups: Array<() => Promise<void>> = [];
@@ -23,11 +25,12 @@ async function target(): Promise<number> {
   return typeof address === "object" && address ? address.port : 0;
 }
 
-async function proxyAllowing(hosts: string[]) {
+async function proxyAllowing(hosts: string[], options: Partial<EgressProxyOptions> = {}) {
   const decisions: Array<EgressDecision & { allowed: boolean }> = [];
   const proxy: EgressProxy = await startEgressProxy({
     isAllowed: (host) => hosts.includes(host),
     onRequest: (decision, allowed) => decisions.push({ ...decision, allowed }),
+    ...options,
   });
   cleanups.push(() => proxy.close());
   return { proxy, decisions };
@@ -52,10 +55,19 @@ function viaConnect(proxyPort: number, to: string): Promise<{ status: string; bo
   });
 }
 
-function viaPlainHttp(proxyPort: number, url: string): Promise<{ status: number; body: string }> {
+function viaPlainHttp(
+  proxyPort: number,
+  url: string,
+  authorization = auth,
+): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
     const req = request(
-      { host: "127.0.0.1", port: proxyPort, path: url, headers: { "proxy-authorization": auth } },
+      {
+        host: "127.0.0.1",
+        port: proxyPort,
+        path: url,
+        headers: { "proxy-authorization": authorization },
+      },
       (res) => {
         let body = "";
         res.on("data", (chunk) => (body += chunk));
@@ -97,6 +109,68 @@ describe("the egress proxy", () => {
     const refusing = await proxyAllowing([]);
     const refused = await viaPlainHttp(refusing.proxy.port, `http://127.0.0.1:${port}/`);
     expect(refused.status).toBe(403);
+  });
+
+  test("holds a refused request while the user is asked, then lets it through", async () => {
+    const port = await target();
+    let answer: (allowed: boolean) => void = () => undefined;
+    const asked: string[] = [];
+    const { proxy, decisions } = await proxyAllowing([], {
+      ask: (agentId, host) => {
+        asked.push(`${agentId} ${host}`);
+        return new Promise((resolve) => (answer = resolve));
+      },
+    });
+    const tunnelled = viaConnect(proxy.port, `127.0.0.1:${port}`);
+    await expect.poll(() => asked).toEqual(["agent-7 127.0.0.1"]);
+    expect(decisions).toEqual([]);
+    answer(true);
+    expect((await tunnelled).body).toContain("hello");
+    const plain = viaPlainHttp(proxy.port, `http://127.0.0.1:${port}/`);
+    await expect.poll(() => asked).toHaveLength(2);
+    answer(true);
+    expect(await plain).toEqual({ status: 200, body: "hello" });
+    const refused = viaPlainHttp(proxy.port, `http://127.0.0.1:${port}/`);
+    await expect.poll(() => asked).toHaveLength(3);
+    answer(false);
+    expect((await refused).status).toBe(403);
+    expect(decisions.map((decision) => decision.allowed)).toEqual([true, true, false]);
+  });
+
+  test("tells the asker when the client hangs up", async () => {
+    let signal: AbortSignal | undefined;
+    const { proxy } = await proxyAllowing([], {
+      ask: (_agentId, _host, given) => {
+        signal = given;
+        return new Promise((resolve) => given.addEventListener("abort", () => resolve(false)));
+      },
+    });
+    const socket = net.connect(proxy.port, "127.0.0.1", () =>
+      socket.write(`CONNECT pypi.org:443 HTTP/1.1\r\nProxy-Authorization: ${auth}\r\n\r\n`),
+    );
+    await expect.poll(() => signal).toBeDefined();
+    socket.destroy();
+    await expect.poll(() => signal?.aborted).toBe(true);
+  });
+
+  test("asks only for an agent that proves who it is, and never for a terminal", async () => {
+    const port = await target();
+    const ask = vi.fn(async () => true);
+    const { proxy, decisions } = await proxyAllowing([], { ask, isProof: () => false });
+    const url = `http://127.0.0.1:${port}/`;
+    expect((await viaPlainHttp(proxy.port, url)).status).toBe(403);
+    const terminal = `Basic ${Buffer.from(`${TERMINAL_TAG}:x`).toString("base64")}`;
+    expect((await viaPlainHttp(proxy.port, url, terminal)).status).toBe(403);
+    expect(ask).not.toHaveBeenCalled();
+    expect(decisions.map((decision) => decision.agentId)).toEqual([null, TERMINAL_TAG]);
+  });
+
+  test("never connects to the daemon, even when this PC is allowed", async () => {
+    const port = await target();
+    const { proxy } = await proxyAllowing(["127.0.0.1", "localhost"], { closedPort: () => port });
+    const tunnelled = await viaConnect(proxy.port, `127.0.0.1:${port}`);
+    expect(tunnelled.status).toBe("HTTP/1.1 502 Bad Gateway");
+    expect((await viaPlainHttp(proxy.port, `http://localhost:${port}/`)).status).toBe(502);
   });
 
   test("reads the agent from its proxy credentials", () => {

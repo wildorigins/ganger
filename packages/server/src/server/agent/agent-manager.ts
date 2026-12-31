@@ -299,6 +299,19 @@ export type CreateConfigPolicy = (
   options: CreateAgentOptions,
 ) => AgentSessionConfig | null;
 
+export type UserRequestAnswer = AgentPermissionResponse | "dismissed";
+
+/** A question the daemon itself puts to the user in an agent's chat. */
+interface UserRequest {
+  request: AgentPermissionRequest;
+  onAnswer: (answer: UserRequestAnswer) => Promise<void>;
+}
+
+/** Who answers a permission request. Only `user` may answer the daemon's own questions. */
+export interface PermissionResponder {
+  user: boolean;
+}
+
 export type PermissionPolicy = (
   agent: ManagedAgent,
   request: AgentPermissionRequest,
@@ -903,6 +916,8 @@ export class AgentManager {
   private readonly useOwnMcpServers: AgentManagerOptions["useOwnMcpServers"];
   private appendSystemPrompt: string;
   private permissionPolicy: PermissionPolicy | null = null;
+  /** The daemon's own questions, by agent and request id. The provider knows nothing of them. */
+  private readonly userRequests = new Map<string, Map<string, UserRequest>>();
   private createConfigPolicy: CreateConfigPolicy | null = null;
   private onAgentAttention?: AgentAttentionCallback;
   private onAgentArchived?: AgentArchivedCallback;
@@ -2163,7 +2178,7 @@ export class AgentManager {
       agent.activeForegroundTurnId === null &&
       !this.runs.hasRun(agent.id) &&
       !agent.pendingReplacement &&
-      agent.pendingPermissions.size === 0 &&
+      this.peekPendingPermission(agent) === null &&
       agent.inFlightPermissionResponses.size === 0 &&
       (this.collectingRuntimes.has(agent.id) || !this.lifecycleMutationTails.has(agent.id)) &&
       !this.foregroundMutationTails.has(agent.id) &&
@@ -2215,6 +2230,7 @@ export class AgentManager {
     this.cancelRunningProviderSubagents(agentId);
     // close() drops the session's subscribers before the provider could report an empty list.
     this.clearBackgroundWork(agentId);
+    this.dismissUserRequests(agent, "Agent closed");
     const closedAgent = this.prepareAgentForClosure(agent, "agent closed");
 
     let persistError: unknown;
@@ -3862,14 +3878,24 @@ export class AgentManager {
     agentId: string,
     requestId: string,
     response: AgentPermissionResponse,
+    responder: PermissionResponder = { user: false },
   ): Promise<AgentPermissionResult | void> {
     const agent = this.requireAgent(agentId);
+    const userRequest = this.userRequests.get(agentId)?.get(requestId);
+    if (userRequest && !responder.user) {
+      throw new Error("Only the user can answer this request, in Ganger");
+    }
     if (agent.inFlightPermissionResponses.has(requestId)) {
       throw new Error("A response to this permission request is already being submitted");
     }
     agent.inFlightPermissionResponses.add(requestId);
 
     try {
+      if (userRequest) {
+        await userRequest.onAnswer(response);
+        this.settleUserRequest(agentId, requestId, response);
+        return;
+      }
       const result = await agent.session.respondToPermission(requestId, response);
       agent.pendingPermissions.delete(requestId);
 
@@ -3957,6 +3983,7 @@ export class AgentManager {
       });
     }
 
+    this.dismissUserRequests(agent, "Interrupted");
     if (agent.pendingPermissions.size > 0) {
       this.resolvePendingPermissionsForAgent(agent, agent.provider, undefined, "Interrupted");
       this.touchUpdatedAt(agent);
@@ -4007,9 +4034,76 @@ export class AgentManager {
     return Array.from(agent.pendingPermissions.values());
   }
 
+  /** What parks the agent's turn. It works on while a question of the daemon's own waits. */
   private peekPendingPermission(agent: ManagedAgent): AgentPermissionRequest | null {
-    const iterator = agent.pendingPermissions.values().next();
-    return iterator.done ? null : iterator.value;
+    const own = this.userRequests.get(agent.id);
+    for (const request of agent.pendingPermissions.values()) {
+      if (!own?.has(request.id)) return request;
+    }
+    return null;
+  }
+
+  /**
+   * Puts a question of the daemon's own to the user, in the agent's chat. The permission policy,
+   * agents and plugins can't answer it. Null when the agent has no chat the user sees.
+   */
+  askUser(
+    agentId: string,
+    buildRequest: (provider: AgentProvider) => AgentPermissionRequest,
+    onAnswer: (answer: UserRequestAnswer) => Promise<void>,
+  ): { withdraw: () => void } | null {
+    const agent = this.agents.get(agentId);
+    if (!agent || agent.session === null || !raisesAttention(agent)) return null;
+    const request = buildRequest(agent.provider);
+    const own = this.userRequests.get(agentId) ?? new Map<string, UserRequest>();
+    own.set(request.id, { request, onAnswer });
+    this.userRequests.set(agentId, own);
+    const hadPendingPermissions = agent.pendingPermissions.size > 0;
+    agent.pendingPermissions.set(request.id, request);
+    this.dispatchStream(agentId, {
+      type: "permission_requested",
+      provider: agent.provider,
+      request,
+    });
+    if (!hadPendingPermissions) this.broadcastAgentAttention(agent, "permission");
+    this.emitState(agent);
+    return {
+      withdraw: () => {
+        // The answer being given now ends it by itself.
+        if (this.agents.get(agentId)?.inFlightPermissionResponses.has(request.id)) return;
+        this.settleUserRequest(agentId, request.id, { behavior: "deny", message: "Withdrawn" });
+      },
+    };
+  }
+
+  private settleUserRequest(
+    agentId: string,
+    requestId: string,
+    resolution: AgentPermissionResponse,
+  ): void {
+    const own = this.userRequests.get(agentId);
+    if (!own?.delete(requestId)) return;
+    if (own.size === 0) this.userRequests.delete(agentId);
+    const agent = this.agents.get(agentId);
+    if (!agent) return;
+    agent.pendingPermissions.delete(requestId);
+    this.dispatchStream(agentId, {
+      type: "permission_resolved",
+      provider: agent.provider,
+      requestId,
+      resolution,
+    });
+    this.emitState(agent);
+  }
+
+  private dismissUserRequests(agent: ManagedAgent, message: string): void {
+    for (const [requestId, { onAnswer }] of this.userRequests.get(agent.id) ?? []) {
+      if (agent.inFlightPermissionResponses.has(requestId)) continue;
+      void onAnswer("dismissed").catch((err) =>
+        this.logger.warn({ err, agentId: agent.id, requestId }, "Could not dismiss a request"),
+      );
+      this.settleUserRequest(agent.id, requestId, { behavior: "deny", message });
+    }
   }
 
   /**
@@ -4378,6 +4472,7 @@ export class AgentManager {
 
           if (event.type === "agent_stream") {
             if (event.event.type === "permission_requested") {
+              if (this.userRequests.get(agentId)?.has(event.event.request.id)) return;
               finish(event.event.request);
               return;
             }
@@ -4970,6 +5065,9 @@ export class AgentManager {
       agent.pendingPermissions = new Map(pending.map((request) => [request.id, request]));
     } catch {
       agent.pendingPermissions.clear();
+    }
+    for (const [requestId, { request }] of this.userRequests.get(agent.id) ?? []) {
+      agent.pendingPermissions.set(requestId, request);
     }
 
     this.syncControls(agent);
@@ -5686,7 +5784,9 @@ export class AgentManager {
     options: { fromHistory?: boolean } | undefined,
     message: string,
   ): void {
+    const own = this.userRequests.get(agent.id);
     for (const [requestId] of agent.pendingPermissions) {
+      if (own?.has(requestId)) continue;
       agent.pendingPermissions.delete(requestId);
       if (!options?.fromHistory) {
         this.dispatchStream(agent.id, {

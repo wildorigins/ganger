@@ -148,6 +148,7 @@ import { useAppSettings } from "@/hooks/use-settings";
 import { RenderProfile } from "@/utils/render-profiler";
 import { AfterPaintPublication } from "@/composer/after-paint-publication";
 import { isWeb, isNative } from "@/constants/platform";
+import { isNetworkRequest } from "@ganger/protocol/network-request";
 import type { ForgeSearchItem } from "@ganger/protocol/messages";
 import type {
   AttachmentMetadata,
@@ -1778,7 +1779,7 @@ function ComposerContentImpl({
     const pendingPermissions = state.sessions[serverId]?.pendingPermissions;
     if (!pendingPermissions) return false;
     for (const permission of pendingPermissions.values()) {
-      if (permission.agentId === agentId) return true;
+      if (permission.agentId === agentId && !isNetworkRequest(permission.request)) return true;
     }
     return false;
   });

@@ -68,6 +68,7 @@ import { isHostnameAllowed } from "./hostnames.js";
 import {
   Session,
   type SessionLifecycleIntent,
+  type SessionSourceKind,
   type SessionOptions,
   type SessionRuntimeMetrics,
 } from "./session.js";
@@ -147,6 +148,8 @@ export interface ExternalSocketMetadata {
   externalSessionKey?: string;
   /** Negotiated endpoint security for sockets on the encrypted channel. */
   securityMode?: SecurityMode;
+  /** The channel was opened from inside the sandbox. */
+  fromAgent?: boolean;
 }
 
 export interface SessionAdmission {
@@ -186,6 +189,8 @@ interface WebSocketServerConfig {
   startPaused?: boolean;
   /** Runs the encrypted channel on a direct socket from another device, then admits it. */
   attachSecureChannel?: (ws: WebSocket, request: IncomingMessage) => void;
+  /** Whether a request came through the socket only sandboxed agents use. */
+  isAgentRequest?: (request: IncomingMessage) => boolean;
 }
 
 type WebSocketRuntimeMetrics = SessionRuntimeMetrics & CheckoutDiffMetrics;
@@ -560,6 +565,7 @@ export class VoiceAssistantWebSocketServer {
   private readonly socketIdentities: Map<WebSocketLike, WebSocketConnectionIdentity> = new Map();
   private readonly externalSessionsByKey: Map<string, ReconnectableSessionConnection> = new Map();
   private readonly pluginSocketIds = new WeakMap<WebSocketLike, string>();
+  private readonly agentSockets = new WeakSet<WebSocketLike>();
   private readonly pluginSocketCleanup = new WeakMap<WebSocketLike, () => void>();
   private readonly serverId: string;
   private readonly daemonVersion: string;
@@ -899,6 +905,7 @@ export class VoiceAssistantWebSocketServer {
         wsConfig.attachSecureChannel(ws, request);
         return;
       }
+      if (wsConfig.isAgentRequest?.(request)) this.agentSockets.add(ws);
       void this.attachAuthenticatedSocket(ws, request, password);
     });
     return wss;
@@ -1086,6 +1093,7 @@ export class VoiceAssistantWebSocketServer {
     if (metadata?.transport === "secure") {
       this.incrementRuntimeCounter("secureSocketAttached");
     }
+    if (metadata?.fromAgent) this.agentSockets.add(ws);
     await this.attachSocket(ws, undefined, metadata, false, admission, initialHello);
   }
 
@@ -1598,8 +1606,15 @@ export class VoiceAssistantWebSocketServer {
     return connection;
   }
 
+  private sourceKind(source: object): SessionSourceKind {
+    const ws = source as WebSocketLike;
+    if (this.agentSockets.has(ws)) return "agent";
+    return this.pluginSocketIds.has(ws) ? "plugin" : "user";
+  }
+
   private createSocketSession(options: SocketSessionOptions): Session {
     return new Session({
+      sourceKind: (source) => this.sourceKind(source),
       connectedHosts: this.connectedHosts,
       getConnectedHostBufferedAmount: () => {
         let total = 0;

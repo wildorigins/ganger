@@ -1,3 +1,4 @@
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 
@@ -15,6 +16,7 @@ import {
   type AllowedHostEntry,
   type DefaultHost,
 } from "./allow-list.js";
+import { NetworkAsks, type NetworkAnswer } from "./network-asks.js";
 import { TrustedMcpHosts, type OwnMcpHosts } from "../claude-mcp/trusted-hosts.js";
 import { startEgressProxy, type EgressProxy } from "./proxy.js";
 import {
@@ -70,6 +72,12 @@ export interface AgentNetworkControllerOptions {
   /** Whether an agent works now or has since `time`. */
   agentsWorkedSince?: (time: number) => boolean | Promise<boolean>;
   agentTitle?: (agentId: string) => string | null;
+  /** Puts an address to the user in the agent's chat; null when nobody would see it. */
+  askUser?: (
+    agentId: string,
+    ask: { id: string; host: string },
+    onAnswer: (answer: NetworkAnswer) => Promise<void>,
+  ) => { withdraw: () => void } | null;
   logger?: LoggerLike;
   detect?: () => Promise<SandboxStatus>;
 }
@@ -112,10 +120,42 @@ export class AgentNetworkController {
   private readonly trustedMcpHosts: TrustedMcpHosts;
   private ownMcpHosts: DefaultHost[] = [];
   private ownMcpLook: Promise<void> | null = null;
+  /** Kept in memory only: the runtime folder is readable inside the sandbox. */
+  private readonly proofKey = randomBytes(32);
+  private readonly asks: NetworkAsks;
+  private readonly working = new Set<string>();
 
   constructor(private readonly options: AgentNetworkControllerOptions) {
     this.activity = new EgressActivity(path.join(options.gangerHome, "network", "activity.json"));
     this.trustedMcpHosts = new TrustedMcpHosts(options.gangerHome);
+    this.asks = new NetworkAsks({
+      raise: (agentId, host, onAnswer) =>
+        options.askUser?.(agentId, { id: randomUUID(), host }, onAnswer) ?? null,
+      allowAlways: async (host) => {
+        await this.setHost(host, true);
+      },
+      isWorking: (agentId) => this.working.has(agentId),
+    });
+  }
+
+  /** Follows agents, since "allow once" lasts for a turn. */
+  agentChanged(agentId: string, state: "working" | "resting" | "closed"): void {
+    if (state === "working") {
+      this.working.add(agentId);
+      return;
+    }
+    if (this.working.delete(agentId)) this.asks.turnEnded(agentId);
+    if (state === "closed") this.asks.forget(agentId);
+  }
+
+  private proofFor(agentId: string): string {
+    return createHmac("sha256", this.proofKey).update(agentId).digest("base64url");
+  }
+
+  private isProof(agentId: string, proof: string): boolean {
+    const expected = Buffer.from(this.proofFor(agentId));
+    const given = Buffer.from(proof);
+    return given.length === expected.length && timingSafeEqual(given, expected);
   }
 
   async start(input: { listener: DaemonListener; daemonPort: number | null }): Promise<void> {
@@ -125,7 +165,13 @@ export class AgentNetworkController {
     const runtimeDir = path.join(this.options.gangerHome, "runtime");
     const sandboxed = this.status.enforced;
     this.proxy = await startEgressProxy({
-      isAllowed: (host) => isHostAllowed(this.entries, host),
+      isAllowed: (host, agentId) =>
+        isHostAllowed(this.entries, host) ||
+        (agentId !== null && this.hostState(host) !== "off" && this.asks.isGranted(agentId, host)),
+      isProof: (agentId, proof) => this.isProof(agentId, proof),
+      ask: async (agentId, host, signal) =>
+        this.hostState(host) === "unknown" && (await this.asks.ask(agentId, host, signal)),
+      closedPort: () => input.daemonPort,
       onRequest: (decision, allowed) =>
         this.activity.record(decision.host, allowed, decision.agentId),
       ...(sandboxed ? { socketPath: path.join(runtimeDir, "egress.sock") } : {}),
@@ -133,7 +179,7 @@ export class AgentNetworkController {
     let daemonSocket: string | null = null;
     if (sandboxed && input.daemonPort) {
       daemonSocket = path.join(runtimeDir, "daemon-agents.sock");
-      await input.listener.addUnixSocket(daemonSocket);
+      await input.listener.addAgentSocket(daemonSocket);
     }
     const runtime: AgentNetworkRuntime = {
       bwrapPath: this.status.enforced ? this.status.bwrapPath : null,
@@ -156,7 +202,9 @@ export class AgentNetworkController {
     this.runtime = runtime;
     await writeAgentNetworkRuntime(this.options.gangerHome, this.currentRuntime());
     setAgentLaunchWrapper((launch) => {
-      const wrapped = buildAgentLaunch(this.currentRuntime() ?? runtime, launch);
+      const wrapped = buildAgentLaunch(this.currentRuntime() ?? runtime, launch, {
+        proofFor: (agentId) => this.proofFor(agentId),
+      });
       return { command: wrapped.command, args: wrapped.args, env: wrapped.env };
     });
     // Reading the user's plugins runs Claude Code, which had to wait for the proxy.
@@ -257,6 +305,7 @@ export class AgentNetworkController {
   async stop(): Promise<void> {
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     setAgentLaunchWrapper(null);
+    this.asks.close();
     this.runtime = null;
     await writeAgentNetworkRuntime(this.options.gangerHome, null).catch(() => undefined);
     await this.proxy?.close();
@@ -295,6 +344,7 @@ export class AgentNetworkController {
   private async refresh(): Promise<void> {
     await this.lookAtOwnMcpHosts();
     this.entries = resolveAllowList(await this.defaults(), this.options.readSettings());
+    this.asks.listChanged((host) => this.hostState(host));
     // A folder made since the last look (an agent installed, say) gets its rule now.
     if (this.runtime?.filesystem) this.runtime.filesystem = await this.planFilesystem();
     const runtime = this.currentRuntime();

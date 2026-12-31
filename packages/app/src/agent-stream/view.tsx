@@ -58,6 +58,8 @@ import { useLoadOlderAgentHistory } from "@/hooks/use-load-older-agent-history";
 import { resolveContentMaxWidth, useSettings } from "@/hooks/use-settings";
 import type { ToastApi } from "@/components/toast-host";
 import { returnToTimelineTail } from "./timeline-tail-navigation";
+import { networkRequestHost } from "@ganger/protocol/network-request";
+import { NetworkRequestCard } from "@/network/network-request-card";
 import type { DaemonClient } from "@ganger/client/internal/daemon-client";
 import { ToolCallDetailsContent } from "@/components/tool-call-details";
 import { QuestionFormCard } from "@/components/question-form-card";
@@ -155,9 +157,24 @@ function renderPendingPermissionsNode(input: {
   }
   return (
     <View style={stylesheet.permissionsContainer}>
-      {input.pendingPermissions.map((permission) => (
-        <PermissionRequestCard key={permission.key} permission={permission} client={input.client} />
-      ))}
+      {input.pendingPermissions.map((permission) => {
+        const host = networkRequestHost(permission.request);
+        return host ? (
+          <NetworkRequestCard
+            key={permission.key}
+            client={input.client}
+            agentId={permission.agentId}
+            requestId={permission.request.id}
+            host={host}
+          />
+        ) : (
+          <PermissionRequestCard
+            key={permission.key}
+            permission={permission}
+            client={input.client}
+          />
+        );
+      })}
     </View>
   );
 }

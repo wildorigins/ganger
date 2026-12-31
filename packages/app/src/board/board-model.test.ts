@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import { buildNetworkRequest } from "@ganger/protocol/network-request";
 import { describe, expect, it } from "vitest";
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import {
@@ -59,19 +61,32 @@ function waiting(overrides: Partial<WaitingJob> = {}): WaitingJob {
 }
 
 describe("describeQuestion", () => {
+  const t = ((key: string, values?: Record<string, unknown>) =>
+    `${key} ${JSON.stringify(values)}`) as unknown as TFunction;
+
+  it("names the address an agent wants, in the user's language", () => {
+    const request = buildNetworkRequest({ id: "n", provider: "claude", host: "pypi.org" });
+    expect(describeQuestion(request, t)).toBe('network.request.question {"host":"pypi.org"}');
+  });
+
   it("reads the agent's own question", () => {
     expect(
-      describeQuestion({
-        kind: "question",
-        title: "Questions",
-        input: { questions: [{ question: "Rewrite them, or keep Node 20?" }] },
-      }),
+      describeQuestion(
+        {
+          kind: "question",
+          title: "Questions",
+          input: { questions: [{ question: "Rewrite them, or keep Node 20?" }] },
+        },
+        t,
+      ),
     ).toBe("Rewrite them, or keep Node 20?");
   });
 
   it("falls back to the description, then the title", () => {
-    expect(describeQuestion({ kind: "tool", title: "Bash", description: "npm i" })).toBe("npm i");
-    expect(describeQuestion({ kind: "tool", title: "Bash" })).toBe("Bash");
+    expect(describeQuestion({ kind: "tool", title: "Bash", description: "npm i" }, t)).toBe(
+      "npm i",
+    );
+    expect(describeQuestion({ kind: "tool", title: "Bash" }, t)).toBe("Bash");
   });
 });
 

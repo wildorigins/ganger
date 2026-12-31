@@ -152,7 +152,6 @@ import type { StructuredGenerationDaemonConfig } from "./agent/structured-genera
 import {
   getAgentStreamEventTurnId,
   type AgentPersistenceHandle,
-  type AgentPermissionResponse,
   type AgentRunOptions,
   type AgentSessionConfig,
   type AgentSessionDetails,
@@ -286,7 +285,11 @@ import {
   type WorkspaceArchiveUndoInput,
 } from "./workspace-archive-operations.js";
 import { WorkspaceSetupRuntime } from "./workspace-setup-runtime.js";
-import { SessionAuthorization, type DaemonPermission } from "./authorization/index.js";
+import {
+  SessionAuthorization,
+  isUserOnlyOperation,
+  type DaemonPermission,
+} from "./authorization/index.js";
 
 function resolveWorkspaceSetupRuntime(
   runtime: WorkspaceSetupRuntime | undefined,
@@ -473,6 +476,9 @@ const nodeSessionFileSystem: SessionFileSystem = {
 // Stub types for features under development (modules not yet available)
 type AgentMcpTransportFactory = () => Promise<unknown>;
 
+/** The user's app or CLI, an agent inside the sandbox, or a plugin. */
+export type SessionSourceKind = "user" | "agent" | "plugin";
+
 export interface SessionOptions {
   connectedHosts?: ConnectedHosts;
   sourceId?: string;
@@ -489,6 +495,8 @@ export interface SessionOptions {
   getTransportBufferedAmount?: (source?: object) => number | null;
   getConnectedHostBufferedAmount?: () => number | null;
   onLifecycleIntent?: (intent: SessionLifecycleIntent) => void;
+  /** Who is at the other end of a connection. A session can have several. */
+  sourceKind?: (source: object) => SessionSourceKind;
   onWorkspaceRecovered?: (workspace: PersistedWorkspaceRecord) => Promise<void>;
   publishScriptStatusUpdate?: (message: ScriptStatusUpdateMessage) => void;
   logger: pino.Logger;
@@ -774,6 +782,7 @@ export class Session {
     | ((source: object, frame: Uint8Array) => Promise<void>)
     | null;
   private readonly getTransportBufferedAmount: (source?: object) => number | null;
+  private readonly sourceKind: SessionOptions["sourceKind"];
   private readonly onLifecycleIntent: ((intent: SessionLifecycleIntent) => void) | null;
   private readonly onWorkspaceRecovered:
     | ((workspace: PersistedWorkspaceRecord) => Promise<void>)
@@ -882,6 +891,7 @@ export class Session {
       onBinaryMessageToSource,
       getTransportBufferedAmount,
       onLifecycleIntent,
+      sourceKind,
       onWorkspaceRecovered,
       publishScriptStatusUpdate,
       logger,
@@ -948,6 +958,7 @@ export class Session {
       : null;
     this.getTransportBufferedAmount = getTransportBufferedAmount ?? (() => 0);
     this.onLifecycleIntent = onLifecycleIntent ?? null;
+    this.sourceKind = sourceKind;
     this.onWorkspaceRecovered = onWorkspaceRecovered ?? null;
     this.gangerHome = gangerHome;
     this.messageReceipts = options.messageReceipts;
@@ -2404,7 +2415,8 @@ export class Session {
           },
           "agent.session.inbound",
         );
-      if (!this.authorization.allowsInbound(msg)) {
+      const fromAgent = source !== undefined && this.sourceKind?.(source) === "agent";
+      if (!this.authorization.allowsInbound(msg) || (fromAgent && isUserOnlyOperation(msg.type))) {
         const requestId = sessionRequestId(msg);
         if (requestId) {
           this.emit({
@@ -3197,7 +3209,7 @@ export class Session {
       case "cancel_agent_request":
         return this.handleCancelAgentRequest(msg.agentId, msg.requestId);
       case "agent_permission_response":
-        return this.handleAgentPermissionResponse(msg.agentId, msg.requestId, msg.response);
+        return this.handleAgentPermissionResponse(msg);
       case "clear_agent_attention":
         return this.handleClearAgentAttention(msg.agentId, msg.requestId);
       default:
@@ -5738,16 +5750,17 @@ export class Session {
    * Handle agent permission response from user
    */
   private async handleAgentPermissionResponse(
-    agentId: string,
-    requestId: string,
-    response: AgentPermissionResponse,
+    msg: Extract<SessionInboundMessage, { type: "agent_permission_response" }>,
   ): Promise<void> {
+    const { agentId, requestId, response } = msg;
+    const source = this.delivery.currentSource;
     try {
       await respondToAgentPermission({
         agentManager: this.agentManager,
         agentId,
         requestId,
         response,
+        responder: { user: source !== undefined && this.sourceKind?.(source) === "user" },
         logger: this.sessionLogger,
       });
       // COMPAT(ownedSubscriptions): added in v0.8.0, remove after 2027-03-09.

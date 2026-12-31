@@ -20,6 +20,7 @@ export class DaemonListener {
   private loopback: net.Server | null = null;
   private readonly extraSockets: Array<{ server: net.Server; path: string }> = [];
   private readonly sockets = new Set<net.Socket>();
+  private readonly agentSockets = new WeakSet<object>();
 
   constructor(private readonly httpServer: HttpServer) {}
 
@@ -64,13 +65,18 @@ export class DaemonListener {
 
   /**
    * Also accepts connections on a Unix socket, which sandboxed agents reach
-   * through the shared filesystem. It stays when the TCP address changes.
+   * through the shared filesystem. It stays when the TCP address changes. The
+   * sandbox has no other way to the daemon, so whoever comes in here is an agent.
    */
-  async addUnixSocket(socketPath: string): Promise<void> {
+  async addAgentSocket(socketPath: string): Promise<void> {
     await rm(socketPath, { force: true });
-    const server = this.createForwardingServer();
+    const server = this.createForwardingServer((socket) => this.agentSockets.add(socket));
     await listenOn(server, { path: socketPath });
     this.extraSockets.push({ server, path: socketPath });
+  }
+
+  isAgentSocket(socket: object): boolean {
+    return this.agentSockets.has(socket);
   }
 
   async close(): Promise<void> {
@@ -110,8 +116,9 @@ export class DaemonListener {
     return target;
   }
 
-  private createForwardingServer(): net.Server {
+  private createForwardingServer(onSocket?: (socket: net.Socket) => void): net.Server {
     return net.createServer((socket) => {
+      onSocket?.(socket);
       this.sockets.add(socket);
       socket.once("close", () => this.sockets.delete(socket));
       this.httpServer.emit("connection", socket);

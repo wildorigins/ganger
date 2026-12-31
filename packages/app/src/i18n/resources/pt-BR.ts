@@ -216,6 +216,14 @@ export const ptBR: TranslationResources = {
     },
   },
   network: {
+    request: {
+      title: "Permitir o acesso a este endereço?",
+      question: "Permitir o acesso a {{host}}?",
+      note: "Ele não está na sua lista de Rede. O agente espera sua resposta por um minuto. Depois disso, sua resposta vale na próxima tentativa. Permitir uma vez dura até o agente terminar este turno. Permitir sempre adiciona o endereço à lista para todos os agentes.",
+      once: "Permitir uma vez",
+      always: "Permitir sempre",
+      no: "Não",
+    },
     subtitleNotEnforced:
       "Os agentes são orientados a alcançar só os lugares que você permite. O que o Ganger recusa aparece aqui.",
     notEnforced: {

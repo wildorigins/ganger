@@ -1,3 +1,4 @@
+import { TERMINAL_TAG } from "../server/egress/proxy.js";
 import { buildAgentLaunch, readAgentNetworkRuntime } from "../server/egress/sandbox.js";
 
 let gangerHome: string | null = null;
@@ -25,7 +26,7 @@ export async function wrapTerminalLaunch(launch: {
   const wrapped = buildAgentLaunch(
     runtime,
     { command: launch.command, args: launch.args, env: launch.env, cwd: launch.cwd },
-    "terminal",
+    { tag: TERMINAL_TAG },
   );
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(wrapped.env)) {

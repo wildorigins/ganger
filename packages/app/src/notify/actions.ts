@@ -1,3 +1,4 @@
+import { isNetworkRequest } from "@ganger/protocol/network-request";
 import { router } from "expo-router";
 import type { AgentPermissionResponse } from "@ganger/protocol/agent-types";
 import { getDesktopHost } from "@/desktop/host";
@@ -27,10 +28,18 @@ interface ActionContext {
   permissionId: string | null;
 }
 
+/**
+ * The request the notification was about, or the newest one when that is gone. An address is only
+ * ever allowed from the notification that named it.
+ */
 function pendingPermission(context: ActionContext) {
   const agent = useSessionStore.getState().sessions[context.serverId]?.agents.get(context.agentId);
   const pending = agent?.pendingPermissions ?? [];
-  return pending.find((request) => request.id === context.permissionId) ?? pending.at(-1) ?? null;
+  return (
+    pending.find((request) => request.id === context.permissionId) ??
+    pending.findLast((request) => !isNetworkRequest(request)) ??
+    null
+  );
 }
 
 /**
