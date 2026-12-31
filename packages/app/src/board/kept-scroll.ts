@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { z } from "zod";
 import { glideToEnd } from "@/board/glide";
+import { useReaderScroll } from "@/board/reader-scroll";
 import { readVisibleRows, topForRows } from "@/board/visible-rows";
 import { createValidatedPersistStorage } from "@/storage/validated-persist-storage";
 
@@ -65,6 +66,7 @@ export function useKeptScroll(key: string, scroll: RefObject<ScrollView | null>)
   // about where the reader left it.
   const restoring = useRef<Place | null>(useKeptScrollStore.getState().places[key] ?? null);
   const following = useRef(restoring.current === null);
+  const readerScrolls = useReaderScroll(scroll);
   const lastTop = useRef(0);
   const contentHeight = useRef(0);
   const viewHeight = useRef(0);
@@ -159,7 +161,7 @@ export function useKeptScroll(key: string, scroll: RefObject<ScrollView | null>)
         following.current = stillFollowing({
           following: following.current,
           left,
-          movedUp: contentOffset.y < lastTop.current,
+          movedUp: contentOffset.y < lastTop.current && readerScrolls(),
         });
         lastTop.current = contentOffset.y;
         remember(
@@ -173,7 +175,7 @@ export function useKeptScroll(key: string, scroll: RefObject<ScrollView | null>)
         );
       },
     }),
-    [remember, scroll, settle],
+    [readerScrolls, remember, scroll, settle],
   );
   return { toEnd, jumpToEnd, scrollProps };
 }
