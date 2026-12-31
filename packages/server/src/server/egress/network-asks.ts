@@ -16,6 +16,8 @@ export interface NetworkAsksOptions {
   allowAlways: (host: string) => Promise<void>;
   /** Whether the agent has a turn running, which an answer given now lasts for. */
   isWorking: (agentId: string) => boolean;
+  /** The agent began or stopped waiting for an answer. */
+  onHoldChanged?: (agentId: string) => void;
   holdMs?: number;
   idleGrantMs?: number;
   now?: () => number;
@@ -23,7 +25,8 @@ export interface NetworkAsksOptions {
 
 interface OpenAsk {
   withdraw: () => void;
-  waiting: Set<(allowed: boolean) => void>;
+  /** Each held request, with when it stops waiting. */
+  waiting: Map<(allowed: boolean) => void, number>;
   /** A request ran out of time: later ones are refused at once, not held again. */
   lapsed: boolean;
 }
@@ -92,14 +95,22 @@ export class NetworkAsks {
     }, this.holdMs);
     timer.unref();
     signal.addEventListener("abort", leave, { once: true });
-    ask.waiting.add(resolve);
+    ask.waiting.set(resolve, this.now() + this.holdMs);
+    this.options.onHoldChanged?.(agentId);
     try {
       return await promise;
     } finally {
       clearTimeout(timer);
       signal.removeEventListener("abort", leave);
       ask.waiting.delete(resolve);
+      this.options.onHoldChanged?.(agentId);
     }
+  }
+
+  /** When the agent stops waiting for the answer about an address; null when it does not wait. */
+  holdUntil(agentId: string, host: string): number | null {
+    const waiting = this.open.get(agentId)?.get(host)?.waiting;
+    return waiting?.size ? Math.max(...waiting.values()) : null;
   }
 
   /** The turn is over, and with it what was allowed for it. */
@@ -137,7 +148,7 @@ export class NetworkAsks {
       this.answered(agentId, host, answer),
     );
     if (!raised) return null;
-    const ask: OpenAsk = { withdraw: raised.withdraw, waiting: new Set(), lapsed: false };
+    const ask: OpenAsk = { withdraw: raised.withdraw, waiting: new Map(), lapsed: false };
     asks.set(host, ask);
     this.open.set(agentId, asks);
     return ask;
@@ -165,7 +176,7 @@ export class NetworkAsks {
     if (!asks || !ask) return null;
     asks.delete(host);
     if (asks.size === 0) this.open.delete(agentId);
-    for (const settle of ask.waiting) settle(allowed);
+    for (const settle of ask.waiting.keys()) settle(allowed);
     return ask;
   }
 }
