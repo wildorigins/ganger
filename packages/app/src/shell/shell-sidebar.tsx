@@ -16,7 +16,9 @@ import { summarizeEgress } from "@/network/egress-view";
 import { useEgress } from "@/network/use-egress";
 import { useTemplateCount } from "@/screens/templates-screen";
 import { projectNameFromSetupPath } from "@/project-setup/routes";
-import { buildBoardRoute, buildSchedulesRoute } from "@/utils/host-routes";
+import { linkedPcs, type LinkedPc } from "@/sharing/sharing-model";
+import { useSharing } from "@/sharing/use-sharing";
+import { buildBoardRoute, buildPcBoardRoute, buildSchedulesRoute } from "@/utils/host-routes";
 import { useShellHostId } from "@/connections/shell-page";
 import { WEIGHT_MEDIUM, WEIGHT_REGULAR, WEIGHT_SEMIBOLD } from "@/shell/frame-type";
 import {
@@ -74,11 +76,59 @@ interface ShellNavRowProps {
   href?: Href;
   onPress?: () => void;
   count?: string | number | null;
+  /** A second line under the name. */
+  detail?: string;
   active?: boolean;
   quiet?: boolean;
+  /** Whether the PC the row stands for is on. */
+  online?: boolean;
   /** A name someone chose, which the Terminal look leaves as it was typed. */
   keepsCase?: boolean;
   testID?: string;
+}
+
+function RowMark({ icon, active }: { icon: ShellIconName; active: boolean }) {
+  if (useLook() !== "terminal") return <ToneIcon name={icon} size={NAV_ICON_SIZE} />;
+  return (
+    <Text selectable={false} style={styles.pointer} aria-hidden>
+      {active ? "▸" : ""}
+    </Text>
+  );
+}
+
+function RowLabel({
+  label,
+  detail,
+  active,
+  quiet,
+  keepsCase,
+}: Pick<ShellNavRowProps, "label" | "detail" | "active" | "quiet" | "keepsCase">) {
+  const terminal = useLook() === "terminal";
+  const name = (
+    <Text
+      numberOfLines={1}
+      style={[
+        styles.rowLabel,
+        detail !== undefined && styles.rowLabelAbove,
+        active && styles.rowLabelActive,
+        quiet && styles.rowLabelQuiet,
+        terminal && styles.rowLabelTerminal,
+        terminal && active && styles.rowLabelTerminalActive,
+        terminal && keepsCase && styles.rowLabelKept,
+      ]}
+    >
+      {label}
+    </Text>
+  );
+  if (detail === undefined) return name;
+  return (
+    <View style={styles.rowLines}>
+      {name}
+      <Text numberOfLines={1} style={styles.rowDetail}>
+        {detail}
+      </Text>
+    </View>
+  );
 }
 
 function ShellNavRow({
@@ -90,6 +140,8 @@ function ShellNavRow({
   active = false,
   quiet = false,
   keepsCase = false,
+  detail,
+  online,
   testID,
 }: ShellNavRowProps) {
   const terminal = useLook() === "terminal";
@@ -115,30 +167,16 @@ function ShellNavRow({
       style={[
         styles.row,
         terminal && styles.rowTerminal,
+        detail !== undefined && styles.rowTall,
         hovered && styles.rowHovered,
         active && styles.rowSelected,
       ]}
     >
-      {terminal ? (
-        <Text selectable={false} style={styles.pointer} aria-hidden>
-          {active ? "▸" : ""}
-        </Text>
-      ) : (
-        <ToneIcon name={icon} size={NAV_ICON_SIZE} />
+      <RowMark icon={icon} active={active} />
+      <RowLabel label={label} detail={detail} active={active} quiet={quiet} keepsCase={keepsCase} />
+      {online === undefined ? null : (
+        <View style={[styles.pcDot, online ? styles.pcDotOn : styles.pcDotOff]} />
       )}
-      <Text
-        numberOfLines={1}
-        style={[
-          styles.rowLabel,
-          active && styles.rowLabelActive,
-          quiet && styles.rowLabelQuiet,
-          terminal && styles.rowLabelTerminal,
-          terminal && active && styles.rowLabelTerminalActive,
-          terminal && keepsCase && styles.rowLabelKept,
-        ]}
-      >
-        {label}
-      </Text>
       {count !== null && count !== undefined ? (
         <Text style={styles.rowCount}>
           <Roll text={String(count)} />
@@ -227,6 +265,7 @@ function MainNav() {
   const terminal = useLook() === "terminal";
   const { t } = useTranslation();
   const pathname = usePathname();
+  const params = useGlobalSearchParams<{ pc?: string }>();
   const board = useBoard();
   const { projects } = useProjects();
   const { loadState } = useSchedules();
@@ -252,7 +291,7 @@ function MainNav() {
         label={t("shell.rail.board")}
         href={buildBoardRoute()}
         count={board.jobCount}
-        active={(pathname === "/board" && !selectedProject) || showsJob}
+        active={(pathname === "/board" && !selectedProject && !params.pc) || showsJob}
         testID="shell-nav-board"
       />
       <ShellNavRow
@@ -307,6 +346,43 @@ function MainNav() {
         onPress={openAddProject}
         testID="shell-add-project"
       />
+      <PcRows workingByHost={board.workingByHost} />
+    </>
+  );
+}
+
+/** The PCs linked in Wild OS. Pressing one narrows the board to its jobs. */
+function PcRows({ workingByHost }: { workingByHost: ReadonlyMap<string, number> }) {
+  const terminal = useLook() === "terminal";
+  const { t } = useTranslation();
+  const pathname = usePathname();
+  const params = useGlobalSearchParams<{ pc?: string }>();
+  const sharing = useSharing();
+  if (!sharing) return null;
+  const describe = (pc: LinkedPc) => {
+    if (!pc.online) return t("sharing.rail.off");
+    const count = pc.serverId ? (workingByHost.get(pc.serverId) ?? 0) : 0;
+    const work = count > 0 ? t("sharing.rail.working", { count }) : t("sharing.rail.nothing");
+    return pc.here ? t("sharing.rail.here", { work }) : work;
+  };
+  return (
+    <>
+      <Text style={[styles.sectionLabel, terminal && styles.sectionLabelTerminal]}>
+        {terminal ? `# ${t("sharing.yourPcs")}` : t("sharing.yourPcs")}
+      </Text>
+      {linkedPcs(sharing).map((pc) => (
+        <ShellNavRow
+          key={pc.serverId ?? pc.name}
+          icon={pc.type === "laptop" ? "laptop" : "monitor"}
+          keepsCase
+          label={pc.name}
+          detail={describe(pc)}
+          online={pc.online}
+          href={pc.serverId ? buildPcBoardRoute(pc.serverId) : undefined}
+          active={pathname === "/board" && params.pc !== undefined && params.pc === pc.serverId}
+          testID={`shell-pc-${pc.here ? "here" : pc.name}`}
+        />
+      ))}
     </>
   );
 }
@@ -432,6 +508,34 @@ const styles = StyleSheet.create((theme) => ({
     marginHorizontal: 0,
     paddingHorizontal: 14,
     gap: 6,
+  },
+  rowTall: {
+    height: 46,
+  },
+  rowLines: {
+    flex: 1,
+    minWidth: 0,
+  },
+  rowLabelAbove: {
+    flex: 0,
+  },
+  rowDetail: {
+    fontSize: 12 * theme.textScale,
+    lineHeight: 17,
+    fontWeight: theme.fontWeight.normal,
+    color: theme.colors.foregroundMuted,
+  },
+  pcDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 2,
+  },
+  pcDotOn: {
+    backgroundColor: theme.colors.statusDotSuccess,
+  },
+  pcDotOff: {
+    borderWidth: 1.5,
+    borderColor: theme.colors.foregroundMuted,
   },
   pointer: {
     width: 10,

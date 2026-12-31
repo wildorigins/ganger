@@ -47,6 +47,8 @@ export class KeptSame {
     gangerHome: string,
     private readonly collections: Record<string, KeptCollection>,
     private readonly now: () => number = Date.now,
+    /** Kinds the user keeps apart are neither offered nor taken. */
+    private readonly isKept: (kind: string) => boolean = () => true,
   ) {
     this.file = path.join(gangerHome, "sharing", "kept-same.json");
   }
@@ -59,7 +61,9 @@ export class KeptSame {
   offer(): Promise<{ index: KeptIndex }> {
     return this.inTurn(async () => {
       await this.look();
-      return { index: Object.fromEntries(this.marks) };
+      return {
+        index: Object.fromEntries([...this.marks].filter(([key]) => this.collectionOf(key))),
+      };
     });
   }
 
@@ -67,7 +71,7 @@ export class KeptSame {
     return this.inTurn(async () => {
       const { values } = await this.look();
       const newer = [...this.marks]
-        .filter(([key, mark]) => isLater(mark, theirs[key]))
+        .filter(([key, mark]) => this.collectionOf(key) && isLater(mark, theirs[key]))
         .map(([key, mark]) => ({ key, at: mark.at, value: values.get(key) ?? null }));
       const wanted = Object.keys(theirs).filter(
         (key) => this.collectionOf(key) && isLater(theirs[key]!, this.marks.get(key)),
@@ -111,7 +115,8 @@ export class KeptSame {
   }
 
   private collectionOf(key: string): KeptCollection | undefined {
-    return this.collections[key.slice(0, Math.max(0, key.indexOf(":")))];
+    const kind = key.slice(0, Math.max(0, key.indexOf(":")));
+    return this.isKept(kind) ? this.collections[kind] : undefined;
   }
 
   private async readAll(): Promise<Map<string, unknown>> {

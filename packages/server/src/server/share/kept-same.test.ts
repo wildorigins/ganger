@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-function pc(name: string, items: Record<string, unknown>) {
+function pc(name: string, items: Record<string, unknown>, isKept = () => true) {
   const values = new Map(Object.entries(items));
   const writes: string[] = [];
   const kept = new KeptSame(
@@ -29,6 +29,7 @@ function pc(name: string, items: Record<string, unknown>) {
       },
     },
     () => clock,
+    isKept,
   );
   return { kept, values, writes };
 }
@@ -67,4 +68,19 @@ it("does not send the same thing back and forth", async () => {
     await exchange(lap, desk);
   }
   expect([...desk.writes, ...lap.writes]).toEqual(["a"]);
+});
+
+it("neither sends nor takes what one PC keeps to itself, until it is shared again", async () => {
+  let shared = false;
+  const desk = pc("desk", { a: { text: "desk" } }, () => shared);
+  const lap = pc("lap", { b: { text: "lap" } });
+  await exchange(desk, lap);
+  await exchange(lap, desk);
+  expect([[...desk.values.keys()], [...lap.values.keys()]]).toEqual([["a"], ["b"]]);
+  shared = true;
+  await exchange(lap, desk);
+  expect([[...desk.values.keys()], [...lap.values.keys()]]).toEqual([
+    ["a", "b"],
+    ["b", "a"],
+  ]);
 });

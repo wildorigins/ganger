@@ -3,6 +3,7 @@ import {
   DEFAULT_CLEANUP_SETTINGS,
   DEFAULT_JOB_DEFAULTS_SETTINGS,
 } from "@ganger/protocol/settings-pages";
+import { DEFAULT_SHARING_SETTINGS } from "@ganger/protocol/share";
 import {
   createSettingsPagesStore,
   readSettingsPages,
@@ -35,7 +36,7 @@ describe("settings pages store", () => {
       mcpServers: [],
       cleanup: DEFAULT_CLEANUP_SETTINGS,
       claudeMcp: { useClaudeServers: true, shareOwnServers: false },
-      sharing: { keepCopies: true, stayAwake: true, newJobsOn: "here" },
+      sharing: DEFAULT_SHARING_SETTINGS,
     });
   });
 

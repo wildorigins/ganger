@@ -19,6 +19,8 @@ import { WEIGHT_MEDIUM } from "@/shell/frame-type";
 import { KeyHint } from "@/shell/key-hint";
 import { PlanLimitsTrigger } from "@/shell/plan-limits";
 import { ToneIcon } from "@/shell/shell-icons";
+import { PcIcon } from "@/sharing/pc-icon";
+import { useSharing } from "@/sharing/use-sharing";
 import {
   WindowChromeRegion,
   WindowChromeSafeArea,
@@ -117,6 +119,20 @@ function FrontFolder({ cwd }: { cwd: string | null }) {
   );
 }
 
+/** Which PC this window is on, once there is another one to mix it up with. */
+function ThisPc() {
+  const self = useSharing()?.self;
+  if (!self) return null;
+  return (
+    <View style={styles.thisPc} testID="app-top-bar-pc">
+      <PcIcon type={self.type} size={16} />
+      <Text numberOfLines={1} style={styles.thisPcName}>
+        {self.name}
+      </Text>
+    </View>
+  );
+}
+
 function AppTopBar() {
   const terminal = useLook() === "terminal";
   const front = useFrontAgent();
@@ -135,6 +151,7 @@ function AppTopBar() {
         <Text style={[styles.title, terminal && styles.titleTerminal]}>Ganger</Text>
         {terminal ? <FrontFolder cwd={front?.cwd ?? null} /> : <SearchBox />}
         <View style={styles.spacer} />
+        <ThisPc />
         {showsLimit ? <PlanLimitsTrigger /> : null}
         {terminal ? <SearchBox /> : null}
         <View style={styles.beforeWindowButtons} />
@@ -225,6 +242,19 @@ const styles = StyleSheet.create((theme) => ({
   },
   spacer: {
     flex: 1,
+  },
+  thisPc: {
+    flexShrink: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    paddingHorizontal: 8,
+  },
+  thisPcName: {
+    flexShrink: 1,
+    fontSize: 13 * theme.textScale,
+    color: theme.colors.foregroundSecondary,
   },
   beforeWindowButtons: {
     width: 6,

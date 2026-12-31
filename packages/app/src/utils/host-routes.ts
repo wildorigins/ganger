@@ -435,6 +435,11 @@ export function buildBoardRoute(projectName?: string | null) {
   return "/board" as const;
 }
 
+/** The board with only the jobs on one of your linked PCs. */
+export function buildPcBoardRoute(serverId: string) {
+  return `/board?pc=${encodeURIComponent(serverId)}` as const;
+}
+
 export function buildConnectionsRoute() {
   return "/settings/connections" as const;
 }

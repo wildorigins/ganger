@@ -94,7 +94,22 @@ function opensUpwards(surface: HTMLElement): boolean {
   return Boolean(opener && surface.getBoundingClientRect().bottom <= opener.top + SMALL_TRAVEL);
 }
 
-function openSurface(surface: HTMLElement, kind: Exclude<SurfaceKind, "dialog">): () => void {
+/** A panel that comes in from the right-hand edge and goes back there. */
+function openDrawer(drawer: HTMLElement): () => void {
+  const away = { transform: "translateX(100%)" };
+  const there = { transform: "none" };
+  const arriving = move(drawer, [away, there], springCurve(SPRINGS.open));
+  return () => {
+    arriving?.cancel();
+    const picture = leaveBehind(drawer);
+    if (picture) dropAfter(picture, move(picture, [there, away], springCurve(SPRINGS.close)));
+  };
+}
+
+function openSurface(
+  surface: HTMLElement,
+  kind: Exclude<SurfaceKind, "dialog" | "drawer">,
+): () => void {
   let arriving: Animation | null = null;
   if (kind === "tip") {
     const isWarm = performance.now() - lastTipLeftAt < WARM_MS;
@@ -134,6 +149,7 @@ export function useSurfaceMotion(
   useLayoutEffect(() => {
     const surface = element.current as unknown as HTMLElement | null;
     if (!kind || !placed || !surface) return;
+    if (kind === "drawer") return openDrawer(surface);
     return kind === "dialog" ? openDialog(surface) : openSurface(surface, kind);
   }, [element, kind, placed]);
 }

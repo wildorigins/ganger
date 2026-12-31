@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import type { View } from "react-native";
 
-export type SurfaceKind = "menu" | "tip" | "toast" | "dialog";
+export type SurfaceKind = "menu" | "tip" | "toast" | "dialog" | "drawer";
 
 /**
  * Brings a menu, tooltip, toast or dialog in and out on the web, with the Wild OS timings. `placed`

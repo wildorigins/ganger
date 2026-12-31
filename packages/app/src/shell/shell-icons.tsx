@@ -108,6 +108,18 @@ const SHAPES = {
       <Path d="M16 16l4 4" />
     </>
   ),
+  monitor: (
+    <>
+      <Rect x={3} y={4.5} width={18} height={12} rx={2} />
+      <Path d="M9 20h6M12 16.5V20" />
+    </>
+  ),
+  laptop: (
+    <>
+      <Rect x={5} y={5} width={14} height={10} rx={1.5} />
+      <Path d="M2.5 18.5h19" />
+    </>
+  ),
   job: (
     <>
       <Rect x={5} y={8} width={14} height={11} rx={3} />

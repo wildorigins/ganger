@@ -34,6 +34,8 @@ import {
   buildHostJobRoute,
   buildHostReviewRoute,
 } from "@/utils/host-routes";
+import { CardPlace } from "@/sharing/card-place";
+import { openJobPlace } from "@/sharing/use-sharing";
 import { openJobDetails } from "@/board/job-header";
 
 export function ToneDot({ tone }: { tone: BoardTone }) {
@@ -184,21 +186,65 @@ export function openBoardJob(
   else router.navigate(buildHostJobRoute(job.serverId, job.agentId));
 }
 
+/** Where the job stands: a dot or a wheel, the words, how long, and who works on it. */
+function CardStatus({ job, now }: { job: BoardJob; now: Date }) {
+  const { t } = useTranslation();
+  const activity = useJobActivity(job);
+  const connected = useHostRuntimeIsConnected(job.serverId);
+  const elapsed = job.kind === "agent" ? formatElapsed(job.since, now) : null;
+  let statusText = activity ? t(activity.text) : t(job.status.key, job.status.values);
+  if (job.tone === "running" && !connected) statusText = t("board.status.disconnected");
+  return (
+    <View style={styles.statusRow}>
+      <ToneMark tone={activity?.tone ?? job.tone} serverId={job.serverId} />
+      <Text
+        numberOfLines={1}
+        style={[styles.statusText, job.column === "needs-you" && styles.statusTextDanger]}
+      >
+        {statusText}
+      </Text>
+      {elapsed ? <Text style={styles.elapsed}>{t(elapsed.key, elapsed.values)}</Text> : null}
+      {job.providers.map((provider) => (
+        <ProviderLogo
+          key={provider}
+          provider={provider}
+          serverId={job.serverId}
+          size={15}
+          label={agentNameFor(provider, undefined)}
+        />
+      ))}
+    </View>
+  );
+}
+
+function CardAction({ job, onOpen }: { job: BoardJob; onOpen: () => void }) {
+  const { t } = useTranslation();
+  if (job.column === "needs-you") {
+    return (
+      <Button variant="default" size="sm" onPress={onOpen} style={styles.cardButton}>
+        {t("board.answer")}
+      </Button>
+    );
+  }
+  return job.column === "review" && !job.attemptGroup ? <MergeButton job={job} /> : null;
+}
+
 export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; now: Date }) {
   const [hovered, setHovered] = useState(false);
   const { settings } = useAppSettings();
   const asked = useJobQuestion(job.serverId, job.agentId);
   // Compact cards leave the question to the job view (Settings, Appearance and keys).
-  const question = settings.boardDensity === "compact" ? null : asked;
-  const elapsed = job.kind === "agent" ? formatElapsed(job.since, now) : null;
+  const question = settings.boardDensity !== "compact" && job.column === "needs-you" ? asked : null;
   const { t } = useTranslation();
-  const activity = useJobActivity(job);
-  const connected = useHostRuntimeIsConnected(job.serverId);
-  let statusText = activity ? t(activity.text) : t(job.status.key, job.status.values);
-  if (job.tone === "running" && !connected) statusText = t("board.status.disconnected");
+  const { place } = job;
+  const isOff = place?.pc.online === false;
+  const isMoving = Boolean(place?.move);
   const title = job.title || t("board.newJob");
-  const tone = activity?.tone ?? job.tone;
-  const open = useCallback(() => openBoardJob(job), [job]);
+  const open = useCallback(() => {
+    // There is nothing to open on a PC that is off, only the copy to carry on from.
+    if (isOff && job.agentId) openJobPlace(job.agentId);
+    else openBoardJob(job);
+  }, [isOff, job]);
   const handleHoverIn = useCallback(() => setHovered(true), []);
   const handleHoverOut = useCallback(() => setHovered(false), []);
   return (
@@ -218,34 +264,10 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
           {describeMeta(job, t)}
         </Text>
       </View>
-      {job.column === "needs-you" && question ? (
-        <Text style={styles.cardQuestion}>{question}</Text>
-      ) : null}
-      <View style={styles.statusRow}>
-        <ToneMark tone={tone} serverId={job.serverId} />
-        <Text
-          numberOfLines={1}
-          style={[styles.statusText, job.column === "needs-you" && styles.statusTextDanger]}
-        >
-          {statusText}
-        </Text>
-        {elapsed ? <Text style={styles.elapsed}>{t(elapsed.key, elapsed.values)}</Text> : null}
-        {job.providers.map((provider) => (
-          <ProviderLogo
-            key={provider}
-            provider={provider}
-            serverId={job.serverId}
-            size={15}
-            label={agentNameFor(provider, undefined)}
-          />
-        ))}
-      </View>
-      {job.column === "needs-you" ? (
-        <Button variant="default" size="sm" onPress={open} style={styles.cardButton}>
-          {t("board.answer")}
-        </Button>
-      ) : null}
-      {job.column === "review" && !job.attemptGroup ? <MergeButton job={job} /> : null}
+      {question ? <Text style={styles.cardQuestion}>{question}</Text> : null}
+      {isMoving ? null : <CardStatus job={job} now={now} />}
+      {isMoving || isOff ? null : <CardAction job={job} onOpen={open} />}
+      {place ? <CardPlace place={place} serverId={job.serverId} agentId={job.agentId} /> : null}
     </PressHighlight>
   );
 });

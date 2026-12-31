@@ -1,6 +1,8 @@
 import { networkRequestHost } from "@ganger/protocol/network-request";
 import type { TFunction } from "i18next";
 import equal from "fast-deep-equal";
+import type { ShareState } from "@ganger/protocol/share";
+import { hereFirst, oneOfEach, placeJobs, type JobPlace } from "@/sharing/sharing-model";
 import type { AggregatedAgent } from "@/hooks/use-aggregated-agents";
 import { isChatAgent, PARENT_AGENT_ID_LABEL } from "@ganger/protocol/agent-labels";
 import { JOB_LABELS } from "@ganger/protocol/jobs";
@@ -73,6 +75,8 @@ export interface BoardJob {
   attemptGroup: string | null;
   /** Who works on it: one agent, or two when the card stands for two attempts. */
   providers: string[];
+  /** Which linked PC has the job; missing when there is only this one. */
+  place?: JobPlace;
 }
 
 /** A planned job that waits for earlier parts before its agent starts. */
@@ -298,6 +302,8 @@ export interface BoardModel {
   projectCount: number;
   finishedTodayCount: number;
   jobCountByProject: Map<string, number>;
+  /** Jobs being worked on by each host, whatever the board is narrowed to. */
+  workingByHost: Map<string, number>;
 }
 
 function isSameDay(a: Date, b: Date): boolean {
@@ -374,12 +380,24 @@ export function jobsBeingReviewed(
   return ids;
 }
 
+function isWanted(
+  job: BoardJob,
+  wanted: { pcId?: string | null; projectName?: string | null; query: string },
+): boolean {
+  if (wanted.pcId && job.serverId !== wanted.pcId) return false;
+  if (wanted.projectName && job.projectName !== wanted.projectName) return false;
+  return `${job.title} ${job.projectName ?? ""}`.toLowerCase().includes(wanted.query);
+}
+
 export function buildBoardModel(input: {
   agents: readonly AggregatedAgent[];
   plannedJobs: readonly PlannedJob[];
   /** Projects are matched by name, the one thing a job and a project list entry share. */
   projectName?: string | null;
   query?: string;
+  sharing?: ShareState | null;
+  /** Shows only the jobs on this PC. */
+  pcId?: string | null;
   now: Date;
 }): BoardModel {
   const columns: Record<BoardColumnId, BoardJob[]> = {
@@ -389,13 +407,15 @@ export function buildBoardModel(input: {
     review: [],
   };
   const jobCountByProject = new Map<string, number>();
+  const workingByHost = new Map<string, number>();
   const projects = new Set<string>();
   let runningCount = 0;
   let finishedTodayCount = 0;
   let jobCount = 0;
   const query = input.query?.trim().toLowerCase() ?? "";
 
-  const liveAgents = input.agents.filter(
+  const sharing = input.sharing ?? null;
+  const liveAgents = oneOfEach(input.agents, sharing).filter(
     (agent) =>
       !agent.archivedAt &&
       !agent.labels?.[PLANNER_LABEL] &&
@@ -403,7 +423,10 @@ export function buildBoardModel(input: {
       !isChatAgent(agent.labels),
   );
   const reviewing = jobsBeingReviewed(input.agents);
-  const jobs = [...foldAttempts(liveAgents), ...input.plannedJobs.map(jobFromPlanned)];
+  const jobs = placeJobs(
+    [...foldAttempts(liveAgents), ...input.plannedJobs.map(jobFromPlanned)],
+    sharing,
+  );
   for (const job of jobs) {
     if (job.column === "review" && job.agentId && reviewing.has(job.agentId)) {
       job.column = "working";
@@ -413,8 +436,10 @@ export function buildBoardModel(input: {
     if (job.projectName) {
       jobCountByProject.set(job.projectName, (jobCountByProject.get(job.projectName) ?? 0) + 1);
     }
-    if (input.projectName && job.projectName !== input.projectName) continue;
-    if (query && !`${job.title} ${job.projectName ?? ""}`.toLowerCase().includes(query)) continue;
+    if (job.column === "working") {
+      workingByHost.set(job.serverId, (workingByHost.get(job.serverId) ?? 0) + 1);
+    }
+    if (!isWanted(job, { ...input, query })) continue;
     jobCount += 1;
     if (job.projectName) projects.add(job.projectName);
     if (job.column === "working") runningCount += 1;
@@ -424,7 +449,7 @@ export function buildBoardModel(input: {
     columns[job.column].push(job);
   }
   for (const column of BOARD_COLUMNS) {
-    columns[column.id].sort(COLUMN_ORDER[column.id]);
+    columns[column.id] = hereFirst(columns[column.id].sort(COLUMN_ORDER[column.id]));
   }
   return {
     columns,
@@ -433,5 +458,6 @@ export function buildBoardModel(input: {
     projectCount: projects.size,
     finishedTodayCount,
     jobCountByProject,
+    workingByHost,
   };
 }

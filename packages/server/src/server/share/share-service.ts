@@ -146,6 +146,8 @@ export interface ShareServiceOptions {
   self: () => Peer;
   /** Linked PCs that can be reached now. */
   reachable: () => Peer[];
+  /** False keeps files such as `.env` on this PC. */
+  sendsSecrets?: () => boolean;
   logger: Logger;
   now?: () => Date;
 }
@@ -421,10 +423,12 @@ export class ShareService {
     );
     const sources = new Map(found.map((file) => [file.name, file.file]));
     const env = await Promise.all(
-      (await listEnvFiles(job.root)).map(async (name) => ({
-        path: name,
-        data: await readFile(path.join(job.root, name)),
-      })),
+      (this.options.sendsSecrets?.() === false ? [] : await listEnvFiles(job.root)).map(
+        async (name) => ({
+          path: name,
+          data: await readFile(path.join(job.root, name)),
+        }),
+      ),
     );
     const { launchEnv, config, ...agent } = job.record as {
       launchEnv?: Record<string, string>;

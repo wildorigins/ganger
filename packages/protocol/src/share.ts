@@ -9,6 +9,13 @@ export const SharingSettingsSchema = z.object({
   stayAwake: z.boolean(),
   /** `here` is the PC the user is at, `quieter` the one with less to do, or a PC's server id. */
   newJobsOn: z.string(),
+  /** Projects, templates and schedules are kept the same on linked PCs. */
+  sameProjects: z.boolean(),
+  /** So are the addresses agents may reach, and what they may do. */
+  sameNetwork: z.boolean(),
+  sameMcpServers: z.boolean(),
+  /** Files such as `.env` go along with a job. */
+  sendSecrets: z.boolean(),
 });
 export type SharingSettings = z.infer<typeof SharingSettingsSchema>;
 
@@ -16,6 +23,10 @@ export const DEFAULT_SHARING_SETTINGS: SharingSettings = {
   keepCopies: true,
   stayAwake: true,
   newJobsOn: "here",
+  sameProjects: true,
+  sameNetwork: true,
+  sameMcpServers: true,
+  sendSecrets: true,
 };
 
 export const SharePeerSchema = z.object({

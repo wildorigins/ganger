@@ -22,6 +22,9 @@ import { usePlannerShortcut } from "@/board/job-shortcuts";
 import { ProjectSetupButton } from "@/project-setup/project-setup-button";
 import { IssuesButton } from "@/issues/issues-button";
 import { IssuesDialogHost } from "@/issues/start-from-issues-dialog";
+import { linkedPcs } from "@/sharing/sharing-model";
+import { useSharing } from "@/sharing/use-sharing";
+import { VersionsBanner } from "@/sharing/versions";
 import { useBoard, useBoardClock } from "@/board/use-board";
 import { useStartupHold } from "@/desktop/startup/startup-gate";
 import { useFirstJobListPending } from "@/desktop/startup/use-first-job-list-pending";
@@ -99,12 +102,27 @@ function CompactColumns({ board, now }: { board: BoardModel; now: Date }) {
   );
 }
 
+/** With another PC linked, the board says whose jobs it shows. */
+function useBoardPcs(pcId: string | null): { name: string | null; summary: string } | null {
+  const { t } = useTranslation();
+  const sharing = useSharing();
+  if (!sharing) return null;
+  const pcs = linkedPcs(sharing);
+  const only = pcId ? pcs.find((pc) => pc.serverId === pcId) : undefined;
+  if (only) return { name: only.name, summary: t("sharing.board.onlyThisPc") };
+  const off = pcs.find((pc) => !pc.online);
+  if (off) return { name: null, summary: t("sharing.board.isOff", { name: off.name }) };
+  return { name: null, summary: t(pcs.length === 2 ? "sharing.board.both" : "sharing.board.all") };
+}
+
 export function BoardScreen() {
   const isCompact = useIsCompactFormFactor();
-  const params = useLocalSearchParams<{ project?: string }>();
+  const params = useLocalSearchParams<{ project?: string; pc?: string }>();
   const projectName = typeof params.project === "string" ? params.project : null;
   const query = useShellSearchStore((state) => state.query);
-  const board = useBoard({ projectName, query });
+  const pcId = typeof params.pc === "string" ? params.pc : null;
+  const board = useBoard({ projectName, query, pcId });
+  const pcs = useBoardPcs(pcId);
   const now = useBoardClock();
   // At start-up the window opens on a board with its jobs, not on empty columns.
   useStartupHold(useFirstJobListPending());
@@ -123,8 +141,8 @@ export function BoardScreen() {
   }, []);
 
   const { t } = useTranslation();
-  const title = projectName ?? t("board.title");
-  const summary = t("board.summary", {
+  const title = projectName ?? pcs?.name ?? t("board.title");
+  const counts = t("board.summary", {
     projects: t(board.projectCount === 1 ? "board.projectsOne" : "board.projectsMany", {
       count: board.projectCount,
     }),
@@ -132,6 +150,7 @@ export function BoardScreen() {
       count: board.runningCount,
     }),
   });
+  const summary = pcs?.summary ?? counts;
   return (
     <View style={styles.root}>
       {isCompact ? <CompactHeader navigation="menu" title={title} /> : null}
@@ -150,6 +169,7 @@ export function BoardScreen() {
             ) : null}
           </View>
         )}
+        <VersionsBanner />
         <View style={styles.goal}>
           <ThemedNetwork size={19} strokeWidth={1.8} uniProps={secondaryIconMapping} />
           <ShellTextInput
@@ -176,7 +196,11 @@ export function BoardScreen() {
         {isCompact ? (
           <CompactColumns board={board} now={now} />
         ) : (
-          <WideColumns board={board} now={now} scope={`${projectName ?? ""}/${query}`} />
+          <WideColumns
+            board={board}
+            now={now}
+            scope={`${projectName ?? ""}/${pcId ?? ""}/${query}`}
+          />
         )}
         {plannerGoal !== null ? (
           <PlannerSheet

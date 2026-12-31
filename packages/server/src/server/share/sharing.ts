@@ -110,9 +110,12 @@ export class Sharing {
       channel: this.channel,
       self: () => this.self(),
       reachable: () => this.reachable(),
+      sendsSecrets: () => this.settings().sendSecrets,
       logger,
     });
-    this.kept = new KeptSame(options.gangerHome, this.collections());
+    this.kept = new KeptSame(options.gangerHome, this.collections(), Date.now, (kind) =>
+      this.keepsSame(kind),
+    );
     this.channel.handle("version", async (_device, body) =>
       this.describeVersion(VersionRequestSchema.parse(body)),
     );
@@ -191,6 +194,7 @@ export class Sharing {
     await this.options.settings.set({ sharing: patch });
     void this.stayAwake();
     if (patch.keepCopies) this.copyEverything();
+    if (patch.sameProjects || patch.sameNetwork || patch.sameMcpServers) void this.exchangeAll();
     return this.settings();
   }
 
@@ -345,7 +349,7 @@ export class Sharing {
     const job = await this.host.find(agentId);
     const [changed, settingsFiles, tools] = await Promise.all([
       runGitCommand(["status", "--porcelain", "-z", "--untracked-files=all"], { cwd: job.root }),
-      listEnvFiles(job.root),
+      this.settings().sendSecrets ? listEnvFiles(job.root) : [],
       projectTools(job.root),
     ]);
     const against = job.baseBranch
@@ -431,6 +435,20 @@ export class Sharing {
       for (const peer of this.reachable()) await this.exchange(peer);
     } catch (error) {
       this.options.logger.warn({ err: error }, "Settings were not sent to the other PC");
+    }
+  }
+
+  private keepsSame(kind: string): boolean {
+    const { sameProjects, sameNetwork, sameMcpServers } = this.settings();
+    if (kind === "mcp") return sameMcpServers;
+    return kind === "address" || kind === "permissions" ? sameNetwork : sameProjects;
+  }
+
+  private async exchangeAll(): Promise<void> {
+    for (const peer of this.reachable()) {
+      await this.exchange(peer).catch((error: unknown) =>
+        this.options.logger.info({ err: error }, "Settings were not sent to the other PC"),
+      );
     }
   }
 

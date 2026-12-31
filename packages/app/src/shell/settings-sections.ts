@@ -3,6 +3,7 @@ import type { ShellIconName } from "@/shell/shell-icons";
 
 export const GANGER_SETTINGS_SECTIONS = [
   "connections",
+  "your-pcs",
   "network",
   "mcp-servers",
   "permissions",
@@ -15,6 +16,7 @@ export type GangerSettingsSection = (typeof GANGER_SETTINGS_SECTIONS)[number];
 
 export const GANGER_SETTINGS_ICONS: Record<GangerSettingsSection, ShellIconName> = {
   connections: "connections",
+  "your-pcs": "monitor",
   network: "shield",
   "mcp-servers": "mcp",
   permissions: "permissions",
@@ -26,6 +28,7 @@ export const GANGER_SETTINGS_ICONS: Record<GangerSettingsSection, ShellIconName>
 /** The i18n key of each section's name in the Settings rail and the command palette. */
 export const GANGER_SETTINGS_LABEL_KEYS: Record<GangerSettingsSection, string> = {
   connections: "shell.settingsNav.connections",
+  "your-pcs": "sharing.yourPcs",
   network: "shell.settingsNav.network",
   "mcp-servers": "shell.settingsNav.mcpServers",
   permissions: "shell.settingsNav.permissions",
