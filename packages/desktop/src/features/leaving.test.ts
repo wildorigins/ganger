@@ -46,13 +46,34 @@ it("asks, then does what was asked for, once", async () => {
   expect(await beforeLeaving(menu, "restart")).toEqual([true]);
   await service.finish();
   await service.finish();
-  expect(asked).toEqual(["logoutAndReboot"]);
+  await expect.poll(() => asked).toEqual(["logoutAndReboot"]);
 
   expect(await beforeLeaving(menu, "shutdown")).toEqual([true]);
   service.cancel();
   await service.finish();
   expect(asked).toEqual(["logoutAndReboot"]);
   for (const connection of [plasma, menu, service]) connection.close();
+});
+
+it("does not wait for a shutdown to answer, and sleeps over the system bus", async () => {
+  const system = await connect();
+  const asked: unknown[] = [];
+  system.on("call", (message: DbusMessage) => {
+    asked.push([message.member, ...message.body]);
+    if (message.member === "Suspend") system.reply(message, "", []);
+  });
+  await system.requestName("org.kde.Shutdown");
+  await system.requestName("org.freedesktop.login1");
+  const service = await LeavingService.open(async () => true, connect, connect);
+  const menu = await connect();
+
+  await beforeLeaving(menu, "shutdown");
+  await service.finish();
+  await expect.poll(() => asked).toEqual([["logoutAndShutdown"]]);
+  await beforeLeaving(menu, "sleep");
+  await service.finish();
+  expect(asked).toEqual([["logoutAndShutdown"], ["Suspend", true]]);
+  for (const connection of [system, menu, service]) connection.close();
 });
 
 it("lets the PC go when there is nothing to ask, or the window does not answer", async () => {

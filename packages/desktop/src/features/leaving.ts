@@ -13,6 +13,7 @@ const SERVICE = {
   path: "/io/wildos/Ganger",
   interface: "io.wildos.Ganger1",
 };
+const SYSTEM_BUS_PATH = "/run/dbus/system_bus_socket";
 const ANSWER_WITHIN_MS = 350;
 
 const SHUTDOWN = {
@@ -25,10 +26,12 @@ const ACTIONS = {
   shutdown: { ...SHUTDOWN, member: "logoutAndShutdown" },
   restart: { ...SHUTDOWN, member: "logoutAndReboot" },
   sleep: {
-    destination: "org.kde.Solid.PowerManagement",
-    path: "/org/freedesktop/PowerManagement",
-    interface: "org.freedesktop.PowerManagement",
+    destination: "org.freedesktop.login1",
+    path: "/org/freedesktop/login1",
+    interface: "org.freedesktop.login1.Manager",
     member: "Suspend",
+    signature: "b",
+    body: [true],
   },
 } satisfies Record<string, MethodCall>;
 
@@ -45,6 +48,7 @@ export class LeavingService {
   private constructor(
     private readonly connection: DbusConnection,
     private readonly ask: (action: LeaveAction) => Promise<boolean>,
+    private readonly connectSystem: () => Promise<DbusConnection>,
   ) {
     connection.on("call", (message: DbusMessage) => void this.answer(message));
   }
@@ -52,9 +56,10 @@ export class LeavingService {
   static async open(
     ask: (action: LeaveAction) => Promise<boolean>,
     connect = () => DbusConnection.connect(),
+    connectSystem = () => DbusConnection.connect(SYSTEM_BUS_PATH),
   ): Promise<LeavingService> {
     const connection = await connect();
-    const service = new LeavingService(connection, ask);
+    const service = new LeavingService(connection, ask, connectSystem);
     await connection.requestName(SERVICE.name);
     return service;
   }
@@ -62,7 +67,14 @@ export class LeavingService {
   async finish(): Promise<void> {
     const action = this.asking;
     this.asking = null;
-    if (action) await this.connection.call(ACTIONS[action]);
+    if (!action) return;
+    if (action !== "sleep") {
+      // Answers only once every app has closed, this one included, so nobody waits for it.
+      this.connection.call(ACTIONS[action]).catch(() => undefined);
+      return;
+    }
+    const system = await this.connectSystem();
+    await system.call(ACTIONS.sleep).finally(() => system.close());
   }
 
   cancel(): void {
