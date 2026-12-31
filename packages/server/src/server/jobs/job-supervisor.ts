@@ -126,6 +126,16 @@ function emptyRecord(agentId: string): JobRecord {
   };
 }
 
+/** Null for a job seen for the first time, which has no record yet. */
+async function readRecord(file: string): Promise<JobRecord | null> {
+  try {
+    const parsed = JobRecordSchema.safeParse(JSON.parse(await fs.readFile(file, "utf8")));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 function toPublicCheckpoint(checkpoint: StoredCheckpoint): JobCheckpoint {
   return {
     id: checkpoint.id,
@@ -143,6 +153,7 @@ function toPublicCheckpoint(checkpoint: StoredCheckpoint): JobCheckpoint {
 export class JobSupervisor {
   private readonly agentManager: SupervisedAgentManager;
   private readonly dir: string;
+  private readonly legacyDir: string;
   private readonly logger: Logger;
   private readonly now: () => Date;
   private readonly git: RunGitCommand | undefined;
@@ -164,7 +175,9 @@ export class JobSupervisor {
 
   constructor(options: JobSupervisorOptions) {
     this.agentManager = options.agentManager;
-    this.dir = path.join(options.gangerHome, "jobs");
+    // Not "jobs": the Jobs page keeps its own file for each job there, under the same name.
+    this.dir = path.join(options.gangerHome, "job-runs");
+    this.legacyDir = path.join(options.gangerHome, "jobs");
     this.logger = options.logger.child({ module: "job-supervisor" });
     this.now = options.now ?? (() => new Date());
     this.git = options.git;
@@ -489,14 +502,11 @@ export class JobSupervisor {
   private async load(agentId: string): Promise<JobRecord> {
     const cached = this.records.get(agentId);
     if (cached) return cached;
-    let record = emptyRecord(agentId);
-    try {
-      const raw = JSON.parse(await fs.readFile(this.filePath(agentId), "utf8"));
-      const parsed = JobRecordSchema.safeParse(raw);
-      if (parsed.success) record = parsed.data;
-    } catch {
-      // A job seen for the first time has no record yet.
-    }
+    const record =
+      (await readRecord(this.filePath(agentId))) ??
+      // COMPAT(jobRunsFolder): added in v0.16.0, remove after 2027-07-01. It was kept in "jobs".
+      (await readRecord(path.join(this.legacyDir, `${agentId}.json`))) ??
+      emptyRecord(agentId);
     // A turn that was running when the daemon stopped has ended; its time is not known.
     const agent = this.agentManager.getAgent(agentId);
     if (record.turnStartedAt && agent?.lifecycle !== "running") record.turnStartedAt = null;

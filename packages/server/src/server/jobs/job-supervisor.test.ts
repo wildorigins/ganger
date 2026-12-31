@@ -13,6 +13,7 @@ import type {
   PermissionPolicy,
 } from "../agent/agent-manager.js";
 import type { AgentStreamEvent } from "../agent/agent-sdk-types.js";
+import { JobRecordStore } from "./job-records.js";
 import { JobSupervisor, summariseForCheckpoint, usageTokens } from "./job-supervisor.js";
 
 function git(cwd: string, ...args: string[]): string {
@@ -135,8 +136,24 @@ describe("JobSupervisor", () => {
       ["start", ""],
       ["turn", "I added the reminders setting"],
     ]);
-    const saved = JSON.parse(readFileSync(path.join(home, "jobs", "a1.json"), "utf8"));
+    const saved = JSON.parse(readFileSync(path.join(home, "job-runs", "a1.json"), "utf8"));
     expect(saved.tokens).toBe(155_000);
+  });
+
+  it("keeps a job's checkpoints over a restart, beside the Jobs page's own file for it", async () => {
+    const page = new JobRecordStore({ gangerHome: home, logger: pino({ level: "silent" }) });
+    await page.load();
+    manager.emit({ type: "turn_started", provider: "claude" });
+    await settle();
+    page.update("a1", (record) => ({ ...record, tokens: 7 }));
+    await page.flush();
+    supervisor.stop();
+    supervisor = new JobSupervisor({
+      agentManager: manager as never,
+      gangerHome: home,
+      logger: pino({ level: "silent" }),
+    });
+    expect((await supervisor.getState("a1")).checkpoints).toHaveLength(1);
   });
 
   it("names a checkpoint after the agent's commit", async () => {

@@ -15,6 +15,7 @@ const HISTORY_ENTRIES = new Set([
   "schedules",
   "network",
   "jobs",
+  "job-runs",
   "notifications",
 ]);
 
