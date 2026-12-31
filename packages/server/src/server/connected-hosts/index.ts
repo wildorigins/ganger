@@ -3,6 +3,7 @@ export { ConnectedHostSession } from "./session.js";
 import { randomUUID, createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
+import type { Duplex } from "node:stream";
 import { z } from "zod";
 import {
   createHostClient,
@@ -63,6 +64,7 @@ export class ConnectedHosts {
   constructor(
     private readonly home: string,
     private readonly self: HostDirectory["self"],
+    private readonly openLinkStream?: (deviceId: string) => Promise<Duplex>,
   ) {
     this.ready = this.load();
     void this.ready.catch(() => {});
@@ -210,6 +212,19 @@ export class ConnectedHosts {
       return this.summary(previous);
     });
   }
+  /** Connects now instead of waiting out the retry, for a host that has just come into reach. */
+  retry(id: string): Promise<void> {
+    return this.mutate(async () => {
+      const row = this.require(id);
+      if (!row.enabled || row.status === "online") return;
+      this.stop(id);
+      row.status = "connecting";
+      row.error = null;
+      row.nextRetryAt = null;
+      this.start(row);
+      this.changed();
+    });
+  }
   remove(id: string, actor: HostActor): Promise<void> {
     return this.mutate(async () => {
       const row = this.require(id);
@@ -246,6 +261,7 @@ export class ConnectedHosts {
       resume?.transports ??
       createHostTransportFactory(row.connection, this.budget, {
         webSocketAgent: webSocketProxyAgent,
+        ...(this.openLinkStream ? { openLinkStream: this.openLinkStream } : {}),
       });
     let stopped = false;
     let attempts = resume?.failures ?? 0;

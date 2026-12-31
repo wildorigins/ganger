@@ -36,6 +36,7 @@ import type { Logger } from "pino";
 import { z } from "zod";
 import { createBranchChangeRouteHandler } from "./script-route-branch-handler.js";
 import { DaemonListener } from "./daemon-listener.js";
+import { LinkedDevices } from "./linked-devices/index.js";
 import { DeviceAccessController } from "./device-access-controller.js";
 import { AgentNetworkController, apiKeyConnections } from "./egress/controller.js";
 import { createJobRolesStore } from "./job-roles.js";
@@ -948,7 +949,10 @@ export async function createGangerDaemon(
     void handleFileDownload(req, res);
   });
 
-  const httpServer = createHTTPServer(app);
+  const httpServer = createHTTPServer((request, response) => {
+    if (linkedDevices.deviceOf(request)) linkedDevices.onlySessions(request, response);
+    else app(request, response);
+  });
   const daemonListener = new DaemonListener(httpServer);
   const deviceAccess = new DeviceAccessController({
     listener: daemonListener,
@@ -971,6 +975,12 @@ export async function createGangerDaemon(
     settingsPages,
   };
   let agentNetwork: AgentNetworkController | null = null;
+  const linkedDevices = new LinkedDevices(
+    config.gangerHome,
+    logger.child({ module: "linked-devices" }),
+  );
+  linkedDevices.attach(httpServer);
+  daemonRuntimeConfig.linkedDevices = linkedDevices;
 
   // Script proxy WebSocket upgrade handler — must be registered before the
   // VoiceAssistantWebSocketServer attaches its own "upgrade" listener so that
@@ -980,7 +990,7 @@ export async function createGangerDaemon(
   httpServer.on("upgrade", (request, socket, head) => {
     // Previews of services stay on this PC; another device's upgrade falls
     // through to the daemon socket, which only accepts the encrypted channel.
-    if (!isRequestFromThisPc(request)) return;
+    if (!isRequestFromThisPc(request) || linkedDevices.deviceOf(request)) return;
     serviceProxyUpgrade(request, socket as Socket, head);
   });
 
@@ -1893,6 +1903,7 @@ export async function createGangerDaemon(
                 daemonStatusRpc: dependencies.serverFeatureOverrides?.daemonStatusRpc,
                 startPaused: true,
                 isAgentRequest: (request) => daemonListener.isAgentSocket(request.socket),
+                linkedDevice: linkedDevices.deviceOf,
                 attachSecureChannel: (ws, request) => {
                   void admitSecuredSocket(
                     ws,
@@ -1956,6 +1967,11 @@ export async function createGangerDaemon(
             restartRecovery.resumePending();
             await finishSubscriptions.start();
             wsServer.beginAcceptingConnections();
+            await linkedDevices
+              .start(wsServer.connectedHosts)
+              .catch((error: unknown) =>
+                logger.error({ err: error }, "Linked devices can't reach Ganger"),
+              );
           };
 
           logAndResolve().then(resolve, reject);
@@ -1978,6 +1994,7 @@ export async function createGangerDaemon(
       if (mainStarted) {
         await claudeMcp.stop();
         await agentNetwork?.stop();
+        await linkedDevices.stop();
         await daemonListener.close();
         httpServer.closeAllConnections();
         await new Promise<void>((resolve) => httpServer.close(() => resolve()));
@@ -2005,6 +2022,7 @@ export async function createGangerDaemon(
     await idleRuntimeCleanup.close();
     // Freeze both ingress and registration before taking the agent closure snapshot.
     wsServer?.prepareForShutdown();
+    await linkedDevices.stop();
     await finishSubscriptions.close();
     await wsServer?.agentMessages.close();
     agentManager.prepareForShutdown();

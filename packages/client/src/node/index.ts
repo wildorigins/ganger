@@ -2,7 +2,9 @@ export { createHostChannelTransport } from "../hosts/index.js";
 import { HostTransportBudget } from "./buffering.js";
 export { HostTransportBudget } from "./buffering.js";
 import { homedir } from "node:os";
+import type { Duplex } from "node:stream";
 import type { Agent } from "node:http";
+import type { Socket } from "node:net";
 import { WebSocket } from "ws";
 import { parseHostTarget, type HostTarget } from "@ganger/protocol/host-target";
 import { createSshTunnel, type SshTunnel } from "./ssh-tunnel.js";
@@ -22,6 +24,8 @@ export { createSshTunnel, resolveSshFailureDetail } from "./ssh-tunnel.js";
 
 export interface HostTransportOptions {
   webSocketAgent?: (url: string) => Agent | undefined;
+  /** Opens a byte stream to a PC linked in Wild OS. Only the daemon beside Wild OS Link has one. */
+  openLinkStream?: (deviceId: string) => Promise<Duplex>;
 }
 
 /** A factory owns one attempt, including a fresh SSH process and its teardown. */
@@ -47,6 +51,7 @@ export function createHostTransportFactory(
     let disposeSocket = () => {};
     let assertOutboundCapacity = (bytes: number) => budget.assertCapacity(bytes);
     let sshTunnel: SshTunnel | null = null;
+    let linkStream: Duplex | null = null;
     const close = (code?: number, reason?: string) => {
       if (closed) return;
       closed = true;
@@ -68,6 +73,16 @@ export function createHostTransportFactory(
         sshTunnel = tunnel;
         teardown = () => tunnel.close();
         socketTarget = parseHostTarget(tunnel.endpoint) as Extract<HostTarget, { kind: "socket" }>;
+      } else if (target.kind === "link") {
+        if (!options.openLinkStream) throw new Error("Wild OS Link is not available here");
+        const stream = await options.openLinkStream(target.deviceId);
+        linkStream = stream;
+        teardown = () => stream.destroy();
+        socketTarget = {
+          kind: "socket",
+          url: "ws://localhost/ws",
+          description: target.description,
+        };
       } else socketTarget = target;
       if (closed) {
         teardown();
@@ -80,8 +95,9 @@ export function createHostTransportFactory(
           socketOptions?.protocols,
           {
             headers: socketOptions?.headers,
-            agent: socketPath ? undefined : options.webSocketAgent?.(url),
+            agent: socketPath || linkStream ? undefined : options.webSocketAgent?.(url),
             ...(socketPath ? { socketPath } : {}),
+            ...(linkStream ? { createConnection: () => linkStream as Socket } : {}),
             maxPayload: 100 * 1024 * 1024,
           },
         );

@@ -94,6 +94,7 @@ const AGENT_WRITABLE_IN_HOME = [
 const HIDDEN_IN_HOME = [
   ".ssh",
   ".gnupg",
+  ".local/share/wildos-link",
   ".local/share/keyrings",
   ".password-store",
   ".pki",

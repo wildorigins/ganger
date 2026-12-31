@@ -8,6 +8,8 @@ import {
 import { parseSshTransportUri, type SshTransportTarget } from "./ssh-transport.js";
 
 export type HostTarget =
+  /** A PC linked to this one in Wild OS, reached through Wild OS Link. */
+  | { kind: "link"; deviceId: string; password?: undefined; description: string }
   | { kind: "ssh"; ssh: SshTransportTarget; password?: string; description: string }
   | {
       kind: "socket";
@@ -35,6 +37,12 @@ function parse(input: string): HostTarget {
   if (!input) throw new Error("empty");
   if (input.startsWith("ssh://")) {
     return sshTarget(input);
+  }
+
+  if (input.startsWith("link://")) {
+    const deviceId = input.slice("link://".length);
+    if (!/^[0-9a-zA-Z_-]{1,128}$/.test(deviceId)) throw new Error("invalid linked device");
+    return { kind: "link", deviceId, description: "linked in Wild OS" };
   }
 
   const offer = parseConnectionOfferFromUrl(input);

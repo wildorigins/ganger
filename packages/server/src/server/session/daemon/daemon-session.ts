@@ -6,6 +6,7 @@ import { getPidLockInfo } from "../../pid-lock.js";
 import { readUnconfirmedTerminalCleanup } from "../../../terminal/terminal-worker-reaper.js";
 import { generateLocalPairingOffer } from "../../pairing-offer.js";
 import type { DeviceAccessController, DeviceAccessState } from "../../device-access-controller.js";
+import type { LinkedDevices } from "../../linked-devices/index.js";
 import type { AgentNetworkController } from "../../egress/controller.js";
 import type { JobRoles } from "@ganger/protocol/messages";
 import type { JobState } from "@ganger/protocol/jobs";
@@ -36,6 +37,7 @@ export interface DaemonRuntimeConfig {
   desktopManaged?: boolean;
   deviceAccess?: DeviceAccessController;
   agentNetwork?: AgentNetworkController;
+  linkedDevices?: LinkedDevices;
   jobRoles?: JobRolesStore;
   jobs?: JobsService;
   terminalHandover?: Pick<TerminalHandover, "open" | "close">;

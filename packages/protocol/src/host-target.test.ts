@@ -23,8 +23,17 @@ test("SSH daemon credentials are separate from SSH authentication and excluded f
     description: "ssh://build-box:2222 (daemon port 7777)",
   });
 });
+test("a PC linked in Wild OS is named by its device id", () => {
+  expect(parseHostTarget("link://5d4cf0c91d5a")).toEqual({
+    kind: "link",
+    deviceId: "5d4cf0c91d5a",
+    description: "linked in Wild OS",
+  });
+});
 test.each([
   "",
+  "link://",
+  "link://a/b",
   "ssh://-bad",
   "ssh://user:secret@host",
   "ssh://host?unknown=secret",

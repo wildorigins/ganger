@@ -191,6 +191,8 @@ interface WebSocketServerConfig {
   attachSecureChannel?: (ws: WebSocket, request: IncomingMessage) => void;
   /** Whether a request came through the socket only sandboxed agents use. */
   isAgentRequest?: (request: IncomingMessage) => boolean;
+  /** The paired PC a request came from over Wild OS Link, which has already proved who it is. */
+  linkedDevice?: (request: IncomingMessage) => string | null;
 }
 
 type WebSocketRuntimeMetrics = SessionRuntimeMetrics & CheckoutDiffMetrics;
@@ -586,7 +588,7 @@ export class VoiceAssistantWebSocketServer {
   private readonly workspaceAutoName: WorkspaceAutoName;
   private readonly downloadTokenStore: DownloadTokenStore;
   private readonly gangerHome: string;
-  private readonly connectedHosts: ConnectedHosts;
+  readonly connectedHosts: ConnectedHosts;
 
   toolHosts() {
     return createToolHosts(this.connectedHosts);
@@ -770,7 +772,11 @@ export class VoiceAssistantWebSocketServer {
     this.workspaceAutoName = workspaceAutoName;
     this.downloadTokenStore = downloadTokenStore;
     this.gangerHome = gangerHome;
-    this.connectedHosts = new ConnectedHosts(gangerHome, { serverId, label: getHostName() });
+    this.connectedHosts = new ConnectedHosts(
+      gangerHome,
+      { serverId, label: getHostName() },
+      daemonRuntimeConfig?.linkedDevices?.openHost,
+    );
     this.passwordHash = auth?.password;
     this.daemonConfigStore = daemonConfigStore;
     this.mcpBaseUrl = mcpBaseUrl;
@@ -903,6 +909,14 @@ export class VoiceAssistantWebSocketServer {
           return;
         }
         wsConfig.attachSecureChannel(ws, request);
+        return;
+      }
+      const linkedDevice = wsConfig.linkedDevice?.(request);
+      if (linkedDevice) {
+        void this.attachSocket(ws, request, undefined, false, {
+          principalId: `link:${linkedDevice}`,
+          permissions: OWNER_PERMISSIONS,
+        });
         return;
       }
       if (wsConfig.isAgentRequest?.(request)) this.agentSockets.add(ws);
