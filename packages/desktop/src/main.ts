@@ -54,6 +54,7 @@ import { readStartupReport } from "./splash/startup-report.js";
 import type { StartupSplashController } from "./splash/startup-splash-controller.js";
 import { resolveDesktopWindowChromeMode, windowChromeModeArgument } from "./window/chrome.js";
 import { registerAgentSetupHandlers } from "./features/agent-setup.js";
+import { registerLeaving } from "./features/leaving-window.js";
 import { registerFontHandlers } from "./features/fonts.js";
 import { registerDialogHandlers } from "./features/dialogs.js";
 import {
@@ -1094,6 +1095,8 @@ async function bootstrap(): Promise<void> {
       pendingProjectPath: typeof pendingPath === "string" ? pendingPath : null,
     });
   });
+
+  registerLeaving();
 
   // The first window of the session restores and persists saved geometry.
   const initialAgentNavigation = pendingAgentNavigation;

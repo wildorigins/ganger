@@ -106,6 +106,11 @@ contextBridge.exposeInMainWorld("gangerDesktop", {
     signIn: (provider: string) => ipcRenderer.invoke("ganger:agent-setup:sign-in", provider),
     isSignedIn: (provider: string) => ipcRenderer.invoke("ganger:agent-setup:signed-in", provider),
   },
+  leaving: {
+    answer: (isAsking: boolean) => ipcRenderer.invoke("ganger:leaving:answer", isAsking),
+    finish: () => ipcRenderer.invoke("ganger:leaving:finish"),
+    cancel: () => ipcRenderer.invoke("ganger:leaving:cancel"),
+  },
   fonts: {
     monospaced: () => ipcRenderer.invoke("ganger:fonts:monospaced"),
   },

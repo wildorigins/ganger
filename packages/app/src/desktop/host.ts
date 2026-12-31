@@ -196,6 +196,15 @@ export interface DesktopInvokeBridge {
   invoke?: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
 }
 
+/** Asked by the desktop before the person shuts down, restarts or sleeps this PC. */
+export interface DesktopLeavingBridge {
+  /** Whether a question about unfinished jobs is on screen now. The "leaving" event waits for it. */
+  answer: (isAsking: boolean) => Promise<void>;
+  /** Does what the person chose in the menu. */
+  finish: () => Promise<void>;
+  cancel: () => Promise<void>;
+}
+
 export interface DesktopHostBridge {
   platform?: string;
   windowChromeMode?: string;
@@ -211,6 +220,7 @@ export interface DesktopHostBridge {
   notification?: DesktopNotificationBridge;
   opener?: DesktopOpenerBridge;
   agentSetup?: DesktopAgentSetupBridge;
+  leaving?: DesktopLeavingBridge;
   /** The monospaced fonts installed on this PC. */
   fonts?: { monospaced?: () => Promise<string[]> };
   editor?: DesktopEditorBridge;

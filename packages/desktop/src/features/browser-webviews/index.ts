@@ -98,7 +98,10 @@ export function unregisterGangerBrowser(browserId: string): void {
   browserRegistry.unregisterBrowser(browserId);
 }
 
-export function unregisterGangerBrowserFromHost(hostWebContentsId: number, browserId: string): void {
+export function unregisterGangerBrowserFromHost(
+  hostWebContentsId: number,
+  browserId: string,
+): void {
   browserRegistry.unregisterBrowserFromHost(hostWebContentsId, browserId);
 }
 

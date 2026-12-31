@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
@@ -8,20 +8,14 @@ import { useBoard } from "@/board/use-board";
 import { AdaptiveModalSheet, type SheetHeader } from "@/components/adaptive-modal-sheet";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { getDesktopHost } from "@/desktop/host";
 import { useToast } from "@/contexts/toast-api-context";
 import { isLocalProvider } from "@/jobs/jobs-model";
 import { WEIGHT_MEDIUM } from "@/shell/frame-type";
 import type { LinkedPc } from "./sharing-model";
 import { useMoveJob, useSharing } from "./use-sharing";
 
-type Leaving = (() => void) | null;
-
-const useLeaveStore = create<{ resume: Leaving }>(() => ({ resume: null }));
-
-/** Asks which unfinished jobs to take before this PC goes, then calls `resume` either way. */
-export function askBeforeLeaving(resume: () => void): void {
-  useLeaveStore.setState({ resume });
-}
+const useLeaveStore = create<{ isLeaving: boolean }>(() => ({ isLeaving: false }));
 
 /** Jobs this PC still has to do something for, and the PC that could take them. */
 export function useJobsToTake(): { jobs: BoardJob[]; to: LinkedPc & { serverId: string } } | null {
@@ -83,10 +77,12 @@ function TakeWork({
   jobs,
   to,
   onDone,
+  onCancel,
 }: {
   jobs: BoardJob[];
   to: LinkedPc & { serverId: string };
   onDone: () => void;
+  onCancel: () => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -120,7 +116,6 @@ function TakeWork({
   }, [chosen, move, onDone, t, to, toast]);
   const start = useCallback(() => void take(), [take]);
   const header = useMemo<SheetHeader>(() => ({ title: t("sharing.leave.title") }), [t]);
-  const cancel = useCallback(() => useLeaveStore.setState({ resume: null }), []);
   let takeLabel = t("sharing.leave.takeNone");
   if (chosen.length === 1) takeLabel = t("sharing.leave.takeOne");
   else if (chosen.length > 1) takeLabel = t("sharing.leave.takeMany", { count: chosen.length });
@@ -128,12 +123,12 @@ function TakeWork({
     <AdaptiveModalSheet
       header={header}
       visible
-      onClose={cancel}
+      onClose={onCancel}
       testID="leave-dialog"
       desktopMaxWidth={480}
       footer={
         <>
-          <Button variant="outline" onPress={cancel} disabled={busy} testID="leave-not-now">
+          <Button variant="outline" onPress={onDone} disabled={busy} testID="leave-not-now">
             {t("sharing.leave.notNow")}
           </Button>
           <Button variant="default" onPress={start} loading={busy} testID="leave-take">
@@ -158,19 +153,38 @@ function TakeWork({
   );
 }
 
+/**
+ * Opens when the person shuts down, restarts or sleeps this PC with jobs unfinished. Closing it
+ * leaves the PC on. "Not now" goes ahead without moving anything.
+ */
 export function LeaveDialog() {
-  const resume = useLeaveStore((store) => store.resume);
+  const isLeaving = useLeaveStore((store) => store.isLeaving);
   const work = useJobsToTake();
-  const done = useCallback(() => {
-    useLeaveStore.setState({ resume: null });
-    resume?.();
-  }, [resume]);
   const [asked, setAsked] = useState<typeof work>(null);
+  const hasWork = work !== null;
+  useEffect(() => {
+    const host = getDesktopHost();
+    const stop = host?.events?.on?.("leaving", () => {
+      if (hasWork) useLeaveStore.setState({ isLeaving: true });
+      void host.leaving?.answer(hasWork);
+    });
+    return () => {
+      void Promise.resolve(stop).then((unlisten) => unlisten?.());
+    };
+  }, [hasWork]);
+  const done = useCallback(() => {
+    useLeaveStore.setState({ isLeaving: false });
+    void getDesktopHost()?.leaving?.finish();
+  }, []);
+  const cancel = useCallback(() => {
+    useLeaveStore.setState({ isLeaving: false });
+    void getDesktopHost()?.leaving?.cancel();
+  }, []);
   // Kept while the dialog is open, since every job that moves leaves this PC's list.
-  if (resume && !asked && work) setAsked(work);
-  if (!resume && asked) setAsked(null);
-  if (!resume || !asked) return null;
-  return <TakeWork jobs={asked.jobs} to={asked.to} onDone={done} />;
+  if (isLeaving && !asked && work) setAsked(work);
+  if (!isLeaving && asked) setAsked(null);
+  if (!isLeaving || !asked) return null;
+  return <TakeWork jobs={asked.jobs} to={asked.to} onDone={done} onCancel={cancel} />;
 }
 
 const styles = StyleSheet.create((theme) => ({
