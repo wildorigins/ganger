@@ -140,6 +140,8 @@ export class JobBusyMovingError extends Error {
 }
 
 export interface ShareServiceOptions {
+  /** A job is this PC's now and its agent is loaded, so the other PC can be sent a copy. */
+  onTaken?(agentId: string): void;
   gangerHome: string;
   host: JobHost;
   channel: PeerChannel;
@@ -632,6 +634,7 @@ export class ShareService {
     await this.options.host.resume(agentId, working).catch((error: unknown) => {
       this.options.logger.warn({ err: error, agentId }, "A job arrived but its agent didn't start");
     });
+    this.options.onTaken?.(agentId);
   }
 
   private async onDiscard(body: unknown): Promise<void> {

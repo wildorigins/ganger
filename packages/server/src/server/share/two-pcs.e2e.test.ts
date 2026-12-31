@@ -168,6 +168,17 @@ test("a job moves to the other PC with everything it had, and comes home again",
   expect(left.labels[MOVED_TO_LABEL]).toBe("laptop");
   expect(existsSync(path.join(cwd, "new.js"))).toBe(true);
 
+  // The PC it left has a copy again straight away, not only once the next turn ends.
+  await expect
+    .poll(
+      async () =>
+        (await desk.client.getSharing()).copies.map((copy) => [copy.agentId, copy.fromName]),
+      {
+        timeout: 10_000,
+      },
+    )
+    .toContainEqual([agentId, "laptop"]);
+
   await say(lap, agentId, "Say hello");
   writeFileSync(path.join(there, "cart.js"), "three\n");
   await lap.client.moveJob(agentId, desk.id);

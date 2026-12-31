@@ -111,6 +111,7 @@ export class Sharing {
       self: () => this.self(),
       reachable: () => this.reachable(),
       sendsSecrets: () => this.settings().sendSecrets,
+      onTaken: (agentId) => this.onCheckpoint(agentId),
       logger,
     });
     this.kept = new KeptSame(options.gangerHome, this.collections(), Date.now, (kind) =>
