@@ -174,6 +174,7 @@ import { WorkspaceSetupRuntime } from "./workspace-setup-runtime.js";
 import { createWorkspaceLabelService } from "./workspace-labels/index.js";
 import { createGitHubService } from "../services/github-service.js";
 import { createGangerWorktree as createRegisteredGangerWorktree } from "./ganger-worktree-service.js";
+import { Sharing } from "./share/sharing.js";
 import { createWorkspaceProvisioningService } from "./session/workspace-provisioning/workspace-provisioning-service.js";
 import { createGangerWorktreeWorkflow } from "./worktree-session.js";
 import { DownloadTokenStore } from "./file-download/token-store.js";
@@ -1124,6 +1125,7 @@ export async function createGangerDaemon(
     logger: logger.child({ module: "claude-mcp" }),
   });
   daemonRuntimeConfig.claudeMcp = claudeMcp;
+  let sharing: Sharing | null = null;
   const jobSupervisor = new JobSupervisor({
     agentManager,
     gangerHome: config.gangerHome,
@@ -1132,6 +1134,7 @@ export async function createGangerDaemon(
     runPrompt: async (agentId, prompt) => {
       await startAgentRun(agentManager, agentId, prompt, logger);
     },
+    onTurnSaved: (agentId) => sharing?.onCheckpoint(agentId),
   });
   jobSupervisor.start();
   daemonRuntimeConfig.jobs = jobSupervisor;
@@ -1169,8 +1172,18 @@ export async function createGangerDaemon(
     }),
     eligible: async (record) =>
       !record.workspaceId || !(await workspaceRegistry?.get(record.workspaceId))?.archivedAt,
-    dispatch: (agentId, prompt) =>
-      sendPromptToAgent({ agentId, prompt, agentManager, agentStorage, logger, unarchive: false }),
+    dispatch: async (agentId, prompt) => {
+      // It moved to another PC, which carries on with it.
+      if (sharing?.service.writeRefusal(agentId)) return;
+      await sendPromptToAgent({
+        agentId,
+        prompt,
+        agentManager,
+        agentStorage,
+        logger,
+        unarchive: false,
+      });
+    },
     report: (agentId, err) => logger.error({ agentId, err }, "Agent restart recovery failed"),
   });
   await restartRecovery.prepareStartup();
@@ -1472,6 +1485,7 @@ export async function createGangerDaemon(
     );
   };
   const scheduleService = new ScheduleService({
+    serverId,
     gangerHome: config.gangerHome,
     logger,
     agentManager,
@@ -1485,8 +1499,6 @@ export async function createGangerDaemon(
       return quietHours.holdNewJobs && isQuietTime(quietHours, now);
     },
   });
-  await scheduleService.start();
-
   const jobs = new JobsService({
     gangerHome: config.gangerHome,
     logger: logger.child({ module: "jobs" }),
@@ -1512,11 +1524,52 @@ export async function createGangerDaemon(
     },
     onReadyForReview: (agentId) => jobSupervisor.readyForReview(agentId),
   });
+  sharing = new Sharing({
+    gangerHome: config.gangerHome,
+    worktreesRoot: config.worktreesRoot,
+    serverId,
+    agentManager,
+    agentStorage,
+    supervisor: jobSupervisor,
+    jobs,
+    schedules: scheduleService,
+    projects: projectRegistry,
+    workspaces: workspaceRegistry,
+    provisioning: workspaceProvisioning,
+    providers: providerSnapshotManager,
+    baseProvider: (provider) => agentManager.baseProvider(provider),
+    runPrompt: async (agentId) => {
+      await sendPromptToAgent({
+        agentId,
+        prompt: daemonConfigStore.get().resumePrompt ?? "Resume working.",
+        agentManager,
+        agentStorage,
+        logger,
+        unarchive: false,
+      });
+    },
+    workspacesChanged: emitWorkspaceUpdatesExternal,
+    linkedDevices,
+    settings: settingsPages,
+    readNetwork: () => daemonConfigStore.persistedDaemonSettings().network ?? {},
+    saveNetwork: async (network) => {
+      await daemonConfigStore.persistAppliedDaemonSettings({ network });
+      await agentNetwork?.reload();
+    },
+    logger: logger.child({ module: "sharing" }),
+  });
+  // Nothing may start an agent before this PC knows which jobs it still has.
+  await sharing.load();
+  daemonRuntimeConfig.sharing = sharing;
+  await scheduleService.start();
   await jobs.start();
   await terminalHandover.start();
   daemonRuntimeConfig.jobHistory = jobs;
 
   agentManager.setAgentArchivedCallback(async (agentId) => {
+    // Gone to another PC is not over.
+    if (sharing?.hasLeft(agentId)) return;
+    sharing?.onArchived(agentId);
     try {
       await scheduleService.completeForAgent(agentId);
     } catch (error) {
@@ -1972,6 +2025,7 @@ export async function createGangerDaemon(
               .catch((error: unknown) =>
                 logger.error({ err: error }, "Linked devices can't reach Ganger"),
               );
+            sharing?.start(wsServer.connectedHosts);
           };
 
           logAndResolve().then(resolve, reject);
@@ -2022,6 +2076,7 @@ export async function createGangerDaemon(
     await idleRuntimeCleanup.close();
     // Freeze both ingress and registration before taking the agent closure snapshot.
     wsServer?.prepareForShutdown();
+    sharing?.stop();
     await linkedDevices.stop();
     await finishSubscriptions.close();
     await wsServer?.agentMessages.close();

@@ -14,6 +14,7 @@ import { startLocalModelRuntime } from "../../api-connections.js";
 import type { ClaudeMcpState } from "@ganger/protocol/claude-mcp";
 import type { ClaudeMcpService } from "../../claude-mcp/service.js";
 import type { SettingsPagesStore } from "../../settings-pages/settings-store.js";
+import type { Sharing } from "../../share/sharing.js";
 import type { StorageService } from "../../settings-pages/storage.js";
 import type { JobsService as JobHistoryService } from "../../jobs/jobs-service.js";
 import {
@@ -46,6 +47,8 @@ export interface DaemonRuntimeConfig {
   storage?: StorageService;
   /** Job history, templates and the checks that run before Review. */
   jobHistory?: JobHistoryService;
+  /** Jobs shared with the user's other PC. */
+  sharing?: Sharing;
 }
 
 /** What the job view reads and changes about one job. */

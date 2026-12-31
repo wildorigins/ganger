@@ -326,6 +326,8 @@ export async function sendPreparedPromptToAgent(
   params: Omit<SendPromptToAgentParams, "source" | "messageId">,
 ): Promise<{ disposition: PromptDispatchDisposition }> {
   const unarchive = params.unarchive ?? true;
+  // Before anything is unarchived, or a refused message brings back a job that has moved.
+  params.agentManager.assertMayWrite(params.agentId);
 
   const record = await params.agentStorage.get(params.agentId);
   let archivedAtToRestore: string | null = null;

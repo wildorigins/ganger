@@ -201,6 +201,7 @@ import {
   createGitMetadataGenerator,
 } from "./session/checkout/git-metadata-generator.js";
 import { ScheduleSession } from "./session/schedule/schedule-session.js";
+import { ShareSession } from "./session/share/share-session.js";
 import { JobsSession } from "./session/jobs/jobs-session.js";
 import { ProviderCatalogSession } from "./session/provider/provider-catalog-session.js";
 import { UsageSession } from "./session/usage/usage-session.js";
@@ -865,6 +866,7 @@ export class Session {
   private readonly diffSession: DiffSession;
   private readonly scheduleSession: ScheduleSession;
   private readonly jobsSession: JobsSession | null;
+  private readonly shareSession: ShareSession | null;
   private readonly providerCatalogSession: ProviderCatalogSession;
   private readonly usageSession: UsageSession;
   private readonly speechModelsSession: SpeechModelsSession;
@@ -1076,6 +1078,7 @@ export class Session {
       logger: this.sessionLogger,
     });
     this.jobsSession = this.createJobsSession(daemonRuntimeConfig);
+    this.shareSession = this.createShareSession(daemonRuntimeConfig);
     this.terminalHandover = daemonRuntimeConfig?.terminalHandover;
     this.providerCatalogSession = new ProviderCatalogSession({
       host: {
@@ -3217,6 +3220,11 @@ export class Session {
     }
   }
 
+  private createShareSession(config: DaemonRuntimeConfig | undefined): ShareSession | null {
+    if (!config?.sharing) return null;
+    return new ShareSession(config.sharing, this.delivery, (msg) => this.emit(msg));
+  }
+
   private createJobsSession(config: DaemonRuntimeConfig | undefined): JobsSession | null {
     if (!config?.jobHistory) return null;
     return new JobsSession({
@@ -3288,7 +3296,7 @@ export class Session {
       case "templates.delete.request":
         return this.jobsSession?.handleTemplates(msg);
       default:
-        return undefined;
+        return this.shareSession?.dispatch(msg);
     }
   }
 

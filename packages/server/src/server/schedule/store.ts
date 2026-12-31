@@ -166,6 +166,13 @@ export class ScheduleStore {
     return created;
   }
 
+  async put(schedule: StoredSchedule): Promise<void> {
+    if (!/^[0-9a-f]{8}$/.test(schedule.id)) throw new Error("Not a schedule id");
+    await this.serializeScheduleMutation(schedule.id, () =>
+      this.write(StoredScheduleSchema.parse(schedule)),
+    );
+  }
+
   async update(id: string, updater: ScheduleUpdater): Promise<StoredSchedule | null> {
     return this.serializeScheduleMutation(id, async () => {
       const current = await this.get(id);

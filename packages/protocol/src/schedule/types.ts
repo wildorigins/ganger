@@ -71,6 +71,11 @@ export const StoredScheduleSchema = z.object({
   expiresAt: z.string().nullable(),
   maxRuns: z.number().int().positive().nullable(),
   runs: z.array(ScheduleRunSchema),
+  /**
+   * The one PC that runs it, when linked PCs keep the same schedules. Absent for this PC's own
+   * until another PC has it too.
+   */
+  runsOn: z.object({ serverId: z.string(), name: z.string() }).optional(),
 });
 export type StoredSchedule = z.infer<typeof StoredScheduleSchema>;
 

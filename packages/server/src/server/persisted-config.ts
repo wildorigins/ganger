@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { hydrateConfigSecrets, storeConfigSecrets } from "./config-secrets.js";
 import { KEYRING_PLACEHOLDER, SECRET_ENV_KEYS, getSecretStore } from "./secret-store.js";
+import { SharingSettingsSchema } from "@ganger/protocol/share";
 import { PluginRegistriesSchema } from "@ganger/protocol/plugin-registry";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -282,6 +283,9 @@ export const PersistedConfigSchema = z
           .array(UserMcpServerSchema)
           .optional()
           .describe("MCP servers added in Ganger, and which job roles get each one."),
+        sharing: SharingSettingsSchema.partial()
+          .optional()
+          .describe("How jobs are shared with the user's other PC."),
         claudeMcp: ClaudeMcpSettingsSchema.partial()
           .optional()
           .describe(

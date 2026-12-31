@@ -874,6 +874,7 @@ export class AgentManager {
   >();
   private readonly clients = new Map<AgentProvider, AgentClient>();
   private readonly providerEnabled = new Map<AgentProvider, boolean>();
+  private writeGuard: ((agentId: string) => string | null) | null = null;
   private readonly providerDefinitions = new Map<AgentProvider, ProviderEnabledFlag>();
   private readonly agents = new Map<string, LiveManagedAgent>();
   private readonly timelineStore: InMemoryAgentTimelineStore;
@@ -3299,7 +3300,24 @@ export class AgentManager {
     }
   }
 
+  /** The built-in provider this one is based on, or itself. */
+  baseProvider(provider: string): string {
+    return this.providerDefinitions.get(provider)?.derivedFromProviderId ?? provider;
+  }
+
+  /** Another PC may have the job; then no turn starts and no process opens its chat here. */
+  setWriteGuard(guard: ((agentId: string) => string | null) | null): void {
+    this.writeGuard = guard;
+  }
+
+  /** Throws when another PC has the job. */
+  assertMayWrite(agentId: string): void {
+    const refusal = this.writeGuard?.(agentId);
+    if (refusal) throw new Error(refusal);
+  }
+
   private async ensureInteractiveSession(agentId: string): Promise<ActiveManagedAgent> {
+    this.assertMayWrite(agentId);
     const agent = this.requireSessionAgent(agentId);
     if (this.historySessions.has(agent.session)) {
       await this.runLifecycleMutation(agentId, () =>
@@ -3383,6 +3401,7 @@ export class AgentManager {
       throw new Error(`Agent ${agentId} already has an active run`);
     }
 
+    this.assertMayWrite(agentId);
     const agent = existingAgent;
     const isReplacement = agent.pendingReplacement;
     agent.lastError = undefined;

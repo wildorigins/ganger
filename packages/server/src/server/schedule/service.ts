@@ -263,6 +263,8 @@ export interface ScheduleServiceOptions {
     input: ScheduleWorkspaceCreateInput,
   ) => Promise<CreateGangerWorktreeWorkflowResult>;
   archiveWorkspace: (workspaceId: string) => Promise<void>;
+  /** Tells this PC's schedules from the ones another linked PC runs. */
+  serverId?: string;
   /** True while the user's quiet hours hold new jobs; due runs wait for the window to end. */
   holdsNewJobs?: (now: Date) => boolean;
   now?: () => Date;
@@ -283,6 +285,7 @@ export class ScheduleService {
   ) => Promise<CreateGangerWorktreeWorkflowResult>;
   private readonly archiveWorkspace: (workspaceId: string) => Promise<void>;
   private readonly now: () => Date;
+  private readonly serverId: string | null;
   private readonly holdsNewJobs: (now: Date) => boolean;
   private readonly runner: (
     schedule: StoredSchedule,
@@ -301,6 +304,7 @@ export class ScheduleService {
     this.createGangerWorktreeWorkspace = options.createGangerWorktreeWorkspace;
     this.archiveWorkspace = options.archiveWorkspace;
     this.now = options.now ?? (() => new Date());
+    this.serverId = options.serverId ?? null;
     this.holdsNewJobs = options.holdsNewJobs ?? (() => false);
     this.runner = options.runner ?? ((schedule, runId) => this.executeSchedule(schedule, runId));
   }
@@ -509,6 +513,16 @@ export class ScheduleService {
     await this.store.delete(id);
   }
 
+  private runsHere(schedule: StoredSchedule): boolean {
+    return !schedule.runsOn || schedule.runsOn.serverId === this.serverId;
+  }
+
+  /** Puts in, or with null takes out, a schedule kept the same as on another PC. */
+  async replace(id: string, schedule: StoredSchedule | null): Promise<void> {
+    if (schedule) await this.store.put({ ...schedule, id });
+    else await this.store.delete(id);
+  }
+
   async completeForAgent(agentId: string): Promise<number> {
     const now = this.now();
     const schedules = await this.store.list();
@@ -516,7 +530,8 @@ export class ScheduleService {
       (schedule) =>
         schedule.target.type === "agent" &&
         schedule.target.agentId === agentId &&
-        schedule.status !== "completed",
+        schedule.status !== "completed" &&
+        this.runsHere(schedule),
     );
     const results = await Promise.allSettled(
       matches.map((schedule) => this.completeScheduleForAgent(schedule.id, agentId, now)),
@@ -565,6 +580,9 @@ export class ScheduleService {
     if (schedule.status === "completed") {
       throw new ScheduleStateConflictError(`Schedule ${id} is already completed`);
     }
+    if (!this.runsHere(schedule)) {
+      throw new ScheduleStateConflictError(`This schedule runs on ${schedule.runsOn!.name}`);
+    }
     if (this.runningScheduleIds.has(id)) {
       throw new ScheduleStateConflictError(`Schedule ${id} is already running`);
     }
@@ -578,7 +596,7 @@ export class ScheduleService {
     if (this.holdsNewJobs(now)) return;
     const schedules = await this.store.list();
     for (const schedule of schedules) {
-      if (schedule.status !== "active" || !schedule.nextRunAt) {
+      if (schedule.status !== "active" || !schedule.nextRunAt || !this.runsHere(schedule)) {
         continue;
       }
       if (this.runningScheduleIds.has(schedule.id)) {
@@ -610,7 +628,7 @@ export class ScheduleService {
   }
 
   private async recoverInterruptedRuns(): Promise<void> {
-    const schedules = await this.store.list();
+    const schedules = (await this.store.list()).filter((schedule) => this.runsHere(schedule));
     const now = this.now();
     await Promise.all(
       schedules.map((schedule) => this.recoverInterruptedSchedule(schedule.id, now)),
@@ -701,7 +719,7 @@ export class ScheduleService {
   // them on startup so they stop ticking and surface as ended in the UI.
   private async sweepOrphanedSchedules(): Promise<void> {
     const now = this.now();
-    const schedules = await this.store.list();
+    const schedules = (await this.store.list()).filter((schedule) => this.runsHere(schedule));
     await Promise.all(schedules.map((schedule) => this.sweepOrphanedSchedule(schedule.id, now)));
   }
 

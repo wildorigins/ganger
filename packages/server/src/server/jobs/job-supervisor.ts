@@ -82,6 +82,8 @@ export interface JobSupervisorOptions {
   checkIntervalMs?: number;
   /** Sends a prompt to an agent; without it, jobs that ask for a review are not reviewed. */
   runPrompt?: (agentId: string, prompt: string) => Promise<void>;
+  /** A turn ended, and the job's checkpoint for it, if it changed anything, is saved. */
+  onTurnSaved?: (agentId: string) => void;
   /** The levels and limits a job has until it sets its own, read each time they are needed. */
   defaults?: () => JobDefaults;
 }
@@ -160,6 +162,7 @@ export class JobSupervisor {
   private readonly checkIntervalMs: number;
   private readonly defaults: () => JobDefaults;
   private readonly reviews: JobReviews | null;
+  private readonly onTurnSaved: ((agentId: string) => void) | undefined;
   private readonly records = new Map<string, JobRecord>();
   private readonly queues = new Map<string, Promise<unknown>>();
   /** Tokens the running turn has reported so far, before the turn's own total arrives. */
@@ -183,6 +186,7 @@ export class JobSupervisor {
     this.git = options.git;
     this.checkIntervalMs = options.checkIntervalMs ?? CHECK_INTERVAL_MS;
     this.defaults = options.defaults ?? (() => DEFAULT_JOB_DEFAULTS);
+    this.onTurnSaved = options.onTurnSaved;
     this.reviews = options.runPrompt
       ? new JobReviews(options.agentManager, options.runPrompt, this.logger)
       : null;
@@ -248,6 +252,21 @@ export class JobSupervisor {
 
   async getState(agentId: string): Promise<JobState> {
     return this.enqueue(agentId, async () => this.toState(await this.load(agentId)));
+  }
+
+  /** The job's time, tokens and checkpoints, to go with it to another PC. */
+  async exportRecord(agentId: string): Promise<unknown> {
+    return this.enqueue(agentId, async () => structuredClone(await this.load(agentId)));
+  }
+
+  /** Takes in a job's record from another PC. Its checkpoints' commits are already here. */
+  async importRecord(agentId: string, value: unknown): Promise<void> {
+    const parsed = JobRecordSchema.safeParse(value);
+    const record = parsed.success ? parsed.data : emptyRecord(agentId);
+    await this.enqueue(agentId, async () => {
+      this.records.set(agentId, { ...record, agentId, turnStartedAt: null });
+      await this.save(this.records.get(agentId)!);
+    });
   }
 
   /** Puts the job's folder back as it was at a checkpoint, saving where it is now first. */
@@ -357,6 +376,7 @@ export class JobSupervisor {
     }
     record.tokens += tokens;
     await this.addCheckpoint(record, agent.cwd, { kind: "turn", label: null });
+    this.onTurnSaved?.(agent.id);
   }
 
   /** Runs a change to one job's record after the ones before it, then saves it. */

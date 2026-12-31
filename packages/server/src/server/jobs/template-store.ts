@@ -136,6 +136,17 @@ export class TemplateStore {
     });
   }
 
+  /** Puts in, or with null takes out, a template kept the same as on another PC. */
+  async replace(id: string, template: JobTemplate | null): Promise<void> {
+    await this.exclusive(async () => {
+      const templates = await this.list();
+      const at = templates.findIndex((entry) => entry.id === id);
+      if (template) templates.splice(at === -1 ? templates.length : at, 1, { ...template, id });
+      else if (at !== -1) templates.splice(at, 1);
+      await this.write(templates);
+    });
+  }
+
   delete(id: string): Promise<JobTemplate[]> {
     return this.exclusive(async () => {
       const templates = await this.list();

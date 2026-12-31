@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ClaudeMcpSettingsSchema } from "./claude-mcp.js";
+import { SharingSettingsSchema } from "./share.js";
 import { DEFAULT_JOB_DEFAULTS, JOB_ACTION_LEVELS, type JobDefaults } from "./jobs.js";
 
 /**
@@ -8,6 +9,7 @@ import { DEFAULT_JOB_DEFAULTS, JOB_ACTION_LEVELS, type JobDefaults } from "./job
  * - `daemon.jobDefaults`: what a new job's agent may do and when it stops (Permissions and limits).
  * - `daemon.mcpServers`: the MCP servers the user adds for agents (MCP servers).
  * - `daemon.claudeMcp`: how agents use the servers Claude Code already has (MCP servers).
+ * - `daemon.sharing`: how jobs are shared with the user's other PC (Your PCs).
  * - `daemon.cleanup`: how long job folders and chats are kept (Storage).
  */
 
@@ -134,6 +136,8 @@ export const SettingsPagesStateSchema = z.object({
   cleanup: CleanupSettingsSchema,
   /** Absent from a host that does not read Claude Code's servers yet. */
   claudeMcp: ClaudeMcpSettingsSchema.optional(),
+  /** Absent from a host that does not share jobs yet. */
+  sharing: SharingSettingsSchema.optional(),
 });
 export type SettingsPagesState = z.infer<typeof SettingsPagesStateSchema>;
 
@@ -143,6 +147,7 @@ export const SettingsPagesPatchSchema = z.object({
   mcpServers: z.array(UserMcpServerSchema).optional(),
   cleanup: CleanupSettingsSchema.partial().optional(),
   claudeMcp: ClaudeMcpSettingsSchema.partial().optional(),
+  sharing: SharingSettingsSchema.partial().optional(),
 });
 export type SettingsPagesPatch = z.infer<typeof SettingsPagesPatchSchema>;
 

@@ -15,6 +15,7 @@ import {
   type HostRouteFrame,
 } from "@ganger/protocol/binary-frames/index";
 import { messageTooLargeError } from "./daemon-client-transport-utils.js";
+import type { JobVersions, MoveCheck, ShareState, SharingSettings } from "@ganger/protocol/share";
 import type { HostAdd, HostUpdate, HostDirectory } from "@ganger/protocol/hosts";
 import type { JobState } from "@ganger/protocol/jobs";
 import { legacyUsageIcon } from "./legacy-usage-icons.js";
@@ -1422,6 +1423,9 @@ function buildFetchAgentsRequest(
       : {}),
   });
 }
+
+/** A long step may finish first, and a large project takes a while to copy. */
+const JOB_MOVE_TIMEOUT_MS = 30 * 60_000;
 
 export class DaemonClient {
   private readonly providerSnapshotUpdates = new ProviderSnapshotUpdates({
@@ -6280,6 +6284,98 @@ export class DaemonClient {
     return payload.jobs;
   }
 
+  /** Jobs shared with the user's other PC: where each one is, and how a move is going. */
+  observeSharing(): OwnedSubscription<{ subscriptionId: string; state: ShareState }> {
+    this.requireSharing();
+    return this.owned.observe(async (accept) => {
+      const { subscriptionId, state } = await this.sendCorrelatedSessionRequest({
+        message: { type: "share.state.get.request", observe: true },
+        responseType: "share.state.get.response",
+      });
+      if (!subscriptionId) throw new Error("Host omitted subscription identity");
+      const snapshot = { subscriptionId, state };
+      accept(snapshot);
+      return snapshot;
+    });
+  }
+
+  async getSharing(): Promise<ShareState> {
+    this.requireSharing();
+    const { state } = await this.sendCorrelatedSessionRequest({
+      message: { type: "share.state.get.request" },
+      responseType: "share.state.get.response",
+    });
+    return state;
+  }
+
+  async setSharingSettings(settings: Partial<SharingSettings>): Promise<SharingSettings> {
+    this.requireSharing();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "share.settings.set.request", settings },
+      responseType: "share.settings.set.response",
+    });
+    if (payload.error) throw new Error(payload.error);
+    return payload.settings;
+  }
+
+  async checkJobMove(agentId: string, toServerId: string): Promise<MoveCheck> {
+    this.requireSharing();
+    const { check, error } = await this.sendCorrelatedSessionRequest({
+      message: { type: "share.move.check.request", agentId, toServerId },
+      responseType: "share.move.check.response",
+      timeout: 60_000,
+    });
+    if (!check) throw new Error(error ?? "The other PC did not answer.");
+    return check;
+  }
+
+  /** Resolves once the job runs on the other PC. If it fails, the job is still on this one. */
+  async moveJob(agentId: string, toServerId: string): Promise<void> {
+    this.requireSharing();
+    const { error } = await this.sendCorrelatedSessionRequest({
+      message: { type: "share.move.start.request", agentId, toServerId },
+      responseType: "share.move.start.response",
+      timeout: JOB_MOVE_TIMEOUT_MS,
+    });
+    if (error) throw new Error(error);
+  }
+
+  /** Carries on here from the last copy of a job on a PC that is out of reach. */
+  async carryOnJob(agentId: string): Promise<void> {
+    this.requireSharing();
+    const { error } = await this.sendCorrelatedSessionRequest({
+      message: { type: "share.carry_on.request", agentId },
+      responseType: "share.carry_on.response",
+      timeout: JOB_MOVE_TIMEOUT_MS,
+    });
+    if (error) throw new Error(error);
+  }
+
+  async getJobVersions(agentId: string): Promise<JobVersions> {
+    this.requireSharing();
+    const { versions, error } = await this.sendCorrelatedSessionRequest({
+      message: { type: "share.versions.get.request", agentId },
+      responseType: "share.versions.get.response",
+      timeout: 60_000,
+    });
+    if (!versions) throw new Error(error ?? "The other PC did not answer.");
+    return versions;
+  }
+
+  async chooseJobVersion(agentId: string, keep: "here" | "there"): Promise<void> {
+    this.requireSharing();
+    const { error } = await this.sendCorrelatedSessionRequest({
+      message: { type: "share.versions.choose.request", agentId, keep },
+      responseType: "share.versions.choose.response",
+      timeout: JOB_MOVE_TIMEOUT_MS,
+    });
+    if (error) throw new Error(error);
+  }
+
+  private requireSharing(): void {
+    this.requireFeature("jobSharing", "Update the host to share jobs between PCs.");
+  }
+
   async listTemplates(): Promise<JobTemplate[]> {
     this.requireFeature("jobTemplates", "Update the host to use templates.");
     return this.sendTemplatesRequest({ type: "templates.list.request" });
@@ -7647,7 +7743,8 @@ export class DaemonClient {
       | "claudeMcp"
       | "sessionDetails"
       | "jobHistory"
-      | "jobTemplates",
+      | "jobTemplates"
+      | "jobSharing",
     message: string,
   ): void {
     // COMPAT(deviceAccess, apiKeyConnections, agentEgress, jobRoles, jobReview, jobs, settingsPages): added in v0.16.0, remove gate after 2027-11-14.

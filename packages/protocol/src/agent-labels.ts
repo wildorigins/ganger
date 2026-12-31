@@ -62,3 +62,8 @@ export function getParentAddressFromLabels(
 export function parentAddressLabels(parent: AgentAddress): Record<string, string> {
   return { [PARENT_AGENT_ID_LABEL]: parent.agentId, [PARENT_SERVER_ID_LABEL]: parent.serverId };
 }
+
+/** On a job this PC gave to another one: that PC's name. The job itself is listed there. */
+export const MOVED_TO_LABEL = "ganger.moved-to";
+/** On the version of a job the user did not keep, after two PCs both went on with it. */
+export const OTHER_VERSION_LABEL = "ganger.other-version";

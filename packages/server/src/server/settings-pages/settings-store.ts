@@ -17,11 +17,18 @@ import {
   type UserMcpServer,
 } from "@ganger/protocol/settings-pages";
 
+import {
+  DEFAULT_SHARING_SETTINGS,
+  SharingSettingsSchema,
+  type SharingSettings,
+} from "@ganger/protocol/share";
+
 interface StoredSettings {
   jobDefaults?: JobDefaultsPatch;
   mcpServers?: UserMcpServer[];
   cleanup?: Partial<CleanupSettings>;
   claudeMcp?: Partial<ClaudeMcpSettings>;
+  sharing?: Partial<SharingSettings>;
 }
 
 export interface SettingsOwner {
@@ -66,6 +73,11 @@ export function resolveClaudeMcp(
   return parsed.success ? parsed.data : DEFAULT_CLAUDE_MCP_SETTINGS;
 }
 
+export function resolveSharing(stored: Partial<SharingSettings> | undefined): SharingSettings {
+  const parsed = SharingSettingsSchema.safeParse({ ...DEFAULT_SHARING_SETTINGS, ...stored });
+  return parsed.success ? parsed.data : DEFAULT_SHARING_SETTINGS;
+}
+
 /**
  * The list as the user will see it: names are unique (the agent sees them as tool prefixes),
  * and a server given to no role is kept but reaches no agent.
@@ -93,12 +105,14 @@ export function readSettingsPages(stored: StoredSettings): SettingsPagesState {
     }),
     cleanup: resolveCleanup(stored.cleanup),
     claudeMcp: resolveClaudeMcp(stored.claudeMcp),
+    sharing: resolveSharing(stored.sharing),
   };
 }
 
 /**
  * The Settings pages' daemon side, kept in config.json under `daemon.jobDefaults`,
- * `daemon.mcpServers`, `daemon.claudeMcp` and `daemon.cleanup`.
+ * `daemon.mcpServers`, `daemon.claudeMcp`, `daemon.sharing` and
+ * `daemon.cleanup`.
  */
 export function createSettingsPagesStore(owner: SettingsOwner): SettingsPagesStore {
   const listeners = new Set<(state: SettingsPagesState) => void>();
@@ -123,6 +137,7 @@ export function createSettingsPagesStore(owner: SettingsOwner): SettingsPagesSto
       if (patch.claudeMcp) {
         next.claudeMcp = resolveClaudeMcp({ ...current.claudeMcp, ...patch.claudeMcp });
       }
+      if (patch.sharing) next.sharing = resolveSharing({ ...current.sharing, ...patch.sharing });
       if (Object.keys(next).length === 0) return current;
       await owner.persistAppliedDaemonSettings(next);
       const state = read();

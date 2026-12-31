@@ -61,6 +61,23 @@ import {
   ProvidersLocalStartRuntimeResponseSchema,
 } from "./settings-pages.js";
 import {
+  ShareCarryOnRequestSchema,
+  ShareCarryOnResponseSchema,
+  ShareMoveCheckRequestSchema,
+  ShareMoveCheckResponseSchema,
+  ShareMoveStartRequestSchema,
+  ShareMoveStartResponseSchema,
+  ShareSettingsSetRequestSchema,
+  ShareSettingsSetResponseSchema,
+  ShareStateChangedSchema,
+  ShareStateGetRequestSchema,
+  ShareStateGetResponseSchema,
+  ShareVersionsChooseRequestSchema,
+  ShareVersionsChooseResponseSchema,
+  ShareVersionsGetRequestSchema,
+  ShareVersionsGetResponseSchema,
+} from "./share.js";
+import {
   DaemonClaudeMcpGetStateRequestSchema,
   DaemonClaudeMcpGetStateResponseSchema,
   DaemonClaudeMcpSetServerEnabledRequestSchema,
@@ -3680,6 +3697,13 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   DaemonClaudeMcpStartSignInRequestSchema,
   JobsListRequestSchema,
   TemplatesListRequestSchema,
+  ShareStateGetRequestSchema,
+  ShareSettingsSetRequestSchema,
+  ShareMoveCheckRequestSchema,
+  ShareMoveStartRequestSchema,
+  ShareCarryOnRequestSchema,
+  ShareVersionsGetRequestSchema,
+  ShareVersionsChooseRequestSchema,
   TemplatesSaveRequestSchema,
   TemplatesDeleteRequestSchema,
   DiagnosticsRequestSchema,
@@ -4097,6 +4121,8 @@ export const ServerInfoStatusPayloadSchema = z
         jobReview: z.boolean().optional(),
         // COMPAT(jobs): added in v0.16.0, remove gate after 2027-11-14.
         jobs: z.boolean().optional(),
+        // COMPAT(jobSharing): added in v0.16.0, remove gate after 2027-12-31.
+        jobSharing: z.boolean().optional(),
         // COMPAT(settingsPages): added in v0.16.0, remove gate after 2027-11-14.
         settingsPages: z.boolean().optional(),
         // COMPAT(claudeMcp): added in v0.16.0, remove gate after 2027-12-28.
@@ -7670,6 +7696,14 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   DaemonClaudeMcpStartSignInResponseSchema,
   JobsListResponseSchema,
   TemplatesListResponseSchema,
+  ShareStateGetResponseSchema,
+  ShareSettingsSetResponseSchema,
+  ShareMoveCheckResponseSchema,
+  ShareMoveStartResponseSchema,
+  ShareCarryOnResponseSchema,
+  ShareVersionsGetResponseSchema,
+  ShareVersionsChooseResponseSchema,
+  ShareStateChangedSchema,
   TemplatesSaveResponseSchema,
   TemplatesDeleteResponseSchema,
   DiagnosticsResponseSchema,

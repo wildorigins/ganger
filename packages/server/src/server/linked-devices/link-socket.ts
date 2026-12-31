@@ -60,7 +60,7 @@ const FirstLineSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-export type LinkStreamKind = "phone" | "preview" | "host";
+export type LinkStreamKind = "phone" | "preview" | "host" | "share";
 export interface IncomingStream {
   deviceId: string;
   first: { kind: string } & Record<string, unknown>;
@@ -137,6 +137,11 @@ export class LinkSocket {
 
   /** This PC as its linked devices know it, once Wild OS Link has said hello. */
   get thisDevice(): LinkSelf | null {
+    return this.self;
+  }
+
+  /** This PC as its linked devices know it, once Wild OS Link has said. */
+  selfDevice(): LinkSelf | null {
     return this.self;
   }
 

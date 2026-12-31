@@ -35,6 +35,7 @@ describe("settings pages store", () => {
       mcpServers: [],
       cleanup: DEFAULT_CLEANUP_SETTINGS,
       claudeMcp: { useClaudeServers: true, shareOwnServers: false },
+      sharing: { keepCopies: true, stayAwake: true, newJobsOn: "here" },
     });
   });
 
