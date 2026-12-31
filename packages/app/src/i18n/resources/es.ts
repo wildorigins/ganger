@@ -35,6 +35,7 @@ export const es: TranslationResources = {
       outOfReach: "Ese PC no está disponible",
     },
     panel: {
+      keptOnFor: "Guardada en {{name}} por si {{other}} se apaga",
       runsOn: "Se ejecuta en",
       workingHere: "Trabajando aquí ahora",
       hereNow: "Aquí ahora",

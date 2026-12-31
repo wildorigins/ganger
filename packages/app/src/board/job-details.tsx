@@ -19,6 +19,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PressHighlight } from "@/components/ui/press-highlight";
+import { PcIcon } from "@/sharing/pc-icon";
+import { linkedPcs } from "@/sharing/sharing-model";
+import { openJobPlace, useSharing } from "@/sharing/use-sharing";
 import { JobIcon } from "@/board/job-icons";
 import {
   formatClock,
@@ -149,16 +152,50 @@ function CheckpointRow({
   );
 }
 
+/** Which of the user's PCs the job runs on, and the way to move it. */
+function JobPlaceSection({ agentId, serverId }: { agentId: string; serverId: string }) {
+  const { t } = useTranslation();
+  const sharing = useSharing();
+  const open = useCallback(() => openJobPlace(agentId), [agentId]);
+  const pc = sharing ? linkedPcs(sharing).find((entry) => entry.serverId === serverId) : undefined;
+  if (!pc) return null;
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>{t("sharing.panel.runsOn")}</Text>
+        <PressHighlight
+          accessibilityRole="button"
+          onPress={open}
+          style={styles.change}
+          testID="job-place-open"
+        >
+          <Text style={styles.changeText}>{t("job.details.change")}</Text>
+        </PressHighlight>
+      </View>
+      <View style={styles.pc}>
+        <PcIcon type={pc.type} size={16} />
+        <Text numberOfLines={1} style={styles.permissionLabel}>
+          {pc.name}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 /**
  * The side panel of a job: what it has used and when it stops by itself, what it may do, and
  * the checkpoints to go back to.
  */
 export function JobDetailsPanel({
+  serverId,
+  agentId,
   state,
   now,
   onChangeLevel,
   onRestore,
 }: {
+  serverId: string;
+  agentId: string;
   state: JobState | null;
   now: Date;
   onChangeLevel: (action: JobAction, level: JobActionLevel) => void;
@@ -233,6 +270,7 @@ export function JobDetailsPanel({
               ))
             : null}
         </View>
+        <JobPlaceSection agentId={agentId} serverId={serverId} />
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t("job.details.checkpoints")}</Text>
           {checkpoints.length > 0 ? (
@@ -326,6 +364,12 @@ const styles = StyleSheet.create((theme) => ({
   changeText: {
     fontSize: 12.5 * theme.textScale,
     color: theme.colors.accent,
+  },
+  pc: {
+    height: 28,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   permissionRow: {
     height: 34,

@@ -35,6 +35,7 @@ export const ar: TranslationResources = {
       outOfReach: "تعذر الوصول إلى ذلك الجهاز",
     },
     panel: {
+      keptOnFor: "محفوظة على {{name}} تحسبًا لإغلاق {{other}}",
       runsOn: "يعمل على",
       workingHere: "يعمل هنا الآن",
       hereNow: "هنا الآن",

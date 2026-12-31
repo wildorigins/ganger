@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 import { Text, View, type GestureResponderEvent } from "react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
+import type { BoardJob } from "@/board/board-model";
 import { formatClock } from "@/board/job-usage";
 import { Button } from "@/components/ui/button";
 import { PressHighlight } from "@/components/ui/press-highlight";
@@ -48,15 +49,8 @@ export function MoveProgress({ step }: { step: MoveStep }) {
 }
 
 /** The foot of a card whose job is on another PC: where it is, and the way to have it here. */
-export function CardPlace({
-  place,
-  serverId,
-  agentId,
-}: {
-  place: JobPlace;
-  serverId: string;
-  agentId: string | null;
-}) {
+export function CardPlace({ job, place }: { job: BoardJob; place: JobPlace }) {
+  const { agentId } = job;
   const { t } = useTranslation();
   const self = useSharingStore((store) => store.state?.self);
   const { moveJob, carryOn } = useMoveJob();
@@ -64,11 +58,11 @@ export function CardPlace({
   const fetchJob = useCallback(
     (event: GestureResponderEvent) => {
       event.stopPropagation();
-      if (!agentId || !self) return;
-      if (action === "bring") void moveJob({ agentId, serverId }, self);
-      else void carryOn({ agentId, serverId });
+      if (!self) return;
+      if (action === "bring") void moveJob(job, self);
+      else void carryOn(job);
     },
-    [action, agentId, carryOn, moveJob, self, serverId],
+    [action, carryOn, job, moveJob, self],
   );
   const open = useCallback(
     (event: GestureResponderEvent) => {

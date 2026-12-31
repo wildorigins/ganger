@@ -35,6 +35,7 @@ export const ptBR: TranslationResources = {
       outOfReach: "Esse PC está fora de alcance",
     },
     panel: {
+      keptOnFor: "Guardada em {{name}} caso {{other}} desligue",
       runsOn: "Roda em",
       workingHere: "Trabalhando aqui agora",
       hereNow: "Aqui agora",

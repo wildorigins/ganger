@@ -35,6 +35,7 @@ export const ko: TranslationResources = {
       outOfReach: "해당 PC에 연결할 수 없음",
     },
     panel: {
+      keptOnFor: "{{other}}이(가) 꺼질 때를 대비해 {{name}}에 보관",
       runsOn: "실행 위치",
       workingHere: "지금 여기서 작업 중",
       hereNow: "지금 여기 있음",

@@ -35,6 +35,7 @@ export const ru: TranslationResources = {
       outOfReach: "Этот компьютер недоступен",
     },
     panel: {
+      keptOnFor: "Хранится на {{name}} на случай, если {{other}} выключится",
       runsOn: "Выполняется на",
       workingHere: "Сейчас работает здесь",
       hereNow: "Сейчас здесь",

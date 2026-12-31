@@ -267,7 +267,7 @@ export const BoardCard = memo(function BoardCard({ job, now }: { job: BoardJob; 
       {question ? <Text style={styles.cardQuestion}>{question}</Text> : null}
       {isMoving ? null : <CardStatus job={job} now={now} />}
       {isMoving || isOff ? null : <CardAction job={job} onOpen={open} />}
-      {place ? <CardPlace place={place} serverId={job.serverId} agentId={job.agentId} /> : null}
+      {place ? <CardPlace job={job} place={place} /> : null}
     </PressHighlight>
   );
 });

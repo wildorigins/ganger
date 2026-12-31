@@ -261,13 +261,23 @@ function useSelectedProjectName(agents: ReturnType<typeof useBoard>["agents"]): 
   }, [agents, params.project, pathname]);
 }
 
+/** A project both PCs have is one row, since the board shows the jobs of both under its name. */
+function useRailProjects() {
+  const { projects } = useProjects();
+  const isShared = useSharing() !== null;
+  return useMemo(() => {
+    if (!isShared) return projects;
+    return [...new Map(projects.map((project) => [project.projectName, project])).values()];
+  }, [isShared, projects]);
+}
+
 function MainNav() {
   const terminal = useLook() === "terminal";
   const { t } = useTranslation();
   const pathname = usePathname();
   const params = useGlobalSearchParams<{ pc?: string }>();
   const board = useBoard();
-  const { projects } = useProjects();
+  const projects = useRailProjects();
   const { loadState } = useSchedules();
   const templateCount = useTemplateCount();
   const openAddProjectFlow = useOpenAddProject();

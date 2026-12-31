@@ -35,6 +35,7 @@ export const zhCN: TranslationResources = {
       outOfReach: "无法连接那台电脑",
     },
     panel: {
+      keptOnFor: "保存在 {{name}} 上，以防 {{other}} 关机",
       runsOn: "运行于",
       workingHere: "正在这里工作",
       hereNow: "现在在这里",

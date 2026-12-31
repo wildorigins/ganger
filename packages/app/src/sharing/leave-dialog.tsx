@@ -107,9 +107,7 @@ function TakeWork({
   const chosen = useMemo(() => listed.filter(isTaken), [isTaken, listed]);
   const take = useCallback(async () => {
     setBusy(true);
-    const moved = await Promise.all(
-      chosen.map((job) => move({ agentId: job.agentId ?? "", serverId: job.serverId }, to)),
-    );
+    const moved = await Promise.all(chosen.map((job) => move(job, to)));
     setBusy(false);
     const count = moved.filter(Boolean).length;
     // A job that could not go is still here, so the PC stays on and the error stays on screen.
@@ -138,7 +136,7 @@ function TakeWork({
           <Button variant="outline" onPress={cancel} disabled={busy} testID="leave-not-now">
             {t("sharing.leave.notNow")}
           </Button>
-          <Button onPress={start} loading={busy} testID="leave-take">
+          <Button variant="default" onPress={start} loading={busy} testID="leave-take">
             {takeLabel}
           </Button>
         </>

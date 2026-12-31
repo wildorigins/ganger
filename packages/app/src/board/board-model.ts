@@ -389,6 +389,17 @@ function isWanted(
   return `${job.title} ${job.projectName ?? ""}`.toLowerCase().includes(wanted.query);
 }
 
+const NOTHING_MOVING: ReadonlyMap<string, BoardJob> = new Map();
+
+function isJobAgent(agent: AggregatedAgent): boolean {
+  return (
+    !agent.archivedAt &&
+    !agent.labels?.[PLANNER_LABEL] &&
+    !agent.labels?.[REVIEWER_LABEL] &&
+    !isChatAgent(agent.labels)
+  );
+}
+
 export function buildBoardModel(input: {
   agents: readonly AggregatedAgent[];
   plannedJobs: readonly PlannedJob[];
@@ -396,6 +407,8 @@ export function buildBoardModel(input: {
   projectName?: string | null;
   query?: string;
   sharing?: ShareState | null;
+  /** Jobs on their way to another PC, which stay as they were until they are there. */
+  movingJobs?: ReadonlyMap<string, BoardJob>;
   /** Shows only the jobs on this PC. */
   pcId?: string | null;
   now: Date;
@@ -415,16 +428,13 @@ export function buildBoardModel(input: {
   const query = input.query?.trim().toLowerCase() ?? "";
 
   const sharing = input.sharing ?? null;
+  const moving = input.movingJobs ?? NOTHING_MOVING;
   const liveAgents = oneOfEach(input.agents, sharing).filter(
-    (agent) =>
-      !agent.archivedAt &&
-      !agent.labels?.[PLANNER_LABEL] &&
-      !agent.labels?.[REVIEWER_LABEL] &&
-      !isChatAgent(agent.labels),
+    (agent) => isJobAgent(agent) && !moving.has(agent.id),
   );
   const reviewing = jobsBeingReviewed(input.agents);
   const jobs = placeJobs(
-    [...foldAttempts(liveAgents), ...input.plannedJobs.map(jobFromPlanned)],
+    [...foldAttempts(liveAgents), ...moving.values(), ...input.plannedJobs.map(jobFromPlanned)],
     sharing,
   );
   for (const job of jobs) {

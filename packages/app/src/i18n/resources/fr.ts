@@ -35,6 +35,7 @@ export const fr: TranslationResources = {
       outOfReach: "Ce PC est injoignable",
     },
     panel: {
+      keptOnFor: "Gardée sur {{name}} au cas où {{other}} s'éteindrait",
       runsOn: "S'exécute sur",
       workingHere: "En cours ici",
       hereNow: "Ici maintenant",

@@ -32,6 +32,7 @@ export const en = {
       outOfReach: "That PC is out of reach",
     },
     panel: {
+      keptOnFor: "Kept on {{name}} in case {{other}} goes off",
       runsOn: "Runs on",
       workingHere: "Working here now",
       hereNow: "Here now",

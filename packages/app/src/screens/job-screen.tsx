@@ -79,6 +79,7 @@ import { JobPreview } from "@/board/job-preview";
 import { useJobPreviewUrl } from "@/project-setup/use-job-preview";
 import { countEditedFiles, readJobChecks, type JobChecks } from "@/board/job-timeline";
 import { formatClock } from "@/board/job-usage";
+import { useFollowMovedJob } from "@/sharing/follow-job";
 import { useBoardClock } from "@/board/use-board";
 import { useStopJobShortcut } from "@/board/job-shortcuts";
 import { useJobRoles } from "@/board/use-job-roles";
@@ -730,6 +731,8 @@ function JobBody({
       {stacked ? null : <View style={details ? styles.chatWide : styles.chat}>{chat}</View>}
       {details ? (
         <JobDetailsPanel
+          serverId={agent.serverId}
+          agentId={agent.id}
           state={actions.jobState.state}
           now={now}
           onChangeLevel={actions.changeLevel}
@@ -836,6 +839,7 @@ function JobScreenContent({ serverId, agentId }: { serverId: string; agentId: st
   ensurePanelsRegistered();
   const { t } = useTranslation();
   const agent = useJobAgent(serverId, agentId);
+  useFollowMovedJob(serverId, agentId, shown);
   useViewedJobTimeline(serverId, agentId, shown);
   const workspace = useWorkspace(serverId, agent?.workspaceId ?? null);
   const { isCompact, stacked, measure } = useStacked();

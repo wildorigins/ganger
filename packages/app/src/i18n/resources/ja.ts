@@ -35,6 +35,7 @@ export const ja: TranslationResources = {
       outOfReach: "その PC に接続できません",
     },
     panel: {
+      keptOnFor: "{{other}} の電源が切れたときのために {{name}} に保管",
       runsOn: "実行する PC",
       workingHere: "今ここで作業中",
       hereNow: "今ここにあります",

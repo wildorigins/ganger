@@ -80,7 +80,8 @@ export function moveStep(
     return { text: { key: "sharing.move.copying", values: { name } }, percent };
   }
   if (move.phase !== "finishing") return { text: { key: "sharing.move.checking" }, percent };
-  if (move.fromCopy && options.copyAt) {
+  if (move.fromCopy && !options.copyAt) return { text: { key: "sharing.move.settingUp" }, percent };
+  if (options.copyAt && move.fromCopy) {
     return {
       text: {
         key: "sharing.move.openingCopy",

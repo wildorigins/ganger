@@ -174,13 +174,10 @@ function MoveChoice({ job, to, onLeave }: { job: BoardJob; to: LinkedPc; onLeave
   const checked = useMoveCheck(job, to);
   const { moveJob } = useMoveJob();
   const start = useCallback(() => {
-    if (!job.agentId || !to.serverId) return;
+    if (!to.serverId) return;
     closeJobPlace();
-    void moveJob(
-      { agentId: job.agentId, serverId: job.serverId },
-      { serverId: to.serverId, name: to.name },
-    );
-  }, [job.agentId, job.serverId, moveJob, to.name, to.serverId]);
+    void moveJob(job, { serverId: to.serverId, name: to.name });
+  }, [job, moveJob, to.name, to.serverId]);
   const check = checked && "check" in checked ? checked.check : null;
   return (
     <>
@@ -199,7 +196,12 @@ function MoveChoice({ job, to, onLeave }: { job: BoardJob; to: LinkedPc; onLeave
         <Button variant="outline" onPress={onLeave} testID="job-place-leave">
           {t("sharing.panel.leaveIt")}
         </Button>
-        <Button onPress={start} disabled={!check || check.refusal !== null} testID="job-place-move">
+        <Button
+          variant="default"
+          onPress={start}
+          disabled={!check || check.refusal !== null}
+          testID="job-place-move"
+        >
           {t(to.here ? "sharing.panel.bringHere" : "sharing.panel.moveIt")}
         </Button>
       </View>
@@ -211,10 +213,9 @@ function CarryOnChoice({ job, copyAt }: { job: BoardJob; copyAt: string }) {
   const { t } = useTranslation();
   const { carryOn } = useMoveJob();
   const start = useCallback(() => {
-    if (!job.agentId) return;
     closeJobPlace();
-    void carryOn({ agentId: job.agentId, serverId: job.serverId });
-  }, [carryOn, job.agentId, job.serverId]);
+    void carryOn(job);
+  }, [carryOn, job]);
   const time = formatClock(new Date(copyAt));
   return (
     <>
@@ -234,7 +235,7 @@ function CarryOnChoice({ job, copyAt }: { job: BoardJob; copyAt: string }) {
         <Button variant="outline" onPress={closeJobPlace}>
           {t("sharing.panel.leaveIt")}
         </Button>
-        <Button onPress={start} testID="job-place-carry-on">
+        <Button variant="default" onPress={start} testID="job-place-carry-on">
           {t("sharing.card.carryOnHere")}
         </Button>
       </View>
@@ -261,7 +262,11 @@ function LatestCopy({ job, onMove }: { job: BoardJob; onMove: (pc: LinkedPc) => 
         <Line
           icon="rollBack"
           title={formatClock(new Date(copiedAt))}
-          detail={t("sharing.panel.keptOn", { name: holder.name })}
+          detail={
+            job.place.pc.here
+              ? t("sharing.panel.keptOn", { name: holder.name })
+              : t("sharing.panel.keptOnFor", { name: holder.name, other: job.place.pc.name })
+          }
         />
       ) : (
         <Text style={styles.detail}>{t("sharing.panel.noCopy")}</Text>
