@@ -1666,19 +1666,19 @@ it.each([1, 4])(
     expect(manager.getTerminal(old.terminalId)).toBeUndefined();
     const workers = await workerRecords(gangerHome);
     expect(workers).toHaveLength(1);
-    expect(workers[0]!.protocolVersion).toBe(6);
+    expect(workers[0]!.protocolVersion).toBe(7);
   },
 );
 
 it("leaves a worker from a newer Ganger running, reports it incompatible, and closes it on a kill stop", async () => {
   const gangerHome = createTemporaryHome();
-  const newer = await leaveWorkerWithTerminal(gangerHome, 7);
+  const newer = await leaveWorkerWithTerminal(gangerHome, 8);
 
   manager = await startRealWorkerManager({ gangerHome });
 
   const unavailable = manager.getUnavailableError?.();
   expect(unavailable).toBeInstanceOf(TerminalWorkerIncompatibleError);
-  expect(unavailable?.message).toContain("worker protocol 7");
+  expect(unavailable?.message).toContain("worker protocol 8");
   await expect(manager.getTerminals(newer.cwd)).rejects.toBeInstanceOf(
     TerminalWorkerIncompatibleError,
   );

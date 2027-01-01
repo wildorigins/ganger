@@ -667,6 +667,38 @@ app.listen(0, "127.0.0.1", () => console.log(app.address().port));
     await vi.waitFor(async () => expect(await get(job.id, port)).toBe(""), WAIT);
     strangers.close();
   }, 60_000);
+
+  test.skipIf(!sandbox.enforced)(
+    "loads the service Preview runs in the sandbox",
+    async () => {
+      const job = await startJob("Show", (turn) => turn.say("Ready."));
+      await reaches(job.id, "review");
+      writeFileSync(
+        path.join(job.cwd, "app.mjs"),
+        `import http from "node:http";
+http.createServer((_, res) => res.end("x".repeat(500000) + "the end")).listen(process.env.GANGER_PORT);
+`,
+      );
+      writeFileSync(
+        path.join(job.cwd, "ganger.json"),
+        JSON.stringify({
+          scripts: { app: { type: "service", command: `"${process.execPath}" app.mjs` } },
+        }),
+      );
+      const workspaceId = (await client.fetchAgent(job.id))!.agent.workspaceId!;
+      await client.startWorkspaceScript(workspaceId, "app");
+      const { scripts: running } = await client.listWorkspaceScripts(workspaceId);
+      const port = running![0]!.port!;
+
+      await vi.waitFor(async () => expect(await get(job.id, port)).toContain("the end"), WAIT);
+      expect(await phone.ask("job.open", { id: job.id })).toMatchObject({
+        preview: { port, url: `http://localhost:${port}/` },
+      });
+      await client.stopWorkspaceScript(workspaceId, "app");
+      await vi.waitFor(async () => expect(await get(job.id, port)).toBe(""), WAIT);
+    },
+    60_000,
+  );
 });
 
 describe("new jobs from the phone", () => {

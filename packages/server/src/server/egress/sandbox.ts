@@ -320,6 +320,15 @@ interface AgentLaunchOptions {
   tag?: string;
   /** What proves to the proxy that a request is this agent's. */
   proofFor?: (agentId: string) => string;
+  /** A project's service: the one port this PC may reach in the sandbox. */
+  service?: SandboxService;
+}
+
+/** Where the forwarder joins a service's port to this PC. See openServicePort. */
+export interface SandboxService {
+  port: number;
+  directory: string;
+  socket: string;
 }
 
 /**
@@ -366,12 +375,17 @@ export function buildAgentLaunch(
       authorization: `Basic ${authorization}`,
     });
   }
-  const spec: SandboxSpec = { forwards };
+  const { service } = options;
+  const spec: SandboxSpec = {
+    forwards,
+    ...(service ? { service: { port: service.port, socket: service.socket } } : {}),
+  };
   // The shell starts the forwarder, waits until it listens, then becomes the
   // agent: the agent is Bubblewrap's own child, so it dies with the sandbox.
   const script = `${electronNode()}"$0" "$1" "$$" "$2" || exit 125; shift 2; exec "$@"`;
   const inside = [
     ...(runtime.sshConfigDir ? ["--ro-bind", runtime.sshConfigDir, SYSTEM_SSH_CONFIG_DIR] : []),
+    ...(service ? ["--ro-bind", service.directory, service.directory] : []),
     "--",
     "/bin/sh",
     "-c",
@@ -458,15 +472,18 @@ export interface SandboxForward {
 
 interface SandboxSpec {
   forwards: SandboxForward[];
+  service?: Pick<SandboxService, "port" | "socket">;
 }
 
 /**
  * Runs first inside the sandbox. Started with the agent's process id, it starts
  * a copy of itself in the background that opens the forwarded ports on
  * 127.0.0.1, returns once they listen, and the copy stops when the agent does.
+ * For a service it also dials out to openServicePort while the service listens.
  */
 export const SANDBOX_ENTRY_SOURCE = `import net from "node:net";
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const [mode, ...rest] = process.argv.slice(2);
@@ -507,6 +524,71 @@ function tunnel(client, forward) {
   });
 }
 
+function isListening(port) {
+  const local = ":" + port.toString(16).toUpperCase().padStart(4, "0");
+  return ["/proc/self/net/tcp", "/proc/self/net/tcp6"].some((table) => {
+    try {
+      return readFileSync(table, "utf8").split("\\n").some((line) => {
+        const fields = line.trim().split(/\\s+/);
+        return fields[3] === "0A" && fields[1].endsWith(local);
+      });
+    } catch {
+      return false;
+    }
+  });
+}
+
+function join(one, other) {
+  for (const [from, to] of [[one, other], [other, one]]) {
+    from.on("error", () => to.destroy());
+    from.once("close", () => {
+      if (!from.readableEnded) to.destroy();
+    });
+    from.pipe(to);
+  }
+}
+
+// Many dev servers listen on ::1 only, since that is what "localhost" may mean.
+function dialService(port, onOpen, onFail, hosts = ["127.0.0.1", "::1"]) {
+  const app = net.connect({ host: hosts[0], port, allowHalfOpen: true });
+  const failed = () => (hosts.length > 1 ? dialService(port, onOpen, onFail, hosts.slice(1)) : onFail());
+  app.once("error", failed);
+  app.once("connect", () => {
+    app.off("error", failed);
+    onOpen(app);
+  });
+}
+
+function openWayIn(service) {
+  const data = net.connect({ path: service.socket, allowHalfOpen: true });
+  data.once("error", () => data.destroy());
+  data.once("connect", () => {
+    data.write("D");
+    dialService(service.port, (app) => join(data, app), () => data.destroy());
+  });
+}
+
+function serveService(service) {
+  let control = null;
+  setInterval(() => {
+    const listening = isListening(service.port);
+    if (listening && !control) {
+      const current = net.connect(service.socket);
+      control = current;
+      current.on("connect", () => current.write("L"));
+      current.on("data", (chunk) => {
+        for (let asked = 0; asked < chunk.length; asked++) openWayIn(service);
+      });
+      current.on("error", () => current.destroy());
+      current.on("close", () => {
+        if (control === current) control = null;
+      });
+    } else if (!listening && control) {
+      control.destroy();
+    }
+  }, 250);
+}
+
 async function serve(agentPid, spec) {
   await Promise.all(
     spec.forwards.map(
@@ -518,6 +600,7 @@ async function serve(agentPid, spec) {
         }),
     ),
   );
+  if (spec.service) serveService(spec.service);
   process.stdout.write("ready\\n");
   setInterval(() => {
     try {

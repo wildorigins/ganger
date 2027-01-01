@@ -159,6 +159,8 @@ export interface CreateTerminalOptions {
   // daemon's environment and its resolved Ganger CLI path.
   baseEnv?: Record<string, string>;
   gangerCliPath?: string | null;
+  /** The port a project's service listens on, which this PC may reach in the sandbox. */
+  servicePort?: number;
 }
 
 function toTerminalActivity(snapshot: {
@@ -769,6 +771,7 @@ export async function createTerminal(
     args = [],
     baseEnv,
     gangerCliPath,
+    servicePort,
   } = options;
   const resolvedShell = shell ?? resolveDefaultTerminalShell({ env: baseEnv });
 
@@ -828,14 +831,21 @@ export async function createTerminal(
     args: spawnArgs,
     env: terminalEnv,
     cwd,
+    servicePort,
   });
-  const ptyProcess = pty.spawn(launch.command, launch.args, {
-    name: "xterm-256color",
-    cols,
-    rows,
-    cwd,
-    env: launch.env,
-  });
+  let ptyProcess: pty.IPty;
+  try {
+    ptyProcess = pty.spawn(launch.command, launch.args, {
+      name: "xterm-256color",
+      cols,
+      rows,
+      cwd,
+      env: launch.env,
+    });
+  } catch (error) {
+    launch.close?.();
+    throw error;
+  }
 
   function emitTitleChange(nextTitle: string | undefined): void {
     if (title === nextTitle) {
@@ -1085,6 +1095,7 @@ export async function createTerminal(
   ptyProcess.onExit((event) => {
     killed = true;
     processExited = true;
+    launch.close?.();
     for (const waiter of Array.from(processExitWaiters)) {
       try {
         waiter();

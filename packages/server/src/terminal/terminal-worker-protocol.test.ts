@@ -27,7 +27,7 @@ describe("classifyTerminalWorkerProtocol", () => {
   });
 });
 
-it("drains v5 terminals while v6 supplies creation timestamps", () => {
-  expect(TERMINAL_WORKER_PROTOCOL_VERSION).toBe(6);
-  expect(classifyTerminalWorkerProtocol(5)).toBe("previous");
+it("drains v6 terminals, whose services this PC cannot reach", () => {
+  expect(TERMINAL_WORKER_PROTOCOL_VERSION).toBe(7);
+  expect(classifyTerminalWorkerProtocol(6)).toBe("previous");
 });

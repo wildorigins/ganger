@@ -492,6 +492,7 @@ async function acquireWorkspaceScriptTerminal(params: {
   workspaceId: string;
   scriptName: string;
   env: Record<string, string> | undefined;
+  port: number | null;
 }): Promise<{ terminal: TerminalSession; reusableTerminal: TerminalSession | null }> {
   const {
     serviceScript,
@@ -501,6 +502,7 @@ async function acquireWorkspaceScriptTerminal(params: {
     workspaceId,
     scriptName,
     env,
+    port,
   } = params;
   let reusableTerminal: TerminalSession | null = null;
   if (!serviceScript && existingRuntimeEntry?.terminalId) {
@@ -514,6 +516,7 @@ async function acquireWorkspaceScriptTerminal(params: {
       name: scriptName,
       title: scriptName,
       env,
+      ...(port === null ? {} : { servicePort: port }),
     }));
   return { terminal, reusableTerminal };
 }
@@ -606,6 +609,7 @@ export async function spawnWorkspaceScript(
       workspaceId,
       scriptName,
       env,
+      port,
     });
 
     runtimeStore.set({

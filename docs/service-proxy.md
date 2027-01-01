@@ -6,6 +6,8 @@ Ganger proxies HTTP traffic to services running inside your workspaces. Localhos
 
 When a `ganger.json` script of `"type": "service"` starts, Ganger assigns it a local port and registers a route in the service proxy. Incoming requests whose `Host` header matches the script's generated hostname are forwarded to that port. HTTP requests, WebSocket upgrades, and service health checks select the reachable IPv4 or IPv6 loopback address. Services can bind to `127.0.0.1` or `::1` without changing their proxy URL.
 
+On Linux a service runs in the sandbox, whose network is its own, so Ganger opens the service's port on this PC's `127.0.0.1` and joins it to the same port inside (`packages/server/src/server/egress/service-port.ts`). Only that port gets a way in, and only while the service listens on it: one that listens somewhere other than `$GANGER_PORT` or the `port` in `ganger.json` can't be reached. What the service sends out still goes through the allow list. The terminal worker holds the port, so it survives a daemon restart with the service.
+
 On the daemon listener, previews answer this PC alone: a request from any other address gets a 403, the same as the rest of the daemon's HTTP API. The optional service-only listener (`serviceProxy.listen`) has no such check, so anything that can reach its address reaches the services.
 
 The generated hostname is built from the script name, branch, and project:
@@ -136,8 +138,8 @@ Treat the forwarded authority as client-influenced input. A service that builds 
 
 The listen address and public base URL can also be set via environment variables, which take precedence over `config.json`:
 
-| Variable                              | Description                                                               |
-| ------------------------------------- | ------------------------------------------------------------------------- |
+| Variable                               | Description                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------- |
 | `GANGER_SERVICE_PROXY_ENABLED`         | Compatibility shim; `false` suppresses optional public/listen layers only |
 | `GANGER_SERVICE_PROXY_LISTEN`          | Starts the optional service-only listener, e.g. `0.0.0.0:8080`            |
 | `GANGER_SERVICE_PROXY_PUBLIC_BASE_URL` | Adds public service aliases and links                                     |

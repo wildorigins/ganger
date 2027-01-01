@@ -76,6 +76,7 @@ export interface TerminalManager {
     activityUrl?: string | null;
     baseEnv?: Record<string, string>;
     gangerCliPath?: string | null;
+    servicePort?: number;
   }): Promise<TerminalSession>;
   registerCwdEnv(options: { cwd: string; env: Record<string, string> }): void;
   validateTerminalActivityToken(terminalId: string, token: string): "valid" | "unknown" | "invalid";
@@ -346,6 +347,7 @@ export function createTerminalManager(
       activityUrl?: string | null;
       baseEnv?: Record<string, string>;
       gangerCliPath?: string | null;
+      servicePort?: number;
     }): Promise<LocalTerminalSession> {
       assertAbsolutePath(options.cwd);
 
@@ -381,7 +383,10 @@ export function createTerminalManager(
             ...(options.cols !== undefined ? { cols: options.cols } : {}),
             ...(mergedEnv ? { env: mergedEnv } : {}),
             ...(options.baseEnv ? { baseEnv: options.baseEnv } : {}),
-            ...(options.gangerCliPath === undefined ? {} : { gangerCliPath: options.gangerCliPath }),
+            ...(options.gangerCliPath === undefined
+              ? {}
+              : { gangerCliPath: options.gangerCliPath }),
+            servicePort: options.servicePort,
             activityEnv,
           }),
         );
