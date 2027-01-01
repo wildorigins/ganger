@@ -3,170 +3,270 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.webp">
-  <img alt="Ganger. Run AI coding agents on your own PC." src="docs/assets/banner-dark.webp" width="100%">
+  <img alt="Ganger. Run a team of AI coding agents on your PC. Describe a goal. Ganger splits it into jobs, gives each one an agent and a branch of its own, tests and reviews the work, then asks you to merge." src="docs/assets/banner-dark.webp" width="100%">
 </picture>
 
-**[Wild OS](https://github.com/wildorigins/wildos)** · **[wildos.io](https://wildos.io)** · **[What it does](#what-it-does)** · **[Privacy](#ganger-sends-nothing-of-its-own)** · **[Install](#install)** · **[Build from source](#build-from-source)**
+**[How it works](#how-it-works)** · **[Every feature](#every-feature)** · **[Privacy](#nothing-calls-home)** · **[Agents](#works-with-the-agents-you-already-have)** · **[Install](#install)** · **[Build from source](#build-from-source)**
 
 </div>
 
-Ganger runs AI coding agents on your own PC and turns them into a team you can manage. You describe a goal, Ganger splits it into jobs, hands each job to an agent in its own folder and branch, checks the work, and puts it in front of you to approve and merge. You step in only when an agent needs an answer or a decision.
+# Ganger
 
-It works with the agents you already pay for (Claude Code, Codex, Gemini, Grok, OpenCode and more), with any OpenAI-compatible API, and with local models running on your own machine. Ganger has no cloud, account or tracking of its own. Every address your agents can reach is on a list you control.
+**Ganger runs several AI coding agents at once on your own PC, and manages them for you.** You describe what you want. It plans the jobs, hands them out, keeps the agents out of each other's way, runs the checks you turn on, can have a second agent review the result, and brings you finished work to merge.
 
-Ganger is a Wild OS app and comes as standard in the **Wild OS Store**.
+It uses the agents you already pay for, such as Claude Code, Codex, Gemini and Grok, or models running on your own machine. It has no cloud, no account and no tracking, and it's free and open source.
 
-<img src="docs/assets/board.webp" alt="The Ganger board with jobs in Up next, Working, Needs you and Review" width="100%">
+On a building site, the ganger runs the crew. That's the job here too.
 
-## Part of Wild OS
+## Why you'd want it
 
-Ganger is made by Wild Origins for [Wild OS](https://github.com/wildorigins/wildos), the hardened Linux desktop with Windows ease. It sits in the Wild OS section of the Store next to Wild OS's other own apps, so it's one click to install, and one click to reinstall if you remove it. Updates come through the Store like every other app, which is why Ganger has no updater of its own.
+One agent in a terminal is easy. Four is a mess. They edit the same files, one sits for twenty minutes waiting on a question you never saw, another says it's finished when the tests are broken, and you lose track of which window was doing what.
 
-It follows the Wild OS design system (Albert Sans, the same colours and surfaces, the same switches and dialogs) and opens on the Wild OS loading splash, so it looks and behaves like the rest of the desktop rather than a web page in a window.
+Ganger fixes that.
 
-## What it does
+| One agent in a terminal                                  | Ganger                                                                                    |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| One task at a time, or several that trip over each other | Several jobs at once, each in its own folder and branch unless you say otherwise          |
+| You write every prompt                                   | You write one goal and the planner writes the jobs                                        |
+| You find out it was stuck when you check                 | Questions come to you, and you answer from the board                                      |
+| "Done" means the agent says so                           | Turn on your checks and finished work has to pass them. Another agent can review it first |
+| It can contact any address it likes                      | In the sandbox, it can reach only the addresses on your list                              |
+| You hit your plan limit halfway through                  | Planned jobs pause before the limit, or move to a fallback agent you choose               |
+| Tied to one company's agent                              | Mix them. One plans, another writes, a third reviews                                      |
 
-### Plan a goal into jobs
+## How it works
 
-Type what you want on the board, for example "send customers a reminder before their booking". The planner writes it up as a set of jobs and says which ones wait for others. Each job gets the agent you chose to do the work under Connections, and you can change it per job. You can rename, rewrite, add or drop jobs, and choose whether each job gets its own branch and folder (so agents never touch each other's work) and whether a second agent reviews every job before it reaches you. Nothing starts until you press Start. Jobs that wait on others start when those finish, a few at a time.
+**1. Say what you want.** Type a goal. The planner breaks it into jobs and works out which ones have to wait for others. Rename them, rewrite them, change the agents, add or remove jobs. No job starts until you say so.
 
-<img src="docs/assets/plan.webp" alt="The planner turning one goal into four jobs, each with an agent" width="100%">
+<img src="docs/assets/plan.webp" alt="One goal turned into a plan of four jobs, each with an agent, and a button to start them" width="100%">
 
-### The board
+**2. The crew gets on with it.** Every job gets its own agent, and its own folder and git branch unless you turn that off. The board shows who is working, what's queued, who needs you and what's ready.
 
-Every job sits in one of four columns: **Up next**, **Working**, **Needs you** and **Review**. Cards show the project, which part of the plan it is, what the agent is doing right now and how long it has been going. When an agent has a question, the card shows the question itself with an Answer button, so you don't have to open the job to find out what it wants. The rail on the left holds the Board, Jobs, Templates, Schedules and your projects, plus a quiet line saying whether the network is locked and how many requests were blocked today.
+<img src="docs/assets/board.webp" alt="The board with jobs in Up next, Working, Needs you and Review" width="100%">
 
-### The job view
+**3. You answer the odd question.** When an agent is stuck, its question is right there on the card.
 
-Open a job to see the conversation with its agent on one side and the work on the other. **Preview** runs the project on a free port so you can click through the change, with a phone-sized view. **Changes**, **Terminal** and **Files** show exactly what the agent has touched. The checks bar along the bottom shows the project's tests, types and lint as they run, and which agent will review the job afterwards.
+<img src="docs/assets/question.webp" alt="An agent asking whether to rewrite two old tests or stay on Node 20" width="100%">
 
-<img src="docs/assets/job.webp" alt="A job with the agent's chat on the left and a live preview of the page it built on the right" width="100%">
+**4. You check it and merge it.** When an agent finishes, Ganger runs the checks you've turned on, and sends the job back if they fail. If you picked a reviewer for the plan, a second agent reads the code too. Then you read the changes and merge.
 
-### Permissions, checkpoints and limits for each job
+<img src="docs/assets/review.webp" alt="The review screen with the changes, passed checks, the reviewer's verdict and the Approve and merge button" width="100%">
 
-Each job has its own levels for editing files, running commands, installing packages, committing and pushing: allowed, ask first, or never. When it asks, the request shows up as a card: allow once, always for this job, or deny. Ganger takes checkpoints as the job goes, so you can step back to any earlier point. Each job also shows its time and token use and stops itself at the limits you set. A job waiting on your answer doesn't count against its time limit.
+## Every feature
 
-<img src="docs/assets/job-detail.webp" alt="A job's permissions, checkpoints and limits panel" width="100%">
+[Run the work](#run-the-work) · [Trust the result](#trust-the-result) · [Stay in control](#stay-in-control) · [Just talk to it](#just-talk-to-it) · [Make it yours](#make-it-yours) · [Away from the desk](#away-from-the-desk)
 
-### Review, then merge
+### Run the work
 
-When a job is done, its checks have passed and its reviewer has had a look, it lands in Review. You get the file list, the diff and the reviewer's verdict. Click any line to leave a comment, and send the comments back to the agent as one batch. When you're happy, approve and merge, or open a pull request on GitHub instead.
+#### Watch it being built
 
-<img src="docs/assets/review.webp" alt="The review screen with the diff, a line comment and the Approve and merge button" width="100%">
+Open any job to see the agent's conversation on one side and its work on the other. Once you've set the command that runs your app, **Preview** runs it and shows the page live, so you can click through a change while it's being made. Tests, types and lint report along the bottom once they've run.
 
-### Two attempts, keep the better one
+<img src="docs/assets/job.webp" alt="A job with the agent's conversation on the left and a live preview of the page it built on the right" width="100%">
 
-For a job that matters, run a second attempt on another agent. Ganger lays the two results side by side (a summary, files changed, lines, tests passed, time and tokens) and marks the one with better test results. Keep one and the other is archived with its branch and folder.
-
-<img src="docs/assets/compare.webp" alt="Two attempts at the same job compared side by side" width="100%">
-
-### Jobs, templates and schedules
-
-**Jobs** is the history of everything Ganger has run, and its search reads titles, chats and changes. **Templates** are jobs you run often, such as updating dependencies or writing release notes, saved once and started in one click. Any template can run on a **schedule**, and if you tell Ganger not to start new jobs in quiet hours, a scheduled one waits for them to end. You can also start jobs straight from a project's open **GitHub issues**, read with the GitHub CLI (`gh`).
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/jobs.webp" alt="Jobs history with search"></td>
-    <td width="50%"><img src="docs/assets/templates.webp" alt="Templates, each with an optional schedule"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/issues.webp" alt="Starting jobs from GitHub issues"></td>
-    <td><img src="docs/assets/project.webp" alt="Project setup"></td>
-  </tr>
-</table>
-
-### Project setup
-
-Each project keeps its own setup script for new job folders, the command Preview uses to run it, the checks a job must pass before Review, its `AGENTS.md` (edited right in Ganger) and its GitHub link.
-
-### Notifications you can act on
-
-When a job needs you or is ready for review, you get a desktop notification with the buttons in it. Answer a question, type a reply, approve, or merge without switching to Ganger. Ganger has to be running for them, and they respect your quiet hours.
-
-<img src="docs/assets/notify.webp" alt="Ganger notifications with Answer and Approve and merge buttons" width="480">
-
-### Command palette and keys
-
-Press **Ctrl K** to find any job, plan a goal, start from a template, answer a waiting agent or jump to a setting. Ganger's own shortcuts plan a goal, start from a template, answer the next question, approve and merge, send back, stop the open job and go to the Board or Jobs, and you can change them under Appearance and keys.
-
-<img src="docs/assets/palette.webp" alt="The command palette" width="100%">
-
-### Plan limits at a glance
-
-The header shows how much of your plan's limit you've used for the agents installed on your PC, with a breakdown in a popover. The figures come from each agent's own service, at addresses on your network list. An expired sign-in renews itself, and Ganger asks you to sign in only if that fails.
-
-### Three looks, light and dark
-
-**Wild** is the look in most of these pictures. **Terminal** is monospaced with square corners, one line per tool and a status line, like Claude Code in a terminal, except that links, images, approvals and diffs still work. It comes in Wild night, Phosphor and Paper. **Chat** is one calm column for long conversations.
-
-Press **Ctrl Shift L** to move to the next look. You keep your place and anything you were typing. You can also give a single tab its own look.
-
-<img src="docs/assets/terminal.webp" alt="A chat in the Terminal look" width="100%">
-
-Ganger follows the Wild OS theme, in light or dark, or you can pick one under Appearance and keys.
-
-<img src="docs/assets/light.webp" alt="The Ganger board in light mode" width="100%">
-
-## Settings
-
-Settings has its own navigation and covers seven areas.
-
-| Page                       | What it holds                                                                                                                                                                                                                                                        |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Connections**            | Agents installed on this PC and whether they're signed in, OpenAI-compatible API keys (OpenRouter and others), and local models such as LM Studio and Ollama. You choose who plans, who works, who reviews and which model handles quick tasks like commit messages. |
-| **Network**                | The allow list your agents are held to, how often each address was used today, everything blocked today with a one-click Allow, and whether your phone and other PCs can reach Ganger.                                                                               |
-| **MCP servers**            | Ganger's own MCP server (how the planner hands out work) and the servers you add. Online servers are added to the network list automatically.                                                                                                                        |
-| **Permissions and limits** | The defaults new jobs start with: permission levels, time and token limits, agents running at once, the pause level and the fallback agent.                                                                                                                          |
-| **Notifications**          | What jobs tell you about, and quiet hours.                                                                                                                                                                                                                           |
-| **Appearance and keys**    | The look, Terminal colours and font, theme, text size and shortcuts.                                                                                                                                                                                                 |
-| **Storage**                | What Ganger keeps on disk, and clean-up. Clean-up only ever deletes Ganger's own job folders.                                                                                                                                                                        |
+Switch the preview to phone size, or go to **Changes**, **Terminal** and **Files** to see the work in the job's folder.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/connections.webp" alt="Settings, Connections"></td>
-    <td width="50%"><img src="docs/assets/network.webp" alt="Settings, Network"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/mcp.webp" alt="Settings, MCP servers"></td>
-    <td><img src="docs/assets/permissions.webp" alt="Settings, Permissions and limits"></td>
+    <td width="50%"><img src="docs/assets/preview-phone.webp" alt="The same preview at phone size"></td>
+    <td width="50%"><img src="docs/assets/changes.webp" alt="The Changes tab showing edited files line by line"></td>
   </tr>
 </table>
 
-API keys are kept in the system keyring, never in plain config. If your desktop has no keyring, the Add a connection dialog tells you, and the key is stored in a file only you can read.
+#### Jobs that wait for each other
 
-## Ganger sends nothing of its own
+Text reminders can wait until the email reminders job has finished. Jobs that depend on others start by themselves when those finish, and you choose how many planned jobs run at once. Each starts from your project's base branch, so merge the earlier job first if the next one builds on its code.
 
-Most agent managers come with a cloud attached: a relay, a hosted web app, a plugin registry, crash reports, usage tracking, update checks. Ganger has none of them. The only traffic is what your agents need to do their work (including their plan limits and model lists) and what you explicitly ask for.
+#### Set up each project once
 
-That's enforced, not promised. On Linux, agents and job terminals run in a Bubblewrap sandbox with no network of their own. The only way out is through Ganger's proxy, which lets requests through to the addresses on your allow list and refuses everything else. Git over SSH goes through the same proxy. When an agent tries an address that isn't on the list, its chat asks you: allow it once, for the rest of that turn, always, or no. The agent's command waits up to a minute for the answer, and only you can give it, never the agent. Every refusal is logged and shown on the Network page, so you can see exactly what tried to call home. Agents can write only to their own job folder, `/tmp`, their own settings and cache folders and package caches, and your SSH keys, keyrings and browser profiles are hidden from them. MCP servers on your PC can write only to the job folder.
+Each project keeps the script that gets a new folder ready, the command that runs the app, the checks a job has to pass and the instructions for your agents (`AGENTS.md`). Commit that file, so new job folders include it.
 
-It has limits. Anything reachable through a Unix socket, such as Docker's or D-Bus, is still reachable from the sandbox. OpenCode's server runs outside it for now, and the Network page says so. Where Bubblewrap can't make a sandbox, agents are only asked to use the proxy, and the Network page says blocking is off.
+<img src="docs/assets/project.webp" alt="Setup for one project, with its scripts, checks and agent instructions" width="100%">
 
-|                               | Ganger                                                      |
-| ----------------------------- | ----------------------------------------------------------- |
-| Account                       | None                                                        |
-| Usage tracking, crash reports | None                                                        |
-| Relay or hosted web app       | None. Other devices connect straight to your PC             |
-| Plugin registry               | None by default. Local plugins and sources you type in work |
-| Updates                       | Through the Wild OS Store. No updater in the app            |
-| Changelog                     | Bundled with the app, not fetched                           |
-| Notifications                 | Local only                                                  |
+#### Templates and schedules
 
-The engineering detail, including what's still on the list to check, is in [`GANGER.md`](GANGER.md).
+Save the jobs you run often, such as updating dependencies or writing release notes, and start them in one click. Put any of them on a schedule and Ganger starts them at that time, as long as it's running.
 
-## Your phone and other PCs
+<img src="docs/assets/templates.webp" alt="Six templates, two of them on a schedule" width="100%">
 
-Off by default. Turn it on under Settings, Network, and your phone or another PC can check on jobs and answer questions over your home network, or from anywhere over your own VPN (Tailscale or WireGuard). Devices pair with a link that pins this PC's key, and all traffic between them is encrypted end to end. There's no relay in between, and changing the setting doesn't restart anything.
+#### Start from GitHub issues
 
-## Supported agents
+Pick from a project's open issues, up to 50 at a time. Each one becomes its own job, or the planner takes them together as one goal. This uses GitHub's own `gh` tool and your sign-in.
 
-Claude Code, Codex, Gemini CLI, Grok, OpenCode, Cursor, GitHub Copilot, Kimi, Pi, Amp and any other agent that speaks the Agent Client Protocol. Any OpenAI-compatible API and local model servers work too. Ganger uses each agent's own sign-in and plan, so you keep paying the companies you already pay and nobody else.
+<img src="docs/assets/issues.webp" alt="The Start from GitHub issues window with two of six open issues picked, and a button to start two jobs" width="100%">
+
+### Trust the result
+
+#### A second agent checks the first
+
+When you plan a goal, you can have one agent review another's work before it reaches you, and it can be a different company's model. The reviewer's notes go back to the first agent once, to fix what was found or say why it disagrees.
+
+#### Comment on a line and send it back
+
+Click any line in the changes, say what's wrong, and send all your comments to the agent together. When you're happy, **Approve and merge**, or open a pull request.
+
+#### Two attempts, keep the better one
+
+For a job that matters, give it to two agents. Ganger puts the results side by side with the size of the change, each agent's last test run, time and tokens. When the test results differ, it marks the better one.
+
+<img src="docs/assets/compare.webp" alt="Claude Code and Codex attempting the same job, compared side by side" width="100%">
+
+#### Go back to any point
+
+In a git project, Ganger saves a checkpoint before a job starts and after each turn that changes files. Step back to an earlier one and steer it a different way. The conversation stays.
+
+<img src="docs/assets/job-detail.webp" alt="A job's time, tokens, permissions and checkpoints" width="100%">
+
+#### Look back at past jobs
+
+**Jobs** lists what Ganger has run, with the outcome, the size of the change and the tokens used. Search looks through titles, conversations and the names of changed files. Jobs you throw away are deleted after a day and other finished jobs after about six months, unless you change that in Settings.
+
+<img src="docs/assets/jobs.webp" alt="The job history with outcomes, changes and tokens" width="100%">
+
+### Stay in control
+
+#### Decide what each agent may do
+
+Set editing files, running commands, installing packages, committing and pushing to **Allow**, **Ask first** or **Never**, for all new jobs or just one. When an agent asks, you get a card showing the exact command or file. This relies on the agent asking, and some ask less than others.
+
+<img src="docs/assets/permission.webp" alt="An agent asking to install a package, with Allow once, Always for this job and Deny" width="100%">
+
+#### Decide where they can connect
+
+In the sandbox, agents reach the addresses on your list and nothing else. When one tries somewhere new, Ganger stops it and asks you. The command waits up to a minute for your answer, and no agent in the sandbox can answer for you.
+
+<img src="docs/assets/address.webp" alt="Ganger asking whether an agent may reach an address that isn't on the list" width="100%">
+
+Addresses refused today are listed, with the time and the job or terminal that tried them.
+
+<img src="docs/assets/blocked.webp" alt="A list of three addresses blocked today, each with an Allow button" width="100%">
+
+#### Never run a plan dry
+
+See how much of your Claude, ChatGPT and other plans you've used. Planned jobs pause at the level you choose, then wait or move to a fallback agent. Each job also stops at a time or token limit, so nothing runs all night by accident. A job isn't stopped while it waits for your answer, but the wait counts towards its time limit.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/usage.webp" alt="Claude and Codex plan limits in a popover"></td>
+    <td width="50%"><img src="docs/assets/permissions.webp" alt="The Permissions and limits page"></td>
+  </tr>
+</table>
+
+#### Get told, then act on the spot
+
+Desktop notifications say when a job needs you or is ready. Answer, approve or merge from the notification itself. Quiet hours hold them back, and can hold scheduled jobs too. Ganger has to be running for desktop notifications.
+
+<img src="docs/assets/notification.webp" alt="A desktop notification saying Move to Node 22 needs you, with the question and a button for each answer" width="100%">
+
+<img src="docs/assets/notifications.webp" alt="The Notifications page with quiet hours" width="100%">
+
+### Just talk to it
+
+#### Chats, for when it isn't a job yet
+
+Ask a question about your code without putting anything on the board. If it turns into real work, press **Make it a job** and the conversation comes with it.
+
+<img src="docs/assets/chat.webp" alt="A chat about a slow price list, with a Make it a job button" width="100%">
+
+#### Tabs and split view
+
+Keep chats and jobs from any project open in tabs. Rename them, pin them, or put two side by side. They're all back where you left them after a restart.
+
+<img src="docs/assets/tabs.webp" alt="A chat and a running job side by side in split view" width="100%">
+
+#### Your Claude Code setup
+
+Your slash commands, hooks, status line, output styles and MCP servers work here too, including your claude.ai connectors. Start a line with `!` to run a shell command.
+
+For Claude Code, **Open in Terminal** carries on the same conversation in its own terminal, and **Bring it back** returns it to Ganger. Sessions you started in a terminal show up under Chats, ready to pick up.
+
+#### Everything by keyboard
+
+**Ctrl K** finds any job, answers a waiting agent, plans a goal or jumps to a setting. You can change the shortcuts.
+
+<img src="docs/assets/palette.webp" alt="The command palette finding jobs and actions" width="100%">
+
+### Make it yours
+
+#### Three looks
+
+**Wild** is the one in most of these pictures. **Terminal** looks like Claude Code in a terminal, with links, pictures, approvals and changes that still work. **Chat** is one calm column. Press **Ctrl Shift L** to switch without losing your place, or give a single tab its own look.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/terminal.webp" alt="The Terminal look in Wild night colours"></td>
+    <td width="50%"><img src="docs/assets/phosphor.webp" alt="The Terminal look in green Phosphor colours"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/look-chat.webp" alt="The Chat look, one centred column"></td>
+    <td><img src="docs/assets/appearance.webp" alt="The Appearance and keys page"></td>
+  </tr>
+</table>
+
+#### Light and dark
+
+Ganger follows your desktop, or you can choose.
+
+<img src="docs/assets/light.webp" alt="The board in light mode" width="100%">
+
+#### Plugins and the command line
+
+Add panels, commands, themes and more with plugins you write or install from a source you type in. Plugins run with your full access, outside the sandbox, so add only code you trust. The `ganger` command starts, follows, answers and stops agents from a terminal or a script.
+
+### Away from the desk
+
+Both of these are off until you turn on **Your phone and other PCs** in Settings. There's no relay. Devices talk straight to each other over your home network or your own VPN (Tailscale or WireGuard), encrypted end to end.
+
+#### Your phone
+
+With Wild OS Link on Android, turn on Ganger under your PC's name. See the board, read a job's chat and changes, try its preview, answer questions, start jobs, review and merge. Questions arrive as notifications even when the app is closed. Merging asks for your fingerprint, which you can switch off, and always allowing an address asks every time.
+
+<img src="docs/assets/phone.webp" alt="Three phone screens showing the board with two questions, a job's chat, and a review with the changes and Approve and merge" width="100%">
+
+#### Your desktop and laptop
+
+Link two Wild OS PCs and they share one board. Start a job on the desktop, move it to the laptop, and it carries on with its conversation, commits and uncommitted files. Files git ignores stay behind, apart from settings files such as `.env`. A job only ever runs on one PC at a time, and if both copies moved on while apart, Ganger keeps both and asks you to pick. Agent sign-ins are never copied. Moving works with Claude Code, Codex and Gemini.
+
+This one is new, so it has its own switch. Create an empty file called `linked-pcs` in Ganger's data folder (`~/.ganger` unless you changed it) on both PCs, then restart Ganger.
+
+## Nothing calls home
+
+Most agent managers come with a cloud attached. Ganger has none.
+
+|                                  | Ganger                                       |
+| -------------------------------- | -------------------------------------------- |
+| Account                          | None                                         |
+| Usage tracking and crash reports | None                                         |
+| Relay or hosted web app          | None                                         |
+| Update checks                    | None. Updates come through the Wild OS Store |
+| Plugin registry                  | None by default                              |
+| Where your work is kept          | On your PC                                   |
+
+The only traffic is what your agents need to work, checks of your plan limits and what you ask for. On Linux, agents are held to that. They and job terminals run in a Bubblewrap sandbox with no network of their own. The one way out is Ganger's proxy, which checks every request against your list. They can write only to their job folder, the project's git data, temporary files, and agents' settings and caches. Your SSH keys and the profiles of common browsers are hidden from them.
+
+<img src="docs/assets/network.webp" alt="The Network page with each allowed address, what it's for and how often it was used today" width="100%">
+
+**Where it stops.** Anything reachable through a Unix socket, such as Docker or D-Bus, can still be reached from the sandbox. OpenCode's server runs outside it for now, and so do your project's setup script and any plugins. Where Bubblewrap can't run, agents are only asked to use the proxy, and the Network page tells you blocking is off. The engineering detail is in [`GANGER.md`](GANGER.md).
+
+## Works with the agents you already have
+
+Ganger uses each agent's own sign-in, so you keep the plans you have and pay nobody else.
+
+|                    |                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Coding agents**  | Claude Code, Codex, Gemini CLI, Grok, OpenCode, Cursor, GitHub Copilot, Kimi, Kiro, Trae, Pi, Amp, and any other agent that speaks the Agent Client Protocol |
+| **API keys**       | Any service with OpenAI's Responses API, such as OpenRouter. Needs Codex installed                                                                           |
+| **On your own PC** | Ollama and LM Studio, with the model running on your PC. Needs Codex installed                                                                               |
+
+Choose who plans, who works, who reviews and who handles quick tasks such as commit messages. Change it for any job. Keys are kept in the system keyring, or in a file only you can read if your desktop has no keyring.
+
+<img src="docs/assets/connections.webp" alt="The Connections page with signed-in agents, local models and who does what" width="100%">
 
 ## Install
 
-On Wild OS, open the **Store**, go to the Wild OS section and install **Ganger**. That's it.
+On [Wild OS](https://github.com/wildorigins/wildos), open the **Store**, go to the Wild OS section and install **Ganger**. Updates come through the Store too.
 
-Ganger is also built as a `.deb` for the Wild OS app repository. Other Debian-based distros can build it from source (below), but the sandboxing and Store updates are designed around Wild OS.
+Ganger is also built as a `.deb`. On other Debian-based systems you can build it from source, though the sandbox and updates are designed around Wild OS.
 
 ## Build from source
 
@@ -181,21 +281,20 @@ npm run typecheck
 npm run test
 ```
 
-| Package                      | What it is                                                                                    |
-| ---------------------------- | --------------------------------------------------------------------------------------------- |
-| `packages/server`            | The daemon: agent lifecycle, the WebSocket API, the MCP server, the network proxy and sandbox |
-| `packages/desktop`           | The desktop app                                                                               |
-| `packages/app`               | The interface                                                                                 |
-| `packages/cli`               | The `ganger` command                                                                          |
-| `packages/client`            | The client library the app and CLI use to talk to the daemon                                  |
-| `packages/protocol`          | The messages shared by all of the above                                                       |
-| `packages/secure-channel`    | The encrypted channel between the daemon and paired devices                                   |
-| `packages/plugin`, `plugins` | The plugin SDK and built-in plugins                                                           |
+| Package                                | What it is                                                              |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| `packages/server`                      | The daemon, which runs the agents, the queue, the proxy and the sandbox |
+| `packages/app`                         | The interface                                                           |
+| `packages/desktop`                     | The desktop app                                                         |
+| `packages/cli`                         | The `ganger` command                                                    |
+| `packages/client`, `packages/protocol` | How they all talk to each other                                         |
+| `packages/secure-channel`              | The encrypted channel to paired devices                                 |
+| `packages/plugin`, `plugins`           | The plugin SDK and built-in plugins                                     |
 
-Engineering notes live in [`docs/`](docs). Start with `docs/architecture.md` and `docs/development.md`.
+Engineering notes are in [`docs/`](docs). Start with `docs/architecture.md` and `docs/development.md`.
 
 ## Licence
 
-Ganger is free and open source under the Apache 2.0 licence. It began as a fork of another Apache 2.0 project, credited in [`NOTICE`](NOTICE) as the licence requires. See [`LICENSE`](LICENSE).
+Free and open source under the [Apache 2.0 licence](LICENSE). Ganger began as a fork of another Apache 2.0 project, credited in [`NOTICE`](NOTICE).
 
-<sub>A Wild Origins project, made for [Wild OS](https://github.com/wildorigins/wildos). Agent names and logos belong to their owners. Ganger isn't affiliated with any of them.</sub>
+<sub>Made by Wild Origins for [Wild OS](https://github.com/wildorigins/wildos). Agent names and logos belong to their owners, and Ganger isn't affiliated with any of them. The pictures show the real app with sample projects.</sub>
