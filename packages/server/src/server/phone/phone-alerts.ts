@@ -9,7 +9,7 @@ const WAIT_MS = 200;
 
 export interface PhoneAlertsOptions {
   link: Pick<LinkSocket, "list" | "send" | "onDevices">;
-  board: Pick<JobBoard, "jobs" | "watch"> & { readonly ready: boolean };
+  board: Pick<JobBoard, "conversations" | "watch"> & { readonly ready: boolean };
   view: Pick<JobView, "job">;
   agents: () => readonly PhoneNamed[];
 }
@@ -127,7 +127,7 @@ export class PhoneAlerts {
   private open(): Map<string, PhoneAlert> {
     const agents = this.options.agents();
     const alerts = this.options.board
-      .jobs()
+      .conversations()
       .flatMap((entry) => alertsOf(entry, this.options.view.job(entry, agents)));
     alerts.sort((a, b) => b.at.localeCompare(a.at));
     return new Map(alerts.slice(0, MAX_ALERTS).map((alert) => [alert.id, alert]));

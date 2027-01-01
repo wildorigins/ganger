@@ -52,7 +52,7 @@ const CHECK_NAMES: Record<ReviewCheck["kind"], string> = {
 export interface JobActionsDeps {
   client: () => Promise<DaemonClient>;
   agentManager: AgentManager;
-  board: Pick<JobBoard, "jobs" | "columnOf">;
+  board: Pick<JobBoard, "jobs" | "conversations" | "columnOf">;
   queue: Pick<QueueRuntime, "queue" | "stopAll" | "stopAgent">;
   /** Why this PC may not write to a job, such as one that moved to another PC. */
   writeRefusal: (agentId: string) => string | null;
@@ -81,7 +81,7 @@ export class JobActions {
   constructor(private readonly deps: JobActionsDeps) {}
 
   entry(id: string): BoardEntry {
-    const entry = this.deps.board.jobs().find((job) => job.id === id);
+    const entry = this.deps.board.conversations().find((candidate) => candidate.id === id);
     if (entry) return entry;
     if (this.queuedId(id)) throw new PhoneError("conflict", "That job has not started yet");
     throw new PhoneError("not_found", "There is no such job here");

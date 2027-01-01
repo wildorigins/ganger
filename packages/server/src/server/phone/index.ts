@@ -298,15 +298,18 @@ export class Phones {
     const { agents } = this.directory.current();
     const job = this.view.find(jobId, agents);
     if (!job) throw new PhoneError("not_found", "There is no such job here");
-    const entry = board.jobs().find((candidate) => candidate.id === jobId);
+    const entry = board.conversations().find((candidate) => candidate.id === jobId);
     if (!entry) {
       setImmediate(() => session.stream.event("chat", { id: jobId, reset: true, entries: [] }));
       return { job, preview: null, canMessage: false };
     }
-    const port = await previewPort(entry, this.preview).catch((error: unknown) => {
-      logger.warn({ err: error, agentId: jobId }, "Could not tell a job's preview");
-      return null;
-    });
+    // A chat's folder can be the whole home folder, so what listens in it is not the chat's own.
+    const port = job.chat
+      ? null
+      : await previewPort(entry, this.preview).catch((error: unknown) => {
+          logger.warn({ err: error, agentId: jobId }, "Could not tell a job's preview");
+          return null;
+        });
     // Another job may have been opened while the preview was looked up.
     if (session.opened === turn && !session.stream.isClosed) {
       const chat = new ChatFeed(jobId, entry.agent.cwd, session.stream, this.options, (error) =>

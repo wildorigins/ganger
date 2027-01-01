@@ -71,8 +71,8 @@ export class FakePhone {
   job(id: string): PhoneJob | undefined {
     const { snapshot } = this;
     if (!snapshot) return undefined;
-    const { needsYou, review, active, upNext } = snapshot;
-    return [...needsYou, ...review, ...active, ...upNext].find((job) => job.id === id);
+    const { needsYou, review, active, upNext, chats } = snapshot;
+    return [...needsYou, ...review, ...active, ...upNext, ...chats].find((job) => job.id === id);
   }
 
   chat(id: string): PhoneChatEntry[] {

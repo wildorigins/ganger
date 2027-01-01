@@ -1,3 +1,4 @@
+import { isChatAgent } from "@ganger/protocol/agent-labels";
 import { agentNameFor } from "@ganger/protocol/agent-names";
 import {
   boardColumnForAgent,
@@ -63,7 +64,7 @@ export interface Directory {
 }
 
 export interface JobViewDeps {
-  board: Pick<JobBoard, "jobs" | "columnOf" | "entries">;
+  board: Pick<JobBoard, "conversations" | "columnOf" | "entries">;
   queue: { view(): { paused: boolean; jobs: readonly QueuedJob[] } };
   record: (agentId: string) => JobRecord | null;
   stoppedBecause: (agentId: string) => string | null;
@@ -79,6 +80,7 @@ export function stateOf(
   reviewed?: Set<string>,
 ): PhoneJobState {
   const state = STATE_OF[board.columnOf(entry, reviewed)];
+  if (isChatAgent(entry.labels)) return state === "review" ? "idle" : state;
   return state === "review" && entry.stopped ? "stopped" : state;
 }
 
@@ -130,6 +132,7 @@ export class JobView {
       files: filesOf(deps.record(entry.id)),
       checks: checksOf(entry),
       waitsFor: [],
+      chat: isChatAgent(entry.labels),
     };
   }
 
@@ -150,12 +153,13 @@ export class JobView {
       files: null,
       checks: "none",
       waitsFor: [...job.after],
+      chat: false,
     };
   }
 
   /** One job, whether its agent has started or it still waits in the queue. */
   find(id: string, agents: readonly PhoneNamed[]): PhoneJob | null {
-    const entry = this.deps.board.jobs().find((candidate) => candidate.id === id);
+    const entry = this.deps.board.conversations().find((candidate) => candidate.id === id);
     if (entry) return this.job(entry, agents);
     const queued = this.deps.queue.view().jobs.find((job) => job.agentId === id);
     return queued ? this.queued(queued, agents) : null;
@@ -164,7 +168,7 @@ export class JobView {
   snapshot(directory: Directory): PhoneSnapshot {
     const { board, queue } = this.deps;
     const reviewed = jobsBeingReviewed(board.entries());
-    const jobs = board.jobs().map((entry) => this.job(entry, directory.agents, reviewed));
+    const jobs = board.conversations().map((entry) => this.job(entry, directory.agents, reviewed));
     jobs.sort((a, b) => b.since.localeCompare(a.since));
     const { paused, jobs: waiting } = queue.view();
     // A job is in the queue until its start is saved, a moment after its agent shows up.
@@ -183,6 +187,7 @@ export class JobView {
       review: inState("review"),
       active,
       upNext: [...inState("up_next"), ...queued, ...inState("stopped")],
+      chats: inState("idle"),
       ...directory,
     };
   }

@@ -9,7 +9,7 @@ import {
   type BoardColumnId,
 } from "@ganger/protocol/board";
 import type { AgentSnapshotPayload, SessionOutboundMessage } from "@ganger/protocol/messages";
-import { isJobAgent } from "./job-history.js";
+import { isJobAgent, isOpenChat } from "./job-history.js";
 import type { JobRecord } from "./job-records.js";
 
 const READ_MS = 10_000;
@@ -124,6 +124,13 @@ export class JobBoard {
 
   jobs(): BoardEntry[] {
     return this.entries().filter((entry) => !entry.archivedAt && isJobAgent(entry.agent));
+  }
+
+  /** The jobs and the open chats: everything a phone can open. */
+  conversations(): BoardEntry[] {
+    return this.entries().filter(
+      (entry) => !entry.archivedAt && (isJobAgent(entry.agent) || isOpenChat(entry.agent)),
+    );
   }
 
   /** The column a job is in, where one still being checked or reviewed counts as working. */

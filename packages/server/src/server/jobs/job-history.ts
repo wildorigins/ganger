@@ -16,6 +16,18 @@ export function isJobAgent(agent: Pick<AgentSnapshotPayload, "labels" | "interna
   return !agent.internal && !isChatAgent(agent.labels) && agentRole(agent.labels) === "worker";
 }
 
+/** A conversation the user has open, which a phone shows beside the jobs. */
+export function isOpenChat(
+  agent: Pick<AgentSnapshotPayload, "labels" | "internal" | "archivedAt">,
+): boolean {
+  return (
+    !agent.archivedAt &&
+    !agent.internal &&
+    isChatAgent(agent.labels) &&
+    agentRole(agent.labels) === "worker"
+  );
+}
+
 /** The chat and the files an agent touched, read from its timeline. */
 export function readTimeline(items: readonly AgentTimelineItem[]): {
   chat: JobChatEntry[];

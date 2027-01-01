@@ -13,6 +13,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { CHAT_LABEL } from "@ganger/protocol/agent-labels";
 import { spawnProcess } from "../../utils/spawn.js";
 import { detectSandbox } from "../egress/sandbox.js";
 import { FakeLink } from "../linked-devices/fake-link.js";
@@ -343,6 +344,51 @@ describe("a job on the phone", () => {
     expect((await reaches(job.id, "needs_you")).error).toContain("The model is overloaded");
     await vi.waitFor(() => expect(alertsFor(job.id)[0]?.kind).toBe("error"), WAIT);
   }, 30_000);
+});
+
+describe("a chat on the phone", () => {
+  test("is listed while it works, asks and waits, and is never there to review", async () => {
+    const more = gate();
+    scripts.set("Talk it over", async (turn) => {
+      await more.passed;
+      turn.say("Here is what I think.");
+    });
+    scripts.set("And the name", async (turn) => {
+      await turn.ask({ ...ASK, input: { questions: [ASK.input.questions[0]!] } });
+      turn.say("Good.");
+    });
+    const chat = await client.createAgent({
+      provider: "claude",
+      cwd: repo,
+      title: "Our plans",
+      labels: { [CHAT_LABEL]: "1" },
+      initialPrompt: "Talk it over",
+    });
+    expect(await reaches(chat.id, "working")).toMatchObject({ title: "Our plans", chat: true });
+    expect(phone.snapshot!.active.map((entry) => entry.id)).toContain(chat.id);
+    const opened = await phone.ask("job.open", { id: chat.id });
+    expect(opened).toMatchObject({ job: { id: chat.id }, preview: null, canMessage: true });
+    more.open();
+    await reaches(chat.id, "idle");
+    expect(phone.snapshot!.chats.map((entry) => entry.id)).toEqual([chat.id]);
+    expect(phone.snapshot!.review.map((entry) => entry.id)).not.toContain(chat.id);
+    await vi.waitFor(() => expect(textsIn(chat.id)).toContain("Here is what I think."), WAIT);
+    expect(alertsFor(chat.id)).toEqual([]);
+
+    await phone.ask("job.message", { id: chat.id, text: "And the name" });
+    const asking = await reaches(chat.id, "needs_you");
+    await vi.waitFor(() => expect(kindsFor(chat.id)).toEqual(["question"]), WAIT);
+    await phone.ask("job.answer", {
+      id: chat.id,
+      requestId: asking.question!.requestId,
+      optionId: asking.question!.options[0]!.id,
+    });
+    await reaches(chat.id, "idle");
+    expect(await phone.codeOf("job.merge", { id: chat.id })).toBe("conflict");
+
+    await client.archiveAgent(chat.id);
+    await vi.waitFor(() => expect(phone.job(chat.id)).toBeUndefined(), WAIT);
+  }, 60_000);
 });
 
 describe("reviewing on the phone", () => {

@@ -26,6 +26,8 @@ caught up, not what it missed. One that stops reading while still asking is let 
 
 `JobBoard` decides which list a job is on, with the same rules as the app (`@ganger/protocol/board`).
 Stopped jobs are in `upNext` after the planned ones. A planned job's ID is the ID its agent will have.
+Open chats are on the same lists while they work or wait for an answer, marked `chat`, and in `chats`
+while they are idle. They have nothing to review, merge or preview, and finishing a reply is no alert.
 Jobs that moved to another PC are left out, and writing to one that is held gives `conflict`.
 
 ## Nothing happens twice

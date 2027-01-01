@@ -35,7 +35,8 @@ export interface PhoneNetworkAsk {
   holdUntil: string | null;
 }
 
-export type PhoneJobState = "needs_you" | "review" | "working" | "up_next" | "stopped";
+/** `idle` is a chat that waits for the user to say something. Only chats are ever idle. */
+export type PhoneJobState = "needs_you" | "review" | "working" | "up_next" | "stopped" | "idle";
 export type PhoneChecks = "passed" | "failed" | "running" | "none";
 
 export interface PhoneJob {
@@ -54,6 +55,8 @@ export interface PhoneJob {
   files: number | null;
   checks: PhoneChecks;
   waitsFor: number[];
+  /** A conversation, not a job: it has nothing to review or merge. */
+  chat: boolean;
 }
 
 export interface PhoneNamed {
@@ -69,6 +72,8 @@ export interface PhoneSnapshot {
   review: PhoneJob[];
   active: PhoneJob[];
   upNext: PhoneJob[];
+  /** The open chats that are idle. One at work or with a question is with the jobs that are. */
+  chats: PhoneJob[];
   projects: PhoneNamed[];
   project: string | null;
   agents: PhoneNamed[];
