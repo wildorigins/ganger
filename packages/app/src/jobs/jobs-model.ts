@@ -1,5 +1,5 @@
 import type { JobHistoryEntry, JobOutcome } from "@ganger/protocol/messages";
-import { agentName as sharedAgentName } from "@/connections/agent-name";
+import { agentName as sharedAgentName } from "@ganger/protocol/agent-names";
 
 /** Copy the screens translate: an i18n key and the values it takes. */
 export interface JobsText {

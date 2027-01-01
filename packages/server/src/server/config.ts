@@ -529,6 +529,8 @@ export function resolveConfigFromPersisted(
     listen: resolveListenAddress(env, cli, persisted),
     gangerHome,
     desktopManaged: env.GANGER_DESKTOP_MANAGED === "1",
+    // Off until moving a job has been tried between two real PCs. Phones are not affected.
+    linkedPcs: existsSync(path.join(gangerHome, "linked-pcs")),
     worktreesRoot: resolveWorktreesRoot(gangerHome, persisted),
     pluginRegistries: persisted.pluginRegistries,
     pluginRegistryUrl: env.GANGER_PLUGIN_REGISTRY,

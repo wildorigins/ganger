@@ -7,7 +7,7 @@ import type { JobChatEntry, JobRecord, SettledJobOutcome } from "./job-records.j
 import { JOB_LABELS } from "@ganger/protocol/jobs";
 
 const SNIPPET_RADIUS = 60;
-const SYSTEM_NOTE_PREFIX = "<ganger-system>";
+export const SYSTEM_NOTE_PREFIX = "<ganger-system>";
 const LIMIT_ERROR =
   /\b(usage|rate|token|context|quota|plan)\b.{0,40}\blimit|limit.{0,20}\b(reached|exceeded|hit)\b|quota|too many requests|\b429\b/i;
 

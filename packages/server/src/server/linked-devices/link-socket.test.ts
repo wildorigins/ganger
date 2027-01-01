@@ -47,6 +47,29 @@ describe("LinkSocket", () => {
     expect(desk.device("lap")).toMatchObject({ name: "laptop", usable: true });
   });
 
+  test("with linked PCs off a PC is out, and a phone still gets in", async () => {
+    const home = await mkdtemp(path.join(os.tmpdir(), "ganger-link-c-"));
+    const alone = new LinkSocket(home, logger, false);
+    await alone.start();
+    const other = new FakeLink([
+      { id: "alone", name: "studio-pc", type: "desktop", gangerHome: home },
+      { id: "lap", name: "laptop", type: "laptop" },
+      { id: "phone", name: "Pixel", type: "phone" },
+    ]);
+    await other.start();
+    await vi.waitFor(() => expect(alone.list()).toHaveLength(2));
+    for (const kind of ["host", "share", "phone"] as const) {
+      alone.handle(kind, ({ socket }) => socket.end(kind));
+    }
+    expect(alone.device("lap")).toMatchObject({ ganger: false, usable: false });
+    await expect(alone.open("lap", { kind: "host" })).rejects.toMatchObject({ code: "off" });
+    expect(await readAll(await other.openFrom("lap", "alone", { kind: "host" }))).toBe("");
+    expect(await readAll(await other.openFrom("lap", "alone", { kind: "share" }))).toBe("");
+    expect(await readAll(await other.openFrom("phone", "alone", { kind: "phone" }))).toBe("phone");
+    other.stop();
+    await alone.stop();
+  });
+
   test("carries bytes both ways, including those sent right behind the first line", async () => {
     lap.handle("host", ({ deviceId, first, socket }) => {
       expect([deviceId, first.kind]).toEqual(["desk", "host"]);

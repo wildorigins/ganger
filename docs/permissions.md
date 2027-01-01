@@ -40,10 +40,10 @@ Permissions are additive allows. Missing authority denies the operation. Do not 
 
 ## Agents and the user
 
-An agent in the sandbox reaches the daemon through its own Unix socket, `runtime/daemon-agents.sock`, and works with the owner's authority. Two things are held back on that connection, because either would let an agent widen its own network:
+An agent in the sandbox reaches the daemon through its own Unix socket, `runtime/daemon-agents.sock`, and works with the owner's authority. Two things are held back on that connection, because they would let an agent widen its own network or decide for the user:
 
-- The operations in `USER_ONLY` (`authorization/operation-permissions.ts`): changing the Network list or device access, and opening a route to another host, which could not tell the agent from the user.
-- Answering the daemon's own questions. When the proxy refuses an address that is on neither side of the list, `AgentManager.askUser` puts a permission request in the agent's chat. It never reaches the permission policy, and only a connection of the user's can answer it: agents, the MCP tools and plugins are refused.
+- The operations in `USER_ONLY` (`authorization/operation-permissions.ts`): changing the Network list or device access, planning, pausing or stopping jobs for the user, and opening a route to another host, which could not tell the agent from the user.
+- Answering the daemon's own questions. When the proxy refuses an address that is on neither side of the list, `AgentManager.askUser` puts a permission request in the agent's chat. It never reaches the permission policy, and only a connection of the user's or a [linked phone](linked-phone.md) can answer it: agents, the MCP tools and plugins are refused.
 
 The daemon knows an agent by the socket it comes in on, not by what it says, so the proxy never connects to the daemon's own port. Where there is no sandbox, agents use the same port as the user and can't be told apart, and the Network page says blocking is off.
 

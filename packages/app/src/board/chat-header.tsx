@@ -17,7 +17,7 @@ import { agentTab } from "@/shell/tabs/model";
 import { useShellTabsStore } from "@/shell/tabs/store";
 import { PillButton } from "@/board/pill-button";
 import { CompactHeader } from "@/components/headers/compact-header";
-import { agentNameFor } from "@/connections/agent-name";
+import { agentNameFor } from "@ganger/protocol/agent-names";
 import { useToast } from "@/contexts/toast-context";
 import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { useHostRuntimeClient } from "@/runtime/host-runtime";

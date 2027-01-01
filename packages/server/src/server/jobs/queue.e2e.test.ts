@@ -123,7 +123,8 @@ test("the pause holds the queue and the schedules, and outlives a restart", asyn
   await client.queueJobs(jobs);
   const made = await client.scheduleCreate({
     prompt: "Nightly",
-    cadence: { type: "every", everyMs: 1000 },
+    // Older apps still make these, and it is the only kind that comes round within a test.
+    cadence: { type: "every", everyMs: 1000 } as never,
     target: { type: "new-agent", config: { provider: "claude", cwd: repo } },
     runOnCreate: false,
   });

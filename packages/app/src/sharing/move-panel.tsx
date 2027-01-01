@@ -12,7 +12,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Modal } from "@/components/ui/modal";
 import { MotionView } from "@/components/ui/motion-view";
 import { PressHighlight } from "@/components/ui/press-highlight";
-import { agentNameFor } from "@/connections/agent-name";
+import { agentNameFor } from "@ganger/protocol/agent-names";
 import { getHostRuntimeStore } from "@/runtime/host-runtime";
 import { WEIGHT_MEDIUM, WEIGHT_SEMIBOLD } from "@/shell/frame-type";
 import { toErrorMessage } from "@/utils/error-messages";

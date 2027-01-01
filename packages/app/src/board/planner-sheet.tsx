@@ -30,9 +30,10 @@ import {
 import { usePlannedJobsStore } from "@/board/planned-jobs-store";
 import { useJobRoles } from "@/board/use-job-roles";
 import { useRunnerPolicy } from "@/board/start-job";
-import { removePlanJob, runPlanner } from "@/board/planner";
+import { removePlanJob } from "@/board/planner";
+import { runPlanner } from "@ganger/protocol/job-planner";
 import type { Theme } from "@/styles/theme";
-import { agentName } from "@/connections/agent-name";
+import { agentName } from "@ganger/protocol/agent-names";
 import { isWeb } from "@/constants/platform";
 
 const DEFAULT_REVIEWER = "codex";

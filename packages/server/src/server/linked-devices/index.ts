@@ -34,8 +34,9 @@ export class LinkedDevices {
   constructor(
     gangerHome: string,
     private readonly logger: Logger,
+    linkedPcs = true,
   ) {
-    this.socket = new LinkSocket(gangerHome, logger);
+    this.socket = new LinkSocket(gangerHome, logger, linkedPcs);
   }
 
   readonly openHost = (deviceId: string): Promise<Duplex> =>

@@ -11,7 +11,7 @@ import { useAppSettings } from "@/hooks/use-settings";
 import type { BoardTone } from "@ganger/protocol/board";
 import { describeJobActivity, type JobActivity } from "@ganger/protocol/job-activity";
 import { describeQuestion, formatElapsed, type BoardJob } from "@/board/board-model";
-import { agentNameFor } from "@/connections/agent-name";
+import { agentNameFor } from "@ganger/protocol/agent-names";
 import { WorkMark } from "@/motion/work-mark";
 import { canMergeJob } from "@/board/merge";
 import {

@@ -78,6 +78,7 @@ export interface AgentNetworkControllerOptions {
     ask: { id: string; host: string },
     onAnswer: (answer: NetworkAnswer) => Promise<void>,
   ) => { withdraw: () => void } | null;
+  onHoldChanged?: (agentId: string) => void;
   logger?: LoggerLike;
   detect?: () => Promise<SandboxStatus>;
 }
@@ -135,6 +136,7 @@ export class AgentNetworkController {
         await this.setHost(host, true);
       },
       isWorking: (agentId) => this.working.has(agentId),
+      onHoldChanged: options.onHoldChanged,
     });
   }
 
@@ -146,6 +148,11 @@ export class AgentNetworkController {
     }
     if (this.working.delete(agentId)) this.asks.turnEnded(agentId);
     if (state === "closed") this.asks.forget(agentId);
+  }
+
+  /** When an agent stops waiting for the answer about an address; null when it does not wait. */
+  holdUntil(agentId: string, host: string): number | null {
+    return this.asks.holdUntil(agentId, host);
   }
 
   private proofFor(agentId: string): string {

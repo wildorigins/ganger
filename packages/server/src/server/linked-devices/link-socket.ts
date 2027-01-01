@@ -82,6 +82,7 @@ export class LinkStreamError extends Error {
   }
 }
 
+const PHONE_KINDS = new Set<string>(["phone", "preview"] satisfies LinkStreamKind[]);
 const OPEN_TIMEOUT_MS = 15_000;
 const FIRST_LINE_TIMEOUT_MS = 10_000;
 
@@ -108,6 +109,7 @@ export class LinkSocket {
   constructor(
     gangerHome: string,
     private readonly logger: Pick<Logger, "warn" | "debug">,
+    private readonly linkedPcs = true,
   ) {
     this.path = path.join(gangerHome, LINK_SOCKET_NAME);
   }
@@ -227,7 +229,7 @@ export class LinkSocket {
       case "incoming": {
         const handler = this.handlers.get(first.data.first.kind);
         const known = this.device(first.data.device);
-        if (!handler || !known?.usable) {
+        if (!handler || !known?.usable || !mayOpen(known, first.data.first.kind)) {
           socket.destroy();
           return;
         }
@@ -274,7 +276,14 @@ export class LinkSocket {
     switch (message.type) {
       case "devices":
         this.self = message.self;
-        this.setDevices(message.devices);
+        // Without linked PCs a PC is as good as one without Ganger, for every path that asks.
+        this.setDevices(
+          this.linkedPcs
+            ? message.devices
+            : message.devices.map((device) =>
+                device.type === "phone" ? device : { ...device, ganger: false, usable: false },
+              ),
+        );
         return;
       case "packet":
         if (!this.device(message.device)?.usable) return;
@@ -289,6 +298,11 @@ export class LinkSocket {
     this.devices = devices;
     for (const listener of this.deviceListeners) listener(devices);
   }
+}
+
+/** A phone's streams answer to phones only, and another PC's to PCs. */
+function mayOpen(device: LinkedDevice, kind: string): boolean {
+  return (device.type === "phone") === PHONE_KINDS.has(kind);
 }
 
 /**

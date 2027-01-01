@@ -5,7 +5,7 @@ import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { Lock } from "lucide-react-native";
 import { JOB_ACTIONS, type JobAction, type JobActionLevel } from "@ganger/protocol/jobs";
 import type { JobDefaultsSettings } from "@ganger/protocol/settings-pages";
-import { agentName } from "@/connections/agent-name";
+import { agentName } from "@ganger/protocol/agent-names";
 import {
   ChoiceGroup,
   PageColumn,

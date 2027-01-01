@@ -12,6 +12,7 @@ function setup(options: { working?: boolean } = {}) {
     withdrawn: boolean;
   }> = [];
   const allowAlways = vi.fn(async (_host: string) => undefined);
+  const held: string[] = [];
   let now = 0;
   const asks = new NetworkAsks({
     raise: (agentId, host, answer) => {
@@ -21,16 +22,30 @@ function setup(options: { working?: boolean } = {}) {
     },
     allowAlways,
     isWorking: () => options.working ?? true,
+    onHoldChanged: (agentId) => held.push(agentId),
     holdMs: HOLD_MS,
     idleGrantMs: 1000,
     now: () => now,
   });
   const ask = (agentId: string, host: string, signal = new AbortController().signal) =>
     asks.ask(agentId, host, signal);
-  return { asks, ask, questions, allowAlways, wait: (ms: number) => (now += ms) };
+  return { asks, ask, held, questions, allowAlways, wait: (ms: number) => (now += ms) };
 }
 
 describe("asking about an address", () => {
+  test("says until when the agent waits, and that it waits no longer", async () => {
+    const { asks, ask, questions, held: changes } = setup();
+    const held = ask("a", "pypi.org");
+    expect(asks.holdUntil("a", "pypi.org")).toBe(HOLD_MS);
+    expect(asks.holdUntil("b", "pypi.org")).toBeNull();
+    expect(await held).toBe(false);
+    expect(asks.holdUntil("a", "pypi.org")).toBeNull();
+    expect(changes).toEqual(["a", "a"]);
+    // The question stays, and its answer counts for the next try.
+    await questions[0]?.answer("once");
+    expect(await ask("a", "pypi.org")).toBe(true);
+  });
+
   test("holds every request behind one question and lets them through together", async () => {
     const { ask, questions } = setup();
     const held = [ask("a", "pypi.org"), ask("a", "pypi.org"), ask("a", "pypi.org")];

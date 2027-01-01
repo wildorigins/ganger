@@ -20,7 +20,7 @@ import { buildAttemptFacts, suggestAttempt, type AttemptFacts } from "@/board/co
 import { JobIcon } from "@/board/job-icons";
 import { formatTokens, jobRunningMs, splitMinutes } from "@/board/job-usage";
 import { PillButton } from "@/board/pill-button";
-import { agentNameFor } from "@/connections/agent-name";
+import { agentNameFor } from "@ganger/protocol/agent-names";
 import { leaveJob } from "@/board/job-header";
 
 const TIMELINE_TAIL = 200;

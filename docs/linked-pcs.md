@@ -4,6 +4,9 @@ Two PCs that are linked in Wild OS share one board. Jobs can move between them, 
 copy of the other's jobs. There is no relay and no second pairing. Every byte goes over the
 connection wildos-link already has.
 
+It is off unless a file named `linked-pcs` is in `$GANGER_HOME`, on both PCs. Without it a linked PC
+counts as one without Ganger. Phones are not affected.
+
 ## The link
 
 wildos-link connects to `$GANGER_HOME/link.sock`, which only the user can open and which sandboxed
