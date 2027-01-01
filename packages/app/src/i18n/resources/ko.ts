@@ -2695,7 +2695,7 @@ export const ko: TranslationResources = {
       failedToLoadOffer: "페어링 정보를 불러오지 못했습니다.",
       thisPcOnlyTitle: "지금은 이 PC만 연결할 수 있습니다.",
       thisPcOnlyDescription:
-        "휴대폰을 페어링하려면 먼저 이 PC에 접속할 수 있게 하세요. 설정에서 '네트워크'를 열고 '이 홈 네트워크'를 고르세요.",
+        "휴대폰을 페어링하려면 먼저 이 PC에 접속할 수 있게 하세요. 설정에서 '내 PC'를 열고 '이 홈 네트워크'를 고르세요.",
       notNow: "지금은 아님",
       directConnectionHint:
         "Tailscale이나 WireGuard 같은 내 VPN을 쓴다면 대신 '내 VPN을 통해'를 고르세요. 중계는 없습니다.",

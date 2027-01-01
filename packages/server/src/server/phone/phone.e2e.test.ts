@@ -60,6 +60,7 @@ beforeAll(async () => {
     else turn.say("Done.");
   };
   daemon = await createTestGangerDaemon({
+    listen: "0.0.0.0",
     agentClients: {
       ...createTestAgentClients(),
       claude: createScriptedAgentClient("claude", play),

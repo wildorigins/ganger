@@ -98,6 +98,10 @@ export class LinkSocket {
   private control: net.Socket | null = null;
   private self: LinkSelf | null = null;
   private devices: LinkedDevice[] = [];
+  /** The devices as Wild OS Link told them, before what this PC allows. */
+  private told: LinkedDevice[] = [];
+  private openToOthers = true;
+  private readonly streams = new Set<net.Socket>();
   private nextStream = 1;
   private readonly opening = new Map<number, PendingOpen>();
   private readonly sockets = new Set<net.Socket>();
@@ -135,6 +139,20 @@ export class LinkSocket {
     for (const socket of this.sockets) socket.destroy();
     if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
     await rm(this.path, { force: true });
+  }
+
+  /**
+   * Whether linked devices may use this PC's Ganger at all. Closing ends what they have open, and
+   * to everything that asks they are devices without Ganger until it opens again.
+   */
+  setOpenToOthers(open: boolean): void {
+    if (this.openToOthers === open) return;
+    this.openToOthers = open;
+    if (!open) {
+      for (const [stream] of this.opening) this.failOpen(stream, "off");
+      for (const socket of this.streams) socket.destroy();
+    }
+    this.setDevices(this.told);
   }
 
   /** This PC as its linked devices know it, once Wild OS Link has said hello. */
@@ -229,11 +247,17 @@ export class LinkSocket {
       case "incoming": {
         const handler = this.handlers.get(first.data.first.kind);
         const known = this.device(first.data.device);
+        if (!this.openToOthers && known?.type === "phone" && first.data.first.kind === "phone") {
+          // So the phone can say why, rather than that Ganger is not running.
+          socket.end(`${JSON.stringify({ event: "off", data: {} })}\n`);
+          return;
+        }
         if (!handler || !known?.usable || !mayOpen(known, first.data.first.kind)) {
           socket.destroy();
           return;
         }
         if (first.data.first.kind !== "preview") endTogether(socket);
+        this.track(socket);
         handler({ deviceId: known.id, first: first.data.first, socket });
       }
     }
@@ -248,7 +272,13 @@ export class LinkSocket {
     this.opening.delete(stream);
     clearTimeout(pending.timer);
     endTogether(socket);
+    this.track(socket);
     pending.resolve(socket);
+  }
+
+  private track(socket: net.Socket): void {
+    this.streams.add(socket);
+    socket.once("close", () => this.streams.delete(socket));
   }
 
   /** A new control connection replaces the old one: Wild OS Link was started again. */
@@ -261,7 +291,7 @@ export class LinkSocket {
       this.control = null;
       for (const [stream] of this.opening) this.failOpen(stream, "offline");
       this.setDevices(
-        this.devices.map((device) => ({ ...device, connected: false, usable: false, via: null })),
+        this.told.map((device) => ({ ...device, connected: false, usable: false, via: null })),
       );
     });
     readLines(socket, (line) => {
@@ -276,14 +306,7 @@ export class LinkSocket {
     switch (message.type) {
       case "devices":
         this.self = message.self;
-        // Without linked PCs a PC is as good as one without Ganger, for every path that asks.
-        this.setDevices(
-          this.linkedPcs
-            ? message.devices
-            : message.devices.map((device) =>
-                device.type === "phone" ? device : { ...device, ganger: false, usable: false },
-              ),
-        );
+        this.setDevices(message.devices);
         return;
       case "packet":
         if (!this.device(message.device)?.usable) return;
@@ -294,9 +317,15 @@ export class LinkSocket {
     }
   }
 
-  private setDevices(devices: LinkedDevice[]): void {
-    this.devices = devices;
-    for (const listener of this.deviceListeners) listener(devices);
+  /** A device this PC keeps out is as good as one without Ganger, for every path that asks. */
+  private setDevices(told: LinkedDevice[]): void {
+    this.told = told;
+    this.devices = told.map((device) =>
+      this.openToOthers && (this.linkedPcs || device.type === "phone")
+        ? device
+        : { ...device, ganger: false, usable: false },
+    );
+    for (const listener of this.deviceListeners) listener(this.devices);
   }
 }
 

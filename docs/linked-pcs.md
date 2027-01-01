@@ -7,6 +7,8 @@ connection wildos-link already has.
 It is off unless a file named `linked-pcs` is in `$GANGER_HOME`, on both PCs. Without it a linked PC
 counts as one without Ganger. Phones are not affected.
 
+"Your phone and other PCs" on the same page comes first. While it is Off, no linked PC or phone gets in.
+
 ## The link
 
 wildos-link connects to `$GANGER_HOME/link.sock`, which only the user can open and which sandboxed

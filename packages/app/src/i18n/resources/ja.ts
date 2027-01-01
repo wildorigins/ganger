@@ -2709,7 +2709,7 @@ export const ja: TranslationResources = {
       failedToLoadOffer: "ペアリングオファーの読み込みに失敗しました。",
       thisPcOnlyTitle: "現在、接続できるのはこのPCだけです。",
       thisPcOnlyDescription:
-        "スマートフォンをペアリングするには、まずこの PC に接続できるようにします。設定の「ネットワーク」を開き、「このホームネットワーク」を選んでください。",
+        "スマートフォンをペアリングするには、まずこの PC に接続できるようにします。設定の「あなたの PC」を開き、「このホームネットワーク」を選んでください。",
       notNow: "今はしない",
       directConnectionHint:
         "Tailscale や WireGuard など自分の VPN を使う場合は、代わりに「自分の VPN 経由」を選んでください。中継はありません。",

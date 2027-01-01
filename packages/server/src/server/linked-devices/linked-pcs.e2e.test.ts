@@ -12,9 +12,12 @@ const cleanup: Array<() => Promise<unknown>> = [];
 
 beforeEach(async () => {
   [desk, lap] = await Promise.all([
-    createTestGangerDaemon(),
+    createTestGangerDaemon({ listen: "0.0.0.0" }),
     // A password of its own does not keep a linked PC out: the pairing is what lets it in.
-    createTestGangerDaemon({ auth: { password: "$2b$04$abcdefghijklmnopqrstuuJx1" } }),
+    createTestGangerDaemon({
+      listen: "0.0.0.0",
+      auth: { password: "$2b$04$abcdefghijklmnopqrstuuJx1" },
+    }),
   ]);
   link = new FakeLink([
     { id: "desk", name: "studio-pc", type: "desktop", gangerHome: desk.gangerHome },
@@ -77,4 +80,29 @@ test("a linked PC gets Ganger's session and none of the pages this PC serves its
     request.end();
   });
   expect(status).toBe(403);
+});
+
+test("turning off access for other devices keeps the phone and the other PC out at once", async () => {
+  const ganger = await api(desk);
+  const status = async () => (await ganger.hosts.list()).hosts.map((host) => host.status);
+  await vi.waitFor(async () => expect(await status()).toEqual(["online"]), { timeout: 10_000 });
+  const client = createHostClient(`127.0.0.1:${desk.port}`, {
+    clientId: crypto.randomUUID(),
+    reconnect: { enabled: true },
+  });
+  await client.connect();
+  cleanup.push(() => client.close());
+
+  await client.setDeviceAccess({ mode: "this_pc" });
+  const phone = await link.openFrom("phone", "desk", { kind: "phone" });
+  const said: Buffer[] = [];
+  for await (const part of phone) said.push(part as Buffer);
+  expect(JSON.parse(Buffer.concat(said).toString("utf8"))).toEqual({ event: "off", data: {} });
+  await vi.waitFor(async () => expect(await status()).not.toContain("online"), { timeout: 10_000 });
+
+  await client.setDeviceAccess({ mode: "home_network" });
+  const again = await link.openFrom("phone", "desk", { kind: "phone" });
+  const first = await new Promise<Buffer>((resolve) => again.once("data", resolve));
+  expect(first.toString("utf8")).toContain('"event":"hello"');
+  again.destroy();
 });

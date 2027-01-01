@@ -2739,7 +2739,7 @@ export const fr: TranslationResources = {
       failedToLoadOffer: "Impossible de charger l’offre d’association.",
       thisPcOnlyTitle: "Pour l’instant, seul ce PC peut se connecter.",
       thisPcOnlyDescription:
-        "Pour associer un téléphone, laissez-le d’abord joindre ce PC : dans les Réglages, ouvrez Réseau et choisissez Ce réseau domestique.",
+        "Pour associer un téléphone, laissez-le d’abord joindre ce PC : dans les Réglages, ouvrez Vos PC et choisissez Ce réseau domestique.",
       notNow: "Pas maintenant",
       directConnectionHint:
         "Avec votre propre VPN, comme Tailscale ou WireGuard, choisissez plutôt Par votre propre VPN. Il n’y a pas de relais.",

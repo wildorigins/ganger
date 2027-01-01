@@ -38,6 +38,7 @@ import { createBranchChangeRouteHandler } from "./script-route-branch-handler.js
 import { DaemonListener } from "./daemon-listener.js";
 import { LinkedDevices } from "./linked-devices/index.js";
 import { DeviceAccessController } from "./device-access-controller.js";
+import { deviceAccessOf } from "./device-access.js";
 import { AgentNetworkController, apiKeyConnections } from "./egress/controller.js";
 import { createJobRolesStore } from "./job-roles.js";
 import { JobSupervisor } from "./jobs/job-supervisor.js";
@@ -971,6 +972,7 @@ export async function createGangerDaemon(
     onListenChanged: (listen) => {
       daemonRuntimeConfig.listen = listen;
       boundListenTarget = daemonListener.localTarget;
+      followDeviceAccess(parseListenString(listen));
     },
     logger,
   });
@@ -989,6 +991,10 @@ export async function createGangerDaemon(
     logger.child({ module: "linked-devices" }),
     config.linkedPcs,
   );
+  // "Only this PC can see Ganger" holds for the devices linked in Wild OS too.
+  const followDeviceAccess = (target: ListenTarget) =>
+    linkedDevices.socket.setOpenToOthers(deviceAccessOf(target).mode !== "this_pc");
+  followDeviceAccess(listenTarget);
   linkedDevices.attach(httpServer);
   daemonRuntimeConfig.linkedDevices = linkedDevices;
 

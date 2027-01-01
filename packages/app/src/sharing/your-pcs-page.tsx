@@ -6,6 +6,7 @@ import type { SharingSettings } from "@ganger/protocol/share";
 import { Switch } from "@/components/ui/switch";
 import { ChoiceGroup, PageHeading, PagePanel, SettingRow } from "@/connections/page-parts";
 import { WEIGHT_MEDIUM } from "@/shell/frame-type";
+import { DeviceAccess } from "@/network/device-access";
 import { PcIcon } from "./pc-icon";
 import { linkedPcs, type LinkedPc } from "./sharing-model";
 import { useSharingSettings } from "./use-sharing";
@@ -66,8 +67,8 @@ function SwitchRow({
   );
 }
 
-/** Settings > Your PCs: which PCs share jobs, and what they share. */
-export function YourPcsPage() {
+/** Settings > Your PCs: which PCs share jobs, what they share, and which devices may connect. */
+export function YourPcsPage({ serverId }: { serverId: string }) {
   const { t } = useTranslation();
   const { state, save } = useSharingSettings();
   const pcs = useMemo(() => (state ? linkedPcs(state) : []), [state]);
@@ -131,6 +132,7 @@ export function YourPcsPage() {
       ) : (
         <Text style={styles.note}>{t("sharing.settings.none")}</Text>
       )}
+      <DeviceAccess serverId={serverId} />
     </View>
   );
 }

@@ -2737,7 +2737,7 @@ export const es: TranslationResources = {
       failedToLoadOffer: "No se pudo cargar la oferta de emparejamiento.",
       thisPcOnlyTitle: "Ahora mismo solo este PC puede conectarse.",
       thisPcOnlyDescription:
-        "Para vincular un teléfono, primero deja que llegue a este PC: en Ajustes, abre Red y elige Esta red doméstica.",
+        "Para vincular un teléfono, primero deja que llegue a este PC: en Ajustes, abre Tus PC y elige Esta red doméstica.",
       notNow: "Ahora no",
       directConnectionHint:
         "Con tu propia VPN, como Tailscale o WireGuard, elige en su lugar Mediante tu propia VPN. No hay relé.",

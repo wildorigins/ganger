@@ -47,6 +47,24 @@ describe("LinkSocket", () => {
     expect(desk.device("lap")).toMatchObject({ name: "laptop", usable: true });
   });
 
+  test("open to this PC only, a phone is told so and a PC is out until it opens again", async () => {
+    desk.handle("phone", ({ socket }) => socket.write("hello\n"));
+    const before = await link.openFrom("phone", "desk", { kind: "phone" });
+    await new Promise((resolve) => before.once("data", resolve));
+    const ended = new Promise((resolve) => before.once("end", resolve));
+    desk.setOpenToOthers(false);
+    await ended;
+    expect(desk.device("lap")).toMatchObject({ ganger: false, usable: false });
+    expect(desk.device("phone")).toMatchObject({ ganger: false, usable: false });
+    const refused = await link.openFrom("phone", "desk", { kind: "phone" });
+    expect(await readAll(refused)).toBe('{"event":"off","data":{}}\n');
+    await expect(desk.open("lap", { kind: "host" })).rejects.toThrow("switched off");
+
+    desk.setOpenToOthers(true);
+    expect(desk.device("lap")).toMatchObject({ ganger: true, usable: true });
+    expect(desk.device("phone")).toMatchObject({ usable: true });
+  });
+
   test("with linked PCs off a PC is out, and a phone still gets in", async () => {
     const home = await mkdtemp(path.join(os.tmpdir(), "ganger-link-c-"));
     const alone = new LinkSocket(home, logger, false);

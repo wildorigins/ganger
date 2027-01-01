@@ -10,6 +10,10 @@ Wild OS Link pairs the devices and says what kind of device a stream comes from.
 phone the `phone` and `preview` kinds only, and a PC everything but those. A phone never gets a
 Ganger session, so it can only do what is in the table of methods in `phone/index.ts`.
 
+"Your phone and other PCs" on the Your PCs page decides whether any linked device gets in. While it is
+Off, `LinkSocket` reports every device as one without Ganger, ends the streams they have, and answers a
+phone's `phone` stream with `{"event":"off","data":{}}` so the app can say why.
+
 Whoever holds the phone is the user. Its requests go through an in-process client with the user's
 authority, so they pass the same checks as the app's. Its answers to an agent's questions go to
 `AgentManager` as the user's own, because the question about an address accepts nobody else.

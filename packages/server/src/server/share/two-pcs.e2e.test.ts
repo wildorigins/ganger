@@ -37,7 +37,7 @@ function git(cwd: string, ...args: string[]): string {
 }
 
 async function startPc(repo: string): Promise<Pc> {
-  const daemon = await createTestGangerDaemon();
+  const daemon = await createTestGangerDaemon({ listen: "0.0.0.0" });
   const client = new DaemonClient({
     url: `ws://127.0.0.1:${daemon.port}/ws`,
     appVersion: "999.0.0",

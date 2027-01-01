@@ -2709,7 +2709,7 @@ export const en = {
       failedToLoadOffer: "Failed to load pairing offer.",
       thisPcOnlyTitle: "Only this PC can connect right now.",
       thisPcOnlyDescription:
-        "To pair a phone, let it reach this PC first: in Settings, open Network and pick This home network.",
+        "To pair a phone, let it reach this PC first: in Settings, open Your PCs and pick This home network.",
       notNow: "Not now",
       directConnectionHint:
         "Over your own VPN, such as Tailscale or WireGuard, pick Over your own VPN there instead. There is no relay.",

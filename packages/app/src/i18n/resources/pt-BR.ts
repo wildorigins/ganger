@@ -2722,7 +2722,7 @@ export const ptBR: TranslationResources = {
       failedToLoadOffer: "Falha ao carregar oferta de pareamento.",
       thisPcOnlyTitle: "No momento, só este PC pode se conectar.",
       thisPcOnlyDescription:
-        "Para parear um celular, primeiro deixe que ele acesse este PC: em Configurações, abra Rede e escolha Esta rede doméstica.",
+        "Para parear um celular, primeiro deixe que ele acesse este PC: em Configurações, abra Seus PCs e escolha Esta rede doméstica.",
       notNow: "Agora não",
       directConnectionHint:
         "Com sua própria VPN, como Tailscale ou WireGuard, escolha Pela sua própria VPN. Não há relay.",

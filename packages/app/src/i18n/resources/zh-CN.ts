@@ -2644,7 +2644,7 @@ export const zhCN: TranslationResources = {
       failedToLoadOffer: "加载配对 offer 失败。",
       thisPcOnlyTitle: "目前只有这台电脑可以连接。",
       thisPcOnlyDescription:
-        "要配对手机，请先让它能连接这台电脑：在设置中打开“网络”，选择“此家庭网络”。",
+        "要配对手机，请先让它能连接这台电脑：在设置中打开“你的电脑”，选择“此家庭网络”。",
       notNow: "暂不",
       directConnectionHint:
         "如果使用你自己的 VPN（如 Tailscale 或 WireGuard），请改选“通过你自己的 VPN”。没有中继。",
