@@ -59,12 +59,6 @@ export function describeSchedule(schedule: TemplateSchedule, language: string): 
   };
 }
 
-/** The letter in the agent's small square, as the boards draw Codex and Claude Code. */
-export function agentBadge(provider: string, name: string): string {
-  if (provider === "codex") return "X";
-  return (name.trim()[0] ?? "?").toUpperCase();
-}
-
 /** Templates in the order they were made, so a new one lands at the end. */
 export function sortTemplates(templates: readonly JobTemplate[]): JobTemplate[] {
   return [...templates].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));

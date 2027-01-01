@@ -8,8 +8,9 @@ import { CompactHeader } from "@/components/headers/compact-header";
 import { useShellHostId } from "@/connections/shell-page";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useToast } from "@/contexts/toast-api-context";
+import { ProviderLogo } from "@/components/provider-logo";
 import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
-import { agentName, isLocalProvider } from "@/jobs/jobs-model";
+import { agentName } from "@/jobs/jobs-model";
 import { startProjectJob } from "@/jobs/start-project-job";
 import { PageHeader, PillButton } from "@/pages/page-kit";
 import { useNewJobProjects } from "@/sharing/new-job-pcs";
@@ -17,7 +18,7 @@ import { useProjectChoices } from "@/pages/project-options";
 import { getHostRuntimeStore } from "@/runtime/host-runtime";
 import { WEIGHT_SEMIBOLD } from "@/shell/frame-type";
 import { TemplateEditorSheet } from "@/templates/template-editor-sheet";
-import { agentBadge, describeSchedule, inRows } from "@/templates/templates-model";
+import { describeSchedule, inRows } from "@/templates/templates-model";
 import { useTemplates } from "@/templates/use-templates";
 import { resolveProviderLabel } from "@/utils/provider-definitions";
 import type { Theme } from "@/styles/theme";
@@ -38,19 +39,9 @@ export function useTemplateCount(): number | null {
 function AgentLine({ serverId, template }: { serverId: string; template: JobTemplate }) {
   const { entries } = useProvidersSnapshot(serverId);
   const name = agentName(template.provider, resolveProviderLabel(template.provider, entries));
-  // A model on this PC is named with its model, as "Ollama · gpt-oss:20b", without a badge.
-  if (template.model && isLocalProvider(template.provider)) {
-    return (
-      <Text numberOfLines={1} style={styles.metaText}>
-        {`${name} · ${template.model}`}
-      </Text>
-    );
-  }
   return (
     <View style={styles.agent}>
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>{agentBadge(template.provider, name)}</Text>
-      </View>
+      <ProviderLogo provider={template.provider} serverId={serverId} size={15} />
       <Text numberOfLines={1} style={styles.metaText}>
         {template.model ? `${name} · ${template.model}` : name}
       </Text>
@@ -298,19 +289,6 @@ const styles = StyleSheet.create((theme) => ({
     gap: 6,
     flexShrink: 1,
     minWidth: 0,
-  },
-  badge: {
-    width: 18,
-    height: 18,
-    borderRadius: 5,
-    backgroundColor: theme.colors.surfaceCardHover,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeText: {
-    fontSize: 10.5 * theme.textScale,
-    fontWeight: WEIGHT_SEMIBOLD,
-    color: theme.colors.foreground,
   },
   metaText: {
     flexShrink: 1,

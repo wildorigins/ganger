@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  agentBadge,
   describeSchedule,
   inRows,
   normalizeTime,
@@ -53,12 +52,7 @@ describe("normalizeTime", () => {
   });
 });
 
-describe("agentBadge and inRows", () => {
-  it("draws Codex as X and others by their first letter", () => {
-    expect(agentBadge("codex", "Codex")).toBe("X");
-    expect(agentBadge("claude", "Claude Code")).toBe("C");
-  });
-
+describe("inRows", () => {
   it("splits cards into rows", () => {
     expect(inRows([1, 2, 3, 4, 5], 3)).toEqual([
       [1, 2, 3],
