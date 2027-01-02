@@ -1,0 +1,46 @@
+# Maintainer: Wild Origins <hello@wildorigins.uk>
+# Contributor: Georgel Preput <georgelpreput <at> mailbox <dot> org>
+#
+# The AUR package is published by .github/workflows/aur-release.yml, which
+# rewrites _tag, pkgver and sha256sums on every release. The values below are
+# placeholders; replace the Maintainer line with your AUR identity.
+pkgname=ganger-bin
+_pkgname=ganger
+pkgver=0.0.0
+_tag=v0.0.0
+pkgrel=1
+pkgdesc="Run AI coding agents on your own PC"
+arch=('x86_64')
+url="https://github.com/wildorigins/ganger"
+license=('Apache-2.0')
+depends=('fuse2')
+optdepends=('bubblewrap: agent network sandboxing')
+provides=('ganger')
+conflicts=('ganger')
+# The AppImage filename is versionless by design upstream (renames break the
+# ~/.local/bin/ganger symlink), so the source URL is pinned by release tag.
+source=("https://github.com/wildorigins/ganger/releases/download/${_tag}/Ganger-x86_64.AppImage")
+sha256sums=('SKIP')
+
+build() {
+	chmod +x "$srcdir/Ganger-x86_64.AppImage"
+	# --appimage-extract needs no FUSE and works headless.
+	"$srcdir/Ganger-x86_64.AppImage" --appimage-extract >/dev/null
+}
+
+package() {
+	install -Dm0755 "$srcdir/Ganger-x86_64.AppImage" "$pkgdir/usr/bin/$_pkgname"
+
+	local desktop_file
+	desktop_file="$(find "$srcdir/squashfs-root" -maxdepth 1 -name '*.desktop' -print -quit)"
+	if [ -n "$desktop_file" ]; then
+		install -Dm0644 "$desktop_file" "$pkgdir/usr/share/applications/$_pkgname.desktop"
+		sed -i -e "s|^Exec=.*|Exec=$_pkgname|" -e "s|^Icon=.*|Icon=$_pkgname|" \
+			"$pkgdir/usr/share/applications/$_pkgname.desktop"
+	fi
+
+	# .DirIcon is a symlink to the embedded icon; install follows it.
+	if [ -e "$srcdir/squashfs-root/.DirIcon" ]; then
+		install -Dm0644 "$srcdir/squashfs-root/.DirIcon" "$pkgdir/usr/share/pixmaps/$_pkgname.png"
+	fi
+}
