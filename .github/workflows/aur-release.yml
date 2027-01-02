@@ -1,0 +1,107 @@
+name: Ganger AUR
+run-name: Release Ganger on AUR
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  get_versions:
+    runs-on: ubuntu-latest
+    outputs:
+      release_tag: ${{ steps.version.outputs.RELEASE_TAG }}
+      pkgver: ${{ steps.version.outputs.PKGVER }}
+      has_asset: ${{ steps.version.outputs.HAS_ASSET }}
+      aur_version: ${{ steps.aur_version.outputs.AUR_VERSION }}
+    steps:
+      - name: Get release tag and version
+        id: version
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -n "$EVENT_TAG" ]; then
+            RELEASE_TAG="$EVENT_TAG"
+            ASSETS=$(jq -r '.release.assets[].name' "$GITHUB_EVENT_PATH")
+          else
+            RELEASE=$(curl -s https://api.github.com/repos/wildorigins/ganger/releases | jq '[.[] | select(.draft == false)][0]')
+            RELEASE_TAG=$(echo "$RELEASE" | jq -r '.tag_name')
+            ASSETS=$(echo "$RELEASE" | jq -r '.assets[].name')
+          fi
+          echo "Release tag: $RELEASE_TAG"
+
+          # Versioned tags look like v1.2.3, desktop-v1.2.3 or
+          # desktop-linux-v1.2.3 (see scripts/release-version-utils.mjs);
+          # anything else (e.g. laptop-2026-11-14) is skipped.
+          PKGVER=$(printf '%s' "$RELEASE_TAG" | sed -E 's/^(desktop(-[a-z]+)?|android)-//' | sed 's/^v//')
+          if printf '%s' "$PKGVER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            # Hyphens are illegal in pkgver: 0.16.0-beta.2 -> 0.16.0.beta.2
+            PKGVER=$(printf '%s' "$PKGVER" | sed 's/-/./g')
+          else
+            echo "Tag '$RELEASE_TAG' carries no version; skipping."
+            PKGVER=""
+          fi
+
+          # Platform-specific releases (e.g. desktop-macos-v1.2.3) don't carry
+          # the Linux AppImage; only publish releases that do.
+          if echo "$ASSETS" | grep -qx 'Ganger-x86_64.AppImage'; then
+            echo "HAS_ASSET=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No Ganger-x86_64.AppImage asset on this release; skipping."
+            echo "HAS_ASSET=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "PKGVER=$PKGVER" >> "$GITHUB_OUTPUT"
+
+      - name: Get AUR version
+        id: aur_version
+        run: |
+          AUR_VERSION=$(curl -s "https://aur.archlinux.org/rpc/v5/info?arg[]=ganger-bin" | jq -r '.results[0].Version // ""' | sed 's/-.*//')
+          echo "AUR version: $AUR_VERSION"
+          echo "AUR_VERSION=$AUR_VERSION" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: get_versions
+    if: ${{
+        needs.get_versions.outputs.has_asset == 'true' &&
+        needs.get_versions.outputs.pkgver != '' &&
+        needs.get_versions.outputs.pkgver != needs.get_versions.outputs.aur_version
+      }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate SHA256 checksum
+        id: checksum
+        env:
+          RELEASE_TAG: ${{ needs.get_versions.outputs.release_tag }}
+        run: |
+          curl -LO "https://github.com/wildorigins/ganger/releases/download/${RELEASE_TAG}/Ganger-x86_64.AppImage"
+          SHA256=$(sha256sum Ganger-x86_64.AppImage | cut -d' ' -f1)
+          echo "SHA256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "SHA256 checksum: $SHA256"
+
+      - name: Update PKGBUILD
+        run: |
+          cd aur/ganger-bin
+          sed -i "s/^_tag=.*/_tag=${{ needs.get_versions.outputs.release_tag }}/" PKGBUILD
+          sed -i "s/^pkgver=.*/pkgver=${{ needs.get_versions.outputs.pkgver }}/" PKGBUILD
+          sed -i "s/^sha256sums=.*/sha256sums=('${{ steps.checksum.outputs.SHA256 }}')/" PKGBUILD
+
+      - name: Publish AUR package
+        uses: KSXGitHub/github-actions-deploy-aur@v4.1.3
+        with:
+          pkgname: ganger-bin
+          pkgbuild: aur/ganger-bin/PKGBUILD
+          commit_username: ${{ secrets.AUR_USERNAME }}
+          commit_email: ${{ secrets.AUR_USERNAME }}@users.noreply.github.com
+          ssh_private_key: ${{ secrets.AUR_PRIVATE_KEY }}
+          commit_message: "Update to version ${{ needs.get_versions.outputs.pkgver }}"
+          ssh_keyscan_types: rsa,ecdsa,ed25519
+
+      - name: Clean up
+        if: always()
+        run: |
+          rm -f Ganger-x86_64.AppImage
